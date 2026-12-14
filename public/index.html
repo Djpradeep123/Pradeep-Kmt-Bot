@@ -49,6 +49,6 @@ $('pairForm').addEventListener('submit',async e=>{
  finally{$('pairButton').disabled=false}
 });
 $('copyCode').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('pairCode').textContent);$('copyCode').textContent='Copied'}catch(e){$('message').textContent='Select and copy the code manually.'}});
-refreshStatus();setInterval(refreshStatus,5000);
+refreshStatus();setInterval(refreshStatus,1000);
 </script>
 </body></html>
