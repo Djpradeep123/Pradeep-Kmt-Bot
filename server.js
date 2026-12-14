@@ -28,24 +28,25 @@ async function startWhatsApp() {
   if (socket) return socket;
   const baileys = await import("@whiskeysockets/baileys");
   const makeWASocket = baileys.default;
-  const { useMultiFileAuthState, Browsers } = baileys;
+  const { useMultiFileAuthState, Browsers, DisconnectReason } = baileys;
   const { state, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
-  socket = makeWASocket({
+  const currentSocket = makeWASocket({
     auth: state,
     printQRInTerminal: false,
     browser: Browsers.macOS("Chrome"),
     markOnlineOnConnect: false,
     syncFullHistory: false
   });
-  socket.ev.on("creds.update", saveCreds);
-  socket.ev.on("connection.update", (update) => {
+  socket = currentSocket;
+  currentSocket.ev.on("creds.update", saveCreds);
+  currentSocket.ev.on("connection.update", (update) => {
     const { connection, lastDisconnect } = update;
     if (connection === "open") {
       whatsappStatus = {
         connected: true,
         connecting: false,
-        phone: socket.user?.id?.split(":")[0] || null,
-        name: socket.user?.name || null,
+        phone: currentSocket.user?.id?.split(":")[0] || null,
+        name: currentSocket.user?.name || null,
         lastError: null
       };
       pairingInProgress = false;
@@ -54,13 +55,23 @@ async function startWhatsApp() {
       whatsappStatus.connected = false;
       whatsappStatus.connecting = false;
       const disconnectError = lastDisconnect?.error;
+      const statusCode = disconnectError?.output?.statusCode || disconnectError?.statusCode || null;
       whatsappStatus.lastError = disconnectError?.message || "Connection closed";
       pairingInProgress = false;
-      socket = null;
-      console.log("WhatsApp connection closed:", {
-        statusCode: disconnectError?.output?.statusCode || disconnectError?.statusCode || null,
-        message: whatsappStatus.lastError
-      });
+      if (socket === currentSocket) socket = null;
+      console.log("WhatsApp connection closed:", { statusCode, message: whatsappStatus.lastError });
+      // WhatsApp deliberately asks the companion device to restart after a successful link (515).
+      if (statusCode === DisconnectReason.restartRequired && currentSocket.authState.creds.registered) {
+        whatsappStatus.connecting = true;
+        console.log("WhatsApp pairing accepted; restarting socket to finish login...");
+        setTimeout(() => {
+          startWhatsApp().catch((error) => {
+            whatsappStatus.connecting = false;
+            whatsappStatus.lastError = error?.message || "Could not restart WhatsApp connection";
+            console.error("WhatsApp restart failed:", whatsappStatus.lastError);
+          });
+        }, 500);
+      }
     } else if (connection === "connecting") {
       whatsappStatus.connecting = true;
     }
