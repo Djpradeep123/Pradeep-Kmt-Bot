@@ -74,8 +74,8 @@ app.get("/api/health", (_req, res) => {
 app.get("/api/whatsapp/status", (_req, res) => res.json(publicStatus()));
 
 app.post("/api/whatsapp/pair", async (req, res) => {
-  const phone = String(req.body?.phone || "").replace(/\\D/g, "");
-  if (!/^\\d{10,15}$/.test(phone)) {
+  const phone = String(req.body?.phone || "").replace(/\D/g, "");
+  if (!/^\d{10,15}$/.test(phone)) {
     return res.status(400).json({ ok: false, error: "Enter phone number with country code, digits only (10–15 digits)." });
   }
   if (whatsappStatus.connected) {
