@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081226">
+<title>Pradeep Kmt — Control Center</title>
+<style>
+:root{color-scheme:dark;--bg:#071122;--panel:#101e35;--panel2:#142541;--line:#243957;--text:#eef4ff;--muted:#9aacc8;--blue:#4d8dff;--cyan:#5bd6e8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#18345a 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,Segoe UI,sans-serif}header{display:flex;align-items:center;justify-content:space-between;padding:18px clamp(16px,4vw,42px);border-bottom:1px solid var(--line);background:#071122d9;position:sticky;top:0;backdrop-filter:blur(14px);z-index:2}.brand{font-size:20px;font-weight:800;letter-spacing:.2px}.brand span{color:var(--cyan)}.pill{border:1px solid var(--line);border-radius:30px;padding:7px 12px;color:var(--muted);font-size:12px}.wrap{max-width:1200px;margin:auto;padding:28px clamp(16px,4vw,42px)}.hero{display:flex;justify-content:space-between;gap:18px;align-items:center;margin-bottom:24px}.eyebrow{color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase}h1{font-size:clamp(25px,4vw,36px);margin:5px 0}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:linear-gradient(145deg,#142541,#0d1a30);border:1px solid var(--line);border-radius:18px;padding:19px;box-shadow:0 12px 32px #0002}.metric{font-size:28px;font-weight:800;margin-top:9px}.section{margin-top:20px}.section h2{font-size:17px;margin:0 0 12px}.connection{display:flex;align-items:center;justify-content:space-between;gap:14px}.status{display:inline-flex;align-items:center;gap:8px;color:#ffc76b;font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:#e7a844;box-shadow:0 0 12px #e7a84488}.nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}.nav button,.action{background:#142541;border:1px solid var(--line);color:var(--text);padding:10px 13px;border-radius:11px;cursor:pointer;transition:.18s}.nav button:hover,.action:hover{border-color:var(--blue);transform:translateY(-1px);box-shadow:0 6px 18px #2869d633}.nav button.active,.primary{background:linear-gradient(110deg,#2868df,#477ff0);border-color:#5d94ff}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.toggleline{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.toggleline:last-child{border:0}.switch{appearance:none;width:43px;height:24px;border-radius:20px;background:#34445c;position:relative;cursor:pointer;transition:.2s}.switch:before{content:"";position:absolute;width:18px;height:18px;top:3px;left:3px;background:white;border-radius:50%;transition:.2s}.switch:checked{background:#3479ee}.switch:checked:before{transform:translateX(19px)}.notice{border:1px solid #71572c;background:#382d1c66;color:#f3d59c;border-radius:13px;padding:13px 15px;font-size:13px;margin-top:18px}footer{padding:24px;text-align:center;color:#7185a4;font-size:12px}@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.hero{align-items:flex-start;flex-direction:column}.connection{align-items:flex-start;flex-direction:column}}@media(max-width:380px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="brand">♛ Pradeep <span>Kmt</span></div><div class="pill">CONTROL CENTER · STARTER</div></header>
+<main class="wrap">
+ <div class="hero"><div><div class="eyebrow">WhatsApp automation</div><h1>Welcome back</h1><div class="muted">Your bot control center</div></div><div class="pill" id="serverState">Checking server…</div></div>
+ <section class="card connection"><div><div class="eyebrow">WhatsApp account</div><h2 style="margin:5px 0">Not connected</h2><div class="muted">Number and profile name will appear after pairing is implemented.</div></div><div class="status"><i class="dot"></i> Disconnected</div></section>
+ <div class="grid section">
+  <div class="card"><div class="muted">Photos</div><div class="metric">—</div></div><div class="card"><div class="muted">Shayari</div><div class="metric">—</div></div><div class="card"><div class="muted">Jokes</div><div class="metric">—</div></div><div class="card"><div class="muted">Groups</div><div class="metric">—</div></div>
+ </div>
+ <nav class="nav" aria-label="Dashboard sections"><button class="active">Dashboard</button><button>Photo Gallery</button><button>Shayari Manager</button><button>Jokes Manager</button><button>AI Matching</button><button>Auto Posting</button><button>Auto Reply</button><button>WhatsApp Groups</button><button>Watermark</button><button>Settings</button></nav>
+ <div class="two">
+  <section class="card"><h2>Posting controls</h2><div class="toggleline"><div><b>Manual Shayari / Jokes</b><div class="muted">Uses only your saved content</div></div><input class="switch" type="checkbox" disabled aria-label="Manual posting unavailable"></div><div class="toggleline"><div><b>AI Photo Shayari</b><div class="muted">Gemini photo understanding</div></div><input class="switch" type="checkbox" disabled aria-label="AI posting unavailable"></div></section>
+  <section class="card"><h2>Quick status</h2><div class="muted">Dashboard server</div><p id="apiStatus">Checking…</p><div class="muted">WhatsApp engine · Not installed</div><p>Pairing is not available yet</p></section>
+ </div>
+ <div class="notice"><b>Starter preview:</b> This first build runs the dashboard server only. WhatsApp pairing, admin/user login, photo storage, Gemini, posting and auto-reply are not enabled yet. Controls are intentionally disabled until those features are implemented and tested.</div>
+</main>
+<footer>Pradeep Kmt · Private project</footer>
+<script>
+fetch('/api/health').then(r=>r.json()).then(d=>{document.getElementById('serverState').textContent='Server online';document.getElementById('apiStatus').textContent='Online · '+d.status}).catch(()=>{document.getElementById('serverState').textContent='Server unavailable';document.getElementById('apiStatus').textContent='Offline'});
+</script>
+</body></html>
