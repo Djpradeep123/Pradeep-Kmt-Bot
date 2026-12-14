@@ -3,12 +3,12 @@ const express = require("express");
 const helmet = require("helmet");
 const path = require("path");
 const fs = require("fs");
-const { useMultiFileAuthState, makeWASocket, Browsers } = require("@whiskeysockets/baileys");
+// Baileys v7 is ESM; load it dynamically from this CommonJS server.
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "127.0.0.1";
-const SESSION_DIR = path.join(__dirname, "sessions", "owner");
+const SESSION_DIR = path.join(__dirname, "sessions", "owner-v7");
 fs.mkdirSync(SESSION_DIR, { recursive: true });
 
 let socket = null;
@@ -26,12 +26,16 @@ function publicStatus() {
 
 async function startWhatsApp() {
   if (socket) return socket;
+  const baileys = await import("@whiskeysockets/baileys");
+  const makeWASocket = baileys.default;
+  const { useMultiFileAuthState, Browsers } = baileys;
   const { state, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
   socket = makeWASocket({
     auth: state,
     printQRInTerminal: false,
-    browser: Browsers.ubuntu("Pradeep Kmt"),
-    markOnlineOnConnect: false
+    browser: Browsers.macOS("Chrome"),
+    markOnlineOnConnect: false,
+    syncFullHistory: false
   });
   socket.ev.on("creds.update", saveCreds);
   socket.ev.on("connection.update", (update) => {
@@ -49,10 +53,14 @@ async function startWhatsApp() {
     } else if (connection === "close") {
       whatsappStatus.connected = false;
       whatsappStatus.connecting = false;
-      whatsappStatus.lastError = lastDisconnect?.error?.message || "Connection closed";
+      const disconnectError = lastDisconnect?.error;
+      whatsappStatus.lastError = disconnectError?.message || "Connection closed";
       pairingInProgress = false;
       socket = null;
-      console.log("WhatsApp connection closed:", whatsappStatus.lastError);
+      console.log("WhatsApp connection closed:", {
+        statusCode: disconnectError?.output?.statusCode || disconnectError?.statusCode || null,
+        message: whatsappStatus.lastError
+      });
     } else if (connection === "connecting") {
       whatsappStatus.connecting = true;
     }
