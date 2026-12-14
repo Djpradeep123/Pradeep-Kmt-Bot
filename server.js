@@ -75,8 +75,8 @@ app.get("/api/whatsapp/status", (_req, res) => res.json(publicStatus()));
 
 app.post("/api/whatsapp/pair", async (req, res) => {
   const phone = String(req.body?.phone || "").replace(/\D/g, "");
-  if (!/^\d{10,15}$/.test(phone)) {
-    return res.status(400).json({ ok: false, error: "Enter phone number with country code, digits only (10–15 digits)." });
+  if (!/^\d{7,15}$/.test(phone)) {
+    return res.status(400).json({ ok: false, error: "Enter an international WhatsApp number with country code, 7–15 digits total." });
   }
   if (whatsappStatus.connected) {
     return res.status(409).json({ ok: false, error: "A WhatsApp account is already connected. Disconnect it before pairing another number." });
