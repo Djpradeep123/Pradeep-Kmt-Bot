@@ -2,29 +2,106 @@ require("dotenv").config();
 const express = require("express");
 const helmet = require("helmet");
 const path = require("path");
+const fs = require("fs");
+const { useMultiFileAuthState, makeWASocket, Browsers } = require("@whiskeysockets/baileys");
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || "127.0.0.1";
+const SESSION_DIR = path.join(__dirname, "sessions", "owner");
+fs.mkdirSync(SESSION_DIR, { recursive: true });
+
+let socket = null;
+let pairingInProgress = false;
+let whatsappStatus = { connected: false, connecting: false, phone: null, name: null, lastError: null };
 
 app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: "2mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
+function publicStatus() {
+  return { ...whatsappStatus, pairingInProgress };
+}
+
+async function startWhatsApp() {
+  if (socket) return socket;
+  const { state, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
+  socket = makeWASocket({
+    auth: state,
+    printQRInTerminal: false,
+    browser: Browsers.ubuntu("Pradeep Kmt"),
+    markOnlineOnConnect: false
+  });
+  socket.ev.on("creds.update", saveCreds);
+  socket.ev.on("connection.update", (update) => {
+    const { connection, lastDisconnect } = update;
+    if (connection === "open") {
+      whatsappStatus = {
+        connected: true,
+        connecting: false,
+        phone: socket.user?.id?.split(":")[0] || null,
+        name: socket.user?.name || null,
+        lastError: null
+      };
+      pairingInProgress = false;
+      console.log("WhatsApp connected:", whatsappStatus.phone || "number unavailable");
+    } else if (connection === "close") {
+      whatsappStatus.connected = false;
+      whatsappStatus.connecting = false;
+      whatsappStatus.lastError = lastDisconnect?.error?.message || "Connection closed";
+      pairingInProgress = false;
+      socket = null;
+      console.log("WhatsApp connection closed:", whatsappStatus.lastError);
+    } else if (connection === "connecting") {
+      whatsappStatus.connecting = true;
+    }
+  });
+  return socket;
+}
+
 app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
     app: process.env.APP_NAME || "Pradeep Kmt",
     status: "dashboard-server-running",
-    whatsapp: "not-connected",
-    note: "WhatsApp pairing and automation are not enabled in this starter build."
+    whatsapp: publicStatus(),
+    pairingMethod: "phone-number-pairing-code",
+    note: "Single-owner prototype. Keep this dashboard local; multi-user login is not implemented yet."
   });
+});
+
+app.get("/api/whatsapp/status", (_req, res) => res.json(publicStatus()));
+
+app.post("/api/whatsapp/pair", async (req, res) => {
+  const phone = String(req.body?.phone || "").replace(/\\D/g, "");
+  if (!/^\\d{10,15}$/.test(phone)) {
+    return res.status(400).json({ ok: false, error: "Enter phone number with country code, digits only (10–15 digits)." });
+  }
+  if (whatsappStatus.connected) {
+    return res.status(409).json({ ok: false, error: "A WhatsApp account is already connected. Disconnect it before pairing another number." });
+  }
+  if (pairingInProgress) {
+    return res.status(409).json({ ok: false, error: "Pairing is already in progress. Please wait." });
+  }
+  pairingInProgress = true;
+  whatsappStatus = { connected: false, connecting: true, phone, name: null, lastError: null };
+  try {
+    const sock = await startWhatsApp();
+    const code = await sock.requestPairingCode(phone);
+    return res.json({ ok: true, code, phone, message: "On your phone open WhatsApp → Linked devices → Link a device → Link with phone number instead, then enter this code." });
+  } catch (error) {
+    pairingInProgress = false;
+    whatsappStatus.connecting = false;
+    whatsappStatus.lastError = error?.message || "Could not create pairing code";
+    return res.status(500).json({ ok: false, error: whatsappStatus.lastError });
+  }
 });
 
 app.get("*", (_req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-app.listen(PORT, process.env.HOST || "0.0.0.0", () => {
-  console.log(`Pradeep Kmt dashboard server listening on port ${PORT}`);
+app.listen(PORT, HOST, () => {
+  console.log(`Pradeep Kmt dashboard server listening on http://${HOST}:${PORT}`);
 });
