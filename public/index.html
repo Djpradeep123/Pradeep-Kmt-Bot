@@ -7,26 +7,48 @@
 <title>Pradeep Kmt — Control Center</title>
 <style>
 :root{color-scheme:dark;--bg:#071122;--panel:#101e35;--panel2:#142541;--line:#243957;--text:#eef4ff;--muted:#9aacc8;--blue:#4d8dff;--cyan:#5bd6e8}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#18345a 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,Segoe UI,sans-serif}header{display:flex;align-items:center;justify-content:space-between;padding:18px clamp(16px,4vw,42px);border-bottom:1px solid var(--line);background:#071122d9;position:sticky;top:0;backdrop-filter:blur(14px);z-index:2}.brand{font-size:20px;font-weight:800;letter-spacing:.2px}.brand span{color:var(--cyan)}.pill{border:1px solid var(--line);border-radius:30px;padding:7px 12px;color:var(--muted);font-size:12px}.wrap{max-width:1200px;margin:auto;padding:28px clamp(16px,4vw,42px)}.hero{display:flex;justify-content:space-between;gap:18px;align-items:center;margin-bottom:24px}.eyebrow{color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase}h1{font-size:clamp(25px,4vw,36px);margin:5px 0}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:linear-gradient(145deg,#142541,#0d1a30);border:1px solid var(--line);border-radius:18px;padding:19px;box-shadow:0 12px 32px #0002}.metric{font-size:28px;font-weight:800;margin-top:9px}.section{margin-top:20px}.section h2{font-size:17px;margin:0 0 12px}.connection{display:flex;align-items:center;justify-content:space-between;gap:14px}.status{display:inline-flex;align-items:center;gap:8px;color:#ffc76b;font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:#e7a844;box-shadow:0 0 12px #e7a84488}.nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}.nav button,.action{background:#142541;border:1px solid var(--line);color:var(--text);padding:10px 13px;border-radius:11px;cursor:pointer;transition:.18s}.nav button:hover,.action:hover{border-color:var(--blue);transform:translateY(-1px);box-shadow:0 6px 18px #2869d633}.nav button.active,.primary{background:linear-gradient(110deg,#2868df,#477ff0);border-color:#5d94ff}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.toggleline{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.toggleline:last-child{border:0}.switch{appearance:none;width:43px;height:24px;border-radius:20px;background:#34445c;position:relative;cursor:pointer;transition:.2s}.switch:before{content:"";position:absolute;width:18px;height:18px;top:3px;left:3px;background:white;border-radius:50%;transition:.2s}.switch:checked{background:#3479ee}.switch:checked:before{transform:translateX(19px)}.notice{border:1px solid #71572c;background:#382d1c66;color:#f3d59c;border-radius:13px;padding:13px 15px;font-size:13px;margin-top:18px}footer{padding:24px;text-align:center;color:#7185a4;font-size:12px}@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.hero{align-items:flex-start;flex-direction:column}.connection{align-items:flex-start;flex-direction:column}}@media(max-width:380px){.grid{grid-template-columns:1fr}}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#18345a 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,Segoe UI,sans-serif}header{display:flex;align-items:center;justify-content:space-between;padding:18px clamp(16px,4vw,42px);border-bottom:1px solid var(--line);background:#071122d9;position:sticky;top:0;backdrop-filter:blur(14px);z-index:2}.brand{font-size:20px;font-weight:800;letter-spacing:.2px}.brand span{color:var(--cyan)}.pill{border:1px solid var(--line);border-radius:30px;padding:7px 12px;color:var(--muted);font-size:12px}.wrap{max-width:1000px;margin:auto;padding:28px clamp(16px,4vw,42px)}.hero{display:flex;justify-content:space-between;gap:18px;align-items:center;margin-bottom:24px}.eyebrow{color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase}h1{font-size:clamp(25px,4vw,36px);margin:5px 0}h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted)}.card{background:linear-gradient(145deg,#142541,#0d1a30);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 12px 32px #0002}.section{margin-top:18px}.connection{display:flex;align-items:center;justify-content:space-between;gap:14px}.status{display:inline-flex;align-items:center;gap:8px;color:#ffc76b;font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:#e7a844;box-shadow:0 0 12px #e7a84488}.dot.on{background:#48d597;box-shadow:0 0 12px #48d59788}.formrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}input{min-width:0;flex:1;background:#08162b;border:1px solid var(--line);border-radius:11px;color:var(--text);padding:13px;font:inherit}.action{background:#142541;border:1px solid var(--line);color:var(--text);padding:12px 16px;border-radius:11px;cursor:pointer}.primary{background:linear-gradient(110deg,#2868df,#477ff0);border-color:#5d94ff}.action:disabled{opacity:.55;cursor:wait}.codebox{display:none;margin-top:18px;padding:18px;border:1px dashed #4d8dff;border-radius:14px;text-align:center;background:#10264a}.paircode{font-size:30px;letter-spacing:7px;font-weight:900;color:#fff;margin:8px}.notice{border:1px solid #71572c;background:#382d1c66;color:#f3d59c;border-radius:13px;padding:13px 15px;font-size:13px;margin-top:18px}footer{padding:24px;text-align:center;color:#7185a4;font-size:12px}@media(max-width:600px){.hero,.connection{align-items:flex-start;flex-direction:column}.formrow{flex-direction:column}.action{width:100%}}
 </style>
 </head>
 <body>
-<header><div class="brand">♛ Pradeep <span>Kmt</span></div><div class="pill">CONTROL CENTER · STARTER</div></header>
+<header><div class="brand">♛ Pradeep <span>Kmt</span></div><div class="pill">PAIRING CODE · BETA</div></header>
 <main class="wrap">
- <div class="hero"><div><div class="eyebrow">WhatsApp automation</div><h1>Welcome back</h1><div class="muted">Your bot control center</div></div><div class="pill" id="serverState">Checking server…</div></div>
- <section class="card connection"><div><div class="eyebrow">WhatsApp account</div><h2 style="margin:5px 0">Not connected</h2><div class="muted">Number and profile name will appear after pairing is implemented.</div></div><div class="status"><i class="dot"></i> Disconnected</div></section>
- <div class="grid section">
-  <div class="card"><div class="muted">Photos</div><div class="metric">—</div></div><div class="card"><div class="muted">Shayari</div><div class="metric">—</div></div><div class="card"><div class="muted">Jokes</div><div class="metric">—</div></div><div class="card"><div class="muted">Groups</div><div class="metric">—</div></div>
- </div>
- <nav class="nav" aria-label="Dashboard sections"><button class="active">Dashboard</button><button>Photo Gallery</button><button>Shayari Manager</button><button>Jokes Manager</button><button>AI Matching</button><button>Auto Posting</button><button>Auto Reply</button><button>WhatsApp Groups</button><button>Watermark</button><button>Settings</button></nav>
- <div class="two">
-  <section class="card"><h2>Posting controls</h2><div class="toggleline"><div><b>Manual Shayari / Jokes</b><div class="muted">Uses only your saved content</div></div><input class="switch" type="checkbox" disabled aria-label="Manual posting unavailable"></div><div class="toggleline"><div><b>AI Photo Shayari</b><div class="muted">Gemini photo understanding</div></div><input class="switch" type="checkbox" disabled aria-label="AI posting unavailable"></div></section>
-  <section class="card"><h2>Quick status</h2><div class="muted">Dashboard server</div><p id="apiStatus">Checking…</p><div class="muted">WhatsApp engine · Not installed</div><p>Pairing is not available yet</p></section>
- </div>
- <div class="notice"><b>Starter preview:</b> This first build runs the dashboard server only. WhatsApp pairing, admin/user login, photo storage, Gemini, posting and auto-reply are not enabled yet. Controls are intentionally disabled until those features are implemented and tested.</div>
+ <div class="hero"><div><div class="eyebrow">WhatsApp automation</div><h1>Connect your WhatsApp</h1><div class="muted">Use an 8-digit pairing code — no QR scan.</div></div><div class="pill" id="serverState">Checking server…</div></div>
+ <section class="card connection"><div><div class="eyebrow">WhatsApp account</div><h2 id="accountTitle">Not connected</h2><div class="muted" id="accountInfo">Enter your WhatsApp number with country code to request a pairing code.</div></div><div class="status"><i class="dot" id="statusDot"></i><span id="statusText">Disconnected</span></div></section>
+ <section class="card section">
+  <h2>Pair using phone number</h2>
+  <div class="muted">India example: 91 followed by your 10-digit mobile number. Enter digits only, without + or spaces.</div>
+  <form id="pairForm">
+   <div class="formrow"><input id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="919876543210" minlength="10" maxlength="15" required><button class="action primary" id="pairButton" type="submit">Get Pairing Code</button></div>
+  </form>
+  <div class="codebox" id="codeBox"><div class="eyebrow">Your WhatsApp pairing code</div><div class="paircode" id="pairCode">--------</div><button class="action" id="copyCode" type="button">Copy code</button><p class="muted" id="pairInstructions">WhatsApp → Linked devices → Link a device → Link with phone number instead.</p></div>
+  <p id="message" class="muted" role="status"></p>
+ </section>
+ <div class="notice"><b>Important:</b> This is an early single-account connection test using an unofficial WhatsApp Web library, not an official WhatsApp Business API. Unofficial automation may violate WhatsApp terms or lead to temporary/permanent account restrictions. Never share your pairing code. Keep this dashboard on your own phone; multi-user accounts and remote access are not enabled yet.</div>
 </main>
-<footer>Pradeep Kmt · Private project</footer>
+<footer>Pradeep Kmt · Pairing code beta</footer>
 <script>
-fetch('/api/health').then(r=>r.json()).then(d=>{document.getElementById('serverState').textContent='Server online';document.getElementById('apiStatus').textContent='Online · '+d.status}).catch(()=>{document.getElementById('serverState').textContent='Server unavailable';document.getElementById('apiStatus').textContent='Offline'});
+const $=id=>document.getElementById(id);
+async function refreshStatus(){
+ try{
+  const r=await fetch('/api/whatsapp/status');const d=await r.json();
+  $('serverState').textContent='Server online';
+  $('statusDot').classList.toggle('on',!!d.connected);
+  $('statusText').textContent=d.connected?'Connected':d.connecting?'Waiting for link':'Disconnected';
+  $('accountTitle').textContent=d.connected?(d.name||'WhatsApp connected'):'Not connected';
+  $('accountInfo').textContent=d.connected?('Number: '+(d.phone||'Unavailable')):'Enter your WhatsApp number with country code to request a pairing code.';
+ }catch(e){$('serverState').textContent='Server unavailable'}
+}
+$('pairForm').addEventListener('submit',async e=>{
+ e.preventDefault();$('pairButton').disabled=true;$('message').textContent='Requesting pairing code…';$('codeBox').style.display='none';
+ try{
+  const r=await fetch('/api/whatsapp/pair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:$('phone').value})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not request pairing code');
+  $('pairCode').textContent=d.code;$('codeBox').style.display='block';$('message').textContent=d.message;refreshStatus();
+ }catch(err){$('message').textContent='Error: '+err.message}
+ finally{$('pairButton').disabled=false}
+});
+$('copyCode').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('pairCode').textContent);$('copyCode').textContent='Copied'}catch(e){$('message').textContent='Select and copy the code manually.'}});
+refreshStatus();setInterval(refreshStatus,5000);
 </script>
 </body></html>
