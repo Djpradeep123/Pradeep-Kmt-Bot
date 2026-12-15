@@ -115,7 +115,7 @@ async function startWhatsApp(uid){
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
   if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
-   const welcomeBase=["👑 *PRADEEP KMT  •  BOT CONNECTED*","━━━━━━━━━━━━━━━━━━━━","✅ आपका WhatsApp Bot सफलतापूर्वक Connect हो गया है।","","⚙️ *FEATURES*","• Auto Shayari & Jokes Posting","• AI Photo Shayari / Jokes","• Smart Formatting: B / I / M / F / Q / H","• Auto Reply & Watermark Control","","📌 Dashboard खोलने के लिए Bot को Termux में चालू रखें।","👑 *POWERED BY PRADEEP KMT*"].join("\n");
+   const welcomeBase=["👑 *PRADEEP KMT  •  BOT CONNECTED*","━━━━━━━━━━━━━━━━━━━━","✅ आपका WhatsApp Bot सफलतापूर्वक Connect हो गया है।","","⚙️ *FEATURES*","• Auto Shayari & Jokes Posting","• AI Photo Shayari / Jokes","• Smart Formatting: B / I / M / F / Q / H","• Auto Reply & Watermark Control"].join("\n");
    const rawPnJid=String(sock.user?.id||"");
    const rawOwnLid=String(sock.user?.lid||"");
    const pnJid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawPnJid):rawPnJid.replace(/:\d+(?=@)/,"");
