@@ -308,13 +308,22 @@ async function handleIncoming(uid,ev){
    setSharedPostFormat(mode);
    const labels={B:"Bold",I:"Italic + Smart Highlight",M:"Monospace",F:"Inline Frame",Q:"Quote + Smart Highlight",H:"Smart Highlight"};
    const demo=applySelfChatFormat("कुछ यादें दिल के बहुत करीब होती हैं।",mode);
+   const sample="कुछ यादें दिल के बहुत करीब होती हैं।";
    const ack=[
     "👑 *PRADEEP KMT • FORMAT ON*",
-    "✅ *"+mode+" — "+labels[mode]+"*",
-    "✨ *Example:*",
+    "✅ *ACTIVE: "+mode+" — "+labels[mode]+"*",
+    "✨ *इस मोड का Example:*",
     demo,
     "",
-    "📌 *Commands:* B Bold | I Italic | M Mono | F Frame | Q Quote | H Highlight",
+    "📌 *दूसरे Commands भी यूज करें:*",
+    "B = Bold  → "+applySelfChatFormat(sample,"B"),
+    "I = Italic + Highlight  → "+applySelfChatFormat(sample,"I"),
+    "M = Monospace  → "+applySelfChatFormat(sample,"M"),
+    "F = Frame  → "+applySelfChatFormat(sample,"F"),
+    "Q = Quote  → "+applySelfChatFormat(sample,"Q"),
+    "H = Highlight  → "+applySelfChatFormat(sample,"H"),
+    "",
+    "💬 Self Chat में सिर्फ B / I / M / F / Q / H भेजें।",
     "🔒 यह फॉर्मेट आपके और FRIEND’S WHATSAPP के AI + Manual Posts पर लागू है।",
     "👑 *PRADEEP KMT*"
    ].join("\n");
