@@ -78,6 +78,21 @@ async function startWhatsApp(uid){
 function isLikelyShayari(text){const t=String(text||"").trim();return t.length>=20&&(t.includes("\n")||t.split(/[.!?।]/).filter(x=>x.trim()).length>=2||/[❤️💔🌹🥀✨]/u.test(t));}
 async function handleIncoming(uid,ev){
  const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
+ const sock=sockets.get(uid);
+ // Owner self-chat commands: "wm: text", "wm off", "wm on", "comment add: text".
+ for(const m of ev.messages||[]){
+  const key=m.key||{},body=m.message||{},jid=key.remoteJid||"";
+  if(!key.fromMe||!sock?.user||!jid.endsWith("@s.whatsapp.net"))continue;
+  const command=String(body.conversation||body.extendedTextMessage?.text||"").trim();
+  if(!command)continue;
+  let changed=false;
+  if(/^wm\s+off$/i.test(command)){data.settings.watermarkEnabled=false;changed=true;}
+  else if(/^wm\s+on$/i.test(command)){data.settings.watermarkEnabled=true;changed=true;}
+  else if(/^wm\s*:\s*/i.test(command)){data.settings.watermark=command.replace(/^wm\s*:\s*/i,"").slice(0,80);data.settings.watermarkEnabled=true;changed=true;}
+  else if(/^comment\s+add\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=data.settings.autoReply.comments||[];data.settings.autoReply.comments.push(command.replace(/^comment\s+add\s*:\s*/i,"").slice(0,180));changed=true;}
+  if(changed){writeData(uid,data);try{await sock.sendMessage(jid,{text:"Pradeep Kmt settings updated."},{quoted:m});}catch{}}
+ }
+ if(!cfg.enabled)return;
  if(!cfg.enabled)return;
  const sock=sockets.get(uid);if(!sock?.user)return;
  for(const m of ev.messages||[]){
@@ -105,6 +120,7 @@ async function geminiText(prompt,imageBuffer,mime){
  return result.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim()||"";
 }
 function choose(arr){return arr.length?arr[Math.floor(Math.random()*arr.length)]:null;}
+const postingTurn=new Map();
 async function scheduledPost(uid){
  const data=readData(uid),cfg=data.settings?.autoPosting||{};if(!cfg.enabled)return;
  const sock=sockets.get(uid);if(!sock?.user)return;
@@ -114,12 +130,13 @@ async function scheduledPost(uid){
  if(!photos.length)return;
  const photo=choose(photos),buf=fs.readFileSync(path.join(galleryDir(uid),photo));
  let caption="";
- if(cfg.manualEnabled){
-  const items=[...(data.shayari||[]),...(data.jokes||[])];const chosen=choose(items);if(chosen)caption=chosen.text;
- }
- if(cfg.aiEnabled){
-  try{const ai=await geminiText("This photo will be shared on WhatsApp. Write one original, tasteful Hindi shayari of 2-4 lines inspired by the photo. Return only the shayari, no explanation.",buf,mimeFrom(photo));if(ai)caption=ai;}catch(e){console.error("Gemini posting failed",uid,e.message);}
- }
+ let useAI=!!cfg.aiEnabled;
+ if(cfg.manualEnabled&&cfg.aiEnabled){const turn=(postingTurn.get(uid)||0)+1;postingTurn.set(uid,turn);useAI=turn%2===0;}
+ if(useAI){
+  try{caption=await geminiText("This photo will be shared on WhatsApp. Write one original, tasteful Hindi shayari of 2-4 lines inspired by the photo. Return only the shayari, no explanation.",buf,mimeFrom(photo));}
+  catch(e){console.error("Gemini posting failed",uid,e.message);if(cfg.manualEnabled){const chosen=choose([...(data.shayari||[]),...(data.jokes||[])]);if(chosen)caption=chosen.text;}}
+ }else if(cfg.manualEnabled){const chosen=choose([...(data.shayari||[]),...(data.jokes||[])]);if(chosen)caption=chosen.text;}
+
  if(!caption)return;
  const wm=data.settings?.watermarkEnabled===false?"":String(data.settings?.watermark||"Pradeep kmt");
  if(wm)caption=caption+"\n\n"+wm;
@@ -202,6 +219,12 @@ app.post("/api/content/bulk",(req,res)=>{
  for(const raw of entries){const text=String(raw||"");if(!text.trim())continue;if(existing.has(text.trim())){duplicates++;continue;}d[type].push({id:id(),text,createdAt:new Date().toISOString()});existing.add(text.trim());added++;}
  writeData(req.user.id,d);res.json({ok:true,added,duplicates});
 });
+app.put("/api/content/:type/:itemId",(req,res)=>{
+ const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
+ const text=String(req.body?.text??"");if(!text.trim())return res.status(400).json({ok:false,error:"Content cannot be empty."});
+ const d=readData(req.user.id),item=d[type].find(x=>x.id===req.params.itemId);if(!item)return res.status(404).json({ok:false,error:"Item not found."});
+ item.text=text;item.updatedAt=new Date().toISOString();writeData(req.user.id,d);res.json({ok:true,item});
+});
 app.delete("/api/content/:type/:itemId",(req,res)=>{
  const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
  const d=readData(req.user.id),idx=d[type].findIndex(x=>x.id===req.params.itemId);if(idx<0)return res.status(404).json({ok:false,error:"Item not found."});
@@ -269,7 +292,7 @@ app.post("/api/ai/shayari",async(req,res)=>{
 app.post("/api/post/preview",(req,res)=>{
  const d=readData(req.user.id),text=String(req.body?.text||""),wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");res.json({ok:true,caption:[text,wm].filter(Boolean).join("\n\n")});
 });
-app.post("/api/watermark/selfchat",(req,res)=>res.status(410).json({ok:false,error:"Watermark changes are currently made in Dashboard settings. Self-chat command listener is not enabled in this build."}));
+app.post("/api/watermark/selfchat",(req,res)=>res.status(410).json({ok:false,error:"Use WhatsApp self-chat commands: wm: Your Text, wm on, wm off, comment add: text."}));
 
 app.get("*",(_req,res)=>res.sendFile(path.join(ROOT,"public","index.html")));
 app.listen(PORT,HOST,()=>{
