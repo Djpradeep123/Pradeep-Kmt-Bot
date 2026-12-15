@@ -114,7 +114,7 @@ app.use("/api",(req,res,next)=>{
  return auth(req,res,next);
 });
 function requireWA(req,res){const s=sockets.get(req.controlUserId||req.user.id);if(!s||!s.user){res.status(409).json({ok:false,error:"Your WhatsApp account is not connected."});return null;}return s;}
-function getStatus(uid){const s=sockets.get(uid);return {connected:!!s?.user,connecting:!!s?.__connecting,phone:s?.user?.id?.split(":")[0]||null,name:s?.user?.name||null,accountType:s?.__accountType||"detecting",pairing:pairing.has(uid)};}
+function getStatus(uid){const s=sockets.get(uid);const me=s?.user||s?.authState?.creds?.me||null;const rawName=String(me?.name||"").trim();return {connected:!!s?.user,connecting:!!s?.__connecting,phone:me?.id?.split(":")[0]||s?.user?.id?.split(":")[0]||null,name:rawName||null,identitySource:rawName?"whatsapp-linked-profile":"unavailable",accountType:s?.__accountType||"detecting",pairing:pairing.has(uid)};}
 
 async function startWhatsApp(uid){
  if(sockets.get(uid))return sockets.get(uid);
