@@ -565,7 +565,7 @@ app.post("/api/post/preview",(req,res)=>{
  const items=[...(d.shayari||[]),...(d.jokes||[])];
  if(!photos.length)return res.status(400).json({ok:false,error:"Photo Studio में कोई फोटो नहीं है।"});
  if(!items.length)return res.status(400).json({ok:false,error:"Manual Posting के लिए कोई Shayari/Joke सेव नहीं है।"});
- const photo=choose(photos),item=choose(items),postFormat=String(d.settings?.postFormat||"").toUpperCase(),formattedText=postFormat?applySelfChatFormat(String(item.text||""),postFormat):String(item.text||""),wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");
+ const photo=choose(photos),item=choose(items),postFormat=getSharedPostFormat(),formattedText=postFormat?applySelfChatFormat(String(item.text||""),postFormat):String(item.text||""),wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");
  res.json({ok:true,photo,caption:[formattedText,wm].filter(Boolean).join("\n\n"),postFormat:postFormat||"PLAIN"});
 });
 app.post("/api/watermark/selfchat",(req,res)=>res.status(410).json({ok:false,error:"Use WhatsApp self-chat commands: wm: Your Text, wm on, wm off, comment add: text."}));
