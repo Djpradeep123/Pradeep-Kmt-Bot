@@ -92,15 +92,26 @@ async function startWhatsApp(uid){
   if(u.qr&&!settled){settled=true;resolveReady();}
   if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
    const welcome=["👑 *PRADEEP KMT  |  VIP CONNECTED*","━━━━━━━━━━━━━━━━━━━━","🟢 *WHATSAPP STATUS: ONLINE*","✨ आपका WhatsApp Bot सफलतापूर्वक कनेक्ट हो गया है।","━━━━━━━━━━━━━━━━━━━━","⚡ *PREMIUM FEATURES*","✦ Auto Shayari & Joke Posting","✦ AI Photo Shayari / Joke","✦ Smart Caption Formatting","✦ Auto Reply & Watermark Control","","🎨 *FORMAT COMMAND CENTER*","B  ➜ Bold","I  ➜ Italic + Highlight","M ➜ Monospace","F  ➜ Inline Frame","Q ➜ Quote + Highlight","H ➜ Smart Highlight","","📩 Self Chat में केवल एक Command भेजें।","चुना हुआ फॉर्मेट अगले Command तक Active रहेगा।","━━━━━━━━━━━━━━━━━━━━","👑 *POWERED BY PRADEEP KMT*"].join("\n");
-   const rawSelfJid=String(sock.user?.id||"");
+   const rawSelfJid=String(sock.user?.lid||sock.user?.id||"");
    const selfJid=rawSelfJid.replace(/:\\d+(?=@)/,"");
    if(selfJid){
-    setTimeout(()=>{
-     sock.sendMessage(selfJid,{text:welcome})
-      .then(sent=>{if(sent?.key?.id)termLog("OK","VIP welcome message WhatsApp ko send kar diya gaya.");else termLog("WARN","VIP welcome returned no message ID · "+selfJid);})
-      .catch(e=>termLog("ERROR","VIP welcome delivery request failed · "+e.message));
+    setTimeout(async()=>{
+     try{
+      const sent=await sock.sendMessage(selfJid,{text:welcome});
+      if(sent?.key?.id)termLog("OK","VIP welcome request accepted · Self Chat LID");
+      else termLog("WARN","VIP welcome was not confirmed by WhatsApp");
+     }catch(e){
+      termLog("ERROR","VIP welcome failed on Self Chat LID · "+e.message);
+      if(sock.user?.id&&sock.user.id!==rawSelfJid){
+       const pnJid=String(sock.user.id).replace(/:\\d+(?=@)/,"");
+       try{
+        const fallback=await sock.sendMessage(pnJid,{text:welcome});
+        if(fallback?.key?.id)termLog("OK","VIP welcome request accepted · Self Chat PN fallback");
+       }catch(fallbackError){termLog("ERROR","VIP welcome PN fallback failed · "+fallbackError.message);}
+      }
+     }
     },2500);
-   }else termLog("WARN","VIP connection message skipped: own WhatsApp number unavailable");
+   }else termLog("WARN","VIP connection message skipped: own WhatsApp ID unavailable");
   }
   if(u.connection==="connecting"){sock.__connecting=true;termLog("INFO","WhatsApp connecting · user "+uid);}
   if(u.connection==="close"){
