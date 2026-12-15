@@ -380,7 +380,7 @@ function initAdmin(){
 }
 initAdmin();
 
-app.get("/api/health",(_req,res)=>res.json({ok:true,app:"Pradeep Kmt",status:"running",features:{multiUser:true,gemini:!!getGeminiKey(),scheduler:true,autoReply:true}}));
+app.get("/api/health",(_req,res)=>res.json({ok:true,app:"Pradeep Kmt",status:"running",features:{multiUser:true,gemini:readStore().users.some(u=>!!getGeminiKey(u.id)),scheduler:true,autoReply:true}}));
 app.get("/api/setup/status",(_req,res)=>{const store=readStore();res.json({setupRequired:!store.users.some(u=>u.role==="admin")});});
 app.post("/api/setup/admin",(req,res)=>{
  const store=readStore();if(store.users.some(u=>u.role==="admin"))return res.status(409).json({ok:false,error:"Initial setup has already been completed."});
@@ -414,7 +414,7 @@ app.post("/api/auth/logout",auth,(req,res)=>{sessions.delete(req.token);res.json
 app.get("/api/auth/me",auth,(req,res)=>res.json({ok:true,user:cleanUser(req.user)}));
 
 app.get("/api/admin/users",auth,admin,(_req,res)=>res.json({ok:true,users:readStore().users.map(cleanUser)}));
-app.get("/api/gemini/key",(req,res)=>{const uid=req.controlUserId,status=geminiStatus(uid),key=getGeminiKey(uid);res.json({configured:!!key,keyCount:key?1:0,activated:!!key&&status.lastHttpStatus===200,lastError:status.lastError,lastHttpStatus:status.lastHttpStatus});});
+app.get("/api/gemini/key",async(req,res)=>{const uid=req.controlUserId,key=getGeminiKey(uid);if(key){try{await geminiText(uid,"Reply with exactly: GEMINI_OK",null,null);return res.json({configured:true,keyCount:1,activated:true,message:"GEMINI AI ACTIVATED · Connection verified."});}catch(e){const status=geminiStatus(uid);return res.json({configured:true,keyCount:1,activated:false,lastError:e.message,lastHttpStatus:status.lastHttpStatus});}}res.json({configured:false,keyCount:0,activated:false,lastError:"Gemini API Key not configured."});});
 app.put("/api/gemini/key",async(req,res)=>{const uid=req.controlUserId,raw=String(req.body?.key||"").trim();if(!raw)return res.status(400).json({ok:false,error:"एक Gemini API Key डालें।"});if(/[\r\n,;]/.test(raw))return res.status(400).json({ok:false,error:"एक बार में केवल एक Gemini API Key डालें।"});if(raw.length<20)return res.status(400).json({ok:false,error:"Gemini API Key अधूरी या गलत लग रही है।"});try{await geminiText(uid,"Reply with exactly: GEMINI_OK",null,null,raw);const d=readData(uid);d.settings=d.settings||{};d.settings.geminiApiKey=raw;writeData(uid,d);res.json({ok:true,configured:true,activated:true,keyCount:1,message:"GEMINI AI ACTIVATED · Connection verified successfully."});}catch(e){res.status(502).json({ok:false,error:e.message,activated:false});}});
 app.post("/api/gemini/key/test",async(req,res)=>{const uid=req.controlUserId;try{const output=await geminiText(uid,"Reply with exactly: GEMINI_OK",null,null);res.json({ok:true,activated:true,message:"GEMINI AI ACTIVATED · Connection successful.",reply:output,keyCount:1});}catch(e){res.status(502).json({ok:false,error:e.message,activated:false,status:geminiStatus(uid)});}});
 app.post("/api/admin/users",auth,admin,(req,res)=>{
