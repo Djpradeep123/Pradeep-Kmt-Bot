@@ -309,28 +309,10 @@ async function handleIncoming(uid,ev){
   termLog("BOT","Auto reply sent · comment "+(commentIndex+1)+"/"+comments.length+" · user "+uid);
  }
 }
-let geminiKeyIndex=0;
-let geminiRuntimeStatus={lastError:"",lastErrorAt:null,lastSuccessAt:null,lastHttpStatus:null};
-function getGeminiKeys(){try{const saved=JSON.parse(fs.readFileSync(GEMINI_KEY_FILE,"utf8"));const keys=Array.isArray(saved.keys)?saved.keys:(saved.key?[saved.key]:[]);return process.env.GEMINI_API_KEY?[process.env.GEMINI_API_KEY,...keys.filter(k=>k!==process.env.GEMINI_API_KEY)]:keys;}catch{return process.env.GEMINI_API_KEY?[process.env.GEMINI_API_KEY]:[];}}
-function getGeminiKey(){return getGeminiKeys()[geminiKeyIndex%Math.max(1,getGeminiKeys().length)]||"";}
-async function geminiText(prompt,imageBuffer,mime){
- const keys=getGeminiKeys();if(!keys.length){const e=new Error("Gemini API key is not configured. Add one or more keys in Dashboard Settings.");geminiRuntimeStatus.lastError=e.message;geminiRuntimeStatus.lastErrorAt=new Date().toISOString();throw e;}
- const model=process.env.GEMINI_MODEL||"gemini-3.5-flash-lite",parts=[{text:prompt}];
- if(imageBuffer)parts.push({inline_data:{mime_type:mime||"image/jpeg",data:imageBuffer.toString("base64")}});
- let lastError=null;
- for(let attempt=0;attempt<keys.length;attempt++){
-  const index=(geminiKeyIndex+attempt)%keys.length;
-  try{
-   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(keys[index]),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:0.9,maxOutputTokens:500}})});
-   const result=await response.json();
-   if(!response.ok){const message=result.error?.message||"Gemini request failed.";lastError=new Error("HTTP "+response.status+" · "+message);lastError.httpStatus=response.status;continue;}
-   const output=result.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim()||"";
-   if(!output)throw new Error("Gemini returned an empty response.");
-   geminiKeyIndex=index;geminiRuntimeStatus={lastError:"",lastErrorAt:null,lastSuccessAt:new Date().toISOString(),lastHttpStatus:200};return output;
-  }catch(e){lastError=e;}
- }
- const message="All "+keys.length+" Gemini API key(s) failed. "+(lastError?.message||"Unknown Gemini error.");geminiRuntimeStatus={lastError:message,lastErrorAt:new Date().toISOString(),lastSuccessAt:geminiRuntimeStatus.lastSuccessAt,lastHttpStatus:lastError?.httpStatus||null};throw new Error(message);
-}
+const geminiRuntimeStatus=new Map();
+function geminiStatus(uid){return geminiRuntimeStatus.get(uid)||{lastError:"",lastErrorAt:null,lastSuccessAt:null,lastHttpStatus:null};}
+function getGeminiKey(uid){if(!uid)return "";try{const saved=readData(uid).settings?.geminiApiKey;if(typeof saved==="string"&&saved.trim())return saved.trim();}catch{}try{const saved=JSON.parse(fs.readFileSync(GEMINI_KEY_FILE,"utf8"));const keys=Array.isArray(saved.keys)?saved.keys:(saved.key?[saved.key]:[]);return String(keys[0]||process.env.GEMINI_API_KEY||"").trim();}catch{return String(process.env.GEMINI_API_KEY||"").trim();}}
+async function geminiText(uid,prompt,imageBuffer,mime,keyOverride){const key=String(keyOverride||getGeminiKey(uid)||"").trim();if(!key){const e=new Error("Gemini API key is not configured for this account. Add one in Dashboard Settings.");geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:e.message,lastErrorAt:new Date().toISOString(),lastHttpStatus:null});throw e;}const model=process.env.GEMINI_MODEL||"gemini-3.5-flash-lite",parts=[{text:prompt}];if(imageBuffer)parts.push({inline_data:{mime_type:mime||"image/jpeg",data:imageBuffer.toString("base64")}});try{const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:0.9,maxOutputTokens:500}})});let result={};try{result=await response.json();}catch{}if(!response.ok){const e=new Error("HTTP "+response.status+" · "+(result.error?.message||"Gemini request failed."));e.httpStatus=response.status;throw e;}const output=result.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim()||"";if(!output)throw new Error("Gemini returned an empty response.");geminiRuntimeStatus.set(uid,{lastError:"",lastErrorAt:null,lastSuccessAt:new Date().toISOString(),lastHttpStatus:200});return output;}catch(e){geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:e.message,lastErrorAt:new Date().toISOString(),lastHttpStatus:e.httpStatus||null});throw e;}}
 function choose(arr){return arr.length?arr[Math.floor(Math.random()*arr.length)]:null;}
 function removePostedLibraryItem(uid,itemId){if(!itemId)return false;const d=readData(uid);let removed=false;for(const type of ["shayari","jokes"]){const idx=d[type].findIndex(x=>x.id===itemId);if(idx>=0){d[type].splice(idx,1);removed=true;break;}}if(removed){delete d.trash;writeData(uid,d);}return removed;}
 function removePostedPhoto(uid,name){if(!name)return false;const file=path.join(galleryDir(uid),path.basename(name));if(!fs.existsSync(file))return false;fs.unlinkSync(file);return true;}
@@ -345,7 +327,7 @@ async function scheduledPost(uid,mode){
  if(!photos.length){logPostSkip(uid,mode,"Photo Studio is empty");return;}
  const manualItems=[...(data.shayari||[]).map(x=>({...x,type:"shayari"})),...(data.jokes||[]).map(x=>({...x,type:"jokes"}))];
  if(mode==="manual"&&!manualItems.length){logPostSkip(uid,mode,"no saved Shayari/Jokes (add content in Dashboard)");return;}
- if(mode==="ai"&&!getGeminiKey()){logPostSkip(uid,mode,"Gemini API key is not configured");return;}
+ if(mode==="ai"&&!getGeminiKey(uid)){logPostSkip(uid,mode,"Gemini API key is not configured");return;}
  termLog("INFO",mode.toUpperCase()+" posting attempt · group "+groupId+" · photos "+photos.length+" · content "+manualItems.length+" · user "+uid);
  let photo=null,buf=null,caption="",chosenItem=null;
  if(mode==="manual"){
@@ -353,9 +335,9 @@ async function scheduledPost(uid,mode){
   chosenItem=choose(manualItems);if(!chosenItem)return;
   photo=choose(photos);buf=fs.readFileSync(path.join(galleryDir(uid),photo));caption=String(chosenItem.text||"");
  }else{
-  if(!getGeminiKey())return;
+  if(!getGeminiKey(uid))return;
   photo=choose(photos);buf=fs.readFileSync(path.join(galleryDir(uid),photo));
-  caption=await geminiText("Look carefully at the attached photo and choose the most suitable format for its visible subject and mood: either a short original Hindi shayari (2-4 lines) OR a clean, funny Hindi joke (1-3 lines). Make the text specifically relevant to what is visible in the photo. Return only the Hindi text, with no label, explanation, hashtags, or quotation marks.",buf,mimeFrom(photo));
+  caption=await geminiText(uid,"Look carefully at the attached photo and choose the most suitable format for its visible subject and mood: either a short original Hindi shayari (2-4 lines) OR a clean, funny Hindi joke (1-3 lines). Make the text specifically relevant to what is visible in the photo. Return only the Hindi text, with no label, explanation, hashtags, or quotation marks.",buf,mimeFrom(photo));
  }
  if(!caption.trim())return;
  const postFormat=getSharedPostFormat();
@@ -432,13 +414,9 @@ app.post("/api/auth/logout",auth,(req,res)=>{sessions.delete(req.token);res.json
 app.get("/api/auth/me",auth,(req,res)=>res.json({ok:true,user:cleanUser(req.user)}));
 
 app.get("/api/admin/users",auth,admin,(_req,res)=>res.json({ok:true,users:readStore().users.map(cleanUser)}));
-app.get("/api/admin/ai-key",auth,admin,(_req,res)=>res.json({configured:getGeminiKeys().length>0,keyCount:getGeminiKeys().length,lastError:geminiRuntimeStatus.lastError,lastErrorAt:geminiRuntimeStatus.lastErrorAt,lastSuccessAt:geminiRuntimeStatus.lastSuccessAt,lastHttpStatus:geminiRuntimeStatus.lastHttpStatus}));
-app.put("/api/admin/ai-key",auth,admin,(req,res)=>{
- const raw=String(req.body?.keys||req.body?.key||"");const keys=[...new Set(raw.split(/[\\r\\n,;]+/).map(x=>x.trim()).filter(Boolean))];
- if(!keys.length||keys.some(k=>k.length<20))return res.status(400).json({ok:false,error:"Paste one or more valid Gemini API keys (one per line)."});
- fs.writeFileSync(GEMINI_KEY_FILE,JSON.stringify({keys,updatedAt:new Date().toISOString()}),{mode:0o600});geminiKeyIndex=0;geminiRuntimeStatus={lastError:"",lastErrorAt:null,lastSuccessAt:geminiRuntimeStatus.lastSuccessAt,lastHttpStatus:null};res.json({ok:true,configured:true,keyCount:keys.length});
-});
-app.post("/api/admin/ai-key/test",auth,admin,async(_req,res)=>{try{const output=await geminiText("Reply with exactly: GEMINI_OK",null,null);res.json({ok:true,message:"Gemini connection successful.",reply:output,keyCount:getGeminiKeys().length});}catch(e){res.status(502).json({ok:false,error:e.message,status:geminiRuntimeStatus});}});
+app.get("/api/gemini/key",(req,res)=>{const uid=req.controlUserId,status=geminiStatus(uid),key=getGeminiKey(uid);res.json({configured:!!key,keyCount:key?1:0,activated:!!key&&status.lastHttpStatus===200,lastError:status.lastError,lastHttpStatus:status.lastHttpStatus});});
+app.put("/api/gemini/key",async(req,res)=>{const uid=req.controlUserId,raw=String(req.body?.key||"").trim();if(!raw)return res.status(400).json({ok:false,error:"एक Gemini API Key डालें।"});if(/[\r\n,;]/.test(raw))return res.status(400).json({ok:false,error:"एक बार में केवल एक Gemini API Key डालें।"});if(raw.length<20)return res.status(400).json({ok:false,error:"Gemini API Key अधूरी या गलत लग रही है।"});try{await geminiText(uid,"Reply with exactly: GEMINI_OK",null,null,raw);const d=readData(uid);d.settings=d.settings||{};d.settings.geminiApiKey=raw;writeData(uid,d);res.json({ok:true,configured:true,activated:true,keyCount:1,message:"GEMINI AI ACTIVATED · Connection verified successfully."});}catch(e){res.status(502).json({ok:false,error:e.message,activated:false});}});
+app.post("/api/gemini/key/test",async(req,res)=>{const uid=req.controlUserId;try{const output=await geminiText(uid,"Reply with exactly: GEMINI_OK",null,null);res.json({ok:true,activated:true,message:"GEMINI AI ACTIVATED · Connection successful.",reply:output,keyCount:1});}catch(e){res.status(502).json({ok:false,error:e.message,activated:false,status:geminiStatus(uid)});}});
 app.post("/api/admin/users",auth,admin,(req,res)=>{
  const login=String(req.body?.login||"").trim(),password=String(req.body?.password||""),displayName=String(req.body?.displayName||login).trim();
  if(!/^\d{3}$/.test(login))return res.status(400).json({ok:false,error:"Login ID must be exactly 3 digits."});
@@ -621,12 +599,12 @@ app.put("/api/settings",(req,res)=>{
  if(incoming.autoReply&&typeof incoming.autoReply==="object"){
   const a=incoming.autoReply;d.settings.autoReply={...d.settings.autoReply,enabled:!!a.enabled,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?(()=>{const seen=new Set();return a.comments.map(x=>String(x).trim()).filter(x=>{if(!x||x.length>180)return false;const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;}).slice(0,500);})():[]};
  }
- writeData(req.controlUserId,d);resetScheduler(req.controlUserId);res.json({ok:true,settings:d.settings,geminiConfigured:!!getGeminiKey()});
+ writeData(req.controlUserId,d);resetScheduler(req.controlUserId);res.json({ok:true,settings:d.settings,geminiConfigured:!!getGeminiKey(req.controlUserId)});
 });
 app.post("/api/ai/analyze",(req,res)=>{res.status(400).json({ok:false,error:"Use /api/ai/shayari with a selected gallery photo."});});
 app.post("/api/ai/shayari",async(req,res)=>{
  const name=path.basename(String(req.body?.image||"")),file=path.join(galleryDir(req.controlUserId),name);if(!name||!fs.existsSync(file))return res.status(404).json({ok:false,error:"Select a photo from your gallery."});
- try{const text=await geminiText("Study the attached photo and write one original Hindi shayari in 2–4 lines that matches its mood. Preserve Hindi script. Return only the shayari.",fs.readFileSync(file),mimeFrom(name));if(!text)throw new Error("Gemini returned an empty response.");res.json({ok:true,text});}
+ try{const text=await geminiText(req.controlUserId,"Study the attached photo and write one original Hindi shayari in 2–4 lines that matches its mood. Preserve Hindi script. Return only the shayari.",fs.readFileSync(file),mimeFrom(name));if(!text)throw new Error("Gemini returned an empty response.");res.json({ok:true,text});}
  catch(e){res.status(503).json({ok:false,error:e.message});}
 });
 app.post("/api/post/preview",(req,res)=>{
