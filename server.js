@@ -138,7 +138,7 @@ async function scheduledPost(uid){
  let useAI=!!cfg.aiEnabled;
  if(cfg.manualEnabled&&cfg.aiEnabled){const turn=(postingTurn.get(uid)||0)+1;postingTurn.set(uid,turn);useAI=turn%2===0;}
  if(useAI){
-  try{caption=await geminiText("This photo will be shared on WhatsApp. Write one original, tasteful Hindi shayari of 2-4 lines inspired by the photo. Return only the shayari, no explanation.",buf,mimeFrom(photo));}
+  try{caption=await geminiText("Look carefully at the attached photo and choose the most suitable format for its visible subject and mood: either a short original Hindi shayari (2-4 lines) OR a clean, funny Hindi joke (1-3 lines). Do not force a joke if the photo suits shayari better, and do not force shayari if a joke fits better. Make the text specifically relevant to what is visible in the photo. Return only the Hindi text, with no label, explanation, hashtags, or quotation marks.",buf,mimeFrom(photo));}
   catch(e){console.error("Gemini posting failed",uid,e.message);if(cfg.manualEnabled){const chosen=choose([...(data.shayari||[]).map(x=>({...x,type:"shayari"})),...(data.jokes||[]).map(x=>({...x,type:"jokes"}))]);if(chosen){caption=chosen.text;chosenItem=chosen;}}}
  }else if(cfg.manualEnabled){const chosen=choose([...(data.shayari||[]).map(x=>({...x,type:"shayari"})),...(data.jokes||[]).map(x=>({...x,type:"jokes"}))]);if(chosen){caption=chosen.text;chosenItem=chosen;}}
 
