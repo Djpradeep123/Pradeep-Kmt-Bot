@@ -11,6 +11,7 @@ const HOST = process.env.HOST || "127.0.0.1";
 const ROOT = __dirname;
 const USERS_DIR = path.join(ROOT, "users");
 const STORE_FILE = path.join(ROOT, "data", "store.json");
+const GEMINI_KEY_FILE = path.join(ROOT, "data", "gemini-key.json");
 const SESSION_SECRET = process.env.SESSION_SECRET || "";
 const sessions = new Map();
 const sockets = new Map();
@@ -109,8 +110,9 @@ async function handleIncoming(uid,ev){
   await sock.sendMessage(jid,{text:comment},{quoted:m});
  }
 }
+function getGeminiKey(){try{return process.env.GEMINI_API_KEY||JSON.parse(fs.readFileSync(GEMINI_KEY_FILE,"utf8")).key||"";}catch{return process.env.GEMINI_API_KEY||"";}}
 async function geminiText(prompt,imageBuffer,mime){
- const key=process.env.GEMINI_API_KEY;if(!key)throw new Error("Gemini API key is not configured in .env.");
+ const key=getGeminiKey();if(!key)throw new Error("Gemini API key is not configured. Ask the admin to add it in Dashboard settings.");
  const model=process.env.GEMINI_MODEL||"gemini-2.0-flash";
  const parts=[{text:prompt}];
  if(imageBuffer)parts.push({inline_data:{mime_type:mime||"image/jpeg",data:imageBuffer.toString("base64")}});
@@ -156,7 +158,14 @@ function initAdmin(){
 }
 initAdmin();
 
-app.get("/api/health",(_req,res)=>res.json({ok:true,app:"Pradeep Kmt",status:"running",features:{multiUser:true,gemini:!!process.env.GEMINI_API_KEY,scheduler:true,autoReply:true}}));
+app.get("/api/health",(_req,res)=>res.json({ok:true,app:"Pradeep Kmt",status:"running",features:{multiUser:true,gemini:!!getGeminiKey(),scheduler:true,autoReply:true}}));
+app.get("/api/setup/status",(_req,res)=>res.json({setupRequired:!readStore().users.length}));
+app.post("/api/setup/admin",(req,res)=>{
+ const store=readStore();if(store.users.length)return res.status(409).json({ok:false,error:"Initial setup has already been completed."});
+ const login=String(req.body?.login||"").trim(),password=String(req.body?.password||"");
+ if(!/^[a-zA-Z0-9_.-]{3,32}$/.test(login)||password.length<10)return res.status(400).json({ok:false,error:"Choose a 3–32 character Login ID and a password of at least 10 characters."});
+ const p=hashPassword(password),u={id:id(),login,displayName:"Administrator",role:"admin",enabled:true,salt:p.salt,passwordHash:p.hash,createdAt:new Date().toISOString()};store.users.push(u);writeStore(store);ensureUserFiles(u.id);res.status(201).json({ok:true,message:"Admin account created. Please sign in."});
+});
 app.post("/api/auth/login",(req,res)=>{
  const login=String(req.body?.login||"").trim(),password=String(req.body?.password||"");
  const u=readStore().users.find(x=>x.login.toLowerCase()===login.toLowerCase()&&x.enabled);
@@ -167,6 +176,11 @@ app.post("/api/auth/logout",auth,(req,res)=>{sessions.delete(req.token);res.json
 app.get("/api/auth/me",auth,(req,res)=>res.json({ok:true,user:cleanUser(req.user)}));
 
 app.get("/api/admin/users",auth,admin,(_req,res)=>res.json({ok:true,users:readStore().users.map(cleanUser)}));
+app.get("/api/admin/ai-key",auth,admin,(_req,res)=>res.json({configured:!!getGeminiKey()}));
+app.put("/api/admin/ai-key",auth,admin,(req,res)=>{
+ const key=String(req.body?.key||"").trim();if(key.length<20)return res.status(400).json({ok:false,error:"Enter a valid Gemini API key."});
+ fs.writeFileSync(GEMINI_KEY_FILE,JSON.stringify({key,updatedAt:new Date().toISOString()}),{mode:0o600});res.json({ok:true,configured:true});
+});
 app.post("/api/admin/users",auth,admin,(req,res)=>{
  const login=String(req.body?.login||"").trim(),password=String(req.body?.password||""),displayName=String(req.body?.displayName||login).trim();
  if(!/^[a-zA-Z0-9_.-]{3,32}$/.test(login))return res.status(400).json({ok:false,error:"Login ID must be 3–32 letters, numbers, dot, underscore or hyphen."});
@@ -280,7 +294,7 @@ app.put("/api/settings",(req,res)=>{
  if(incoming.autoReply&&typeof incoming.autoReply==="object"){
   const a=incoming.autoReply;d.settings.autoReply={...d.settings.autoReply,enabled:!!a.enabled,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?a.comments.map(x=>String(x).trim()).filter(Boolean).slice(0,100):[]};
  }
- writeData(req.user.id,d);resetScheduler(req.user.id);res.json({ok:true,settings:d.settings,geminiConfigured:!!process.env.GEMINI_API_KEY});
+ writeData(req.user.id,d);resetScheduler(req.user.id);res.json({ok:true,settings:d.settings,geminiConfigured:!!getGeminiKey()});
 });
 app.post("/api/ai/analyze",(req,res)=>{res.status(400).json({ok:false,error:"Use /api/ai/shayari with a selected gallery photo."});});
 app.post("/api/ai/shayari",async(req,res)=>{
