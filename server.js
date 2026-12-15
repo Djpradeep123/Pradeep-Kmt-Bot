@@ -38,7 +38,7 @@ function cleanUser(u){return {id:u.id,login:u.login,displayName:u.displayName,ro
 function userDir(uid){return path.join(USERS_DIR,uid);}
 function userDataFile(uid){return path.join(userDir(uid),"data.json");}
 function galleryDir(uid){return path.join(userDir(uid),"uploads");}
-function ensureUserFiles(uid){fs.mkdirSync(galleryDir(uid),{recursive:true});if(!fs.existsSync(userDataFile(uid)))fs.writeFileSync(userDataFile(uid),JSON.stringify({shayari:[],jokes:[],settings:{watermark:"Pradeep kmt",watermarkEnabled:true,autoPosting:{enabled:false,intervalMinutes:60,groupIds:[]},autoReply:{enabled:false,groupIds:[],comments:["Wow","Super","Nyc"]},commentGroups:[]}},null,2));}
+function ensureUserFiles(uid){fs.mkdirSync(galleryDir(uid),{recursive:true});if(!fs.existsSync(userDataFile(uid)))fs.writeFileSync(userDataFile(uid),JSON.stringify({shayari:[],jokes:[],settings:{watermark:"Pradeep kmt",watermarkEnabled:true,autoPosting:{enabled:false,intervalSeconds:1,groupIds:[]},autoReply:{enabled:false,groupIds:[],comments:["Wow","Super","Nyc"]},commentGroups:[]}},null,2));}
 function readData(uid){ensureUserFiles(uid);try{const d=JSON.parse(fs.readFileSync(userDataFile(uid),"utf8"));delete d.trash;return d;}catch{return {shayari:[],jokes:[],settings:{}};}}
 function writeData(uid,d){ensureUserFiles(uid);delete d.trash;const p=userDataFile(uid),t=p+".tmp";fs.writeFileSync(t,JSON.stringify(d,null,2));fs.renameSync(t,p);}
 function auth(req,res,next){
@@ -154,9 +154,19 @@ async function scheduledPost(uid){
 }
 function mimeFrom(name){const ext=path.extname(name).toLowerCase();return ext===".png"?"image/png":ext===".webp"?"image/webp":"image/jpeg";}
 function resetScheduler(uid){
- if(timers.has(uid)){clearInterval(timers.get(uid));timers.delete(uid);}
+ if(timers.has(uid)){clearTimeout(timers.get(uid));timers.delete(uid);}
  const cfg=readData(uid).settings?.autoPosting||{};
- if(cfg.enabled){const ms=Math.max(5,Number(cfg.intervalMinutes)||60)*60000;timers.set(uid,setInterval(()=>scheduledPost(uid).catch(e=>console.error("Scheduler",uid,e.message)),ms));}
+ if(!cfg.enabled)return;
+ const seconds=Math.max(0,Math.min(20,Number.isFinite(Number(cfg.intervalSeconds))?Number(cfg.intervalSeconds):1));
+ const run=async()=>{
+  try{await scheduledPost(uid);}catch(e){console.error("Scheduler",uid,e.message);}
+  const current=readData(uid).settings?.autoPosting||{};
+  if(current.enabled){
+   const nextSeconds=Math.max(0,Math.min(20,Number.isFinite(Number(current.intervalSeconds))?Number(current.intervalSeconds):1));
+   timers.set(uid,setTimeout(run,(nextSeconds===0?1:nextSeconds)*1000));
+  }else timers.delete(uid);
+ };
+ timers.set(uid,setTimeout(run,seconds*1000));
 }
 function initAdmin(){
  const login=process.env.ADMIN_LOGIN||"";
@@ -355,7 +365,7 @@ app.put("/api/settings",(req,res)=>{
  if(incoming.watermark!==undefined)d.settings.watermark=String(incoming.watermark).slice(0,80);
  if(typeof incoming.watermarkEnabled==="boolean")d.settings.watermarkEnabled=incoming.watermarkEnabled;
  if(incoming.autoPosting&&typeof incoming.autoPosting==="object"){
-  const a=incoming.autoPosting;d.settings.autoPosting={...d.settings.autoPosting,enabled:!!a.enabled,intervalMinutes:Math.max(5,Math.min(10080,Number(a.intervalMinutes)||60)),groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[]};delete d.settings.autoPosting.manualEnabled;delete d.settings.autoPosting.aiEnabled;
+  const a=incoming.autoPosting;const rawSeconds=Number(a.intervalSeconds);d.settings.autoPosting={...d.settings.autoPosting,enabled:!!a.enabled,intervalSeconds:Number.isFinite(rawSeconds)?Math.max(0,Math.min(20,rawSeconds)):1,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[]};delete d.settings.autoPosting.intervalMinutes;delete d.settings.autoPosting.manualEnabled;delete d.settings.autoPosting.aiEnabled;
  }
  if(incoming.autoReply&&typeof incoming.autoReply==="object"){
   const a=incoming.autoReply;d.settings.autoReply={...d.settings.autoReply,enabled:!!a.enabled,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?a.comments.map(x=>String(x).trim()).filter(Boolean).slice(0,100):[]};
