@@ -19,6 +19,15 @@ const pairing = new Set();
 const timers = new Map();
 const replySeen = new Set();
 const replyCounters = new Map();
+const postSkipNotices = new Map();
+function logPostSkip(uid,mode,reason){
+ const key=uid+":"+mode,signature=String(reason);
+ if(postSkipNotices.get(key)===signature)return;
+ postSkipNotices.set(key,signature);
+ termLog("WARN",mode.toUpperCase()+" posting paused: "+signature+" · fix it in Dashboard");
+}
+function clearPostSkip(uid,mode){postSkipNotices.delete(uid+":"+mode);}
+
 
 fs.mkdirSync(path.dirname(STORE_FILE), {recursive:true});
 fs.mkdirSync(USERS_DIR,{recursive:true});
@@ -80,7 +89,11 @@ async function startWhatsApp(uid){
  sock.ev.on("creds.update",saveCreds);
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
-  if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","WhatsApp connected · user "+uid);resetScheduler(uid);}
+  if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","WhatsApp connected successfully");resetScheduler(uid);
+   const selfJid=String(sock.user?.id||"").replace(/:\\d+(?=@)/,"");
+   const welcome=["👑 *PRADEEP KMT  |  VIP CONNECTED*","━━━━━━━━━━━━━━━━━━━━","<escape> </escape>","🟢 *WHATSAPP STATUS: ONLINE*","✨ आपका अकाउंट सफलतापूर्वक कनेक्ट हो गया है।","━━━━━━━━━━━━━━━━━━━━","⚡ *YOUR BOT FEATURES*","• Auto Shayari & Joke Posting","• AI Photo Shayari / Joke","• Smart Caption Formatting","• Auto Reply & Watermark Control","","🎨 *FORMAT COMMAND CENTER*","B  — Bold","I  — Italic + Highlight","M — Monospace","F  — Inline Frame","Q — Quote + Highlight","H — Smart Highlight","","📩 Self Chat में कोई एक कमांड भेजें। चुना हुआ फॉर्मेट अगले कमांड तक Active रहेगा।","━━━━━━━━━━━━━━━━━━━━","👑 *POWERED BY PRADEEP KMT*"].filter(x=>x!=="<escape> </escape>").join("\\n");
+   if(selfJid)sock.sendMessage(selfJid,{text:welcome}).catch(e=>termLog("WARN","VIP connection message could not be sent: "+e.message));
+  }
   if(u.connection==="connecting"){sock.__connecting=true;termLog("INFO","WhatsApp connecting · user "+uid);}
   if(u.connection==="close"){
    sock.__connecting=false;const e=u.lastDisconnect?.error;const code=e?.output?.statusCode||e?.statusCode;
@@ -201,15 +214,15 @@ function removePostedPhoto(uid,name){if(!name)return false;const file=path.join(
 const postingModeTurn=new Map();
 async function scheduledPost(uid,mode){
  const data=readData(uid),cfg=data.settings?.autoPosting||{};
- if(mode==="manual"?!cfg.manualEnabled:!cfg.aiEnabled){termLog("WARN",mode+" posting is disabled · user "+uid);return;}
- const sock=sockets.get(uid);if(!sock?.user){termLog("WARN","Posting skipped: WhatsApp is not connected · user "+uid);return;}
- const groups=cfg.groupIds||[];if(!groups.length){termLog("WARN","Posting skipped: no Auto Posting Groups selected · user "+uid);return;}
- const groupId=choose(groups);if(!groupId){termLog("WARN","Posting skipped: no valid group · user "+uid);return;}
+ if(mode==="manual"?!cfg.manualEnabled:!cfg.aiEnabled){logPostSkip(uid,mode,"posting is disabled");return;}
+ const sock=sockets.get(uid);if(!sock?.user){logPostSkip(uid,mode,"WhatsApp is not connected");return;}
+ const groups=cfg.groupIds||[];if(!groups.length){logPostSkip(uid,mode,"no Auto Posting Groups selected");return;}
+ const groupId=choose(groups);if(!groupId){logPostSkip(uid,mode,"no valid group selected");return;}
  const photos=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
- if(!photos.length){termLog("WARN","Posting skipped: Photo Studio is empty · user "+uid);return;}
+ if(!photos.length){logPostSkip(uid,mode,"Photo Studio is empty");return;}
  const manualItems=[...(data.shayari||[]).map(x=>({...x,type:"shayari"})),...(data.jokes||[]).map(x=>({...x,type:"jokes"}))];
- if(mode==="manual"&&!manualItems.length){termLog("WARN","Manual post skipped: no saved Shayari/Jokes · user "+uid);return;}
- if(mode==="ai"&&!getGeminiKey()){termLog("ERROR","AI post skipped: Gemini API key is not configured · user "+uid);return;}
+ if(mode==="manual"&&!manualItems.length){logPostSkip(uid,mode,"no saved Shayari/Jokes");return;}
+ if(mode==="ai"&&!getGeminiKey()){logPostSkip(uid,mode,"Gemini API key is not configured");return;}
  termLog("INFO",mode.toUpperCase()+" posting attempt · group "+groupId+" · photos "+photos.length+" · content "+manualItems.length+" · user "+uid);
  let photo=null,buf=null,caption="",chosenItem=null;
  if(mode==="manual"){
@@ -226,7 +239,7 @@ async function scheduledPost(uid,mode){
  if(postFormat)caption=applySelfChatFormat(caption,postFormat);
  const wm=data.settings?.watermarkEnabled===false?"":String(data.settings?.watermark||"Pradeep kmt");
  if(wm)caption=caption+"\n\n"+wm;
- await sock.sendMessage(groupId,{image:buf,caption});termLog("BOT",mode.toUpperCase()+" post sent · user "+uid);
+ await sock.sendMessage(groupId,{image:buf,caption});clearPostSkip(uid,mode);termLog("BOT",mode.toUpperCase()+" post sent successfully");
  removePostedPhoto(uid,photo);
  if(chosenItem)removePostedLibraryItem(uid,chosenItem.id);
 }
