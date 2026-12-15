@@ -231,20 +231,33 @@ app.post("/api/whatsapp/disconnect",(req,res)=>{
  const uid=req.user.id,s=sockets.get(uid);if(s){s.logout().catch(()=>{});sockets.delete(uid);}pairing.delete(uid);res.json({ok:true});
 });
 app.get("/api/content",(req,res)=>res.json(readData(req.user.id)));
+function splitContentEntries(raw){
+ const lines=String(raw||"").replace(/\r/g,"").split("\n");
+ const numbered=[],plain=[];let current="",numberedCount=0;
+ const inline=/^\s*(?:\(?\d{1,4}\)?[.)、:\-]\s+|\(\d{1,4}\)\s*)/;
+ const standalone=/^\s*\(?\d{1,4}\)?[.)、:\-]?\s*$/;
+ for(const line of lines){
+  const trimmed=line.trim();
+  if(!trimmed){if(current)current+="\n";continue;}
+  const isInline=inline.test(line),isStandalone=standalone.test(line);
+  if(isInline||isStandalone){
+   if(current.trim())numbered.push(current.trim());
+   current=isInline?line.replace(inline,"").trim(): "";
+   numberedCount++;
+  }else{
+   if(current)current+="\n";
+   current+=line.trim();
+  }
+ }
+ if(current.trim())numbered.push(current.trim());
+ if(numberedCount>=2)return numbered.filter(Boolean);
+ return String(raw||"").replace(/\r/g,"").split(/\n\s*\n+/).map(x=>x.trim()).filter(Boolean);
+}
 function classifyPastedContent(raw){
- const blocks=String(raw||"").replace(/\r/g,"").split(/\n\s*\n+/).map(x=>x.trim()).filter(Boolean);
- const jokes=[],shayari=[];
- const jokeHints=/(चुटकुल|जोक|मजाक|हँस|हंस|हाहाहा|😂|🤣|😜|😆|funny|joke|pati|patni|टीचर|teacher|डॉक्टर|doctor|संता|बंता|पप्पू|गप्पू|साला|साली|बीवी|पति|पत्नी|स्कूल|इंटरव्यू|interview|boss|बॉस|सवाल|जवाब|प्रश्न|उत्तर|फिर क्या|तभी तो|ऐसा क्यों|क्योंकि|बोला|बोली|कहा कि)/i;
- const poetryHints=/(मोहब्बत|इश्क|प्यार|दिल|वफ़ा|वफा|जुदाई|तन्हाई|ख़्वाब|ख्वाब|याद|दर्द|ज़िंदगी|जिंदगी|मुस्कान|आँख|आंख|सपने|रिश्ता|रूह|चाँद|चांद|सितारे|शायरी|ग़ज़ल|गजल|❤️|💔|🌹|🥀|✨)/i;
+ const blocks=splitContentEntries(raw),jokes=[],shayari=[];
+ const jokeHints=/(चुटकुल|जोक|मजाक|हँस|हंस|हाहाहा|😂|🤣|😜|😆|funny|joke|पति.?पत्नी|टीचर|teacher|डॉक्टर|doctor|संता|बंता|पप्पू|गप्पू|बीवी|स्कूल|इंटरव्यू|interview|boss|बॉस|फिर क्या|क्योंकि)/i;
  for(const block of blocks){
-  const lines=block.split("\n").map(x=>x.trim()).filter(Boolean);
-  const jokeScore=(block.match(/😂|🤣|😜|😆|चुटकुल|जोक|मजाक|हँस|हंस|टीचर|teacher|डॉक्टर|doctor|संता|बंता|पप्पू|पति|पत्नी|सवाल|जवाब|क्योंकि|फिर क्या/gi)||[]).length;
-  const hasQuestionAnswer=/(प्रश्न|सवाल)\s*[:：-]/i.test(block)&&/(उत्तर|जवाब)\s*[:：-]/i.test(block);
-  const hasDialogue=/(बोला|बोली|कहा|पूछा).{0,70}(बोला|बोली|कहा|जवाब|उत्तर)/is.test(block);
-  const isJoke=jokeHints.test(block)&&(jokeScore>=1||hasQuestionAnswer||hasDialogue||lines.length<=5);
-  if(isJoke&&!poetryHints.test(block))jokes.push(block);
-  else if(isJoke&&jokeScore>=2)jokes.push(block);
-  else shayari.push(block);
+  if(jokeHints.test(block))jokes.push(block);else shayari.push(block);
  }
  return {shayari,jokes,total:blocks.length};
 }
@@ -270,11 +283,8 @@ app.post("/api/content/import-file",async(req,res)=>{
   else if(/\.(txt|csv)$/.test(name))raw=buffer.toString("utf8");
   else return res.status(400).json({ok:false,error:"Supported formats: TXT, CSV, DOCX and XLSX."});
  }catch(e){return res.status(400).json({ok:false,error:"Could not read this file: "+e.message});}
- const entries=raw.split(/\r?\n\s*\r?\n/).map(x=>x.trim()).filter(Boolean);
- const blocks=entries.length>1?entries:raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const shayari=[],jokes=[];
- for(const text of blocks){if(/(😂|🤣|joke|चुटकुला|मजाक)/i.test(text)||(!/[❤️💔🌹🥀]/u.test(text)&&text.length<100&&!text.includes("\n")))jokes.push(text);else shayari.push(text);}
- res.json({ok:true,shayari,jokes,total:blocks.length});
+ const result=classifyPastedContent(raw);
+ res.json({ok:true,...result});
 });
 app.post("/api/content/bulk",(req,res)=>{
  const type=req.body?.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Choose Shayari or Jokes."});
