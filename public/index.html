@@ -55,22 +55,23 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:24px clamp(18
   <p id="message" class="muted" role="status"></p>
  </section>
 
- <section class="card section">
-  <h2>Shayari & Jokes Manager</h2>
+ <section class="card section manager-card" id="library">
+  <div class="section-head"><div><div class="eyebrow">YOUR WORDS, YOUR STYLE</div><h2>Content Library</h2><p class="muted">Keep every original line exactly as you wrote it.</p></div><span class="section-index">01 / CONTENT</span></div>
+  <h3>Shayari Collection</h3>
   <p class="muted">Your original text is saved on this device's bot server. It is not rewritten.</p>
   <div class="formrow"><textarea id="shayariInput" placeholder="Paste your Shayari here..." rows="3"></textarea><button class="action primary" onclick="addContent('shayari','shayariInput')">Save Shayari</button></div>
   <div id="shayariList" class="muted"></div>
-  <h3 class="subhead">Jokes Collection</h3><div class="formrow"><textarea id="jokeInput" placeholder="Paste your Joke here..." rows="3"></textarea><button class="action primary" onclick="addContent('jokes','jokeInput')">Save Joke</button></div>
+  <h3 class="subhead">Jokes Collection</h3><h3 class="subhead">Jokes Collection</h3><div class="formrow"><textarea id="jokeInput" placeholder="Paste your Joke here..." rows="3"></textarea><button class="action primary" onclick="addContent('jokes','jokeInput')">Save Joke</button></div>
   <div id="jokesList" class="muted"></div>
  </section>
- <section class="card section">
-  <h2>Photo Gallery</h2><p class="muted">Select multiple JPG, PNG or WEBP photos. Maximum 8 MB per photo.</p>
+ <section class="card section gallery-card" id="gallery">
+  <div class="section-head"><div><div class="eyebrow">VISUAL LIBRARY</div><h2>Photo Studio</h2><p class="muted">Import multiple photos and prepare them for publishing.</p></div><span class="section-index">02 / MEDIA</span></div><p class="muted">Select multiple JPG, PNG or WEBP photos. Maximum 8 MB per photo.</p>
   <input id="galleryFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple>
   <button class="action primary" type="button" onclick="uploadGallery()">Import selected photos</button>
   <div id="galleryList" class="muted"></div>
  </section>
- <section class="card section">
-  <h2>WhatsApp Groups & Posting Test</h2>
+ <section class="card section publish-card" id="publishing">
+  <div class="section-head"><div><div class="eyebrow">SEND IT OUT</div><h2>Publishing Studio</h2><p class="muted">Choose a WhatsApp group and send a manual post.</p></div><span class="section-index">03 / PUBLISH</span></div>
   <p class="muted">Load groups from the connected WhatsApp account. Sending happens only when you press Send.</p>
   <button class="action" type="button" onclick="loadGroups()">Load my groups</button>
   <select id="groupSelect" style="width:100%;margin-top:12px;background:#08162b;color:#eef4ff;padding:12px;border:1px solid #243957;border-radius:10px"><option value="">Select a group</option></select>
