@@ -32,19 +32,29 @@ async function refreshStatus(){if(!token)return;try{let d=await api("/whatsapp/s
 async function pairWhatsApp(e){e.preventDefault();$("pairMessage").textContent="Requesting code…";$("pairCodeBox").classList.add("hidden");try{let d=await api("/whatsapp/pair",{method:"POST",body:JSON.stringify({phone:$("pairPhone").value})});$("pairCode").textContent=d.code;$("pairCodeBox").classList.remove("hidden");$("pairMessage").textContent=d.message;refreshStatus();}catch(e){$("pairMessage").textContent=e.message;}}
 async function copyPairCode(){try{await navigator.clipboard.writeText($("pairCode").textContent);$("pairMessage").textContent="Copied."}catch{$("pairMessage").textContent="Select and copy the code manually."}}
 async function disconnectWA(){if(!confirm("Disconnect WhatsApp?"))return;try{await api("/whatsapp/disconnect",{method:"POST"});refreshStatus();$("pairMessage").textContent="Disconnect requested."}catch(e){$("pairMessage").textContent=e.message;}}
-async function loadContent(){let d=await api("/content");contentCache=d;$("shayariCount").textContent=d.shayari.length;$("jokeCount").textContent=d.jokes.length;[["shayari","shayariList"],["jokes","jokesList"]].forEach(([t,id])=>{$(id).innerHTML=d[t].map(x=>'<div class="item">'+esc(x.text)+'<div class="item-actions"><button class="btn" onclick="editContent(\''+t+'\',\''+x.id+'\')">Edit</button><button class="btn danger" onclick="deleteContent(\''+t+'\',\''+x.id+'\')">Delete</button></div></div>').join("")||'<p class="muted small">No entries yet.</p>';});}
+async function loadContent(){let d=await api("/content");contentCache=d;$("shayariCount").textContent=d.shayari.length;$("jokeCount").textContent=d.jokes.length;}
 function clearMixedPaste(){$("mixedPaste").value="";$("pastePreview").textContent="";bulkClass=null;}
-async function saveImportedEntries(d,source){
- let added=0,duplicates=0;
- for(const t of ["shayari","jokes"]){if(d[t]?.length){const r=await api("/content/bulk",{method:"POST",body:JSON.stringify({type:t,entries:d[t]})});added+=r.added;duplicates+=r.duplicates;}}
- const countText="कुल: "+d.total+"  |  शायरी: "+d.shayari.length+"  |  जोक्स: "+d.jokes.length;
- $("pastePreview").textContent=countText;
- $("bulkPreview").textContent=countText;
+function renderImportResult(target,result){
+ const total=Number(result.total)||0,added=Number(result.added)||0,duplicates=Number(result.duplicates)||0;
+ const entries=result.addedEntries||[];
+ const rows=entries.map((x,i)=>'<div class="item"><b>'+(i+1)+'. '+esc(x.type==="jokes"?"Joke":"Shayari")+'</b><div style="white-space:pre-wrap;margin-top:5px">'+esc(x.text)+'</div></div>').join("");
+ $(target).innerHTML='<div class="card"><b>Import Complete</b><p class="small">कुल पहचाने गए: '+total+' | सफल सेव: '+added+' | डुप्लीकेट छोड़े: '+duplicates+'</p><p class="small muted">शायरी: '+(result.shayariCount||0)+' | जोक्स: '+(result.jokesCount||0)+'</p><h4>सफलतापूर्वक Add हुई पूरी सामग्री ('+added+')</h4>'+(rows||'<p class="small muted">कोई नई एंट्री सेव नहीं हुई।</p>')+'</div>';
+}
+async function saveImportedEntries(d,source,target){
+ let added=0,duplicates=0,addedEntries=[];
+ for(const t of ["shayari","jokes"]){
+  if(d[t]?.length){
+   const r=await api("/content/bulk",{method:"POST",body:JSON.stringify({type:t,entries:d[t]})});
+   added+=r.added||0;duplicates+=r.duplicates||0;
+   addedEntries.push(...(r.addedEntries||[]).map(x=>({...x,type:t})));
+  }
+ }
  await loadContent();
+ renderImportResult(target,{total:d.total,added,duplicates,addedEntries,shayariCount:d.shayari?.length||0,jokesCount:d.jokes?.length||0});
 }
 async function importPastedContent(){
  const text=$("mixedPaste").value;if(!text.trim())return alert("Paste your Shayari and Jokes first.");
- try{const d=await api("/content/detect-paste",{method:"POST",body:JSON.stringify({text})});await saveImportedEntries(d,"Paste import");$("mixedPaste").value="";}
+ try{const d=await api("/content/detect-paste",{method:"POST",body:JSON.stringify({text})});await saveImportedEntries(d,"Paste import","pastePreview");$("mixedPaste").value="";}
  catch(e){$("pastePreview").textContent=e.message;}
 }
 async function addContent(t){let el=$(t==="shayari"?"shayariInput":"jokesInput");if(!el.value.trim())return;await api("/content/"+t,{method:"POST",body:JSON.stringify({text:el.value})});el.value="";loadContent();}
@@ -56,7 +66,7 @@ async function importBulk(){
  const f=$("bulkFile").files[0];if(!f)return alert("Choose a TXT, CSV, DOCX or XLSX file.");
  try{const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
  const d=await api("/content/import-file",{method:"POST",body:JSON.stringify({name:f.name,data})});
- await saveImportedEntries(d,"File import "+f.name);
+ await saveImportedEntries(d,"File import "+f.name,"bulkPreview");
  }catch(e){$("bulkPreview").textContent=e.message;}
 }
 async function uploadGallery(){let files=[...$("galleryFiles").files,...$("folderFiles").files];if(!files.length)return alert("Select photos or a folder.");let added=0,dups=0;for(let f of files){if(!/^image\/(jpeg|png|webp)$/.test(f.type))continue;try{let data=await new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)}),d=await api("/gallery",{method:"POST",body:JSON.stringify({mime:f.type,data})});if(d.duplicate)dups++;else added++;}catch(e){$("galleryMessage").textContent=f.name+": "+e.message;}}$("galleryFiles").value="";$("folderFiles").value="";$("galleryMessage").textContent="Imported "+added+"; duplicates skipped "+dups+".";loadGallery();}
