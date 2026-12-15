@@ -352,9 +352,10 @@ app.get("/api/health",(_req,res)=>res.json({ok:true,app:"Pradeep Kmt",status:"ru
 app.get("/api/setup/status",(_req,res)=>{const store=readStore();res.json({setupRequired:!store.users.some(u=>u.role==="admin")});});
 app.post("/api/setup/admin",(req,res)=>{
  const store=readStore();if(store.users.some(u=>u.role==="admin"))return res.status(409).json({ok:false,error:"Initial setup has already been completed."});
- const login=String(req.body?.login||"").trim(),password=String(req.body?.password||"");
+ const login=String(req.body?.login||"").trim(),password=String(req.body?.password||""),recoveryCode=String(req.body?.recoveryCode||"").trim();
  if(!/^\d{3}$/.test(login)||!/^\d{3}$/.test(password))return res.status(400).json({ok:false,error:"Login ID and password must each be exactly 3 digits."});
- const p=hashPassword(password),u={id:id(),login,displayName:"Administrator",role:"admin",enabled:true,salt:p.salt,passwordHash:p.hash,createdAt:new Date().toISOString()};store.users.push(u);writeStore(store);ensureUserFiles(u.id);
+ if(recoveryCode.length<10||recoveryCode.length>100)return res.status(400).json({ok:false,error:"Create a recovery code with at least 10 characters."});
+ const p=hashPassword(password),rp=hashPassword(recoveryCode),u={id:id(),login,displayName:"Administrator",role:"admin",enabled:true,salt:p.salt,passwordHash:p.hash,recoverySalt:rp.salt,recoveryHash:rp.hash,createdAt:new Date().toISOString()};store.users.push(u);writeStore(store);ensureUserFiles(u.id);
  // One-time migration of the earlier single-owner prototype into the first admin workspace.
  const oldSession=path.join(ROOT,"sessions","owner-v7-fresh"),newSession=path.join(userDir(u.id),"session");
  if(fs.existsSync(oldSession)&&!fs.existsSync(newSession))fs.cpSync(oldSession,newSession,{recursive:true});
@@ -364,6 +365,12 @@ app.post("/api/setup/admin",(req,res)=>{
  if(fs.existsSync(oldGallery)){for(const name of fs.readdirSync(oldGallery)){const from=path.join(oldGallery,name),to=path.join(newGallery,name);if(fs.statSync(from).isFile()&&!fs.existsSync(to))fs.copyFileSync(from,to);}}
  // Dashboard setup is independent from WhatsApp; pair later from the logged-in dashboard.
  res.status(201).json({ok:true,message:"Admin account created. Please sign in, then pair WhatsApp from the Dashboard."});
+});
+app.post("/api/auth/recovery/set",auth,(req,res)=>{
+ const current=String(req.body?.currentPassword||""),recoveryCode=String(req.body?.recoveryCode||"").trim();if(!checkPassword(current,req.user))return res.status(401).json({ok:false,error:"Current password is incorrect."});if(recoveryCode.length<10||recoveryCode.length>100)return res.status(400).json({ok:false,error:"Recovery code must be 10–100 characters."});const p=hashPassword(recoveryCode),store=readStore(),u=store.users.find(x=>x.id===req.user.id);u.recoverySalt=p.salt;u.recoveryHash=p.hash;writeStore(store);res.json({ok:true,message:"Recovery code saved. Keep it somewhere safe."});
+});
+app.post("/api/auth/recovery/reset",(req,res)=>{
+ const login=String(req.body?.login||"").trim(),recoveryCode=String(req.body?.recoveryCode||""),newPassword=String(req.body?.newPassword||"");if(!/^\d{3}$/.test(newPassword))return res.status(400).json({ok:false,error:"New password must be exactly 3 digits."});const store=readStore(),u=store.users.find(x=>x.login.toLowerCase()===login.toLowerCase()&&x.enabled);if(!u?.recoveryHash||!checkPassword(recoveryCode,{salt:u.recoverySalt,passwordHash:u.recoveryHash}))return res.status(401).json({ok:false,error:"Login ID or recovery code is incorrect."});const p=hashPassword(newPassword);u.salt=p.salt;u.passwordHash=p.hash;writeStore(store);for(const [t,uid] of sessions)if(uid===u.id)sessions.delete(t);res.json({ok:true,message:"Password reset successful. Please sign in."});
 });
 app.post("/api/auth/login",(req,res)=>{
  const login=String(req.body?.login||"").trim(),password=String(req.body?.password||"");
