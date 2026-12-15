@@ -428,6 +428,13 @@ app.post("/api/whatsapp/pair",async(req,res)=>{
 app.post("/api/whatsapp/disconnect",(req,res)=>{
  const uid=req.controlUserId,s=sockets.get(uid);if(s){s.logout().catch(()=>{});sockets.delete(uid);}pairing.delete(uid);res.json({ok:true});
 });
+app.post("/api/whatsapp/change-number",async(req,res)=>{
+ const uid=req.controlUserId,s=sockets.get(uid);
+ pairing.delete(uid);if(timers.has(uid)){clearTimeout(timers.get(uid));timers.delete(uid);}
+ if(s){try{await s.logout();}catch{}try{s.end(undefined);}catch{}sockets.delete(uid);}
+ const sessionDir=path.join(userDir(uid),"session");fs.rmSync(sessionDir,{recursive:true,force:true});
+ termLog("INFO","WhatsApp number reset · new pairing is ready · account "+uid);res.json({ok:true,message:"Old WhatsApp session cleared. Enter the new number and pair it now."});
+});
 app.get("/api/content",(req,res)=>res.json(readData(req.controlUserId)));
 function splitContentEntries(raw){
  const lines=String(raw||"").replace(/\r/g,"").split("\n");
@@ -575,7 +582,7 @@ async function restoreSavedSessions(skipUid=""){
  const store=readStore();
  for(const u of store.users){
   ensureUserFiles(u.id);
-  if(u.enabled&&u.id!==skipUid){
+  if(u.enabled&&u.id!==skipUid&&fs.existsSync(path.join(userDir(u.id),"session","creds.json"))){
    startWhatsApp(u.id).then(()=>{termLog("OK","Saved session resumed · "+u.displayName);resetScheduler(u.id);})
     .catch(e=>termLog("ERROR","Session resume failed · "+u.login+" · "+e.message));
   }
