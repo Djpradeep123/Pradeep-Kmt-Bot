@@ -104,6 +104,12 @@ function auth(req,res,next){
  req.user=u;req.token=token;let controlUid=u.id;if(u.role==="admin"){const requested=String(req.headers["x-control-user"]||"");if(requested){const target=readStore().users.find(x=>x.id===requested&&x.enabled&&(x.id===u.id||x.managedOwnerId===u.id));if(target)controlUid=target.id;}}req.controlUserId=controlUid;next();
 }
 function admin(req,res,next){if(req.user.role!=="admin")return res.status(403).json({ok:false,error:"Admin access required."});next();}
+// Enforce authentication for every API route by default. Only health, first-time setup, login and password recovery are public.
+app.use("/api",(req,res,next)=>{
+ const publicPaths=new Set(["/health","/setup/status","/setup/admin","/auth/login","/auth/recovery/reset"]);
+ if(publicPaths.has(req.path))return next();
+ return auth(req,res,next);
+});
 function requireWA(req,res){const s=sockets.get(req.controlUserId||req.user.id);if(!s||!s.user){res.status(409).json({ok:false,error:"Your WhatsApp account is not connected."});return null;}return s;}
 function getStatus(uid){const s=sockets.get(uid);return {connected:!!s?.user,connecting:!!s?.__connecting,phone:s?.user?.id?.split(":")[0]||null,name:s?.user?.name||null,pairing:pairing.has(uid)};}
 
@@ -434,7 +440,6 @@ app.delete("/api/admin/users/:id",auth,admin,(req,res)=>{
  fs.rmSync(userDir(u.id),{recursive:true,force:true});res.json({ok:true});
 });
 
-app.use("/api",auth);
 app.post("/api/friend-account",auth,(req,res)=>{
  if(req.user.role!=="admin")return res.status(403).json({ok:false,error:"Owner dashboard access required."});
  const store=readStore();let u=store.users.find(x=>x.role==="user"&&x.managedOwnerId===req.user.id);
