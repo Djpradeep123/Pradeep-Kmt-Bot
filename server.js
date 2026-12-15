@@ -552,14 +552,17 @@ app.post("/api/whatsapp/profile-name",async(req,res)=>{
  try{
   if(typeof sock.updateProfileName!=="function")return res.status(501).json({ok:false,error:"Profile-name update is unavailable in this WhatsApp connection. Please update Baileys or reconnect."});
   const result=await sock.updateProfileName(name);
-  if(result&&typeof result==="object"&&result.status&&result.status>=400)throw new Error("WhatsApp rejected the profile-name update (status "+result.status+").");
-  if(sock.user)sock.user.name=name;
-  res.json({ok:true,name,message:"WhatsApp profile name update request completed."});
+  if(result&&typeof result==="object"&&(Number(result.status)>=400||Number(result.statusCode)>=400))throw new Error("WhatsApp rejected the Push Name update (HTTP "+(result.status||result.statusCode)+").");
+  console.info("[WHATSAPP PUSH NAME] update request acknowledged for",req.controlUserId);
+  res.json({ok:true,name,message:"WhatsApp accepted the Push Name update request. Confirm it from a contact who has not saved this number."});
  }catch(e){
   const detail=String(e?.message||e||"Unknown error");
-  console.error("[WHATSAPP PROFILE NAME] update failed for",req.controlUserId,detail);
-  const hint=/myAppStateKey|app.state|sync/i.test(detail)?" WhatsApp profile sync keys are not ready; reconnect the account and try again.":(/not.?authorized|forbidden|401|403/i.test(detail)?" WhatsApp did not authorize this profile change.":"");
-  res.status(500).json({ok:false,error:"WhatsApp name update failed: "+detail+hint});
+  console.error("[WHATSAPP PUSH NAME] update failed for",req.controlUserId,detail);
+  let hint="";
+  if(/myAppStateKey|app.state.key|app.?state.*not present|sync.*key/i.test(detail))hint=" This linked session is missing a WhatsApp App State Sync key. Reconnect this account by removing the linked device and pairing it again, then retry.";
+  else if(/not.?authorized|forbidden|401|403/i.test(detail))hint=" WhatsApp did not authorize this profile change.";
+  else if(/closed|timed.?out|connection/i.test(detail))hint=" The WhatsApp connection may not be ready; keep it online and retry.";
+  res.status(500).json({ok:false,error:"WhatsApp Push Name update failed: "+detail+"."+hint});
  }
 });
 app.post("/api/whatsapp/pair",async(req,res)=>{
