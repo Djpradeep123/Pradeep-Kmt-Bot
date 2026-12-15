@@ -4,231 +4,275 @@ const helmet = require("helmet");
 const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
-// Baileys v7 is ESM; load it dynamically from this CommonJS server.
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "127.0.0.1";
-const SESSION_DIR = path.join(__dirname, "sessions", "owner-v7-fresh");
-const DATA_DIR = path.join(__dirname, "data");
-const GALLERY_DIR = path.join(__dirname, "uploads");
-const CONTENT_FILE = path.join(DATA_DIR, "content.json");
-fs.mkdirSync(SESSION_DIR, { recursive: true });
-fs.mkdirSync(DATA_DIR, { recursive: true });
-fs.mkdirSync(GALLERY_DIR, { recursive: true });
-if (!fs.existsSync(CONTENT_FILE)) fs.writeFileSync(CONTENT_FILE, JSON.stringify({ shayari: [], jokes: [] }, null, 2));
+const ROOT = __dirname;
+const USERS_DIR = path.join(ROOT, "users");
+const STORE_FILE = path.join(ROOT, "data", "store.json");
+const SESSION_SECRET = process.env.SESSION_SECRET || "";
+const sessions = new Map();
+const sockets = new Map();
+const pairing = new Set();
+const timers = new Map();
+const replySeen = new Set();
+const replyCounters = new Map();
 
-let socket = null;
-let pairingInProgress = false;
-let whatsappStatus = { connected: false, connecting: false, phone: null, name: null, lastError: null };
+fs.mkdirSync(path.dirname(STORE_FILE), {recursive:true});
+fs.mkdirSync(USERS_DIR,{recursive:true});
+if(!fs.existsSync(STORE_FILE)) fs.writeFileSync(STORE_FILE, JSON.stringify({users:[]},null,2));
 
 app.disable("x-powered-by");
-app.use(helmet({ contentSecurityPolicy: false }));
-app.use(express.json({ limit: "12mb" }));
-app.use("/uploads", express.static(GALLERY_DIR));
-app.use(express.static(path.join(__dirname, "public")));
+app.use(helmet({contentSecurityPolicy:false}));
+app.use(express.json({limit:"18mb"}));
+app.use(express.static(path.join(ROOT,"public")));
 
-function publicStatus() {
-  return { ...whatsappStatus, pairingInProgress };
+function readStore(){try{return JSON.parse(fs.readFileSync(STORE_FILE,"utf8"));}catch{return {users:[]};}}
+function writeStore(s){const t=STORE_FILE+".tmp";fs.writeFileSync(t,JSON.stringify(s,null,2));fs.renameSync(t,STORE_FILE);}
+function id(){return crypto.randomUUID();}
+function hashPassword(p,salt=crypto.randomBytes(16).toString("hex")){return {salt,hash:crypto.scryptSync(String(p),salt,64).toString("hex")};}
+function checkPassword(p,u){try{return crypto.timingSafeEqual(Buffer.from(hashPassword(p,u.salt).hash,"hex"),Buffer.from(u.passwordHash,"hex"));}catch{return false;}}
+function cleanUser(u){return {id:u.id,login:u.login,displayName:u.displayName,role:u.role,enabled:u.enabled,createdAt:u.createdAt,whatsapp:{connected:!!sockets.get(u.id)?.user,phone:sockets.get(u.id)?.user?.id?.split(":")[0]||null,name:sockets.get(u.id)?.user?.name||null}};}
+function userDir(uid){return path.join(USERS_DIR,uid);}
+function userDataFile(uid){return path.join(userDir(uid),"data.json");}
+function galleryDir(uid){return path.join(userDir(uid),"uploads");}
+function ensureUserFiles(uid){fs.mkdirSync(galleryDir(uid),{recursive:true});if(!fs.existsSync(userDataFile(uid)))fs.writeFileSync(userDataFile(uid),JSON.stringify({shayari:[],jokes:[],settings:{watermark:"Pradeep kmt",watermarkEnabled:true,autoPosting:{enabled:false,intervalMinutes:60,groupIds:[],manualEnabled:true,aiEnabled:false},autoReply:{enabled:false,groupIds:[],comments:["Wow","Super","Nyc"]},commentGroups:[]},trash:[]},null,2));}
+function readData(uid){ensureUserFiles(uid);try{return JSON.parse(fs.readFileSync(userDataFile(uid),"utf8"));}catch{return {shayari:[],jokes:[],settings:{},trash:[]};}}
+function writeData(uid,d){ensureUserFiles(uid);const p=userDataFile(uid),t=p+".tmp";fs.writeFileSync(t,JSON.stringify(d,null,2));fs.renameSync(t,p);}
+function auth(req,res,next){
+ const token=req.headers.authorization?.replace(/^Bearer\s+/i,"")||req.headers.cookie?.split(";").map(x=>x.trim()).find(x=>x.startsWith("pk_session="))?.slice(11);
+ const uid=token?sessions.get(token):null;const u=uid?readStore().users.find(x=>x.id===uid&&x.enabled):null;
+ if(!u)return res.status(401).json({ok:false,error:"Please log in again."});
+ req.user=u;req.token=token;next();
 }
+function admin(req,res,next){if(req.user.role!=="admin")return res.status(403).json({ok:false,error:"Admin access required."});next();}
+function requireWA(req,res){const s=sockets.get(req.user.id);if(!s||!s.user){res.status(409).json({ok:false,error:"Your WhatsApp account is not connected."});return null;}return s;}
+function getStatus(uid){const s=sockets.get(uid);return {connected:!!s?.user,connecting:!!s?.__connecting,phone:s?.user?.id?.split(":")[0]||null,name:s?.user?.name||null,pairing:pairing.has(uid)};}
 
-async function startWhatsApp() {
-  if (socket) return socket;
-  const baileys = await import("@whiskeysockets/baileys");
-  const makeWASocket = baileys.default;
-  const { useMultiFileAuthState, Browsers, DisconnectReason } = baileys;
-  const { state, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
-  const currentSocket = makeWASocket({
-    auth: state,
-    printQRInTerminal: false,
-    browser: Browsers.macOS("Google Chrome"),
-    markOnlineOnConnect: false,
-    syncFullHistory: false
-  });
-  socket = currentSocket;
-  let resolvePairingReady;
-  let rejectPairingReady;
-  let pairingReadySettled = false;
-  currentSocket.pairingReady = new Promise((resolve, reject) => {
-    resolvePairingReady = resolve;
-    rejectPairingReady = reject;
-    setTimeout(() => {
-      if (!pairingReadySettled) {
-        pairingReadySettled = true;
-        reject(new Error("WhatsApp handshake timed out before pairing was ready. Please try again later."));
-      }
-    }, 25000);
-  });
-  currentSocket.ev.on("creds.update", saveCreds);
-  currentSocket.ev.on("connection.update", (update) => {
-    const { connection, lastDisconnect, qr } = update;
-    if (qr && !pairingReadySettled) {
-      pairingReadySettled = true;
-      resolvePairingReady();
-    }
-    if (connection === "open") {
-      whatsappStatus = {
-        connected: true,
-        connecting: false,
-        phone: currentSocket.user?.id?.split(":")[0] || null,
-        name: currentSocket.user?.name || null,
-        lastError: null
-      };
-      pairingInProgress = false;
-      console.log("WhatsApp connected:", whatsappStatus.phone || "number unavailable");
-    } else if (connection === "close") {
-      whatsappStatus.connected = false;
-      whatsappStatus.connecting = false;
-      const disconnectError = lastDisconnect?.error;
-      if (!pairingReadySettled) {
-        pairingReadySettled = true;
-        rejectPairingReady(new Error(disconnectError?.message || "WhatsApp closed before pairing became ready."));
-      }
-      const statusCode = disconnectError?.output?.statusCode || disconnectError?.statusCode || null;
-      whatsappStatus.lastError = disconnectError?.message || "Connection closed";
-      pairingInProgress = false;
-      if (socket === currentSocket) socket = null;
-      console.log("WhatsApp connection closed:", { statusCode, message: whatsappStatus.lastError });
-      // WhatsApp deliberately asks the companion device to restart after a successful link (515).
-      if (statusCode === DisconnectReason.restartRequired && currentSocket.authState.creds.registered) {
-        whatsappStatus.connecting = true;
-        console.log("WhatsApp pairing accepted; restarting socket to finish login...");
-        setTimeout(() => {
-          startWhatsApp().catch((error) => {
-            whatsappStatus.connecting = false;
-            whatsappStatus.lastError = error?.message || "Could not restart WhatsApp connection";
-            console.error("WhatsApp restart failed:", whatsappStatus.lastError);
-          });
-        }, 500);
-      }
-    } else if (connection === "connecting") {
-      whatsappStatus.connecting = true;
-    }
-  });
-  return socket;
-}
-
-
-function readContent() {
-  try { return JSON.parse(fs.readFileSync(CONTENT_FILE, "utf8")); }
-  catch { return { shayari: [], jokes: [] }; }
-}
-function writeContent(data) {
-  const temp = CONTENT_FILE + ".tmp";
-  fs.writeFileSync(temp, JSON.stringify(data, null, 2));
-  fs.renameSync(temp, CONTENT_FILE);
-}
-function requireConnected(res) {
-  if (!socket || !whatsappStatus.connected) {
-    res.status(409).json({ ok: false, error: "WhatsApp is not connected. Connect the owner account first." });
-    return false;
+async function startWhatsApp(uid){
+ if(sockets.get(uid))return sockets.get(uid);
+ const baileys=await import("@whiskeysockets/baileys");
+ const {default:makeWASocket,useMultiFileAuthState,Browsers,DisconnectReason}=baileys;
+ const dir=path.join(userDir(uid),"session");fs.mkdirSync(dir,{recursive:true});
+ const {state,saveCreds}=await useMultiFileAuthState(dir);
+ const sock=makeWASocket({auth:state,printQRInTerminal:false,browser:Browsers.macOS("Google Chrome"),markOnlineOnConnect:false,syncFullHistory:false});
+ sock.__connecting=true;sockets.set(uid,sock);
+ let resolveReady,rejectReady,settled=false;
+ sock.pairingReady=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;setTimeout(()=>{if(!settled){settled=true;reject(new Error("WhatsApp handshake timed out. Please try again later."));}},25000);});
+ sock.ev.on("creds.update",saveCreds);
+ sock.ev.on("connection.update",u=>{
+  if(u.qr&&!settled){settled=true;resolveReady();}
+  if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);console.log("WhatsApp connected for user",uid);}
+  if(u.connection==="connecting")sock.__connecting=true;
+  if(u.connection==="close"){
+   sock.__connecting=false;const e=u.lastDisconnect?.error;const code=e?.output?.statusCode||e?.statusCode;
+   if(!settled){settled=true;rejectReady(new Error(e?.message||"WhatsApp connection closed."));}
+   if(sockets.get(uid)===sock)sockets.delete(uid);
+   if(code===DisconnectReason.restartRequired&&state.creds.registered){setTimeout(()=>startWhatsApp(uid).catch(err=>console.error("WA restart",uid,err.message)),500);}
   }
-  return true;
+ });
+ sock.ev.on("messages.upsert",ev=>handleIncoming(uid,ev).catch(e=>console.error("Auto reply error",e.message)));
+ return sock;
 }
-app.get("/api/content", (_req, res) => res.json(readContent()));
-app.post("/api/content/:type", (req, res) => {
-  const type=req.params.type;
-  if (!["shayari","jokes"].includes(type)) return res.status(400).json({ok:false,error:"Unknown content type."});
-  const text=String(req.body?.text||"").trim();
-  if (!text) return res.status(400).json({ok:false,error:"Content cannot be empty."});
-  const data=readContent(); const item={id:crypto.randomUUID(),text,createdAt:new Date().toISOString()};
-  data[type].push(item); writeContent(data); res.status(201).json({ok:true,item});
+function isLikelyShayari(text){const t=String(text||"").trim();return t.length>=20&&(t.includes("\n")||t.split(/[.!?।]/).filter(x=>x.trim()).length>=2||/[❤️💔🌹🥀✨]/u.test(t));}
+async function handleIncoming(uid,ev){
+ const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
+ if(!cfg.enabled)return;
+ const sock=sockets.get(uid);if(!sock?.user)return;
+ for(const m of ev.messages||[]){
+  const key=m.key||{},jid=key.remoteJid||"";if(!jid.endsWith("@g.us")||key.fromMe)continue;
+  if(!Array.isArray(cfg.groupIds)||!cfg.groupIds.includes(jid))continue;
+  const msg=m.message||{},textBody=msg.conversation||msg.extendedTextMessage?.text||msg.imageMessage?.caption||msg.videoMessage?.caption||"";
+  if(!isLikelyShayari(textBody))continue;
+  const mid=key.id||crypto.createHash("sha1").update(jid+textBody).digest("hex");
+  const seenKey=uid+":"+mid;if(replySeen.has(seenKey))continue;replySeen.add(seenKey);
+  const counter=(replyCounters.get(uid)||0)+1;replyCounters.set(uid,counter);
+  if(counter%10>3)continue;
+  const comments=(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
+  if(!comments.length)continue;
+  const comment=comments[(counter-1)%comments.length];
+  await sock.sendMessage(jid,{text:comment},{quoted:m});
+ }
+}
+async function geminiText(prompt,imageBuffer,mime){
+ const key=process.env.GEMINI_API_KEY;if(!key)throw new Error("Gemini API key is not configured in .env.");
+ const model=process.env.GEMINI_MODEL||"gemini-2.0-flash";
+ const parts=[{text:prompt}];
+ if(imageBuffer)parts.push({inline_data:{mime_type:mime||"image/jpeg",data:imageBuffer.toString("base64")}});
+ const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:0.9,maxOutputTokens:500}})});
+ const result=await response.json();if(!response.ok)throw new Error(result.error?.message||"Gemini request failed.");
+ return result.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim()||"";
+}
+function choose(arr){return arr.length?arr[Math.floor(Math.random()*arr.length)]:null;}
+async function scheduledPost(uid){
+ const data=readData(uid),cfg=data.settings?.autoPosting||{};if(!cfg.enabled)return;
+ const sock=sockets.get(uid);if(!sock?.user)return;
+ const groups=(cfg.groupIds||[]);if(!groups.length)return;
+ const groupId=choose(groups);if(!groupId)return;
+ const photos=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
+ if(!photos.length)return;
+ const photo=choose(photos),buf=fs.readFileSync(path.join(galleryDir(uid),photo));
+ let caption="";
+ if(cfg.manualEnabled){
+  const items=[...(data.shayari||[]),...(data.jokes||[])];const chosen=choose(items);if(chosen)caption=chosen.text;
+ }
+ if(cfg.aiEnabled){
+  try{const ai=await geminiText("This photo will be shared on WhatsApp. Write one original, tasteful Hindi shayari of 2-4 lines inspired by the photo. Return only the shayari, no explanation.",buf,mimeFrom(photo));if(ai)caption=ai;}catch(e){console.error("Gemini posting failed",uid,e.message);}
+ }
+ if(!caption)return;
+ const wm=data.settings?.watermarkEnabled===false?"":String(data.settings?.watermark||"Pradeep kmt");
+ if(wm)caption=caption+"\n\n"+wm;
+ await sock.sendMessage(groupId,{image:buf,caption});
+}
+function mimeFrom(name){const ext=path.extname(name).toLowerCase();return ext===".png"?"image/png":ext===".webp"?"image/webp":"image/jpeg";}
+function resetScheduler(uid){
+ if(timers.has(uid)){clearInterval(timers.get(uid));timers.delete(uid);}
+ const cfg=readData(uid).settings?.autoPosting||{};
+ if(cfg.enabled){const ms=Math.max(5,Number(cfg.intervalMinutes)||60)*60000;timers.set(uid,setInterval(()=>scheduledPost(uid).catch(e=>console.error("Scheduler",uid,e.message)),ms));}
+}
+function initAdmin(){
+ const login=process.env.ADMIN_LOGIN||"";
+ const password=process.env.ADMIN_PASSWORD||"";
+ if(!login||!password){console.warn("Admin bootstrap disabled: set ADMIN_LOGIN and ADMIN_PASSWORD in .env.");return;}
+ const store=readStore();if(store.users.some(u=>u.role==="admin"))return;
+ const p=hashPassword(password);store.users.push({id:id(),login,displayName:"Administrator",role:"admin",enabled:true,salt:p.salt,passwordHash:p.hash,createdAt:new Date().toISOString()});writeStore(store);console.log("Initial admin account created from .env.");
+}
+initAdmin();
+
+app.get("/api/health",(_req,res)=>res.json({ok:true,app:"Pradeep Kmt",status:"running",features:{multiUser:true,gemini:!!process.env.GEMINI_API_KEY,scheduler:true,autoReply:true}}));
+app.post("/api/auth/login",(req,res)=>{
+ const login=String(req.body?.login||"").trim(),password=String(req.body?.password||"");
+ const u=readStore().users.find(x=>x.login.toLowerCase()===login.toLowerCase()&&x.enabled);
+ if(!u||!checkPassword(password,u))return res.status(401).json({ok:false,error:"Login ID or password is incorrect."});
+ const token=crypto.randomBytes(32).toString("hex");sessions.set(token,u.id);res.json({ok:true,token,user:cleanUser(u)});
 });
-app.delete("/api/content/:type/:id",(req,res)=>{
-  const type=req.params.type;
-  if (!["shayari","jokes"].includes(type)) return res.status(400).json({ok:false,error:"Unknown content type."});
-  const data=readContent(), before=data[type].length;
-  data[type]=data[type].filter(x=>x.id!==req.params.id);
-  if(before===data[type].length) return res.status(404).json({ok:false,error:"Item not found."});
-  writeContent(data); res.json({ok:true});
+app.post("/api/auth/logout",auth,(req,res)=>{sessions.delete(req.token);res.json({ok:true});});
+app.get("/api/auth/me",auth,(req,res)=>res.json({ok:true,user:cleanUser(req.user)}));
+
+app.get("/api/admin/users",auth,admin,(_req,res)=>res.json({ok:true,users:readStore().users.map(cleanUser)}));
+app.post("/api/admin/users",auth,admin,(req,res)=>{
+ const login=String(req.body?.login||"").trim(),password=String(req.body?.password||""),displayName=String(req.body?.displayName||login).trim();
+ if(!/^[a-zA-Z0-9_.-]{3,32}$/.test(login))return res.status(400).json({ok:false,error:"Login ID must be 3–32 letters, numbers, dot, underscore or hyphen."});
+ if(password.length<8)return res.status(400).json({ok:false,error:"Password must be at least 8 characters."});
+ const store=readStore();if(store.users.some(u=>u.login.toLowerCase()===login.toLowerCase()))return res.status(409).json({ok:false,error:"This Login ID already exists."});
+ const p=hashPassword(password),u={id:id(),login,displayName,role:"user",enabled:true,salt:p.salt,passwordHash:p.hash,createdAt:new Date().toISOString()};
+ store.users.push(u);writeStore(store);ensureUserFiles(u.id);res.status(201).json({ok:true,user:cleanUser(u)});
 });
-app.get("/api/groups",async(_req,res)=>{
-  if(!requireConnected(res)) return;
-  try { const groups=await socket.groupFetchAllParticipating();
-    res.json({ok:true,groups:Object.entries(groups).map(([id,g])=>({id,name:g.subject||"WhatsApp group",participants:g.participants?.length||0})).sort((a,b)=>a.name.localeCompare(b.name))});
-  } catch(error){res.status(502).json({ok:false,error:error?.message||"Could not load groups."});}
+app.patch("/api/admin/users/:id",auth,admin,(req,res)=>{
+ const store=readStore(),u=store.users.find(x=>x.id===req.params.id);if(!u||u.role==="admin")return res.status(404).json({ok:false,error:"User not found."});
+ if(typeof req.body?.enabled==="boolean")u.enabled=req.body.enabled;
+ if(typeof req.body?.displayName==="string")u.displayName=req.body.displayName.trim().slice(0,60);
+ if(typeof req.body?.password==="string"&&req.body.password.length>=8){const p=hashPassword(req.body.password);u.salt=p.salt;u.passwordHash=p.hash;}
+ writeStore(store);if(!u.enabled){for(const [token,uid] of sessions)if(uid===u.id)sessions.delete(token);const s=sockets.get(u.id);if(s)s.end(undefined);sockets.delete(u.id);}
+ res.json({ok:true,user:cleanUser(u)});
 });
-app.get("/api/gallery",(_req,res)=>{
-  const files=fs.readdirSync(GALLERY_DIR).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
-  res.json({ok:true,files:files.map(name=>({name,url:"/uploads/"+encodeURIComponent(name)}))});
+app.delete("/api/admin/users/:id",auth,admin,(req,res)=>{
+ const store=readStore(),u=store.users.find(x=>x.id===req.params.id);if(!u||u.role==="admin")return res.status(404).json({ok:false,error:"User not found."});
+ store.users=store.users.filter(x=>x.id!==u.id);writeStore(store);
+ for(const [token,uid] of sessions)if(uid===u.id)sessions.delete(token);
+ const s=sockets.get(u.id);if(s)s.end(undefined);sockets.delete(u.id);if(timers.has(u.id))clearInterval(timers.get(u.id));
+ fs.rmSync(userDir(u.id),{recursive:true,force:true});res.json({ok:true});
+});
+
+app.use("/api",auth);
+app.get("/api/whatsapp/status",(req,res)=>res.json(getStatus(req.user.id)));
+app.post("/api/whatsapp/pair",async(req,res)=>{
+ const uid=req.user.id,phone=String(req.body?.phone||"").replace(/\D/g,"");
+ if(!/^\d{7,15}$/.test(phone))return res.status(400).json({ok:false,error:"Enter 7–15 digits including country code."});
+ if(getStatus(uid).connected)return res.status(409).json({ok:false,error:"This user already has a connected WhatsApp account."});
+ if(pairing.has(uid))return res.status(409).json({ok:false,error:"Pairing already in progress."});
+ pairing.add(uid);
+ try{const sock=await startWhatsApp(uid);await sock.pairingReady;const code=await sock.requestPairingCode(phone);res.json({ok:true,code,phone,message:"WhatsApp → Linked devices → Link a device → Link with phone number instead."});}
+ catch(e){pairing.delete(uid);res.status(500).json({ok:false,error:e.message});}
+});
+app.post("/api/whatsapp/disconnect",(req,res)=>{
+ const uid=req.user.id,s=sockets.get(uid);if(s){s.logout().catch(()=>{});sockets.delete(uid);}pairing.delete(uid);res.json({ok:true});
+});
+app.get("/api/content",(req,res)=>res.json(readData(req.user.id)));
+app.post("/api/content/:type",(req,res)=>{
+ const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
+ const text=String(req.body?.text||"");if(!text.trim())return res.status(400).json({ok:false,error:"Content cannot be empty."});
+ const d=readData(req.user.id),item={id:id(),text,createdAt:new Date().toISOString()};d[type].push(item);writeData(req.user.id,d);res.status(201).json({ok:true,item});
+});
+app.post("/api/content/bulk",(req,res)=>{
+ const type=req.body?.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Choose Shayari or Jokes."});
+ const entries=Array.isArray(req.body?.entries)?req.body.entries:[];if(!entries.length||entries.length>1000)return res.status(400).json({ok:false,error:"Import 1–1000 entries at a time."});
+ const d=readData(req.user.id),existing=new Set(d[type].map(x=>x.text.trim()));let added=0,duplicates=0;
+ for(const raw of entries){const text=String(raw||"");if(!text.trim())continue;if(existing.has(text.trim())){duplicates++;continue;}d[type].push({id:id(),text,createdAt:new Date().toISOString()});existing.add(text.trim());added++;}
+ writeData(req.user.id,d);res.json({ok:true,added,duplicates});
+});
+app.delete("/api/content/:type/:itemId",(req,res)=>{
+ const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
+ const d=readData(req.user.id),idx=d[type].findIndex(x=>x.id===req.params.itemId);if(idx<0)return res.status(404).json({ok:false,error:"Item not found."});
+ const [item]=d[type].splice(idx,1);d.trash=d.trash||[];d.trash.push({...item,type,deletedAt:new Date().toISOString()});writeData(req.user.id,d);res.json({ok:true});
+});
+app.post("/api/content/:type/clear",(req,res)=>{
+ const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
+ const d=readData(req.user.id);d.trash=d.trash||[];for(const item of d[type])d.trash.push({...item,type,deletedAt:new Date().toISOString()});const count=d[type].length;d[type]=[];writeData(req.user.id,d);res.json({ok:true,count});
+});
+app.post("/api/content/restore/:itemId",(req,res)=>{
+ const d=readData(req.user.id);const idx=(d.trash||[]).findIndex(x=>x.id===req.params.itemId);if(idx<0)return res.status(404).json({ok:false,error:"Deleted item not found."});
+ const [item]=d.trash.splice(idx,1);if(!["shayari","jokes"].includes(item.type))return res.status(400).json({ok:false,error:"Invalid recycle item."});d[item.type].push({id:item.id,text:item.text,createdAt:item.createdAt});writeData(req.user.id,d);res.json({ok:true});
+});
+app.get("/api/trash",(req,res)=>res.json({ok:true,items:readData(req.user.id).trash||[]}));
+app.get("/api/groups",async(req,res)=>{
+ const sock=requireWA(req,res);if(!sock)return;
+ try{const groups=await sock.groupFetchAllParticipating();res.json({ok:true,groups:Object.entries(groups).map(([id,g])=>({id,name:g.subject||"WhatsApp group",participants:g.participants?.length||0})).sort((a,b)=>a.name.localeCompare(b.name))});}
+ catch(e){res.status(502).json({ok:false,error:e.message});}
+});
+app.get("/api/gallery",(req,res)=>{
+ const dir=galleryDir(req.user.id),files=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
+ res.json({ok:true,files:files.map(name=>({name,url:"/api/gallery/file/"+encodeURIComponent(name)}))});
+});
+app.get("/api/gallery/file/:name",(req,res)=>{
+ const name=path.basename(req.params.name),file=path.join(galleryDir(req.user.id),name);if(!fs.existsSync(file))return res.sendStatus(404);res.type(path.extname(name));res.sendFile(file);
 });
 app.post("/api/gallery",(req,res)=>{
-  const mime=String(req.body?.mime||""), dataUrl=String(req.body?.data||"");
-  const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
-  if(!allowed[mime]||!dataUrl.startsWith("data:"+mime+";base64,")) return res.status(400).json({ok:false,error:"Only JPG, PNG and WEBP images are supported."});
-  const buffer=Buffer.from(dataUrl.split(",")[1]||"","base64");
-  if(!buffer.length||buffer.length>8*1024*1024) return res.status(413).json({ok:false,error:"Each image must be under 8 MB."});
-  const name=crypto.randomUUID()+"."+allowed[mime]; fs.writeFileSync(path.join(GALLERY_DIR,name),buffer,{flag:"wx"});
-  res.status(201).json({ok:true,name,url:"/uploads/"+name});
+ const mime=String(req.body?.mime||""),dataUrl=String(req.body?.data||""),allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
+ if(!allowed[mime]||!dataUrl.startsWith("data:"+mime+";base64,"))return res.status(400).json({ok:false,error:"Only JPG, PNG and WEBP are supported."});
+ const buf=Buffer.from(dataUrl.split(",")[1]||"","base64");if(!buf.length||buf.length>8*1024*1024)return res.status(413).json({ok:false,error:"Each photo must be under 8 MB."});
+ const digest=crypto.createHash("sha256").update(buf).digest("hex"),dir=galleryDir(req.user.id);
+ for(const name of fs.readdirSync(dir)){try{if(crypto.createHash("sha256").update(fs.readFileSync(path.join(dir,name))).digest("hex")===digest)return res.json({ok:true,duplicate:true,name});}catch{}}
+ const name=crypto.randomUUID()+"."+allowed[mime];fs.writeFileSync(path.join(dir,name),buf,{flag:"wx"});res.status(201).json({ok:true,name});
 });
-app.delete("/api/gallery/:name",(req,res)=>{
-  const name=path.basename(req.params.name), file=path.join(GALLERY_DIR,name);
-  if(!fs.existsSync(file)) return res.status(404).json({ok:false,error:"Image not found."});
-  fs.unlinkSync(file); res.json({ok:true});
-});
+app.delete("/api/gallery/:name",(req,res)=>{const name=path.basename(req.params.name),file=path.join(galleryDir(req.user.id),name);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});fs.unlinkSync(file);res.json({ok:true});});
 app.post("/api/post/send",async(req,res)=>{
-  if(!requireConnected(res)) return;
-  const groupId=String(req.body?.groupId||""), text=String(req.body?.text||"");
-  const imageName=req.body?.image?path.basename(String(req.body.image)):"";
-  if(!groupId.endsWith("@g.us")) return res.status(400).json({ok:false,error:"Select a valid WhatsApp group."});
-  if(!text.trim()&&!imageName) return res.status(400).json({ok:false,error:"Add text or choose a photo."});
-  try {
-    const groups=await socket.groupFetchAllParticipating();
-    if(!groups[groupId]) return res.status(403).json({ok:false,error:"This bot account is not a member of the selected group."});
-    let payload;
-    if(imageName){const imagePath=path.join(GALLERY_DIR,imageName);if(!fs.existsSync(imagePath)) return res.status(404).json({ok:false,error:"Selected gallery photo was not found."});payload={image:fs.readFileSync(imagePath),caption:text};}
-    else payload={text};
-    await socket.sendMessage(groupId,payload); res.json({ok:true,message:"Message sent to the selected group."});
-  } catch(error){res.status(502).json({ok:false,error:error?.message||"WhatsApp could not send the message."});}
+ const sock=requireWA(req,res);if(!sock)return;const groupId=String(req.body?.groupId||""),text=String(req.body?.text||""),imageName=req.body?.image?path.basename(String(req.body.image)):"";
+ if(!groupId.endsWith("@g.us"))return res.status(400).json({ok:false,error:"Select a valid group."});
+ if(!text.trim()&&!imageName)return res.status(400).json({ok:false,error:"Add text or choose a photo."});
+ try{const groups=await sock.groupFetchAllParticipating();if(!groups[groupId])return res.status(403).json({ok:false,error:"Not a member of this group."});
+ const d=readData(req.user.id),wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");const caption=[text,wm].filter(Boolean).join("\n\n");
+ if(imageName){const file=path.join(galleryDir(req.user.id),imageName);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});await sock.sendMessage(groupId,{image:fs.readFileSync(file),caption});}
+ else await sock.sendMessage(groupId,{text:caption});
+ res.json({ok:true,message:"Message sent."});}catch(e){res.status(502).json({ok:false,error:e.message});}
 });
-app.get("/api/health", (_req, res) => {
-  res.json({
-    ok: true,
-    app: process.env.APP_NAME || "Pradeep Kmt",
-    status: "dashboard-server-running",
-    whatsapp: publicStatus(),
-    pairingMethod: "phone-number-pairing-code",
-    note: "Single-owner prototype. Keep this dashboard local; multi-user login is not implemented yet."
-  });
+app.get("/api/settings",(req,res)=>res.json(readData(req.user.id).settings||{}));
+app.put("/api/settings",(req,res)=>{
+ const d=readData(req.user.id),incoming=req.body||{};
+ if(incoming.watermark!==undefined)d.settings.watermark=String(incoming.watermark).slice(0,80);
+ if(typeof incoming.watermarkEnabled==="boolean")d.settings.watermarkEnabled=incoming.watermarkEnabled;
+ if(incoming.autoPosting&&typeof incoming.autoPosting==="object"){
+  const a=incoming.autoPosting;d.settings.autoPosting={...d.settings.autoPosting,enabled:!!a.enabled,intervalMinutes:Math.max(5,Math.min(10080,Number(a.intervalMinutes)||60)),groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],manualEnabled:a.manualEnabled!==false,aiEnabled:!!a.aiEnabled};
+ }
+ if(incoming.autoReply&&typeof incoming.autoReply==="object"){
+  const a=incoming.autoReply;d.settings.autoReply={...d.settings.autoReply,enabled:!!a.enabled,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?a.comments.map(x=>String(x).trim()).filter(Boolean).slice(0,100):[]};
+ }
+ writeData(req.user.id,d);resetScheduler(req.user.id);res.json({ok:true,settings:d.settings,geminiConfigured:!!process.env.GEMINI_API_KEY});
 });
-
-app.get("/api/whatsapp/status", (_req, res) => res.json(publicStatus()));
-
-app.post("/api/whatsapp/pair", async (req, res) => {
-  const phone = String(req.body?.phone || "").replace(/\D/g, "");
-  if (!/^\d{7,15}$/.test(phone)) {
-    return res.status(400).json({ ok: false, error: "Enter an international WhatsApp number with country code, 7–15 digits total." });
-  }
-  if (whatsappStatus.connected) {
-    return res.status(409).json({ ok: false, error: "A WhatsApp account is already connected. Disconnect it before pairing another number." });
-  }
-  if (pairingInProgress) {
-    return res.status(409).json({ ok: false, error: "Pairing is already in progress. Please wait." });
-  }
-  pairingInProgress = true;
-  whatsappStatus = { connected: false, connecting: true, phone, name: null, lastError: null };
-  try {
-    const sock = await startWhatsApp();
-    // Wait for WhatsApp's initial QR/handshake event before requesting a phone pairing code.
-    await sock.pairingReady;
-    const code = await sock.requestPairingCode(phone);
-    return res.json({ ok: true, code, phone, message: "On your phone open WhatsApp → Linked devices → Link a device → Link with phone number instead, then enter this code." });
-  } catch (error) {
-    pairingInProgress = false;
-    whatsappStatus.connecting = false;
-    whatsappStatus.lastError = error?.message || "Could not create pairing code";
-    return res.status(500).json({ ok: false, error: whatsappStatus.lastError });
-  }
+app.post("/api/ai/analyze",(req,res)=>{res.status(400).json({ok:false,error:"Use /api/ai/shayari with a selected gallery photo."});});
+app.post("/api/ai/shayari",async(req,res)=>{
+ const name=path.basename(String(req.body?.image||"")),file=path.join(galleryDir(req.user.id),name);if(!name||!fs.existsSync(file))return res.status(404).json({ok:false,error:"Select a photo from your gallery."});
+ try{const text=await geminiText("Study the attached photo and write one original Hindi shayari in 2–4 lines that matches its mood. Preserve Hindi script. Return only the shayari.",fs.readFileSync(file),mimeFrom(name));if(!text)throw new Error("Gemini returned an empty response.");res.json({ok:true,text});}
+ catch(e){res.status(503).json({ok:false,error:e.message});}
 });
-
-app.get("*", (_req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+app.post("/api/post/preview",(req,res)=>{
+ const d=readData(req.user.id),text=String(req.body?.text||""),wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");res.json({ok:true,caption:[text,wm].filter(Boolean).join("\n\n")});
 });
+app.post("/api/watermark/selfchat",(req,res)=>res.status(410).json({ok:false,error:"Watermark changes are currently made in Dashboard settings. Self-chat command listener is not enabled in this build."}));
 
-app.listen(PORT, HOST, () => {
-  console.log(`Pradeep Kmt dashboard server listening on http://${HOST}:${PORT}`);
-  startWhatsApp().catch(error => {
-    whatsappStatus.lastError = error?.message || "Could not restore WhatsApp session";
-    console.error("WhatsApp session restore failed:", whatsappStatus.lastError);
-  });
+app.get("*",(_req,res)=>res.sendFile(path.join(ROOT,"public","index.html")));
+app.listen(PORT,HOST,()=>{
+ console.log("Pradeep Kmt dashboard running at http://"+HOST+":"+PORT);
+ const store=readStore();for(const u of store.users){ensureUserFiles(u.id);if(u.enabled){startWhatsApp(u.id).then(()=>resetScheduler(u.id)).catch(e=>console.error("Restore",u.login,e.message));}}
 });
