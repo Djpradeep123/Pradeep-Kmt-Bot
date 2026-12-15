@@ -42,6 +42,7 @@ const SESSION_SECRET = process.env.SESSION_SECRET || "";
 const sessions = new Map();
 const sockets = new Map();
 const pairing = new Set();
+const suppressWelcomeForUid = new Set();
 const timers = new Map();
 const replySeen = new Set();
 const replyCounters = new Map();
@@ -116,6 +117,8 @@ async function startWhatsApp(uid){
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
   if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
+   if(suppressWelcomeForUid.has(uid)){termLog("INFO","New-number pairing mode · Dashboard link WhatsApp message skipped.");}
+   else{
    const welcomeBase=["👑 *PRADEEP KMT  |  BOT CONNECTED*","🟢 WhatsApp is online. Your Creator Studio is ready."].join("\n");
    const rawPnJid=String(sock.user?.id||"");
    const rawOwnLid=String(sock.user?.lid||"");
@@ -156,6 +159,7 @@ async function startWhatsApp(uid){
      }catch(extraErr){termLog("ERROR","Additional WhatsApp send failed · "+extraErr.message);}
     },5000);
    }else termLog("ERROR","Self Chat send skipped: own WhatsApp ID missing");
+   }
   }
   if(u.connection==="connecting"){sock.__connecting=true;termLog("INFO","WhatsApp connecting · user "+uid);}
   if(u.connection==="close"){
@@ -606,6 +610,7 @@ async function promptStartupChoice(){
   if(existing){try{existing.end(undefined);}catch{}sockets.delete(adminUser.id);}
   const sessionDir=path.join(userDir(adminUser.id),"session");
   fs.rmSync(sessionDir,{recursive:true,force:true});
+  suppressWelcomeForUid.add(adminUser.id);
   termLog("INFO","Starting fresh WhatsApp pairing for the new number…");
   try{
    const sock=await startWhatsApp(adminUser.id);
