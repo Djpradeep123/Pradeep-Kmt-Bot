@@ -165,7 +165,7 @@ app.get("/api/setup/status",(_req,res)=>res.json({setupRequired:!readStore().use
 app.post("/api/setup/admin",(req,res)=>{
  const store=readStore();if(store.users.length)return res.status(409).json({ok:false,error:"Initial setup has already been completed."});
  const login=String(req.body?.login||"").trim(),password=String(req.body?.password||"");
- if(!/^[a-zA-Z0-9_.-]{3,32}$/.test(login)||password.length<10)return res.status(400).json({ok:false,error:"Choose a 3–32 character Login ID and a password of at least 10 characters."});
+ if(!/^\d{3}$/.test(login)||!/^\d{3}$/.test(password))return res.status(400).json({ok:false,error:"Login ID and password must each be exactly 3 digits."});
  const p=hashPassword(password),u={id:id(),login,displayName:"Administrator",role:"admin",enabled:true,salt:p.salt,passwordHash:p.hash,createdAt:new Date().toISOString()};store.users.push(u);writeStore(store);ensureUserFiles(u.id);
  // One-time migration of the earlier single-owner prototype into the first admin workspace.
  const oldSession=path.join(ROOT,"sessions","owner-v7-fresh"),newSession=path.join(userDir(u.id),"session");
@@ -194,8 +194,8 @@ app.put("/api/admin/ai-key",auth,admin,(req,res)=>{
 });
 app.post("/api/admin/users",auth,admin,(req,res)=>{
  const login=String(req.body?.login||"").trim(),password=String(req.body?.password||""),displayName=String(req.body?.displayName||login).trim();
- if(!/^[a-zA-Z0-9_.-]{3,32}$/.test(login))return res.status(400).json({ok:false,error:"Login ID must be 3–32 letters, numbers, dot, underscore or hyphen."});
- if(password.length<8)return res.status(400).json({ok:false,error:"Password must be at least 8 characters."});
+ if(!/^\d{3}$/.test(login))return res.status(400).json({ok:false,error:"Login ID must be exactly 3 digits."});
+ if(!/^\d{3}$/.test(password))return res.status(400).json({ok:false,error:"Password must be exactly 3 digits."});
  const store=readStore();if(store.users.some(u=>u.login.toLowerCase()===login.toLowerCase()))return res.status(409).json({ok:false,error:"This Login ID already exists."});
  const p=hashPassword(password),u={id:id(),login,displayName,role:"user",enabled:true,salt:p.salt,passwordHash:p.hash,createdAt:new Date().toISOString()};
  store.users.push(u);writeStore(store);ensureUserFiles(u.id);res.status(201).json({ok:true,user:cleanUser(u)});
@@ -204,7 +204,7 @@ app.patch("/api/admin/users/:id",auth,admin,(req,res)=>{
  const store=readStore(),u=store.users.find(x=>x.id===req.params.id);if(!u||u.role==="admin")return res.status(404).json({ok:false,error:"User not found."});
  if(typeof req.body?.enabled==="boolean")u.enabled=req.body.enabled;
  if(typeof req.body?.displayName==="string")u.displayName=req.body.displayName.trim().slice(0,60);
- if(typeof req.body?.password==="string"&&req.body.password.length>=8){const p=hashPassword(req.body.password);u.salt=p.salt;u.passwordHash=p.hash;}
+ if(typeof req.body?.password==="string"&&/^\d{3}$/.test(req.body.password)){const p=hashPassword(req.body.password);u.salt=p.salt;u.passwordHash=p.hash;}
  writeStore(store);if(!u.enabled){for(const [token,uid] of sessions)if(uid===u.id)sessions.delete(token);const s=sockets.get(u.id);if(s)s.end(undefined);sockets.delete(u.id);}
  res.json({ok:true,user:cleanUser(u)});
 });
