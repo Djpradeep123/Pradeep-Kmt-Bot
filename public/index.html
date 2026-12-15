@@ -97,7 +97,7 @@ async function copyPairCode(){try{await navigator.clipboard.writeText($("pairCod
 async function disconnectWA(){if(!confirm("Disconnect WhatsApp?"))return;try{await api("/whatsapp/disconnect",{method:"POST"});refreshStatus();$("pairMessage").textContent="Disconnect requested."}catch(e){$("pairMessage").textContent=e.message;}}
 async function changeWhatsAppNumber(){if(!confirm("Old WhatsApp session will be removed from this selected account. Continue to pair a different number?"))return;try{const d=await api("/whatsapp/change-number",{method:"POST"});$("pairCodeBox").classList.add("hidden");$("pairPhone").value="";$("pairMessage").textContent=d.message;await refreshStatus();}catch(e){$("pairMessage").textContent=e.message;}}
 async function loadContent(){let d=await api("/content");contentCache=d;$("shayariCount").textContent=d.shayari.length;$("jokeCount").textContent=d.jokes.length;}
-function openImportModal(){$("importModal").classList.add("open");}function closeImportModal(){$("importModal").classList.remove("open");}function clearMixedPaste(){$("mixedPaste").value="";bulkClass=null;}
+function openImportModal(){document.querySelectorAll(".feature-modal.open").forEach(x=>x.classList.remove("open"));$("importModal").classList.add("open");}function closeImportModal(){$("importModal").classList.remove("open");}function clearMixedPaste(){$("mixedPaste").value="";bulkClass=null;}
 function renderImportResult(target,result){
  const total=Number(result.total)||0,added=Number(result.added)||0,duplicates=Number(result.duplicates)||0;
  const entries=result.addedEntries||[];
@@ -235,7 +235,7 @@ function setupFeaturePopups(){
   dialog.append(head,body);modal.appendChild(dialog);$("appView").appendChild(modal);
  }
 }
-function openFeaturePopup(id){const m=$("featureModal_"+id);if(m)m.classList.add("open");}
+function openFeaturePopup(id){document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));const m=$("featureModal_"+id);if(m)m.classList.add("open");}
 function closeFeaturePopup(id){const m=$("featureModal_"+id);if(m)m.classList.remove("open");}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));});
 setupFeaturePopups();
