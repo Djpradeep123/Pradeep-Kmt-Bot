@@ -337,7 +337,7 @@ async function scheduledPost(uid,mode){
  }else{
   if(!getGeminiKey(uid))return;
   photo=choose(photos);buf=fs.readFileSync(path.join(galleryDir(uid),photo));
-  caption=await geminiText(uid,"Look carefully at the attached photo and choose the most suitable format for its visible subject and mood: either a short original Hindi shayari (2-4 lines) OR a clean, funny Hindi joke (1-3 lines). Make the text specifically relevant to what is visible in the photo. Return only the Hindi text, with no label, explanation, hashtags, or quotation marks.",buf,mimeFrom(photo));
+  caption=await geminiText(uid,"Look carefully at the attached photo and choose the most suitable format for its visible subject and mood: either a short original Hindi shayari (2-4 lines) OR a clean, funny Hindi joke (1-3 lines). Make the text specifically relevant to what is visible in the photo. If you write shayari, naturally add 2-4 tasteful emojis at meaningful places between the lines or after emotionally important words (for example ❤️ 🥀 ✨ 🌙 🌹); choose emojis that match the meaning and mood, and do not overload the text. If you write a joke, use at most one fitting emoji only when it improves the punchline. Return only the Hindi text, with no label, explanation, hashtags, or quotation marks.",buf,mimeFrom(photo));
  }
  if(!caption.trim())return;
  const postFormat=getSharedPostFormat();
