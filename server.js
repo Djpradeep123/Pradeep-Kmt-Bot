@@ -33,7 +33,7 @@ async function startWhatsApp() {
   const currentSocket = makeWASocket({
     auth: state,
     printQRInTerminal: false,
-    browser: Browsers.macOS("Chrome"),
+    browser: Browsers.macOS("Google Chrome"),
     markOnlineOnConnect: false,
     syncFullHistory: false
   });
