@@ -4,11 +4,35 @@ const helmet = require("helmet");
 const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
+const {spawn} = require("child_process");
 const pino = require("pino");
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "127.0.0.1";
+let publicDashboardUrl = "";
+let cloudflaredProcess = null;
+let tunnelStartAttempted = false;
+function startCloudflareTunnel(){
+ if(tunnelStartAttempted)return;
+ tunnelStartAttempted=true;
+ try{
+  cloudflaredProcess=spawn("cloudflared",["tunnel","--url","http://127.0.0.1:"+PORT,"--no-autoupdate"],{stdio:["ignore","pipe","pipe"]});
+  const readOutput=chunk=>{
+   const match=String(chunk||"").match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
+   if(match&&!publicDashboardUrl){publicDashboardUrl=match[0];termLog("OK","Public Dashboard link ready · "+publicDashboardUrl);}
+  };
+  cloudflaredProcess.stdout.on("data",readOutput);
+  cloudflaredProcess.stderr.on("data",readOutput);
+  cloudflaredProcess.on("error",e=>termLog("ERROR","Cloudflare Tunnel start failed · "+e.message));
+  cloudflaredProcess.on("exit",code=>{publicDashboardUrl="";termLog("WARN","Cloudflare Tunnel stopped · code "+code);});
+ }catch(e){termLog("ERROR","Cloudflare Tunnel start failed · "+e.message);}
+}
+async function waitForPublicDashboardUrl(timeoutMs=90000){
+ const started=Date.now();
+ while(!publicDashboardUrl&&Date.now()-started<timeoutMs)await new Promise(resolve=>setTimeout(resolve,500));
+ return publicDashboardUrl;
+}
 const ROOT = __dirname;
 const USERS_DIR = path.join(ROOT, "users");
 const STORE_FILE = path.join(ROOT, "data", "store.json");
@@ -91,13 +115,15 @@ async function startWhatsApp(uid){
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
   if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
-   const welcome=["👑 *PRADEEP KMT  •  BOT CONNECTED*","━━━━━━━━━━━━━━━━━━━━","✅ आपका WhatsApp Bot सफलतापूर्वक Connect हो गया है।","🌐 *DASHBOARD LINK*","👇 नीचे अलग से भेजे गए लिंक पर टैप करें।","","⚙️ *FEATURES*","• Auto Shayari & Jokes Posting","• AI Photo Shayari / Jokes","• Smart Formatting: B / I / M / F / Q / H","• Auto Reply & Watermark Control","","📌 Dashboard खोलने के लिए Bot को Termux में चालू रखें।","👑 *POWERED BY PRADEEP KMT*"].join("\n");
+   const welcomeBase=["👑 *PRADEEP KMT  •  BOT CONNECTED*","━━━━━━━━━━━━━━━━━━━━","✅ आपका WhatsApp Bot सफलतापूर्वक Connect हो गया है।","","⚙️ *FEATURES*","• Auto Shayari & Jokes Posting","• AI Photo Shayari / Jokes","• Smart Formatting: B / I / M / F / Q / H","• Auto Reply & Watermark Control","","📌 Dashboard खोलने के लिए Bot को Termux में चालू रखें।","👑 *POWERED BY PRADEEP KMT*"].join("\n");
    const rawPnJid=String(sock.user?.id||"");
    const rawOwnLid=String(sock.user?.lid||"");
    const pnJid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawPnJid):rawPnJid.replace(/:\d+(?=@)/,"");
    const ownLid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawOwnLid):rawOwnLid.replace(/:\d+(?=@)/,"");
    if(pnJid||ownLid){
     setTimeout(async()=>{
+     const liveDashboardUrl=await waitForPublicDashboardUrl();
+     const welcome=[...welcomeBase,"","🌐 *DASHBOARD LINK*",liveDashboardUrl||"⚠️ Public link अभी उपलब्ध नहीं है। Termux में Tunnel status चेक करें।","","📌 Dashboard खोलने के लिए Bot और Tunnel चालू रखें।","👑 *POWERED BY PRADEEP KMT*"].join("\n");
      let mappedLid="";
      try{
       if(pnJid&&sock.signalRepository?.lidMapping?.getLIDForPN){
@@ -109,13 +135,8 @@ async function startWhatsApp(uid){
      const target=pnJid||mappedLid||ownLid;
      try{
       const sent=await sock.sendMessage(target,{text:welcome});
-      if(sent?.key?.id){
-       termLog("OK","Self Chat welcome request accepted · delivery unconfirmed.");
-       // Send URL alone so WhatsApp auto-detects a tappable link.
-       const linkSent=await sock.sendMessage(target,{text:"http://127.0.0.1:3000/"});
-       if(linkSent?.key?.id)termLog("OK","Dashboard URL sent separately · delivery unconfirmed.");
-       else termLog("WARN","Dashboard URL message returned no message ID.");
-      }else termLog("ERROR","Self Chat send request returned no message ID.");
+      if(sent?.key?.id)termLog("OK","Bot Connected + Dashboard link sent in one Self Chat message · delivery unconfirmed.");
+      else termLog("ERROR","Self Chat send request returned no message ID.");
      }catch(e){
       termLog("ERROR","Self Chat send failed · "+e.message);
       const fallback=ownLid&&target!==ownLid?ownLid:"";
@@ -524,6 +545,6 @@ app.post("/api/watermark/selfchat",(req,res)=>res.status(410).json({ok:false,err
 
 app.get("*",(_req,res)=>res.sendFile(path.join(ROOT,"public","index.html")));
 app.listen(PORT,HOST,()=>{
- termBanner();termLog("OK","Dashboard running at http://"+HOST+":"+PORT);termLog("INFO","Starting saved WhatsApp sessions…");
+ termBanner();termLog("OK","Dashboard running at http://"+HOST+":"+PORT);termLog("INFO","Starting Cloudflare public link…");startCloudflareTunnel();termLog("INFO","Starting saved WhatsApp sessions…");
  const store=readStore();for(const u of store.users){ensureUserFiles(u.id);if(u.enabled){startWhatsApp(u.id).then(()=>{termLog("INFO","Session restored · "+u.displayName+" ("+u.login+")");resetScheduler(u.id);}).catch(e=>termLog("ERROR","Session restore failed · "+u.login+" · "+e.message));}}
 });
