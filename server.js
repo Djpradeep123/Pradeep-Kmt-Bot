@@ -83,6 +83,8 @@ function termBanner(){
 
 function readStore(){try{return JSON.parse(fs.readFileSync(STORE_FILE,"utf8"));}catch{return {users:[]};}}
 function writeStore(s){const t=STORE_FILE+".tmp";fs.writeFileSync(t,JSON.stringify(s,null,2));fs.renameSync(t,STORE_FILE);}
+function getSharedPostFormat(){return String(readStore().sharedPostFormat||"").toUpperCase();}
+function setSharedPostFormat(mode){const store=readStore();store.sharedPostFormat=mode;writeStore(store);}
 function id(){return crypto.randomUUID();}
 function hashPassword(p,salt=crypto.randomBytes(16).toString("hex")){return {salt,hash:crypto.scryptSync(String(p),salt,64).toString("hex")};}
 function checkPassword(p,u){try{return crypto.timingSafeEqual(Buffer.from(hashPassword(p,u.salt).hash,"hex"),Buffer.from(u.passwordHash,"hex"));}catch{return false;}}
@@ -97,10 +99,10 @@ function auth(req,res,next){
  const token=req.headers.authorization?.replace(/^Bearer\s+/i,"")||req.headers.cookie?.split(";").map(x=>x.trim()).find(x=>x.startsWith("pk_session="))?.slice(11);
  const uid=token?sessions.get(token):null;const u=uid?readStore().users.find(x=>x.id===uid&&x.enabled):null;
  if(!u)return res.status(401).json({ok:false,error:"Please log in again."});
- req.user=u;req.token=token;next();
+ req.user=u;req.token=token;let controlUid=u.id;if(u.role==="admin"){const requested=String(req.headers["x-control-user"]||"");if(requested){const target=readStore().users.find(x=>x.id===requested&&x.enabled);if(target)controlUid=target.id;}}req.controlUserId=controlUid;next();
 }
 function admin(req,res,next){if(req.user.role!=="admin")return res.status(403).json({ok:false,error:"Admin access required."});next();}
-function requireWA(req,res){const s=sockets.get(req.user.id);if(!s||!s.user){res.status(409).json({ok:false,error:"Your WhatsApp account is not connected."});return null;}return s;}
+function requireWA(req,res){const s=sockets.get(req.controlUserId||req.user.id);if(!s||!s.user){res.status(409).json({ok:false,error:"Your WhatsApp account is not connected."});return null;}return s;}
 function getStatus(uid){const s=sockets.get(uid);return {connected:!!s?.user,connecting:!!s?.__connecting,phone:s?.user?.id?.split(":")[0]||null,name:s?.user?.name||null,pairing:pairing.has(uid)};}
 
 async function startWhatsApp(uid){
@@ -117,7 +119,8 @@ async function startWhatsApp(uid){
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
   if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
-   if(suppressWelcomeForUid.has(uid)&&!state.creds.registered){termLog("INFO","New-number pairing is not complete yet · Self Chat welcome will wait.");}
+   if(readStore().users.find(x=>x.id===uid)?.role!=="admin"){termLog("INFO","Secondary WhatsApp account connected · Private Self Chat messages are disabled.");}
+   else if(suppressWelcomeForUid.has(uid)&&!state.creds.registered){termLog("INFO","New-number pairing is not complete yet · Self Chat welcome will wait.");}
     else{
    const welcomeBase=["👑 *PRADEEP KMT  |  BOT CONNECTED*","🟢 WhatsApp is online. Your Creator Studio is ready."].join("\n");
    const rawPnJid=String(sock.user?.id||"");
@@ -200,9 +203,7 @@ async function handleIncoming(uid,ev){
   if(!command)continue;
   if(/^(B|I|M|F|Q|H)$/i.test(command)){
    const mode=command.toUpperCase();
-   data.settings=data.settings||{};
-   data.settings.postFormat=mode;
-   writeData(uid,data);
+   setSharedPostFormat(mode);
    const labels={B:"Bold",I:"Italic + Smart Highlight",M:"Monospace",F:"Inline Frame",Q:"Quote + Smart Highlight",H:"Smart Highlight"};
    const demo=applySelfChatFormat("कुछ यादें दिल के बहुत करीब होती हैं।",mode);
    const ack=[
@@ -229,8 +230,8 @@ async function handleIncoming(uid,ev){
     "",
     "👑 *POWERED BY PRADEEP KMT*"
    ].join("\n");
-   try{await sock.sendMessage(jid,{text:ack},{quoted:m});}catch(e){termLog("ERROR","Self-chat format acknowledgement failed · "+e.message);}
-   termLog("OK","Group post format changed · "+mode+" · user "+uid);
+   if(readStore().users.find(x=>x.id===uid)?.role==="admin"){try{await sock.sendMessage(jid,{text:ack},{quoted:m});}catch(e){termLog("ERROR","Self-chat format acknowledgement failed · "+e.message);}}
+   termLog("OK","Shared group post format changed · "+mode+" · account "+uid);
    continue;
   }
   let changed=false;
@@ -240,7 +241,7 @@ async function handleIncoming(uid,ev){
   else if(/^comment\s+add\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=data.settings.autoReply.comments||[];data.settings.autoReply.comments.push(command.replace(/^comment\s+add\s*:\s*/i,"").slice(0,180));changed=true;}
   else if(/^comment\s+remove\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=(data.settings.autoReply.comments||[]).filter(x=>x!==command.replace(/^comment\s+remove\s*:\s*/i,"").trim());changed=true;}
   else if(/^comment\s+clear$/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=[];changed=true;}
-  if(changed){writeData(uid,data);try{await sock.sendMessage(jid,{text:"Pradeep Kmt settings updated."},{quoted:m});}catch{}}
+  if(changed){writeData(uid,data);if(readStore().users.find(x=>x.id===uid)?.role==="admin"){try{await sock.sendMessage(jid,{text:"Pradeep Kmt settings updated."},{quoted:m});}catch{}}}
  }
  if(!cfg.enabled)return;
  if(!sock?.user)return;
@@ -308,7 +309,7 @@ async function scheduledPost(uid,mode){
   caption=await geminiText("Look carefully at the attached photo and choose the most suitable format for its visible subject and mood: either a short original Hindi shayari (2-4 lines) OR a clean, funny Hindi joke (1-3 lines). Make the text specifically relevant to what is visible in the photo. Return only the Hindi text, with no label, explanation, hashtags, or quotation marks.",buf,mimeFrom(photo));
  }
  if(!caption.trim())return;
- const postFormat=String(data.settings?.postFormat||"").toUpperCase();
+ const postFormat=getSharedPostFormat();
  if(postFormat)caption=applySelfChatFormat(caption,postFormat);
  const wm=data.settings?.watermarkEnabled===false?"":String(data.settings?.watermark||"Pradeep kmt");
  if(wm)caption=caption+"\n\n"+wm;
@@ -414,9 +415,9 @@ app.delete("/api/admin/users/:id",auth,admin,(req,res)=>{
 });
 
 app.use("/api",auth);
-app.get("/api/whatsapp/status",(req,res)=>res.json(getStatus(req.user.id)));
+app.get("/api/whatsapp/status",(req,res)=>res.json(getStatus(req.controlUserId)));
 app.post("/api/whatsapp/pair",async(req,res)=>{
- const uid=req.user.id,phone=String(req.body?.phone||"").replace(/\D/g,"");
+ const uid=req.controlUserId,phone=String(req.body?.phone||"").replace(/\D/g,"");
  if(!/^\d{7,15}$/.test(phone))return res.status(400).json({ok:false,error:"Enter 7–15 digits including country code."});
  if(getStatus(uid).connected)return res.status(409).json({ok:false,error:"This user already has a connected WhatsApp account."});
  if(pairing.has(uid))return res.status(409).json({ok:false,error:"Pairing already in progress."});
@@ -425,9 +426,9 @@ app.post("/api/whatsapp/pair",async(req,res)=>{
  catch(e){pairing.delete(uid);res.status(500).json({ok:false,error:e.message});}
 });
 app.post("/api/whatsapp/disconnect",(req,res)=>{
- const uid=req.user.id,s=sockets.get(uid);if(s){s.logout().catch(()=>{});sockets.delete(uid);}pairing.delete(uid);res.json({ok:true});
+ const uid=req.controlUserId,s=sockets.get(uid);if(s){s.logout().catch(()=>{});sockets.delete(uid);}pairing.delete(uid);res.json({ok:true});
 });
-app.get("/api/content",(req,res)=>res.json(readData(req.user.id)));
+app.get("/api/content",(req,res)=>res.json(readData(req.controlUserId)));
 function splitContentEntries(raw){
  const lines=String(raw||"").replace(/\r/g,"").split("\n");
  const numbered=[],plain=[];let current="",numberedCount=0;
@@ -467,7 +468,7 @@ app.post("/api/content/detect-paste",(req,res)=>{
 app.post("/api/content/:type(shayari|jokes)",(req,res)=>{
  const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
  const text=String(req.body?.text||"");if(!text.trim())return res.status(400).json({ok:false,error:"Content cannot be empty."});
- const d=readData(req.user.id),item={id:id(),text,createdAt:new Date().toISOString()};d[type].push(item);writeData(req.user.id,d);res.status(201).json({ok:true,item});
+ const d=readData(req.controlUserId),item={id:id(),text,createdAt:new Date().toISOString()};d[type].push(item);writeData(req.controlUserId,d);res.status(201).json({ok:true,item});
 });
 app.post("/api/content/import-file",async(req,res)=>{
  const name=String(req.body?.name||"").toLowerCase(),dataUrl=String(req.body?.data||"");
@@ -486,24 +487,24 @@ app.post("/api/content/import-file",async(req,res)=>{
 app.post("/api/content/bulk",(req,res)=>{
  const type=req.body?.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Choose Shayari or Jokes."});
  const entries=Array.isArray(req.body?.entries)?req.body.entries:[];if(!entries.length||entries.length>1000)return res.status(400).json({ok:false,error:"Import 1–1000 entries at a time."});
- const d=readData(req.user.id),existing=new Set(d[type].map(x=>x.text.trim()));let added=0,duplicates=0;const addedEntries=[];
+ const d=readData(req.controlUserId),existing=new Set(d[type].map(x=>x.text.trim()));let added=0,duplicates=0;const addedEntries=[];
  for(const raw of entries){const text=String(raw||"");if(!text.trim())continue;if(existing.has(text.trim())){duplicates++;continue;}d[type].push({id:id(),text,createdAt:new Date().toISOString()});existing.add(text.trim());added++;addedEntries.push({text});}
- writeData(req.user.id,d);res.json({ok:true,added,duplicates,addedEntries});
+ writeData(req.controlUserId,d);res.json({ok:true,added,duplicates,addedEntries});
 });
 app.put("/api/content/:type/:itemId",(req,res)=>{
  const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
  const text=String(req.body?.text??"");if(!text.trim())return res.status(400).json({ok:false,error:"Content cannot be empty."});
- const d=readData(req.user.id),item=d[type].find(x=>x.id===req.params.itemId);if(!item)return res.status(404).json({ok:false,error:"Item not found."});
- item.text=text;item.updatedAt=new Date().toISOString();writeData(req.user.id,d);res.json({ok:true,item});
+ const d=readData(req.controlUserId),item=d[type].find(x=>x.id===req.params.itemId);if(!item)return res.status(404).json({ok:false,error:"Item not found."});
+ item.text=text;item.updatedAt=new Date().toISOString();writeData(req.controlUserId,d);res.json({ok:true,item});
 });
 app.delete("/api/content/:type/:itemId",(req,res)=>{
  const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
- const d=readData(req.user.id),idx=d[type].findIndex(x=>x.id===req.params.itemId);if(idx<0)return res.status(404).json({ok:false,error:"Item not found."});
- d[type].splice(idx,1);delete d.trash;writeData(req.user.id,d);res.json({ok:true});
+ const d=readData(req.controlUserId),idx=d[type].findIndex(x=>x.id===req.params.itemId);if(idx<0)return res.status(404).json({ok:false,error:"Item not found."});
+ d[type].splice(idx,1);delete d.trash;writeData(req.controlUserId,d);res.json({ok:true});
 });
 app.post("/api/content/:type/clear",(req,res)=>{
  const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
- const d=readData(req.user.id);const count=d[type].length;d[type]=[];delete d.trash;writeData(req.user.id,d);res.json({ok:true,count});
+ const d=readData(req.controlUserId);const count=d[type].length;d[type]=[];delete d.trash;writeData(req.controlUserId,d);res.json({ok:true,count});
 });
 app.get("/api/groups",async(req,res)=>{
  const sock=requireWA(req,res);if(!sock)return;
@@ -511,37 +512,37 @@ app.get("/api/groups",async(req,res)=>{
  catch(e){res.status(502).json({ok:false,error:e.message});}
 });
 app.get("/api/gallery",(req,res)=>{
- const dir=galleryDir(req.user.id),files=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
+ const dir=galleryDir(req.controlUserId),files=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
  res.json({ok:true,files:files.map(name=>({name,url:"/api/gallery/file/"+encodeURIComponent(name)}))});
 });
 app.get("/api/gallery/file/:name",(req,res)=>{
- const name=path.basename(req.params.name),file=path.join(galleryDir(req.user.id),name);if(!fs.existsSync(file))return res.sendStatus(404);res.type(path.extname(name));res.sendFile(file);
+ const name=path.basename(req.params.name),file=path.join(galleryDir(req.controlUserId),name);if(!fs.existsSync(file))return res.sendStatus(404);res.type(path.extname(name));res.sendFile(file);
 });
 app.post("/api/gallery",(req,res)=>{
  const mime=String(req.body?.mime||""),dataUrl=String(req.body?.data||""),allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
  if(!allowed[mime]||!dataUrl.startsWith("data:"+mime+";base64,"))return res.status(400).json({ok:false,error:"Only JPG, PNG and WEBP are supported."});
  const buf=Buffer.from(dataUrl.split(",")[1]||"","base64");if(!buf.length||buf.length>8*1024*1024)return res.status(413).json({ok:false,error:"Each photo must be under 8 MB."});
- const digest=crypto.createHash("sha256").update(buf).digest("hex"),dir=galleryDir(req.user.id);
+ const digest=crypto.createHash("sha256").update(buf).digest("hex"),dir=galleryDir(req.controlUserId);
  for(const name of fs.readdirSync(dir)){try{if(crypto.createHash("sha256").update(fs.readFileSync(path.join(dir,name))).digest("hex")===digest)return res.json({ok:true,duplicate:true,name});}catch{}}
  const name=crypto.randomUUID()+"."+allowed[mime];fs.writeFileSync(path.join(dir,name),buf,{flag:"wx"});res.status(201).json({ok:true,name});
 });
-app.delete("/api/gallery/:name",(req,res)=>{const name=path.basename(req.params.name),file=path.join(galleryDir(req.user.id),name);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});fs.unlinkSync(file);res.json({ok:true});});
+app.delete("/api/gallery/:name",(req,res)=>{const name=path.basename(req.params.name),file=path.join(galleryDir(req.controlUserId),name);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});fs.unlinkSync(file);res.json({ok:true});});
 app.post("/api/post/send",async(req,res)=>{
  const sock=requireWA(req,res);if(!sock)return;const groupId=String(req.body?.groupId||""),text=String(req.body?.text||""),imageName=req.body?.image?path.basename(String(req.body.image)):"";
  if(!groupId.endsWith("@g.us"))return res.status(400).json({ok:false,error:"Select a valid group."});
  if(!text.trim()&&!imageName)return res.status(400).json({ok:false,error:"Add text or choose a photo."});
  try{const groups=await sock.groupFetchAllParticipating();if(!groups[groupId])return res.status(403).json({ok:false,error:"Not a member of this group."});
- const d=readData(req.user.id),postFormat=String(d.settings?.postFormat||"").toUpperCase(),formattedText=postFormat?applySelfChatFormat(text,postFormat):text,wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");const caption=[formattedText,wm].filter(Boolean).join("\n\n");
+ const d=readData(req.controlUserId),postFormat=getSharedPostFormat(),formattedText=postFormat?applySelfChatFormat(text,postFormat):text,wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");const caption=[formattedText,wm].filter(Boolean).join("\n\n");
  let deleted=false,deletedContent=false;
- if(imageName){const file=path.join(galleryDir(req.user.id),imageName);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});await sock.sendMessage(groupId,{image:fs.readFileSync(file),caption});
+ if(imageName){const file=path.join(galleryDir(req.controlUserId),imageName);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});await sock.sendMessage(groupId,{image:fs.readFileSync(file),caption});
   const matched=(d.shayari||[]).find(x=>x.text===text)||(d.jokes||[]).find(x=>x.text===text);
-  deleted=removePostedPhoto(req.user.id,imageName);if(matched)deletedContent=removePostedLibraryItem(req.user.id,matched.id);
+  deleted=removePostedPhoto(req.controlUserId,imageName);if(matched)deletedContent=removePostedLibraryItem(req.controlUserId,matched.id);
  }else await sock.sendMessage(groupId,{text:caption});
  res.json({ok:true,message:"Message sent.",deleted,deletedContent});}catch(e){res.status(502).json({ok:false,error:e.message});}
 });
-app.get("/api/settings",(req,res)=>res.json(readData(req.user.id).settings||{}));
+app.get("/api/settings",(req,res)=>res.json(readData(req.controlUserId).settings||{}));
 app.put("/api/settings",(req,res)=>{
- const d=readData(req.user.id),incoming=req.body||{};
+ const d=readData(req.controlUserId),incoming=req.body||{};
  if(incoming.watermark!==undefined)d.settings.watermark=String(incoming.watermark).slice(0,80);
  if(typeof incoming.watermarkEnabled==="boolean")d.settings.watermarkEnabled=incoming.watermarkEnabled;
  if(incoming.autoPosting&&typeof incoming.autoPosting==="object"){
@@ -550,17 +551,17 @@ app.put("/api/settings",(req,res)=>{
  if(incoming.autoReply&&typeof incoming.autoReply==="object"){
   const a=incoming.autoReply;d.settings.autoReply={...d.settings.autoReply,enabled:!!a.enabled,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?a.comments.map(x=>String(x).trim()).filter(Boolean).slice(0,100):[]};
  }
- writeData(req.user.id,d);resetScheduler(req.user.id);res.json({ok:true,settings:d.settings,geminiConfigured:!!getGeminiKey()});
+ writeData(req.controlUserId,d);resetScheduler(req.controlUserId);res.json({ok:true,settings:d.settings,geminiConfigured:!!getGeminiKey()});
 });
 app.post("/api/ai/analyze",(req,res)=>{res.status(400).json({ok:false,error:"Use /api/ai/shayari with a selected gallery photo."});});
 app.post("/api/ai/shayari",async(req,res)=>{
- const name=path.basename(String(req.body?.image||"")),file=path.join(galleryDir(req.user.id),name);if(!name||!fs.existsSync(file))return res.status(404).json({ok:false,error:"Select a photo from your gallery."});
+ const name=path.basename(String(req.body?.image||"")),file=path.join(galleryDir(req.controlUserId),name);if(!name||!fs.existsSync(file))return res.status(404).json({ok:false,error:"Select a photo from your gallery."});
  try{const text=await geminiText("Study the attached photo and write one original Hindi shayari in 2–4 lines that matches its mood. Preserve Hindi script. Return only the shayari.",fs.readFileSync(file),mimeFrom(name));if(!text)throw new Error("Gemini returned an empty response.");res.json({ok:true,text});}
  catch(e){res.status(503).json({ok:false,error:e.message});}
 });
 app.post("/api/post/preview",(req,res)=>{
- const d=readData(req.user.id),cfg=d.settings?.autoPosting||{};
- const photos=fs.readdirSync(galleryDir(req.user.id)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
+ const d=readData(req.controlUserId),cfg=d.settings?.autoPosting||{};
+ const photos=fs.readdirSync(galleryDir(req.controlUserId)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
  const items=[...(d.shayari||[]),...(d.jokes||[])];
  if(!photos.length)return res.status(400).json({ok:false,error:"Photo Studio में कोई फोटो नहीं है।"});
  if(!items.length)return res.status(400).json({ok:false,error:"Manual Posting के लिए कोई Shayari/Joke सेव नहीं है।"});
