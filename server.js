@@ -155,7 +155,8 @@ async function scheduledPost(uid,mode){
 function mimeFrom(name){const ext=path.extname(name).toLowerCase();return ext===".png"?"image/png":ext===".webp"?"image/webp":"image/jpeg";}
 function resetScheduler(uid){
  if(timers.has(uid)){clearTimeout(timers.get(uid));timers.delete(uid);}
- const cfg=readData(uid).settings?.autoPosting||{};
+ const data=readData(uid),cfg=data.settings?.autoPosting||{};
+ if(cfg.enabled&&typeof cfg.manualEnabled!=="boolean"&&typeof cfg.aiEnabled!=="boolean"){cfg.manualEnabled=true;cfg.aiEnabled=true;writeData(uid,data);}
  if(!cfg.manualEnabled&&!cfg.aiEnabled)return;
  const seconds=Math.max(0,Math.min(20,Number.isFinite(Number(cfg.intervalSeconds))?Number(cfg.intervalSeconds):1));
  const run=async()=>{
