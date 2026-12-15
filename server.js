@@ -259,15 +259,27 @@ async function handleIncoming(uid,ev){
   await sock.sendMessage(jid,{text:comment},{quoted:m});termLog("BOT","Auto reply sent · user "+uid);
  }
 }
-function getGeminiKey(){try{return process.env.GEMINI_API_KEY||JSON.parse(fs.readFileSync(GEMINI_KEY_FILE,"utf8")).key||"";}catch{return process.env.GEMINI_API_KEY||"";}}
+let geminiKeyIndex=0;
+let geminiRuntimeStatus={lastError:"",lastErrorAt:null,lastSuccessAt:null,lastHttpStatus:null};
+function getGeminiKeys(){try{const saved=JSON.parse(fs.readFileSync(GEMINI_KEY_FILE,"utf8"));const keys=Array.isArray(saved.keys)?saved.keys:(saved.key?[saved.key]:[]);return process.env.GEMINI_API_KEY?[process.env.GEMINI_API_KEY,...keys.filter(k=>k!==process.env.GEMINI_API_KEY)]:keys;}catch{return process.env.GEMINI_API_KEY?[process.env.GEMINI_API_KEY]:[];}}
+function getGeminiKey(){return getGeminiKeys()[geminiKeyIndex%Math.max(1,getGeminiKeys().length)]||"";}
 async function geminiText(prompt,imageBuffer,mime){
- const key=getGeminiKey();if(!key)throw new Error("Gemini API key is not configured. Ask the admin to add it in Dashboard settings.");
- const model=process.env.GEMINI_MODEL||"gemini-2.0-flash";
- const parts=[{text:prompt}];
+ const keys=getGeminiKeys();if(!keys.length){const e=new Error("Gemini API key is not configured. Add one or more keys in Dashboard Settings.");geminiRuntimeStatus.lastError=e.message;geminiRuntimeStatus.lastErrorAt=new Date().toISOString();throw e;}
+ const model=process.env.GEMINI_MODEL||"gemini-2.0-flash",parts=[{text:prompt}];
  if(imageBuffer)parts.push({inline_data:{mime_type:mime||"image/jpeg",data:imageBuffer.toString("base64")}});
- const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:0.9,maxOutputTokens:500}})});
- const result=await response.json();if(!response.ok)throw new Error(result.error?.message||"Gemini request failed.");
- return result.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim()||"";
+ let lastError=null;
+ for(let attempt=0;attempt<keys.length;attempt++){
+  const index=(geminiKeyIndex+attempt)%keys.length;
+  try{
+   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(keys[index]),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:0.9,maxOutputTokens:500}})});
+   const result=await response.json();
+   if(!response.ok){const message=result.error?.message||"Gemini request failed.";lastError=new Error("HTTP "+response.status+" · "+message);lastError.httpStatus=response.status;continue;}
+   const output=result.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim()||"";
+   if(!output)throw new Error("Gemini returned an empty response.");
+   geminiKeyIndex=index;geminiRuntimeStatus={lastError:"",lastErrorAt:null,lastSuccessAt:new Date().toISOString(),lastHttpStatus:200};return output;
+  }catch(e){lastError=e;}
+ }
+ const message="All "+keys.length+" Gemini API key(s) failed. "+(lastError?.message||"Unknown Gemini error.");geminiRuntimeStatus={lastError:message,lastErrorAt:new Date().toISOString(),lastSuccessAt:geminiRuntimeStatus.lastSuccessAt,lastHttpStatus:lastError?.httpStatus||null};throw new Error(message);
 }
 function choose(arr){return arr.length?arr[Math.floor(Math.random()*arr.length)]:null;}
 function removePostedLibraryItem(uid,itemId){if(!itemId)return false;const d=readData(uid);let removed=false;for(const type of ["shayari","jokes"]){const idx=d[type].findIndex(x=>x.id===itemId);if(idx>=0){d[type].splice(idx,1);removed=true;break;}}if(removed){delete d.trash;writeData(uid,d);}return removed;}
@@ -363,10 +375,11 @@ app.post("/api/auth/logout",auth,(req,res)=>{sessions.delete(req.token);res.json
 app.get("/api/auth/me",auth,(req,res)=>res.json({ok:true,user:cleanUser(req.user)}));
 
 app.get("/api/admin/users",auth,admin,(_req,res)=>res.json({ok:true,users:readStore().users.map(cleanUser)}));
-app.get("/api/admin/ai-key",auth,admin,(_req,res)=>res.json({configured:!!getGeminiKey()}));
+app.get("/api/admin/ai-key",auth,admin,(_req,res)=>res.json({configured:getGeminiKeys().length>0,keyCount:getGeminiKeys().length,lastError:geminiRuntimeStatus.lastError,lastErrorAt:geminiRuntimeStatus.lastErrorAt,lastSuccessAt:geminiRuntimeStatus.lastSuccessAt,lastHttpStatus:geminiRuntimeStatus.lastHttpStatus}));
 app.put("/api/admin/ai-key",auth,admin,(req,res)=>{
- const key=String(req.body?.key||"").trim();if(key.length<20)return res.status(400).json({ok:false,error:"Enter a valid Gemini API key."});
- fs.writeFileSync(GEMINI_KEY_FILE,JSON.stringify({key,updatedAt:new Date().toISOString()}),{mode:0o600});res.json({ok:true,configured:true});
+ const raw=String(req.body?.keys||req.body?.key||"");const keys=[...new Set(raw.split(/[\\r\\n,;]+/).map(x=>x.trim()).filter(Boolean))];
+ if(!keys.length||keys.some(k=>k.length<20))return res.status(400).json({ok:false,error:"Paste one or more valid Gemini API keys (one per line)."});
+ fs.writeFileSync(GEMINI_KEY_FILE,JSON.stringify({keys,updatedAt:new Date().toISOString()}),{mode:0o600});geminiKeyIndex=0;geminiRuntimeStatus={lastError:"",lastErrorAt:null,lastSuccessAt:geminiRuntimeStatus.lastSuccessAt,lastHttpStatus:null};res.json({ok:true,configured:true,keyCount:keys.length});
 });
 app.post("/api/admin/users",auth,admin,(req,res)=>{
  const login=String(req.body?.login||"").trim(),password=String(req.body?.password||""),displayName=String(req.body?.displayName||login).trim();
