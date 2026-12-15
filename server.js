@@ -309,28 +309,14 @@ async function handleIncoming(uid,ev){
    const labels={B:"Bold",I:"Italic + Smart Highlight",M:"Monospace",F:"Inline Frame",Q:"Quote + Smart Highlight",H:"Smart Highlight"};
    const demo=applySelfChatFormat("कुछ यादें दिल के बहुत करीब होती हैं।",mode);
    const ack=[
-    "👑 *PRADEEP KMT  •  VIP FORMAT PANEL*",
-    "━━━━━━━━━━━━━━━━━━",
-    "✅ *FORMAT ACTIVATED SUCCESSFULLY*",
-    "🎯 *ACTIVE MODE:* "+mode+" — "+labels[mode],
-    "🔒 यह फॉर्मेट आपके और FRIEND’S WHATSAPP के सभी Manual और AI Group Posts पर लागू रहेगा। अगला कमांड भेजने तक यही Active रहेगा।",
-    "",
-    "✨ *LIVE EXAMPLE*",
+    "👑 *PRADEEP KMT • FORMAT ON*",
+    "✅ *"+mode+" — "+labels[mode]+"*",
+    "✨ *Example:*",
     demo,
     "",
-    "📌 *OTHER FORMAT COMMANDS*",
-    "B  → Bold — पूरी Shayari Bold",
-    "I  → Italic + Smart Highlight — 3-4 जरूरी शब्द Bold",
-    "M  → Monospace — अलग टेक्स्ट स्टाइल",
-    "F  → Inline Frame — टेक्स्ट को Code Frame में",
-    "Q  → Quote + Smart Highlight — Quote स्टाइल",
-    "H  → Smart Highlight — केवल 3-4 जरूरी शब्द Bold",
-    "",
-    "💡 *कैसे इस्तेमाल करें?*",
-    "अपने WhatsApp Self Chat में सिर्फ एक Letter भेजें: B / I / M / F / Q / H",
-    "उदाहरण: H भेजें = Smart Highlight Active",
-    "",
-    "👑 *POWERED BY PRADEEP KMT*"
+    "📌 *Commands:* B Bold | I Italic | M Mono | F Frame | Q Quote | H Highlight",
+    "🔒 यह फॉर्मेट आपके और FRIEND’S WHATSAPP के AI + Manual Posts पर लागू है।",
+    "👑 *PRADEEP KMT*"
    ].join("\n");
    if(readStore().users.find(x=>x.id===uid)?.role==="admin"){try{await sock.sendMessage(jid,{text:ack},{quoted:m});}catch(e){termLog("ERROR","Self-chat format acknowledgement failed · "+e.message);}}
    termLog("OK","Shared group post format changed · "+mode+" · account "+uid);
