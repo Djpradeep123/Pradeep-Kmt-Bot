@@ -161,9 +161,9 @@ function initAdmin(){
 initAdmin();
 
 app.get("/api/health",(_req,res)=>res.json({ok:true,app:"Pradeep Kmt",status:"running",features:{multiUser:true,gemini:!!getGeminiKey(),scheduler:true,autoReply:true}}));
-app.get("/api/setup/status",(_req,res)=>res.json({setupRequired:!readStore().users.length}));
+app.get("/api/setup/status",(_req,res)=>{const store=readStore();res.json({setupRequired:!store.users.some(u=>u.role==="admin")});});
 app.post("/api/setup/admin",(req,res)=>{
- const store=readStore();if(store.users.length)return res.status(409).json({ok:false,error:"Initial setup has already been completed."});
+ const store=readStore();if(store.users.some(u=>u.role==="admin"))return res.status(409).json({ok:false,error:"Initial setup has already been completed."});
  const login=String(req.body?.login||"").trim(),password=String(req.body?.password||"");
  if(!/^\d{3}$/.test(login)||!/^\d{3}$/.test(password))return res.status(400).json({ok:false,error:"Login ID and password must each be exactly 3 digits."});
  const p=hashPassword(password),u={id:id(),login,displayName:"Administrator",role:"admin",enabled:true,salt:p.salt,passwordHash:p.hash,createdAt:new Date().toISOString()};store.users.push(u);writeStore(store);ensureUserFiles(u.id);
