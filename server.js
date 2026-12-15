@@ -381,6 +381,7 @@ app.put("/api/admin/ai-key",auth,admin,(req,res)=>{
  if(!keys.length||keys.some(k=>k.length<20))return res.status(400).json({ok:false,error:"Paste one or more valid Gemini API keys (one per line)."});
  fs.writeFileSync(GEMINI_KEY_FILE,JSON.stringify({keys,updatedAt:new Date().toISOString()}),{mode:0o600});geminiKeyIndex=0;geminiRuntimeStatus={lastError:"",lastErrorAt:null,lastSuccessAt:geminiRuntimeStatus.lastSuccessAt,lastHttpStatus:null};res.json({ok:true,configured:true,keyCount:keys.length});
 });
+app.post("/api/admin/ai-key/test",auth,admin,async(_req,res)=>{try{const output=await geminiText("Reply with exactly: GEMINI_OK",null,null);res.json({ok:true,message:"Gemini connection successful.",reply:output,keyCount:getGeminiKeys().length});}catch(e){res.status(502).json({ok:false,error:e.message,status:geminiRuntimeStatus});}});
 app.post("/api/admin/users",auth,admin,(req,res)=>{
  const login=String(req.body?.login||"").trim(),password=String(req.body?.password||""),displayName=String(req.body?.displayName||login).trim();
  if(!/^\d{3}$/.test(login))return res.status(400).json({ok:false,error:"Login ID must be exactly 3 digits."});
