@@ -93,11 +93,9 @@ async function startWhatsApp(uid){
    const welcome=["👑 *PRADEEP KMT  |  VIP CONNECTED*","━━━━━━━━━━━━━━━━━━━━","🟢 *WHATSAPP STATUS: ONLINE*","✨ आपका WhatsApp Bot सफलतापूर्वक कनेक्ट हो गया है।","━━━━━━━━━━━━━━━━━━━━","⚡ *PREMIUM FEATURES*","✦ Auto Shayari & Joke Posting","✦ AI Photo Shayari / Joke","✦ Smart Caption Formatting","✦ Auto Reply & Watermark Control","","🎨 *FORMAT COMMAND CENTER*","B  ➜ Bold","I  ➜ Italic + Highlight","M ➜ Monospace","F  ➜ Inline Frame","Q ➜ Quote + Highlight","H ➜ Smart Highlight","","📩 Self Chat में केवल एक Command भेजें।","चुना हुआ फॉर्मेट अगले Command तक Active रहेगा।","━━━━━━━━━━━━━━━━━━━━","👑 *POWERED BY PRADEEP KMT*"].join("\n");
    const selfJid=sock.user?.id||sock.user?.lid||"";
    if(selfJid){
-    try{
-     const sent=await sock.sendMessage(selfJid,{text:welcome});
-     if(sent?.key?.id)termLog("OK","VIP connection message sent to Self Chat");
-     else termLog("WARN","VIP connection message send returned no message ID");
-    }catch(e){termLog("ERROR","VIP connection message failed · "+e.message);}
+    sock.sendMessage(selfJid,{text:welcome})
+     .then(sent=>{if(sent?.key?.id)termLog("OK","VIP connection message sent to Self Chat");else termLog("WARN","VIP connection message send returned no message ID");})
+     .catch(e=>termLog("ERROR","VIP connection message failed · "+e.message));
    }else termLog("WARN","VIP connection message skipped: own WhatsApp JID unavailable");
   }
   if(u.connection==="connecting"){sock.__connecting=true;termLog("INFO","WhatsApp connecting · user "+uid);}
