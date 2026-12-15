@@ -25,6 +25,23 @@ header{height:76px;display:flex;align-items:center;justify-content:space-between
 footer{display:flex;justify-content:space-between;gap:10px;padding:24px clamp(18px,5vw,72px);border-top:1px solid #263653;color:#71829e;font-size:9px;letter-spacing:1.5px}.footer-brand{color:#c9d5eb;font-weight:800}
 @media(max-width:850px){.topnav{gap:14px}.topnav a{font-size:11px}.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){header{height:auto;min-height:68px;flex-wrap:wrap;padding:13px 16px;gap:10px}.brand{font-size:14px}.brand small{display:none}.topnav{order:3;width:100%;overflow:auto;gap:21px;padding:6px 0 2px}.topnav a{white-space:nowrap}.head-right .pill{font-size:8px}.wrap{padding:28px 14px 40px}.hero{align-items:flex-start;flex-direction:column;margin-top:0}.hero-right{align-items:flex-start;flex-direction:row;flex-wrap:wrap}.stat-grid{gap:9px}.stat-card{padding:13px 11px;gap:9px}.stat-icon{width:33px;height:33px}.stat-card strong{font-size:21px}.stat-card small{font-size:8px}.card{padding:17px;border-radius:15px}.connection{align-items:flex-start;flex-direction:column}.section-head h2{font-size:19px}.section-index{font-size:8px}.formrow{flex-direction:column}.action{width:100%}footer{flex-direction:column;align-items:center;text-align:center}}
+
+/* Floating WhatsApp pairing panel */
+.wa-float-btn{position:fixed;right:22px;bottom:22px;z-index:80;width:62px;height:62px;border:1px solid #82a5ff;border-radius:50%;background:linear-gradient(145deg,#3979e8,#2454ad);color:#fff;box-shadow:0 12px 34px #0008,0 0 0 5px #5b8df022;font-size:25px;cursor:pointer;display:grid;place-items:center;transition:transform .2s,box-shadow .2s}
+.wa-float-btn:hover{transform:translateY(-3px);box-shadow:0 16px 38px #0009,0 0 0 7px #5b8df022}
+.wa-float-panel{position:fixed;right:22px;bottom:96px;z-index:79;width:min(410px,calc(100vw - 28px));max-height:min(78vh,680px);overflow:auto;background:linear-gradient(145deg,#172743,#0c172b);border:1px solid #40577e;border-radius:20px;padding:20px;box-shadow:0 22px 70px #000b;display:none;animation:waPop .18s ease-out}
+.wa-float-panel.open{display:block}
+.wa-float-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.wa-float-head h2{margin:0;font-size:18px}
+.wa-close{width:34px;height:34px;border:1px solid #3a4d6d;border-radius:10px;background:#1b2b47;color:#fff;font-size:20px;cursor:pointer}
+.wa-float-panel .connection{align-items:flex-start;margin-bottom:15px}
+.wa-float-panel .formrow{display:flex;flex-direction:row}
+.wa-float-panel .formrow .action{width:auto;white-space:nowrap}
+.wa-float-panel input{width:100%;flex-basis:100%}
+.wa-float-panel .codebox{margin-top:14px}
+@keyframes waPop{from{opacity:0;transform:translateY(9px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:520px){.wa-float-btn{right:16px;bottom:16px;width:58px;height:58px}.wa-float-panel{right:14px;bottom:84px;padding:17px}.wa-float-panel .formrow{flex-direction:column}.wa-float-panel .formrow .action{width:100%}}
+
 </style>
 \n</head>
 <body>
@@ -44,17 +61,6 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:24px clamp(18
  <div class="stat-card"><span class="stat-icon cyan-icon">▧</span><div><small>PHOTO STUDIO</small><strong id="photoCount">—</strong><span>Gallery photos</span></div></div>
  <div class="stat-card"><span class="stat-icon green-icon">◉</span><div><small>WHATSAPP</small><strong id="connectionMetric">Offline</strong><span>Account status</span></div></div>
 </div>
- <section class="card connection" id="whatsapp"><div><div class="eyebrow">WhatsApp account</div><h2 id="accountTitle">Not connected</h2><div class="muted" id="accountInfo">Enter your WhatsApp number with country code to request a pairing code.</div></div><div class="status"><i class="dot" id="statusDot"></i><span id="statusText">Disconnected</span></div></section>
- <section class="card section">
-  <h2>Pair using phone number</h2>
-  <div class="muted">International format: enter country calling code + phone number (7–15 digits total). Digits only; no +, spaces, or leading 00. Example: 14155552671 (US).</div>
-  <form id="pairForm">
-   <div class="formrow"><input id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="14155552671" minlength="7" maxlength="15" required><button class="action primary" id="pairButton" type="submit">Get Pairing Code</button></div>
-  </form>
-  <div class="codebox" id="codeBox"><div class="eyebrow">Your WhatsApp pairing code</div><div class="paircode" id="pairCode">--------</div><button class="action" id="copyCode" type="button">Copy code</button><p class="muted" id="pairInstructions">WhatsApp → Linked devices → Link a device → Link with phone number instead.</p></div>
-  <p id="message" class="muted" role="status"></p>
- </section>
-
  <section class="card section manager-card" id="library">
   <div class="section-head"><div><div class="eyebrow">YOUR WORDS, YOUR STYLE</div><h2>Content Library</h2><p class="muted">Keep every original line exactly as you wrote it.</p></div><span class="section-index">01 / CONTENT</span></div>
   <h3>Shayari Collection</h3>
@@ -83,6 +89,20 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:24px clamp(18
 
  <div class="notice"><b>Important:</b> This is an early single-account connection test using an unofficial WhatsApp Web library, not an official WhatsApp Business API. Unofficial automation may violate WhatsApp terms or lead to temporary/permanent account restrictions. Never share your pairing code. Keep this dashboard on your own phone; multi-user accounts and remote access are not enabled yet.</div>
 </main>
+
+<div class="wa-float-panel" id="waFloatPanel" role="dialog" aria-modal="false" aria-labelledby="waFloatTitle">
+ <div class="wa-float-head"><div><div class="eyebrow">ACCOUNT CONTROL</div><h2 id="waFloatTitle">WhatsApp Connection</h2></div><button class="wa-close" id="waFloatClose" type="button" aria-label="Close">×</button></div>
+ <section class="card connection" id="whatsapp"><div><div class="eyebrow">WhatsApp account</div><h2 id="accountTitle">Not connected</h2><div class="muted" id="accountInfo">Enter your WhatsApp number with country code to request a pairing code.</div></div><div class="status"><i class="dot" id="statusDot"></i><span id="statusText">Disconnected</span></div></section>
+ <section class="section">
+  <h3>Pair using phone number</h3>
+  <div class="muted">Enter country code + phone number (7–15 digits total), digits only.</div>
+  <form id="pairForm"><div class="formrow"><input id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="9647750271700" minlength="7" maxlength="15" required><button class="action primary" id="pairButton" type="submit">Get Pairing Code</button></div></form>
+  <div class="codebox" id="codeBox"><div class="eyebrow">Your WhatsApp pairing code</div><div class="paircode" id="pairCode">--------</div><button class="action" id="copyCode" type="button">Copy code</button><p class="muted" id="pairInstructions">WhatsApp → Linked devices → Link a device → Link with phone number instead.</p></div>
+  <p id="message" class="muted" role="status"></p>
+ </section>
+</div>
+<button class="wa-float-btn" id="waFloatToggle" type="button" aria-label="Open WhatsApp pairing" aria-expanded="false" title="WhatsApp pairing">☏</button>
+
 <footer><span class="footer-brand">♛ PRADEEP KMT</span><span>CREATOR STUDIO · BUILT FOR YOUR CONTENT</span></footer>
 <script>
 const $=id=>document.getElementById(id);
@@ -149,6 +169,11 @@ async function sendPost(){
  catch(e){$('managerMessage').textContent='Send failed: '+e.message;}
 }
 loadContent();loadGallery();
+
+
+const waPanel=$('waFloatPanel'),waToggle=$('waFloatToggle');
+waToggle.addEventListener('click',()=>{const open=waPanel.classList.toggle('open');waToggle.setAttribute('aria-expanded',String(open));});
+$('waFloatClose').addEventListener('click',()=>{waPanel.classList.remove('open');waToggle.setAttribute('aria-expanded','false');});
 
 </script>
 </body></html>
