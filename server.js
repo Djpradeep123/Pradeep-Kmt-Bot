@@ -177,11 +177,13 @@ async function startWhatsApp(uid){
 const selfChatFormatPending = new Map();
 function formatImportantWords(text){
  const stop=new Set(["और","लेकिन","मगर","तुम","तेरी","तेरा","तेरे","मेरी","मेरा","मेरे","है","हैं","था","थी","थे","को","की","का","के","से","में","पर","जो","ये","यह","वो","वह","हम","मैं","हूँ","हो","भी","तो","एक","नहीं","न","ही","अपनी","अपने","अपना","लिए","जब","तक","अगर","कभी","बहुत","जैसे","जिस","उस","उन","इस","उनकी","उनका","उनके"]);
- const matches=[...String(text).matchAll(/[\p{L}\p{N}]+/gu)];
- const candidates=matches.filter(m=>[...m[0]].length>2&&!stop.has(m[0].toLowerCase()));
+ // Keep Devanagari combining marks (matras and halant) attached to their letters.
+ const wordPattern=/[\p{L}\p{M}\p{N}]+/gu;
+ const matches=[...String(text).matchAll(wordPattern)];
+ const candidates=matches.filter(m=>[...m[0]].filter(ch=>/[\p{L}\p{N}]/u.test(ch)).length>2&&!stop.has(m[0].toLowerCase()));
  const chosen=candidates.sort((a,b)=>[...b[0]].length-[...a[0]].length).slice(0,4);
  const starts=new Set(chosen.map(m=>m.index));
- return String(text).replace(/[\p{L}\p{N}]+/gu,(word,offset)=>starts.has(offset)?"*"+word+"*":word);
+ return String(text).replace(wordPattern,(word,offset)=>starts.has(offset)?"*"+word+"*":word);
 }
 function applySelfChatFormat(text,mode){
  const value=String(text||"").trim();if(!value)return value;
