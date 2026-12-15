@@ -278,7 +278,6 @@ async function handleIncoming(uid,ev){
    if(owner){
     for(const managed of readStore().users.filter(x=>x.role==="user"&&x.managedOwnerId===uid&&x.enabled)){
      const friendData=readData(managed.id);friendData.settings=friendData.settings||{};
-     if(/^wm\s/i.test(command)){friendData.settings.watermark=data.settings.watermark;friendData.settings.watermarkEnabled=data.settings.watermarkEnabled;}
      if(/^comment\s/i.test(command)){friendData.settings.autoReply=friendData.settings.autoReply||{};friendData.settings.autoReply.comments=[...(data.settings.autoReply?.comments||[])];}
      writeData(managed.id,friendData);
     }
