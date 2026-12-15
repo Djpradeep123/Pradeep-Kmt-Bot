@@ -6,6 +6,8 @@ const fs = require("fs");
 const crypto = require("crypto");
 const pino = require("pino");
 const { Jimp } = require("jimp");
+const os = require("os");
+const { spawnSync } = require("child_process");
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -413,7 +415,23 @@ async function scheduledPost(uid,mode){
  if(chosenItem)removePostedLibraryItem(uid,chosenItem.id);
 }
 async function normalizeWhatsAppImage(input){
- const image=await Jimp.read(input);
+ let source=Buffer.isBuffer(input)?input:Buffer.from(input);
+ // Jimp does not decode WebP. Convert it to PNG with libwebp's dwebp first.
+ const isWebp=source.length>=12&&source.toString("ascii",0,4)==="RIFF"&&source.toString("ascii",8,12)==="WEBP";
+ if(isWebp){
+  const tempDir=fs.mkdtempSync(path.join(os.tmpdir(),"pradeep-kmt-webp-"));
+  const inputFile=path.join(tempDir,"source.webp"),outputFile=path.join(tempDir,"converted.png");
+  try{
+   fs.writeFileSync(inputFile,source);
+   const converted=spawnSync("dwebp",["-quiet",inputFile,"-o",outputFile],{encoding:"utf8",timeout:30000,maxBuffer:16*1024*1024});
+   if(converted.error)throw new Error(converted.error.code==="ENOENT"?"WEBP support is missing. In Termux run: pkg install libwebp -y":"WEBP conversion failed: "+converted.error.message);
+   if(converted.status!==0||!fs.existsSync(outputFile))throw new Error("WEBP conversion failed. In Termux run: pkg install libwebp -y");
+   source=fs.readFileSync(outputFile);
+  }finally{
+   try{fs.rmSync(tempDir,{recursive:true,force:true});}catch{}
+  }
+ }
+ const image=await Jimp.read(source);
  image.scaleToFit({w:2000,h:2000});
  const buffer=await image.getBuffer("image/jpeg",{quality:88});
  if(!buffer?.length)throw new Error("Could not normalize photo for WhatsApp.");
