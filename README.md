@@ -8,7 +8,7 @@ A Termux-hosted, multi-user WhatsApp creator dashboard prototype.
 - Admin can create, enable, disable, reset password, and delete user accounts.
 - Per-user WhatsApp session, Shayari/Jokes content, photos, settings, and selected groups.
 - Phone-number pairing through a floating WhatsApp dashboard panel.
-- Shayari and Jokes add, edit, delete, delete-last, clear-all, bulk TXT/CSV import, and recycle-bin restore.
+- Shayari and Jokes add, edit, delete, delete-last, clear-all, bulk TXT/CSV/DOCX/XLSX/XLS import, and recycle-bin restore.
 - Multi-photo import, existing-folder import where supported by the mobile browser, and duplicate-photo hash checks.
 - WhatsApp group loading and manual text/photo publishing with preview and watermark caption.
 - Gemini photo-to-Hindi-Shayari generation (requires an API key saved by the Admin in Dashboard Settings).
@@ -19,7 +19,7 @@ A Termux-hosted, multi-user WhatsApp creator dashboard prototype.
 ## Run on Termux
 
 1. Update the repository: git pull
-2. Install dependencies: npm install
+2. Install dependencies: npm install (required for DOCX and Excel import dependencies)
 3. Start: npm start
 4. Open http://127.0.0.1:3000 in your phone browser.
 5. On first launch, create the Admin Login ID and password in the setup panel.
