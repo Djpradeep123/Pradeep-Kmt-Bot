@@ -24,7 +24,8 @@ let whatsappStatus = { connected: false, connecting: false, phone: null, name: n
 
 app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false }));
-app.use(express.json({ limit: "2mb" }));
+app.use(express.json({ limit: "12mb" }));
+app.use("/uploads", express.static(GALLERY_DIR));
 app.use(express.static(path.join(__dirname, "public")));
 
 function publicStatus() {
