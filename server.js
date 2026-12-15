@@ -223,23 +223,65 @@ function isLikelyShayari(text){const t=String(text||"").trim();return t.length>=
 async function handleIncoming(uid,ev){
  const account=readStore().users.find(x=>x.id===uid);
  const sock=sockets.get(uid);
- if(account?.role==="user"&&account.managedOwnerId){
+ if(account?.role==="user"&&account.managedOwnerId&&sock?.user){
+  let addedThisEvent=0,duplicatesThisEvent=0,replyJid="";
+  const baileys=await import("@whiskeysockets/baileys");
+  const normalizeJid=value=>{
+   const raw=String(value||"");
+   try{return baileys.jidNormalizedUser?baileys.jidNormalizedUser(raw):raw.replace(/:\\d+(?=@)/,"");}
+   catch{return raw.replace(/:\\d+(?=@)/,"");}
+  };
+  const ownJids=[normalizeJid(sock.user.id),normalizeJid(sock.user.lid)].filter(Boolean);
+  const unwrapMessage=message=>{
+   let current=message||{};
+   for(let i=0;i<5;i++){
+    const next=current.ephemeralMessage?.message||current.viewOnceMessage?.message||current.viewOnceMessageV2?.message||current.documentWithCaptionMessage?.message;
+    if(!next)break;
+    current=next;
+   }
+   return current;
+  };
   for(const m of ev.messages||[]){
-   const key=m.key||{},msg=m.message||{},jid=key.remoteJid||"";
-   const norm=value=>String(value||"").replace(/:\\d+(?=@)/,"");const own=[norm(sock?.user?.id),norm(sock?.user?.lid)].filter(Boolean);const targets=[norm(jid),norm(key.remoteJidAlt)].filter(Boolean);if(!key.fromMe||!sock?.user||!targets.some(x=>own.includes(x))||!msg.imageMessage)continue;
+   const key=m.key||{},jid=key.remoteJid||"";
+   const message=unwrapMessage(m.message);
+   const isPhoto=!!(message.imageMessage||message.viewOnceMessage?.message?.imageMessage);
+   const targets=[normalizeJid(jid),normalizeJid(key.remoteJidAlt)].filter(Boolean);
+   // Import only photos the friend sent to their own WhatsApp Self Chat.
+   if(!key.fromMe||!targets.some(x=>ownJids.includes(x))||!isPhoto)continue;
+   replyJid=jid||key.remoteJidAlt||ownJids[0];
    try{
-    const baileys=await import("@whiskeysockets/baileys");
     const media=await baileys.downloadMediaMessage(m,"buffer",{}, {logger:pino({level:"silent"}),reuploadRequest:sock.updateMediaMessage});
     const normalized=await normalizeWhatsAppImage(media);
     const digest=crypto.createHash("sha256").update(normalized).digest("hex");
-    const d=readData(uid);d.settings=d.settings||{};d.settings.selfChatPhotoHashes=Array.isArray(d.settings.selfChatPhotoHashes)?d.settings.selfChatPhotoHashes:[];
-    if(d.settings.selfChatPhotoHashes.includes(digest))continue;
-    const dir=galleryDir(uid);const name=crypto.randomUUID()+".jpg";fs.writeFileSync(path.join(dir,name),normalized,{flag:"wx"});
-    d.settings.selfChatPhotoHashes.push(digest);if(d.settings.selfChatPhotoHashes.length>3000)d.settings.selfChatPhotoHashes=d.settings.selfChatPhotoHashes.slice(-3000);writeData(uid,d);
-    const total=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)).length;
-    await sock.sendMessage(jid,{text:"✅ नवीन भाई, आपकी "+(d.settings.selfChatPhotoHashes.length? "नई फोटो":"फोटो")+" डैशबोर्ड के Photo Studio में ऐड हो गई। 📸\n📂 कुल फोटो: "+total+"\n🔒 डुप्लीकेट फोटो अपने आप स्किप होंगी।"});
+    const dir=galleryDir(uid);
+    const d=readData(uid);d.settings=d.settings||{};
+    d.settings.selfChatPhotoHashes=Array.isArray(d.settings.selfChatPhotoHashes)?d.settings.selfChatPhotoHashes:[];
+    let duplicate=d.settings.selfChatPhotoHashes.includes(digest);
+    if(!duplicate){
+     for(const existing of fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp)$/i.test(n))){
+      try{if(crypto.createHash("sha256").update(fs.readFileSync(path.join(dir,existing))).digest("hex")===digest){duplicate=true;break;}}catch{}
+     }
+    }
+    if(duplicate){duplicatesThisEvent++;continue;}
+    const name=crypto.randomUUID()+".jpg";
+    fs.writeFileSync(path.join(dir,name),normalized,{flag:"wx"});
+    d.settings.selfChatPhotoHashes.push(digest);
+    if(d.settings.selfChatPhotoHashes.length>3000)d.settings.selfChatPhotoHashes=d.settings.selfChatPhotoHashes.slice(-3000);
+    writeData(uid,d);
+    addedThisEvent++;
     termLog("OK","Friend Self Chat photo imported · "+uid+" · "+name);
-   }catch(e){termLog("WARN","Friend Self Chat photo import failed · "+e.message);try{await sock.sendMessage(jid,{text:"⚠️ फोटो डैशबोर्ड में ऐड नहीं हो पाई। कृपया फोटो दोबारा भेजें।"});}catch{}}
+   }catch(e){
+    termLog("WARN","Friend Self Chat photo import failed · "+e.message);
+    try{await sock.sendMessage(replyJid,{text:"⚠️ फोटो Photo Studio में ऐड नहीं हो पाई। कृपया फोटो दोबारा भेजें।"});}catch{}
+   }
+  }
+  if(replyJid&&(addedThisEvent||duplicatesThisEvent)){
+   const total=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)).length;
+   const message=addedThisEvent
+    ?"✅ नवीन भाई, इस बार "+addedThisEvent+" नई फोटो आपके Dashboard के Photo Studio में ऐड हो गई। 📸\n📂 कुल फोटो: "+total+(duplicatesThisEvent?"\n♻️ डुप्लीकेट स्किप: "+duplicatesThisEvent:"")
+    :"♻️ नवीन भाई, ये फोटो पहले से Photo Studio में मौजूद हैं। कोई डुप्लीकेट ऐड नहीं हुई।\n📂 कुल फोटो: "+total;
+   try{await sock.sendMessage(replyJid,{text:message});}
+   catch(e){termLog("WARN","Friend Self Chat photo acknowledgement failed · "+e.message);}
   }
  }
 
