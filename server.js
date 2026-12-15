@@ -231,6 +231,29 @@ app.post("/api/whatsapp/disconnect",(req,res)=>{
  const uid=req.user.id,s=sockets.get(uid);if(s){s.logout().catch(()=>{});sockets.delete(uid);}pairing.delete(uid);res.json({ok:true});
 });
 app.get("/api/content",(req,res)=>res.json(readData(req.user.id)));
+function classifyPastedContent(raw){
+ const blocks=String(raw||"").replace(/\r/g,"").split(/\n\s*\n+/).map(x=>x.trim()).filter(Boolean);
+ const jokes=[],shayari=[];
+ const jokeHints=/(चुटकुल|जोक|मजाक|हँस|हंस|हाहाहा|😂|🤣|😜|😆|funny|joke|pati|patni|टीचर|teacher|डॉक्टर|doctor|संता|बंता|पप्पू|गप्पू|साला|साली|बीवी|पति|पत्नी|स्कूल|इंटरव्यू|interview|boss|बॉस|सवाल|जवाब|प्रश्न|उत्तर|फिर क्या|तभी तो|ऐसा क्यों|क्योंकि|बोला|बोली|कहा कि)/i;
+ const poetryHints=/(मोहब्बत|इश्क|प्यार|दिल|वफ़ा|वफा|जुदाई|तन्हाई|ख़्वाब|ख्वाब|याद|दर्द|ज़िंदगी|जिंदगी|मुस्कान|आँख|आंख|सपने|रिश्ता|रूह|चाँद|चांद|सितारे|शायरी|ग़ज़ल|गजल|❤️|💔|🌹|🥀|✨)/i;
+ for(const block of blocks){
+  const lines=block.split("\n").map(x=>x.trim()).filter(Boolean);
+  const jokeScore=(block.match(/😂|🤣|😜|😆|चुटकुल|जोक|मजाक|हँस|हंस|टीचर|teacher|डॉक्टर|doctor|संता|बंता|पप्पू|पति|पत्नी|सवाल|जवाब|क्योंकि|फिर क्या/gi)||[]).length;
+  const hasQuestionAnswer=/(प्रश्न|सवाल)\s*[:：-]/i.test(block)&&/(उत्तर|जवाब)\s*[:：-]/i.test(block);
+  const hasDialogue=/(बोला|बोली|कहा|पूछा).{0,70}(बोला|बोली|कहा|जवाब|उत्तर)/is.test(block);
+  const isJoke=jokeHints.test(block)&&(jokeScore>=1||hasQuestionAnswer||hasDialogue||lines.length<=5);
+  if(isJoke&&!poetryHints.test(block))jokes.push(block);
+  else if(isJoke&&jokeScore>=2)jokes.push(block);
+  else shayari.push(block);
+ }
+ return {shayari,jokes,total:blocks.length};
+}
+app.post("/api/content/detect-paste",(req,res)=>{
+ const raw=String(req.body?.text||"");
+ if(!raw.trim())return res.status(400).json({ok:false,error:"Paste your Shayari and Jokes first."});
+ const result=classifyPastedContent(raw);
+ res.json({ok:true,...result});
+});
 app.post("/api/content/:type(shayari|jokes)",(req,res)=>{
  const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
  const text=String(req.body?.text||"");if(!text.trim())return res.status(400).json({ok:false,error:"Content cannot be empty."});
