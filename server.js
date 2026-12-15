@@ -91,7 +91,7 @@ async function startWhatsApp(uid){
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
   if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
-   const welcome=["👑 *PRADEEP KMT  •  BOT CONNECTED*","━━━━━━━━━━━━━━━━━━━━","✅ आपका WhatsApp Bot सफलतापूर्वक Connect हो गया है।","🌐 *DASHBOARD LINK*","http://127.0.0.1:3000/","","⚙️ *FEATURES*","• Auto Shayari & Jokes Posting","• AI Photo Shayari / Jokes","• Smart Formatting: B / I / M / F / Q / H","• Auto Reply & Watermark Control","","📌 Dashboard खोलने के लिए Bot को Termux में चालू रखें।","👑 *POWERED BY PRADEEP KMT*"].join("\n");
+   const welcome=["👑 *PRADEEP KMT  •  BOT CONNECTED*","━━━━━━━━━━━━━━━━━━━━","✅ आपका WhatsApp Bot सफलतापूर्वक Connect हो गया है।","🌐 *DASHBOARD LINK*","👇 नीचे अलग से भेजे गए लिंक पर टैप करें।","","⚙️ *FEATURES*","• Auto Shayari & Jokes Posting","• AI Photo Shayari / Jokes","• Smart Formatting: B / I / M / F / Q / H","• Auto Reply & Watermark Control","","📌 Dashboard खोलने के लिए Bot को Termux में चालू रखें।","👑 *POWERED BY PRADEEP KMT*"].join("\n");
    const rawPnJid=String(sock.user?.id||"");
    const rawOwnLid=String(sock.user?.lid||"");
    const pnJid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawPnJid):rawPnJid.replace(/:\d+(?=@)/,"");
@@ -109,8 +109,13 @@ async function startWhatsApp(uid){
      const target=pnJid||mappedLid||ownLid;
      try{
       const sent=await sock.sendMessage(target,{text:welcome});
-      if(sent?.key?.id)termLog("OK","Self Chat send request accepted · "+(target.endsWith("@s.whatsapp.net")?"Phone JID":"LID")+". Delivery is not confirmed by WhatsApp.");
-      else termLog("ERROR","Self Chat send request returned no message ID.");
+      if(sent?.key?.id){
+       termLog("OK","Self Chat welcome request accepted · delivery unconfirmed.");
+       // Send URL alone so WhatsApp auto-detects a tappable link.
+       const linkSent=await sock.sendMessage(target,{text:"http://127.0.0.1:3000/"});
+       if(linkSent?.key?.id)termLog("OK","Dashboard URL sent separately · delivery unconfirmed.");
+       else termLog("WARN","Dashboard URL message returned no message ID.");
+      }else termLog("ERROR","Self Chat send request returned no message ID.");
      }catch(e){
       termLog("ERROR","Self Chat send failed · "+e.message);
       const fallback=ownLid&&target!==ownLid?ownLid:"";
