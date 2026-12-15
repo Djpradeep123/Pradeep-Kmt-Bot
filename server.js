@@ -4,65 +4,11 @@ const helmet = require("helmet");
 const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
-const {spawn} = require("child_process");
 const pino = require("pino");
-const readline = require("readline");
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "127.0.0.1";
-let publicDashboardUrl = "";
-let cloudflaredProcess = null;
-let tunnelStartAttempted = false;
-let tunnelRestartTimer = null;
-let tunnelStopping = false;
-function startCloudflareTunnel(){
- if(tunnelStartAttempted||tunnelStopping)return;
- tunnelStartAttempted=true;
- try{
-  termLog("INFO","Connecting secure public Dashboard tunnel…");
-  const child=spawn("cloudflared",["tunnel","--url","http://127.0.0.1:"+PORT,"--no-autoupdate"],{stdio:["ignore","pipe","pipe"]});
-  cloudflaredProcess=child;
-  const readOutput=chunk=>{
-   const output=String(chunk||"");
-   const match=output.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
-   if(match&&!publicDashboardUrl){publicDashboardUrl=match[0];termLog("OK","Public Dashboard link ready · "+publicDashboardUrl);}
-   const useful=output.split(/\r?\n/).map(x=>x.trim()).filter(x=>/ERR|error|failed|connection|proxy|tunnel/i.test(x));
-   for(const line of useful.slice(-2))termLog("INFO","Cloudflare · "+line.slice(0,220));
-  };
-  child.stdout.on("data",readOutput);
-  child.stderr.on("data",readOutput);
-  child.on("error",e=>{
-   if(cloudflaredProcess===child)cloudflaredProcess=null;
-   publicDashboardUrl="";
-   tunnelStartAttempted=false;
-   termLog("ERROR","Cloudflare Tunnel start failed · "+e.message);
-   scheduleTunnelRestart();
-  });
-  child.on("exit",code=>{
-   if(cloudflaredProcess===child)cloudflaredProcess=null;
-   publicDashboardUrl="";
-   tunnelStartAttempted=false;
-   if(!tunnelStopping){termLog("WARN","Cloudflare Tunnel stopped · code "+code+" · reconnecting automatically");scheduleTunnelRestart();}
-  });
- }catch(e){
-  tunnelStartAttempted=false;
-  termLog("ERROR","Cloudflare Tunnel start failed · "+e.message);
-  scheduleTunnelRestart();
- }
-}
-function scheduleTunnelRestart(){
- if(tunnelStopping||tunnelRestartTimer)return;
- tunnelRestartTimer=setTimeout(()=>{
-  tunnelRestartTimer=null;
-  startCloudflareTunnel();
- },5000);
-}
-async function waitForPublicDashboardUrl(timeoutMs=90000){
- const started=Date.now();
- while(!publicDashboardUrl&&Date.now()-started<timeoutMs)await new Promise(resolve=>setTimeout(resolve,500));
- return publicDashboardUrl;
-}
 const ROOT = __dirname;
 const USERS_DIR = path.join(ROOT, "users");
 const STORE_FILE = path.join(ROOT, "data", "store.json");
@@ -173,8 +119,7 @@ async function startWhatsApp(uid){
    const ownLid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawOwnLid):rawOwnLid.replace(/:\d+(?=@)/,"");
    if(pnJid||ownLid){
     setTimeout(async()=>{
-     const liveDashboardUrl=await waitForPublicDashboardUrl();
-     const welcome=[welcomeBase,"🌐 *DASHBOARD:*",liveDashboardUrl||"Dashboard link is preparing. Please wait.","✨ *Premium Control Panel*"].join("\n");
+     const welcome=[welcomeBase,"🌐 *DASHBOARD:*","Public link is shown in your separate Tunnel Session.","✨ *Premium Control Panel*"].join("\n");
      let mappedLid="";
      try{
       if(pnJid&&sock.signalRepository?.lidMapping?.getLIDForPN){
@@ -661,7 +606,7 @@ async function restoreSavedSessions(skipUid=""){
  }
 }
 app.listen(PORT,()=>{
- termBanner();termLog("OK","Dashboard running at http://"+HOST+":"+PORT);termLog("INFO","Starting Cloudflare public link…");startCloudflareTunnel();
+ termBanner();termLog("OK","Dashboard running at http://"+HOST+":"+PORT);termLog("INFO","Cloudflare Tunnel is separate · start it in another Termux session.");
  // Restore saved WhatsApp sessions in the background; dashboard and pairing UI remain available independently.
  restoreSavedSessions().catch(e=>termLog("ERROR","Saved session restore failed · "+e.message));
 });
