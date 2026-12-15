@@ -293,8 +293,20 @@ async function handleIncoming(uid,ev){
   if(counter%10>3)continue;
   const comments=(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
   if(!comments.length)continue;
-  const comment=comments[(counter-1)%comments.length];
-  await sock.sendMessage(jid,{text:comment},{quoted:m});termLog("BOT","Auto reply sent · user "+uid);
+  // Use every saved comment in order, without repeating until the full list is exhausted.
+  // The cursor is stored per WhatsApp account, so owner and friend have separate cycles.
+  const cycleKey=crypto.createHash("sha1").update(comments.join("\\n")).digest("hex");
+  const savedCursor=Number(settings.autoReply?.commentCursor)||0;
+  const savedCycle=settings.autoReply?.commentCycleKey||"";
+  const commentIndex=savedCycle===cycleKey?Math.max(0,savedCursor)%comments.length:0;
+  const comment=comments[commentIndex];
+  await sock.sendMessage(jid,{text:comment},{quoted:m});
+  data.settings=data.settings||{};
+  data.settings.autoReply=data.settings.autoReply||{};
+  data.settings.autoReply.commentCursor=(commentIndex+1)%comments.length;
+  data.settings.autoReply.commentCycleKey=cycleKey;
+  writeData(uid,data);
+  termLog("BOT","Auto reply sent · comment "+(commentIndex+1)+"/"+comments.length+" · user "+uid);
  }
 }
 let geminiKeyIndex=0;
