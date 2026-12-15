@@ -128,7 +128,7 @@ function auth(req,res,next){
  const token=req.headers.authorization?.replace(/^Bearer\s+/i,"")||req.headers.cookie?.split(";").map(x=>x.trim()).find(x=>x.startsWith("pk_session="))?.slice(11);
  const uid=token?sessions.get(token):null;const u=uid?readStore().users.find(x=>x.id===uid&&x.enabled):null;
  if(!u)return res.status(401).json({ok:false,error:"Please log in again."});
- req.user=u;req.token=token;let controlUid=u.id;if(u.role==="admin"){const requested=String(req.headers["x-control-user"]||"");if(requested){const target=readStore().users.find(x=>x.id===requested&&x.enabled);if(target)controlUid=target.id;}}req.controlUserId=controlUid;next();
+ req.user=u;req.token=token;let controlUid=u.id;if(u.role==="admin"){const requested=String(req.headers["x-control-user"]||"");if(requested){const target=readStore().users.find(x=>x.id===requested&&x.enabled&&(x.id===u.id||x.managedOwnerId===u.id));if(target)controlUid=target.id;}}req.controlUserId=controlUid;next();
 }
 function admin(req,res,next){if(req.user.role!=="admin")return res.status(403).json({ok:false,error:"Admin access required."});next();}
 function requireWA(req,res){const s=sockets.get(req.controlUserId||req.user.id);if(!s||!s.user){res.status(409).json({ok:false,error:"Your WhatsApp account is not connected."});return null;}return s;}
@@ -241,7 +241,7 @@ async function handleIncoming(uid,ev){
     "━━━━━━━━━━━━━━━━━━",
     "✅ *FORMAT ACTIVATED SUCCESSFULLY*",
     "🎯 *ACTIVE MODE:* "+mode+" — "+labels[mode],
-    "🔒 यह फॉर्मेट अब आपके सभी Manual और AI Group Posts पर लागू रहेगा। अगला कमांड भेजने तक यही Active रहेगा।",
+    "🔒 यह फॉर्मेट आपके और FRIEND’S WHATSAPP के सभी Manual और AI Group Posts पर लागू रहेगा। अगला कमांड भेजने तक यही Active रहेगा।",
     "",
     "✨ *LIVE EXAMPLE*",
     demo,
@@ -271,7 +271,19 @@ async function handleIncoming(uid,ev){
   else if(/^comment\s+add\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=data.settings.autoReply.comments||[];data.settings.autoReply.comments.push(command.replace(/^comment\s+add\s*:\s*/i,"").slice(0,180));changed=true;}
   else if(/^comment\s+remove\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=(data.settings.autoReply.comments||[]).filter(x=>x!==command.replace(/^comment\s+remove\s*:\s*/i,"").trim());changed=true;}
   else if(/^comment\s+clear$/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=[];changed=true;}
-  if(changed){writeData(uid,data);if(readStore().users.find(x=>x.id===uid)?.role==="admin"){try{await sock.sendMessage(jid,{text:"Pradeep Kmt settings updated."},{quoted:m});}catch{}}}
+  if(changed){
+   writeData(uid,data);
+   const owner=readStore().users.find(x=>x.id===uid&&x.role==="admin");
+   if(owner){
+    for(const managed of readStore().users.filter(x=>x.role==="user"&&x.managedOwnerId===uid&&x.enabled)){
+     const friendData=readData(managed.id);friendData.settings=friendData.settings||{};
+     if(/^wm\s/i.test(command)){friendData.settings.watermark=data.settings.watermark;friendData.settings.watermarkEnabled=data.settings.watermarkEnabled;}
+     if(/^comment\s/i.test(command)){friendData.settings.autoReply=friendData.settings.autoReply||{};friendData.settings.autoReply.comments=[...(data.settings.autoReply?.comments||[])];}
+     writeData(managed.id,friendData);
+    }
+    try{await sock.sendMessage(jid,{text:"Pradeep Kmt settings updated for MY WHATSAPP and FRIEND’S WHATSAPP."},{quoted:m});}catch{}
+   }
+  }
  }
  if(!cfg.enabled)return;
  if(!sock?.user)return;
