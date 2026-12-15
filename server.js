@@ -92,6 +92,25 @@ async function startWhatsApp(uid){
  sock.ev.on("messages.upsert",ev=>handleIncoming(uid,ev).catch(e=>termLog("ERROR","Auto reply failed · "+e.message)));
  return sock;
 }
+const selfChatFormatPending = new Map();
+function formatImportantWords(text){
+ const stop=new Set(["और","लेकिन","मगर","तुम","तेरी","तेरा","तेरे","मेरी","मेरा","मेरे","है","हैं","था","थी","थे","को","की","का","के","से","में","पर","जो","ये","यह","वो","वह","हम","मैं","हूँ","हो","भी","तो","एक","नहीं","न","ही","अपनी","अपने","अपना","लिए","जब","तक","अगर","कभी","बहुत","जैसे","जिस","उस","उन","इस","उनकी","उनका","उनके"]);
+ const matches=[...String(text).matchAll(/[\p{L}\p{N}]+/gu)];
+ const candidates=matches.filter(m=>[...m[0]].length>2&&!stop.has(m[0].toLowerCase()));
+ const chosen=candidates.sort((a,b)=>[...b[0]].length-[...a[0]].length).slice(0,4);
+ const starts=new Set(chosen.map(m=>m.index));
+ return String(text).replace(/[\p{L}\p{N}]+/gu,(word,offset)=>starts.has(offset)?"*"+word+"*":word);
+}
+function applySelfChatFormat(text,mode){
+ const value=String(text||"").trim();if(!value)return value;
+ if(mode==="B")return "*"+value+"*";
+ if(mode==="I")return "_"+formatImportantWords(value)+"_";
+ if(mode==="M")return "```"+value+"```";
+ if(mode==="F")return "`"+value.replace(/\s*\n\s*/g," ")+"`";
+ if(mode==="Q")return value.split("\n").map(line=>"> "+line).join("\n").replace(/> (.*)/g,(_m,line)=>"> "+formatImportantWords(line));
+ if(mode==="H")return formatImportantWords(value);
+ return value;
+}
 function isLikelyShayari(text){const t=String(text||"").trim();return t.length>=20&&(t.includes("\n")||t.split(/[.!?।]/).filter(x=>x.trim()).length>=2||/[❤️💔🌹🥀✨]/u.test(t));}
 async function handleIncoming(uid,ev){
  const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
@@ -99,9 +118,23 @@ async function handleIncoming(uid,ev){
  // Owner self-chat commands: "wm: text", "wm off", "wm on", "comment add: text".
  for(const m of ev.messages||[]){
   const key=m.key||{},body=m.message||{},jid=key.remoteJid||"";
-  if(!key.fromMe||!sock?.user||!jid.endsWith("@s.whatsapp.net"))continue;
+  const selfJid=String(sock?.user?.id||"").split(":")[0];
+  if(!key.fromMe||!sock?.user||!jid.endsWith("@s.whatsapp.net")||jid!==selfJid)continue;
   const command=String(body.conversation||body.extendedTextMessage?.text||"").trim();
   if(!command)continue;
+  if(/^(B|I|M|F|Q|H)$/i.test(command)){
+   const mode=command.toUpperCase();selfChatFormatPending.set(uid,mode);
+   termLog("INFO","Self-chat formatter armed · "+mode+" · user "+uid);
+   continue;
+  }
+  const pendingMode=selfChatFormatPending.get(uid);
+  if(pendingMode){
+   selfChatFormatPending.delete(uid);
+   const formatted=applySelfChatFormat(command,pendingMode);
+   try{await sock.sendMessage(jid,{text:formatted},{quoted:m});termLog("OK","Self-chat formatting applied · "+pendingMode+" · user "+uid);}
+   catch(e){termLog("ERROR","Self-chat formatting failed · "+e.message);}
+   continue;
+  }
   let changed=false;
   if(/^wm\s+off$/i.test(command)){data.settings.watermarkEnabled=false;changed=true;}
   else if(/^wm\s+on$/i.test(command)){data.settings.watermarkEnabled=true;changed=true;}
