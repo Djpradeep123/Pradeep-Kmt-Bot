@@ -128,7 +128,24 @@ async function startWhatsApp(uid){
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
   if(u.connection==="open"){sock.__connecting=false;cancelWhatsAppReconnect(uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
-   if(readStore().users.find(x=>x.id===uid)?.role!=="admin"){termLog("INFO","Secondary WhatsApp account connected · Private Self Chat messages are disabled.");}
+   const connectedAccount=readStore().users.find(x=>x.id===uid);
+   if(connectedAccount?.role!=="admin"){
+    termLog("INFO","Secondary WhatsApp account connected · notifying owner Self Chat.");
+    const ownerId=connectedAccount?.managedOwnerId;
+    if(ownerId){setTimeout(async()=>{
+     const ownerSock=sockets.get(ownerId),ownerUser=ownerSock?.user;
+     const rawOwnerPn=String(ownerUser?.id||""),rawOwnerLid=String(ownerUser?.lid||"");
+     const ownerPn=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawOwnerPn):rawOwnerPn.replace(/:\\d+(?=@)/,"");
+     const ownerLid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawOwnerLid):rawOwnerLid.replace(/:\\d+(?=@)/,"");
+     if(!ownerSock?.user||(!ownerPn&&!ownerLid)){termLog("WARN","Friend connected, but owner WhatsApp is offline; connection notice not sent.");return;}
+     const friendNumber=String(sock.user?.id||"").split("@")[0].split(":")[0]||"Not available";
+     const friendName=String(sock.user?.name||connectedAccount.displayName||"Friend");
+     const notice=["👑 *PRADEEP KMT  |  FRIEND BOT CONNECTED*","🟢 Your friend’s WhatsApp bot is now online.","👤 *Account:* "+friendName,"📱 *Number:* "+friendNumber,"✨ Friend account is linked to your Creator Studio."].join("\\n");
+     const target=ownerPn||ownerLid;
+     try{const sent=await ownerSock.sendMessage(target,{text:notice});if(sent?.key?.id)termLog("OK","Friend connection notice sent to owner Self Chat · delivery unconfirmed.");else termLog("ERROR","Friend connection notice returned no message ID.");}
+     catch(e){termLog("ERROR","Owner Self Chat notice failed · "+e.message);if(ownerLid&&target!==ownerLid){try{await ownerSock.sendMessage(ownerLid,{text:notice});termLog("OK","Friend connection notice fallback accepted via owner LID.");}catch(err){termLog("ERROR","Owner LID notice fallback failed · "+err.message);}}}
+    },2500);}
+   }
    else if(suppressWelcomeForUid.has(uid)&&!state.creds.registered){termLog("INFO","New-number pairing is not complete yet · Self Chat welcome will wait.");}
     else{
    const welcomeBase=["👑 *PRADEEP KMT  |  BOT CONNECTED*","🟢 WhatsApp is online. Your Creator Studio is ready."].join("\n");
