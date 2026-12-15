@@ -64,7 +64,16 @@ async function importPastedContent(){
  try{const d=await api("/content/detect-paste",{method:"POST",body:JSON.stringify({text})});await saveImportedEntries(d,"Paste import","importResults");$("mixedPaste").value="";}
  catch(e){$("importResults").textContent=e.message;}
 }
-async function addContent(t){let el=$(t==="shayari"?"shayariInput":"jokesInput");if(!el.value.trim())return;await api("/content/"+t,{method:"POST",body:JSON.stringify({text:el.value})});el.value="";loadContent();}
+async function addContent(t){
+ const el=$(t==="shayari"?"shayariInput":"jokesInput"),value=el.value.trim();
+ if(!value)return;
+ try{
+  const d=await api("/content/"+t,{method:"POST",body:JSON.stringify({text:value})});
+  el.value="";
+  await loadContent();
+  renderImportResult("importResults",{total:1,added:1,duplicates:0,addedEntries:[{text:d.item?.text||value,type:t}],shayariCount:t==="shayari"?1:0,jokesCount:t==="jokes"?1:0});
+ }catch(e){$("importResults").textContent=e.message;}
+}
 async function editContent(t,id){let x=contentCache[t].find(a=>a.id===id),v=prompt("Edit original text:",x?.text||"");if(v===null)return;await api("/content/"+t+"/"+id,{method:"PUT",body:JSON.stringify({text:v})});loadContent();}
 async function deleteContent(t,id){if(!confirm("Permanently delete this item? This cannot be undone."))return;await api("/content/"+t+"/"+id,{method:"DELETE"});loadContent();}
 async function clearContent(t){if(!confirm("Permanently delete all "+t+" entries? This cannot be undone."))return;await api("/content/"+t+"/clear",{method:"POST"});loadContent();}
