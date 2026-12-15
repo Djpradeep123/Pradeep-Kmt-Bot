@@ -315,7 +315,7 @@ function getGeminiKeys(){try{const saved=JSON.parse(fs.readFileSync(GEMINI_KEY_F
 function getGeminiKey(){return getGeminiKeys()[geminiKeyIndex%Math.max(1,getGeminiKeys().length)]||"";}
 async function geminiText(prompt,imageBuffer,mime){
  const keys=getGeminiKeys();if(!keys.length){const e=new Error("Gemini API key is not configured. Add one or more keys in Dashboard Settings.");geminiRuntimeStatus.lastError=e.message;geminiRuntimeStatus.lastErrorAt=new Date().toISOString();throw e;}
- const model=process.env.GEMINI_MODEL||"gemini-2.0-flash",parts=[{text:prompt}];
+ const model=process.env.GEMINI_MODEL||"gemini-3.5-flash-lite",parts=[{text:prompt}];
  if(imageBuffer)parts.push({inline_data:{mime_type:mime||"image/jpeg",data:imageBuffer.toString("base64")}});
  let lastError=null;
  for(let attempt=0;attempt<keys.length;attempt++){
