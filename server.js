@@ -475,8 +475,10 @@ app.post("/api/whatsapp/change-number",async(req,res)=>{
 });
 app.get("/api/content",(req,res)=>res.json(readData(req.controlUserId)));
 function splitContentEntries(raw){
- const lines=String(raw||"").replace(/\r/g,"").split("\n");
- const numbered=[],plain=[];let current="",numberedCount=0;
+ const source=String(raw||"").replace(/\r/g,"");
+ const header=/^\s*(?:(?:shayari|शायरी)\s*(?:no\.?|number|नंबर|क्रमांक|#)?\s*[:#-]?\s*\d{1,5}|\d{1,5}\s*[-–:]?\s*(?:shayari|शायरी))\s*$/i;
+ const lines=source.split("\n").filter(line=>!header.test(line)&&!/^\s*\d{1,5}\s*$/.test(line));
+ const numbered=[];let current="",numberedCount=0;
  const inline=/^\s*(?:\(?\d{1,4}\)?[.)、:\-]\s+|\(\d{1,4}\)\s*)/;
  const standalone=/^\s*\(?\d{1,4}\)?[.)、:\-]?\s*$/;
  for(const line of lines){
@@ -485,16 +487,16 @@ function splitContentEntries(raw){
   const isInline=inline.test(line),isStandalone=standalone.test(line);
   if(isInline||isStandalone){
    if(current.trim())numbered.push(current.trim());
-   current=isInline?line.replace(inline,"").trim(): "";
+   current=isInline?line.replace(inline,"").trim():"";
    numberedCount++;
   }else{
    if(current)current+="\n";
-   current+=line.trim();
+   current+=trimmed;
   }
  }
  if(current.trim())numbered.push(current.trim());
- if(numberedCount>=2)return numbered.filter(Boolean);
- return String(raw||"").replace(/\r/g,"").split(/\n\s*\n+/).map(x=>x.trim()).filter(Boolean);
+ if(numberedCount>=1)return numbered.filter(Boolean);
+ return lines.join("\n").split(/\n\s*\n+/).map(x=>x.trim()).filter(Boolean);
 }
 function classifyPastedContent(raw){
  const blocks=splitContentEntries(raw),jokes=[],shayari=[];
