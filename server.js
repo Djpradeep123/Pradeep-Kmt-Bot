@@ -117,7 +117,7 @@ function setSharedPostFormat(mode){const store=readStore();store.sharedPostForma
 function id(){return crypto.randomUUID();}
 function hashPassword(p,salt=crypto.randomBytes(16).toString("hex")){return {salt,hash:crypto.scryptSync(String(p),salt,64).toString("hex")};}
 function checkPassword(p,u){try{return crypto.timingSafeEqual(Buffer.from(hashPassword(p,u.salt).hash,"hex"),Buffer.from(u.passwordHash,"hex"));}catch{return false;}}
-function cleanUser(u){return {id:u.id,login:u.login,displayName:u.displayName,role:u.role,enabled:u.enabled,managedOwnerId:u.managedOwnerId||null,createdAt:u.createdAt,whatsapp:{connected:!!sockets.get(u.id)?.user,phone:sockets.get(u.id)?.user?.id?.split(":")[0]||null,name:sockets.get(u.id)?.user?.name||null}};}
+function cleanUser(u){const sock=sockets.get(u.id);return {id:u.id,login:u.login,displayName:u.displayName,role:u.role,enabled:u.enabled,managedOwnerId:u.managedOwnerId||null,createdAt:u.createdAt,whatsapp:{connected:!!sock?.user,connecting:!!sock?.__connecting,phone:sock?.user?.id?.split(":")[0]||null,name:sock?.user?.name||null,pairing:pairing.has(u.id)}};}
 function userDir(uid){return path.join(USERS_DIR,uid);}
 function userDataFile(uid){return path.join(userDir(uid),"data.json");}
 function galleryDir(uid){return path.join(userDir(uid),"uploads");}
@@ -227,6 +227,7 @@ async function handleIncoming(uid,ev){
   const normalizeJid=value=>String(value||"").replace(/:\d+(?=@)/,"");
   const ownJids=[normalizeJid(sock?.user?.id),normalizeJid(sock?.user?.lid)].filter(Boolean);
   const incomingJids=[normalizeJid(jid),normalizeJid(key.remoteJidAlt)].filter(Boolean);
+  if(readStore().users.find(x=>x.id===uid)?.role!=="admin")continue;
   if(!key.fromMe||!sock?.user||!incomingJids.some(x=>ownJids.includes(x)))continue;
   const command=String(body.conversation||body.extendedTextMessage?.text||"").trim();
   if(!command)continue;
@@ -447,7 +448,6 @@ app.use("/api",auth);
 app.post("/api/friend-account",auth,(req,res)=>{
  if(req.user.role!=="admin")return res.status(403).json({ok:false,error:"Owner dashboard access required."});
  const store=readStore();let u=store.users.find(x=>x.role==="user"&&x.managedOwnerId===req.user.id);
- if(!u){u=store.users.find(x=>x.role==="user"&&!x.managedOwnerId);if(u){u.managedOwnerId=req.user.id;u.displayName="Friend’s WhatsApp";}}
  if(!u){
   let login;do{login=String(crypto.randomInt(100,1000));}while(store.users.some(x=>x.login===login));
   const p=hashPassword(String(crypto.randomInt(100,1000)));
