@@ -115,7 +115,7 @@ async function startWhatsApp(uid){
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
   if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
-   const welcomeBase=["👑 *PRADEEP KMT  •  BOT CONNECTED*","━━━━━━━━━━━━━━━━━━━━","✅ आपका WhatsApp Bot सफलतापूर्वक Connect हो गया है।","","⚙️ *FEATURES*","• Auto Shayari & Jokes Posting","• AI Photo Shayari / Jokes","• Smart Formatting: B / I / M / F / Q / H","• Auto Reply & Watermark Control"].join("\n");
+   const welcomeBase=["👑 *PRADEEP KMT*","╭─ ✦ *BOT CONNECTED*","│  🟢 WhatsApp Online","╰──────────────","✨ *Your Creator Studio is ready.*"].join("\n");
    const rawPnJid=String(sock.user?.id||"");
    const rawOwnLid=String(sock.user?.lid||"");
    const pnJid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawPnJid):rawPnJid.replace(/:\d+(?=@)/,"");
@@ -123,7 +123,7 @@ async function startWhatsApp(uid){
    if(pnJid||ownLid){
     setTimeout(async()=>{
      const liveDashboardUrl=await waitForPublicDashboardUrl();
-     const welcome=[...welcomeBase,"","🌐 *DASHBOARD LINK*",liveDashboardUrl||"⚠️ Public link अभी उपलब्ध नहीं है। Termux में Tunnel status चेक करें।","","📌 Dashboard खोलने के लिए Bot और Tunnel चालू रखें।","👑 *POWERED BY PRADEEP KMT*"].join("\n");
+     const welcome=[...welcomeBase,"","🌐 *OPEN DASHBOARD*",liveDashboardUrl||"⚠️ Dashboard link अभी तैयार नहीं है।","", "— *PRADEEP KMT • VIP*"].join("\n");
      let mappedLid="";
      try{
       if(pnJid&&sock.signalRepository?.lidMapping?.getLIDForPN){
