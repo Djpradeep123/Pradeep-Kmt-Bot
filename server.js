@@ -551,36 +551,62 @@ app.post("/api/post/preview",(req,res)=>{
 app.post("/api/watermark/selfchat",(req,res)=>res.status(410).json({ok:false,error:"Use WhatsApp self-chat commands: wm: Your Text, wm on, wm off, comment add: text."}));
 
 app.get("*",(_req,res)=>res.sendFile(path.join(ROOT,"public","index.html")));
-async function restoreSavedSessions(){
+async function restoreSavedSessions(skipUid=""){
  const store=readStore();
  for(const u of store.users){
   ensureUserFiles(u.id);
-  if(u.enabled){
+  if(u.enabled&&u.id!==skipUid){
    startWhatsApp(u.id).then(()=>{termLog("OK","Saved session resumed · "+u.displayName);resetScheduler(u.id);})
     .catch(e=>termLog("ERROR","Session resume failed · "+u.login+" · "+e.message));
   }
  }
 }
-async function promptStartupChoice(){
- const rl=readline.createInterface({input:process.stdin,output:process.stdout,terminal:true});
- console.log("\\n╭─ PRADEEP KMT • STARTUP OPTIONS ─╮");
- console.log("│  1  Pair a new WhatsApp number");
- console.log("│  2  Continue saved WhatsApp session");
+async function readStartupChoice(){
+ console.log("\\n╭─ PRADEEP KMT • WHATSAPP STARTUP ─╮");
+ console.log("│  1  Pair a NEW WhatsApp number");
+ console.log("│  2  Continue with SAVED number");
  console.log("╰─────────────────────────────────╯");
- console.log("Choose 1 or 2 within 3 seconds. No input = auto continue saved session.");
- const choice=await new Promise(resolve=>{
+ console.log("Press 1 or 2 within 3 seconds. No key = continue saved session.");
+ if(!process.stdin.isTTY)return "2";
+ return await new Promise(resolve=>{
   let done=false;
-  const finish=value=>{if(done)return;done=true;clearTimeout(timer);rl.removeListener("line",onLine);resolve(value);};
-  const onLine=line=>finish(String(line||"").trim());
-  rl.on("line",onLine);
+  const stdin=process.stdin;
+  const wasRaw=stdin.isRaw;
+  const finish=value=>{
+   if(done)return;done=true;clearTimeout(timer);
+   stdin.removeListener("keypress",onKey);
+   try{stdin.setRawMode(!!wasRaw);}catch{}
+   stdin.pause();
+   resolve(value);
+  };
+  const onKey=(str,key)=>{
+   if(str==="1"||str==="2")finish(str);
+   else if(key?.name==="c"&&key.ctrl)finish("2");
+  };
+  try{readline.emitKeypressEvents(stdin);stdin.setRawMode(true);stdin.resume();stdin.on("keypress",onKey);}
+  catch{finish("2");return;}
   const timer=setTimeout(()=>finish("2"),3000);
  });
+}
+async function askNewPairingNumber(){
+ const rl=readline.createInterface({input:process.stdin,output:process.stdout,terminal:true});
+ const answer=await new Promise(resolve=>rl.question("Enter NEW WhatsApp number with country code (digits only): ",resolve));
+ rl.close();
+ return String(answer||"").replace(/\\D/g,"");
+}
+async function promptStartupChoice(){
+ const choice=await readStartupChoice();
  if(choice==="1"){
   const adminUser=readStore().users.find(u=>u.enabled&&u.role==="admin");
-  if(!adminUser){console.log("No enabled admin account found. Resuming saved sessions.");rl.close();await restoreSavedSessions();return;}
-  const phone=await new Promise(resolve=>rl.question("Enter new WhatsApp number with country code (digits only): ",resolve));
-  const digits=String(phone||"").replace(/\\D/g,"");
-  if(!/^\\d{7,15}$/.test(digits)){console.log("Invalid number. Resuming saved sessions.");rl.close();await restoreSavedSessions();return;}
+  if(!adminUser){termLog("ERROR","No enabled admin account found. Cannot pair a new number.");await restoreSavedSessions();return;}
+  const digits=await askNewPairingNumber();
+  if(!/^\\d{7,15}$/.test(digits)){termLog("WARN","Invalid phone number. Keeping saved sessions unchanged.");await restoreSavedSessions();return;}
+  // Only after explicit choice 1, replace the admin WhatsApp auth session. Dashboard data is preserved.
+  const existing=sockets.get(adminUser.id);
+  if(existing){try{existing.end(undefined);}catch{}sockets.delete(adminUser.id);}
+  const sessionDir=path.join(userDir(adminUser.id),"session");
+  fs.rmSync(sessionDir,{recursive:true,force:true});
+  termLog("INFO","Starting fresh WhatsApp pairing for the new number…");
   try{
    const sock=await startWhatsApp(adminUser.id);
    await sock.pairingReady;
@@ -588,14 +614,12 @@ async function promptStartupChoice(){
    console.log("\\n╭─ WHATSAPP PAIRING CODE ─╮");
    console.log("│  "+code);
    console.log("╰────────────────────────╯");
-   console.log("WhatsApp → Linked devices → Link a device → Link with phone number instead.");
-   console.log("Complete pairing, then use Dashboard as usual.");
+   console.log("On the NEW phone: WhatsApp → Linked devices → Link a device → Link with phone number instead.");
+   await restoreSavedSessions(adminUser.id);
   }catch(e){termLog("ERROR","New number pairing failed · "+e.message);await restoreSavedSessions();}
-  rl.close();
   return;
  }
- rl.close();
- termLog("INFO","Continuing saved WhatsApp sessions…");
+ termLog("INFO","Continuing with saved WhatsApp sessions…");
  await restoreSavedSessions();
 }
 app.listen(PORT,()=>{
