@@ -229,7 +229,7 @@ app.post("/api/whatsapp/disconnect",(req,res)=>{
  const uid=req.user.id,s=sockets.get(uid);if(s){s.logout().catch(()=>{});sockets.delete(uid);}pairing.delete(uid);res.json({ok:true});
 });
 app.get("/api/content",(req,res)=>res.json(readData(req.user.id)));
-app.post("/api/content/:type",(req,res)=>{
+app.post("/api/content/:type(shayari|jokes)",(req,res)=>{
  const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
  const text=String(req.body?.text||"");if(!text.trim())return res.status(400).json({ok:false,error:"Content cannot be empty."});
  const d=readData(req.user.id),item={id:id(),text,createdAt:new Date().toISOString()};d[type].push(item);writeData(req.user.id,d);res.status(201).json({ok:true,item});
