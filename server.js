@@ -118,7 +118,7 @@ async function handleIncoming(uid,ev){
  // Owner self-chat commands: "wm: text", "wm off", "wm on", "comment add: text".
  for(const m of ev.messages||[]){
   const key=m.key||{},body=m.message||{},jid=key.remoteJid||"";
-  const normalizeJid=value=>String(value||"").replace(/:\\d+(?=@)/,"");
+  const normalizeJid=value=>String(value||"").replace(/:\d+(?=@)/,"");
   const ownJids=[normalizeJid(sock?.user?.id),normalizeJid(sock?.user?.lid)].filter(Boolean);
   const incomingJids=[normalizeJid(jid),normalizeJid(key.remoteJidAlt)].filter(Boolean);
   if(!key.fromMe||!sock?.user||!incomingJids.some(x=>ownJids.includes(x)))continue;
