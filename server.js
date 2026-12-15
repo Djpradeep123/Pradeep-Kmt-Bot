@@ -226,7 +226,7 @@ async function handleIncoming(uid,ev){
  if(account?.role==="user"&&account.managedOwnerId){
   for(const m of ev.messages||[]){
    const key=m.key||{},msg=m.message||{},jid=key.remoteJid||"";
-   if(!jid||jid.endsWith("@g.us")||jid.endsWith("@broadcast")||!msg.imageMessage)continue;
+   const norm=value=>String(value||"").replace(/:\\d+(?=@)/,"");const own=[norm(sock?.user?.id),norm(sock?.user?.lid)].filter(Boolean);const targets=[norm(jid),norm(key.remoteJidAlt)].filter(Boolean);if(!key.fromMe||!sock?.user||!targets.some(x=>own.includes(x))||!msg.imageMessage)continue;
    try{
     const baileys=await import("@whiskeysockets/baileys");
     const media=await baileys.downloadMediaMessage(m,"buffer",{}, {logger:pino({level:"silent"}),reuploadRequest:sock.updateMediaMessage});
