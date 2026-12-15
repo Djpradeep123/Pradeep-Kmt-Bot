@@ -5,6 +5,7 @@ const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
 const pino = require("pino");
+const { Jimp } = require("jimp");
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -333,7 +334,7 @@ async function scheduledPost(uid,mode){
  if(mode==="manual"){
   if(!manualItems.length)return;
   chosenItem=choose(manualItems);if(!chosenItem)return;
-  photo=choose(photos);buf=fs.readFileSync(path.join(galleryDir(uid),photo));caption=String(chosenItem.text||"");
+  photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));caption=String(chosenItem.text||"");
  }else{
   if(!getGeminiKey(uid))return;
   photo=choose(photos);buf=fs.readFileSync(path.join(galleryDir(uid),photo));
@@ -348,7 +349,14 @@ async function scheduledPost(uid,mode){
  removePostedPhoto(uid,photo);
  if(chosenItem)removePostedLibraryItem(uid,chosenItem.id);
 }
-function mimeFrom(name){const ext=path.extname(name).toLowerCase();return ext===".png"?"image/png":ext===".webp"?"image/webp":"image/jpeg";}
+async function normalizeWhatsAppImage(input){
+ const image=await Jimp.read(input);
+ image.scaleToFit({w:2000,h:2000});
+ const buffer=await image.getBuffer("image/jpeg",{quality:88});
+ if(!buffer?.length)throw new Error("Could not normalize photo for WhatsApp.");
+ return buffer;
+}
+function mimeFrom(name){return "image/jpeg";}
 function resetScheduler(uid){
  if(timers.has(uid)){clearTimeout(timers.get(uid));timers.delete(uid);}
  const data=readData(uid),cfg=data.settings?.autoPosting||{};
@@ -566,13 +574,13 @@ app.get("/api/gallery",(req,res)=>{
 app.get("/api/gallery/file/:name",(req,res)=>{
  const name=path.basename(req.params.name),file=path.join(galleryDir(req.controlUserId),name);if(!fs.existsSync(file))return res.sendStatus(404);res.type(path.extname(name));res.sendFile(file);
 });
-app.post("/api/gallery",(req,res)=>{
+app.post("/api/gallery",async(req,res)=>{
  const mime=String(req.body?.mime||""),dataUrl=String(req.body?.data||""),allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
  if(!allowed[mime]||!dataUrl.startsWith("data:"+mime+";base64,"))return res.status(400).json({ok:false,error:"Only JPG, PNG and WEBP are supported."});
- const buf=Buffer.from(dataUrl.split(",")[1]||"","base64");if(!buf.length||buf.length>8*1024*1024)return res.status(413).json({ok:false,error:"Each photo must be under 8 MB."});
+ let buf=Buffer.from(dataUrl.split(",")[1]||"","base64");if(!buf.length||buf.length>8*1024*1024)return res.status(413).json({ok:false,error:"Each photo must be under 8 MB."});try{buf=await normalizeWhatsAppImage(buf);}catch(e){return res.status(400).json({ok:false,error:"This photo format could not be prepared for WhatsApp. Please choose another photo."});}
  const digest=crypto.createHash("sha256").update(buf).digest("hex"),dir=galleryDir(req.controlUserId);
  for(const name of fs.readdirSync(dir)){try{if(crypto.createHash("sha256").update(fs.readFileSync(path.join(dir,name))).digest("hex")===digest)return res.json({ok:true,duplicate:true,name});}catch{}}
- const name=crypto.randomUUID()+"."+allowed[mime];fs.writeFileSync(path.join(dir,name),buf,{flag:"wx"});res.status(201).json({ok:true,name});
+ const name=crypto.randomUUID()+".jpg";fs.writeFileSync(path.join(dir,name),buf,{flag:"wx"});res.status(201).json({ok:true,name});
 });
 app.delete("/api/gallery/:name",(req,res)=>{const name=path.basename(req.params.name),file=path.join(galleryDir(req.controlUserId),name);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});fs.unlinkSync(file);res.json({ok:true});});
 app.post("/api/post/send",async(req,res)=>{
@@ -582,7 +590,7 @@ app.post("/api/post/send",async(req,res)=>{
  try{const groups=await sock.groupFetchAllParticipating();if(!groups[groupId])return res.status(403).json({ok:false,error:"Not a member of this group."});
  const d=readData(req.controlUserId),postFormat=getSharedPostFormat(),formattedText=postFormat?applySelfChatFormat(text,postFormat):text,wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");const caption=[formattedText,wm].filter(Boolean).join("\n\n");
  let deleted=false,deletedContent=false;
- if(imageName){const file=path.join(galleryDir(req.controlUserId),imageName);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});await sock.sendMessage(groupId,{image:fs.readFileSync(file),caption});
+ if(imageName){const file=path.join(galleryDir(req.controlUserId),imageName);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});await sock.sendMessage(groupId,{image:await normalizeWhatsAppImage(fs.readFileSync(file)),caption});
   const matched=(d.shayari||[]).find(x=>x.text===text)||(d.jokes||[]).find(x=>x.text===text);
   deleted=removePostedPhoto(req.controlUserId,imageName);if(matched)deletedContent=removePostedLibraryItem(req.controlUserId,matched.id);
  }else await sock.sendMessage(groupId,{text:caption});
