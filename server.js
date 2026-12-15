@@ -71,6 +71,20 @@ const SESSION_SECRET = process.env.SESSION_SECRET || "";
 const sessions = new Map();
 const sockets = new Map();
 const pairing = new Set();
+const waReconnectTimers = new Map();
+const waReconnectSuppressed = new Set();
+function cancelWhatsAppReconnect(uid){const timer=waReconnectTimers.get(uid);if(timer)clearTimeout(timer);waReconnectTimers.delete(uid);}
+function scheduleWhatsAppReconnect(uid,delay=7000){
+ if(waReconnectSuppressed.has(uid)||waReconnectTimers.has(uid))return;
+ const user=readStore().users.find(x=>x.id===uid);if(!user?.enabled)return;
+ const timer=setTimeout(async()=>{
+  waReconnectTimers.delete(uid);
+  if(waReconnectSuppressed.has(uid)||sockets.has(uid))return;
+  try{termLog("INFO","WhatsApp auto reconnect attempt · "+user.displayName);await startWhatsApp(uid);}
+  catch(e){termLog("WARN","Reconnect attempt failed · retrying in 7 seconds · "+e.message);scheduleWhatsAppReconnect(uid,7000);}
+ },delay);
+ waReconnectTimers.set(uid,timer);
+}
 const suppressWelcomeForUid = new Set();
 const timers = new Map();
 const replySeen = new Set();
@@ -136,6 +150,7 @@ function getStatus(uid){const s=sockets.get(uid);return {connected:!!s?.user,con
 
 async function startWhatsApp(uid){
  if(sockets.get(uid))return sockets.get(uid);
+ cancelWhatsAppReconnect(uid);
  const baileys=await import("@whiskeysockets/baileys");
  const {default:makeWASocket,useMultiFileAuthState,Browsers,DisconnectReason}=baileys;
  const dir=path.join(userDir(uid),"session");fs.mkdirSync(dir,{recursive:true});
@@ -147,7 +162,7 @@ async function startWhatsApp(uid){
  sock.ev.on("creds.update",saveCreds);
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
-  if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
+  if(u.connection==="open"){sock.__connecting=false;cancelWhatsAppReconnect(uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
    if(readStore().users.find(x=>x.id===uid)?.role!=="admin"){termLog("INFO","Secondary WhatsApp account connected · Private Self Chat messages are disabled.");}
    else if(suppressWelcomeForUid.has(uid)&&!state.creds.registered){termLog("INFO","New-number pairing is not complete yet · Self Chat welcome will wait.");}
     else{
@@ -192,7 +207,8 @@ async function startWhatsApp(uid){
    sock.__connecting=false;const e=u.lastDisconnect?.error;const code=e?.output?.statusCode||e?.statusCode;
    if(!settled){settled=true;rejectReady(new Error(e?.message||"WhatsApp connection closed."));}
    if(sockets.get(uid)===sock)sockets.delete(uid);termLog("WARN","WhatsApp disconnected · user "+uid+" · "+(e?.message||"connection closed"));
-   if(code===DisconnectReason.restartRequired&&state.creds.registered){setTimeout(()=>startWhatsApp(uid).catch(err=>console.error("WA restart",uid,err.message)),500);}
+   if(code===DisconnectReason.loggedOut){waReconnectSuppressed.add(uid);cancelWhatsAppReconnect(uid);termLog("WARN","WhatsApp session logged out · reconnect stopped · pair this number again from Dashboard.");}
+   else if(state.creds.registered&&!waReconnectSuppressed.has(uid)){termLog("INFO","Network/session interruption · next reconnect in 7 seconds.");scheduleWhatsAppReconnect(uid,7000);}
   }
  });
  sock.ev.on("messages.upsert",ev=>handleIncoming(uid,ev).catch(e=>termLog("ERROR","Auto reply failed · "+e.message)));
@@ -471,6 +487,7 @@ app.post("/api/friend-account",auth,(req,res)=>{
 app.get("/api/whatsapp/status",(req,res)=>res.json(getStatus(req.controlUserId)));
 app.post("/api/whatsapp/pair",async(req,res)=>{
  const uid=req.controlUserId,phone=String(req.body?.phone||"").replace(/\D/g,"");
+ waReconnectSuppressed.delete(uid);cancelWhatsAppReconnect(uid);
  if(!/^\d{7,15}$/.test(phone))return res.status(400).json({ok:false,error:"Enter 7–15 digits including country code."});
  if(getStatus(uid).connected)return res.status(409).json({ok:false,error:"This user already has a connected WhatsApp account."});
  if(pairing.has(uid))return res.status(409).json({ok:false,error:"Pairing already in progress."});
@@ -479,10 +496,11 @@ app.post("/api/whatsapp/pair",async(req,res)=>{
  catch(e){pairing.delete(uid);const failed=sockets.get(uid);if(failed&&!failed.user){try{failed.end(undefined);}catch{}if(sockets.get(uid)===failed)sockets.delete(uid);}res.status(500).json({ok:false,error:e.message});}
 });
 app.post("/api/whatsapp/disconnect",(req,res)=>{
- const uid=req.controlUserId,s=sockets.get(uid);if(s){s.logout().catch(()=>{});sockets.delete(uid);}pairing.delete(uid);res.json({ok:true});
+ const uid=req.controlUserId,s=sockets.get(uid);waReconnectSuppressed.add(uid);cancelWhatsAppReconnect(uid);if(s){s.logout().catch(()=>{});sockets.delete(uid);}pairing.delete(uid);res.json({ok:true});
 });
 app.post("/api/whatsapp/change-number",async(req,res)=>{
  const uid=req.controlUserId,s=sockets.get(uid);
+ waReconnectSuppressed.add(uid);cancelWhatsAppReconnect(uid);
  pairing.delete(uid);if(timers.has(uid)){clearTimeout(timers.get(uid));timers.delete(uid);}
  if(s){try{await s.logout();}catch{}try{s.end(undefined);}catch{}sockets.delete(uid);}
  const sessionDir=path.join(userDir(uid),"session");fs.rmSync(sessionDir,{recursive:true,force:true});
@@ -636,8 +654,9 @@ async function restoreSavedSessions(skipUid=""){
  for(const u of store.users){
   ensureUserFiles(u.id);
   if(u.enabled&&u.id!==skipUid&&fs.existsSync(path.join(userDir(u.id),"session","creds.json"))){
+   waReconnectSuppressed.delete(u.id);
    startWhatsApp(u.id).then(()=>{termLog("OK","Saved session resumed · "+u.displayName);resetScheduler(u.id);})
-    .catch(e=>termLog("ERROR","Session resume failed · "+u.login+" · "+e.message));
+    .catch(e=>{termLog("WARN","Session resume failed · "+u.login+" · "+e.message);scheduleWhatsAppReconnect(u.id,7000);});
   }
  }
 }
