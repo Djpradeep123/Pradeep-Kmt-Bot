@@ -118,21 +118,20 @@ async function handleIncoming(uid,ev){
  // Owner self-chat commands: "wm: text", "wm off", "wm on", "comment add: text".
  for(const m of ev.messages||[]){
   const key=m.key||{},body=m.message||{},jid=key.remoteJid||"";
-  const selfJid=String(sock?.user?.id||"").split(":")[0];
-  if(!key.fromMe||!sock?.user||!jid.endsWith("@s.whatsapp.net")||jid!==selfJid)continue;
+  const normalizeJid=value=>String(value||"").replace(/:\\d+(?=@)/,"");
+  const ownJids=[normalizeJid(sock?.user?.id),normalizeJid(sock?.user?.lid)].filter(Boolean);
+  const incomingJids=[normalizeJid(jid),normalizeJid(key.remoteJidAlt)].filter(Boolean);
+  if(!key.fromMe||!sock?.user||!incomingJids.some(x=>ownJids.includes(x)))continue;
   const command=String(body.conversation||body.extendedTextMessage?.text||"").trim();
   if(!command)continue;
   if(/^(B|I|M|F|Q|H)$/i.test(command)){
-   const mode=command.toUpperCase();selfChatFormatPending.set(uid,mode);
-   termLog("INFO","Self-chat formatter armed · "+mode+" · user "+uid);
-   continue;
-  }
-  const pendingMode=selfChatFormatPending.get(uid);
-  if(pendingMode){
-   selfChatFormatPending.delete(uid);
-   const formatted=applySelfChatFormat(command,pendingMode);
-   try{await sock.sendMessage(jid,{text:formatted},{quoted:m});termLog("OK","Self-chat formatting applied · "+pendingMode+" · user "+uid);}
-   catch(e){termLog("ERROR","Self-chat formatting failed · "+e.message);}
+   const mode=command.toUpperCase();
+   data.settings=data.settings||{};
+   data.settings.postFormat=mode;
+   writeData(uid,data);
+   const labels={B:"Bold",I:"Italic + Smart Highlight",M:"Monospace",F:"Inline Frame",Q:"Quote + Smart Highlight",H:"Smart Highlight"};
+   try{await sock.sendMessage(jid,{text:"✅ Group post format set: "+labels[mode]+". This stays active until you send another format command."},{quoted:m});}catch(e){termLog("ERROR","Self-chat format acknowledgement failed · "+e.message);}
+   termLog("OK","Group post format changed · "+mode+" · user "+uid);
    continue;
   }
   let changed=false;
@@ -198,6 +197,8 @@ async function scheduledPost(uid,mode){
   caption=await geminiText("Look carefully at the attached photo and choose the most suitable format for its visible subject and mood: either a short original Hindi shayari (2-4 lines) OR a clean, funny Hindi joke (1-3 lines). Make the text specifically relevant to what is visible in the photo. Return only the Hindi text, with no label, explanation, hashtags, or quotation marks.",buf,mimeFrom(photo));
  }
  if(!caption.trim())return;
+ const postFormat=String(data.settings?.postFormat||"").toUpperCase();
+ if(postFormat)caption=applySelfChatFormat(caption,postFormat);
  const wm=data.settings?.watermarkEnabled===false?"":String(data.settings?.watermark||"Pradeep kmt");
  if(wm)caption=caption+"\n\n"+wm;
  await sock.sendMessage(groupId,{image:buf,caption});termLog("BOT",mode.toUpperCase()+" post sent · user "+uid);
@@ -410,7 +411,7 @@ app.post("/api/post/send",async(req,res)=>{
  if(!groupId.endsWith("@g.us"))return res.status(400).json({ok:false,error:"Select a valid group."});
  if(!text.trim()&&!imageName)return res.status(400).json({ok:false,error:"Add text or choose a photo."});
  try{const groups=await sock.groupFetchAllParticipating();if(!groups[groupId])return res.status(403).json({ok:false,error:"Not a member of this group."});
- const d=readData(req.user.id),wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");const caption=[text,wm].filter(Boolean).join("\n\n");
+ const d=readData(req.user.id),postFormat=String(d.settings?.postFormat||"").toUpperCase(),formattedText=postFormat?applySelfChatFormat(text,postFormat):text,wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");const caption=[formattedText,wm].filter(Boolean).join("\n\n");
  let deleted=false,deletedContent=false;
  if(imageName){const file=path.join(galleryDir(req.user.id),imageName);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});await sock.sendMessage(groupId,{image:fs.readFileSync(file),caption});
   const matched=(d.shayari||[]).find(x=>x.text===text)||(d.jokes||[]).find(x=>x.text===text);
@@ -443,8 +444,8 @@ app.post("/api/post/preview",(req,res)=>{
  const items=[...(d.shayari||[]),...(d.jokes||[])];
  if(!photos.length)return res.status(400).json({ok:false,error:"Photo Studio में कोई फोटो नहीं है।"});
  if(!items.length)return res.status(400).json({ok:false,error:"Manual Posting के लिए कोई Shayari/Joke सेव नहीं है।"});
- const photo=choose(photos),item=choose(items),wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");
- res.json({ok:true,photo,caption:[String(item.text||""),wm].filter(Boolean).join("\n\n")});
+ const photo=choose(photos),item=choose(items),postFormat=String(d.settings?.postFormat||"").toUpperCase(),formattedText=postFormat?applySelfChatFormat(String(item.text||""),postFormat):String(item.text||""),wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");
+ res.json({ok:true,photo,caption:[formattedText,wm].filter(Boolean).join("\n\n"),postFormat:postFormat||"PLAIN"});
 });
 app.post("/api/watermark/selfchat",(req,res)=>res.status(410).json({ok:false,error:"Use WhatsApp self-chat commands: wm: Your Text, wm on, wm off, comment add: text."}));
 
