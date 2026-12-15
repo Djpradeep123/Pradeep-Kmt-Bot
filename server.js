@@ -350,8 +350,8 @@ app.post("/api/setup/admin",(req,res)=>{
  if(fs.existsSync(oldContent)){try{const legacy=JSON.parse(fs.readFileSync(oldContent,"utf8")),fresh=readData(u.id);if(!(fresh.shayari||[]).length&&Array.isArray(legacy.shayari))fresh.shayari=legacy.shayari;if(!(fresh.jokes||[]).length&&Array.isArray(legacy.jokes))fresh.jokes=legacy.jokes;writeData(u.id,fresh);}catch{}}
  const oldGallery=path.join(ROOT,"uploads"),newGallery=galleryDir(u.id);
  if(fs.existsSync(oldGallery)){for(const name of fs.readdirSync(oldGallery)){const from=path.join(oldGallery,name),to=path.join(newGallery,name);if(fs.statSync(from).isFile()&&!fs.existsSync(to))fs.copyFileSync(from,to);}}
- startWhatsApp(u.id).then(()=>resetScheduler(u.id)).catch(e=>console.error("Initial WhatsApp restore failed",e.message));
- res.status(201).json({ok:true,message:"Admin account created. Please sign in."});
+ // Dashboard setup is independent from WhatsApp; pair later from the logged-in dashboard.
+ res.status(201).json({ok:true,message:"Admin account created. Please sign in, then pair WhatsApp from the Dashboard."});
 });
 app.post("/api/auth/login",(req,res)=>{
  const login=String(req.body?.login||"").trim(),password=String(req.body?.password||"");
@@ -559,69 +559,8 @@ async function restoreSavedSessions(skipUid=""){
   }
  }
 }
-async function readStartupChoice(){
- console.log("\\n╭─ PRADEEP KMT • WHATSAPP STARTUP ─╮");
- console.log("│  1  Pair a NEW WhatsApp number");
- console.log("│  2  Continue with SAVED number");
- console.log("╰─────────────────────────────────╯");
- console.log("Press 1 or 2 within 3 seconds. No key = continue saved session.");
- if(!process.stdin.isTTY)return "2";
- return await new Promise(resolve=>{
-  let done=false;
-  const stdin=process.stdin;
-  const wasRaw=stdin.isRaw;
-  const finish=value=>{
-   if(done)return;done=true;clearTimeout(timer);
-   stdin.removeListener("keypress",onKey);
-   try{stdin.setRawMode(!!wasRaw);}catch{}
-   stdin.pause();
-   resolve(value);
-  };
-  const onKey=(str,key)=>{
-   if(str==="1"||str==="2")finish(str);
-   else if(key?.name==="c"&&key.ctrl)finish("2");
-  };
-  try{readline.emitKeypressEvents(stdin);stdin.setRawMode(true);stdin.resume();stdin.on("keypress",onKey);}
-  catch{finish("2");return;}
-  const timer=setTimeout(()=>finish("2"),3000);
- });
-}
-async function askNewPairingNumber(){
- const rl=readline.createInterface({input:process.stdin,output:process.stdout,terminal:true});
- const answer=await new Promise(resolve=>rl.question("Enter NEW WhatsApp number with country code (digits only): ",resolve));
- rl.close();
- return String(answer||"").replace(/\D/g,"");
-}
-async function promptStartupChoice(){
- const choice=await readStartupChoice();
- if(choice==="1"){
-  const adminUser=readStore().users.find(u=>u.enabled&&u.role==="admin");
-  if(!adminUser){termLog("ERROR","No enabled admin account found. Cannot pair a new number.");await restoreSavedSessions();return;}
-  const digits=await askNewPairingNumber();
-  if(!/^\d{7,15}$/.test(digits)){termLog("WARN","Invalid phone number. Please restart and choose 1 again with country code, digits only.");return;}
-  // Only after explicit choice 1, replace the admin WhatsApp auth session. Dashboard data is preserved.
-  const existing=sockets.get(adminUser.id);
-  if(existing){try{existing.end(undefined);}catch{}sockets.delete(adminUser.id);}
-  const sessionDir=path.join(userDir(adminUser.id),"session");
-  fs.rmSync(sessionDir,{recursive:true,force:true});
-  suppressWelcomeForUid.add(adminUser.id);
-  termLog("INFO","Starting fresh WhatsApp pairing for the new number…");
-  try{
-   const sock=await startWhatsApp(adminUser.id);
-   await sock.pairingReady;
-   const code=await sock.requestPairingCode(digits);
-   console.log("\n╭─ WHATSAPP PAIRING CODE ─╮");
-   console.log("│  "+code);
-   console.log("╰────────────────────────╯");
-   console.log("On the NEW phone: WhatsApp → Linked devices → Link a device → Link with phone number instead.");
-   await restoreSavedSessions(adminUser.id);
-  }catch(e){termLog("ERROR","New number pairing failed · "+e.message);await restoreSavedSessions();}
-  return;
- }
- termLog("INFO","Continuing with saved WhatsApp sessions…");
- await restoreSavedSessions();
-}
 app.listen(PORT,()=>{
  termBanner();termLog("OK","Dashboard running at http://"+HOST+":"+PORT);termLog("INFO","Starting Cloudflare public link…");startCloudflareTunnel();
- promptStartupChoice().catch(e=>termLog("ERROR","Startup selection failed · "+e.message));
+ // Restore saved WhatsApp sessions in the background; dashboard and pairing UI remain available independently.
+ restoreSavedSessions().catch(e=>termLog("ERROR","Saved session restore failed · "+e.message));
 });
