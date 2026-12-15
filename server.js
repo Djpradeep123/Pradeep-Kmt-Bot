@@ -38,7 +38,7 @@ function cleanUser(u){return {id:u.id,login:u.login,displayName:u.displayName,ro
 function userDir(uid){return path.join(USERS_DIR,uid);}
 function userDataFile(uid){return path.join(userDir(uid),"data.json");}
 function galleryDir(uid){return path.join(userDir(uid),"uploads");}
-function ensureUserFiles(uid){fs.mkdirSync(galleryDir(uid),{recursive:true});if(!fs.existsSync(userDataFile(uid)))fs.writeFileSync(userDataFile(uid),JSON.stringify({shayari:[],jokes:[],settings:{watermark:"Pradeep kmt",watermarkEnabled:true,autoPosting:{enabled:false,intervalSeconds:1,groupIds:[]},autoReply:{enabled:false,groupIds:[],comments:["Wow","Super","Nyc"]},commentGroups:[]}},null,2));}
+function ensureUserFiles(uid){fs.mkdirSync(galleryDir(uid),{recursive:true});if(!fs.existsSync(userDataFile(uid)))fs.writeFileSync(userDataFile(uid),JSON.stringify({shayari:[],jokes:[],settings:{watermark:"Pradeep kmt",watermarkEnabled:true,autoPosting:{enabled:false,manualEnabled:false,aiEnabled:false,intervalSeconds:1,groupIds:[]},autoReply:{enabled:false,groupIds:[],comments:["Wow","Super","Nyc"]},commentGroups:[]}},null,2));}
 function readData(uid){ensureUserFiles(uid);try{const d=JSON.parse(fs.readFileSync(userDataFile(uid),"utf8"));delete d.trash;return d;}catch{return {shayari:[],jokes:[],settings:{}};}}
 function writeData(uid,d){ensureUserFiles(uid);delete d.trash;const p=userDataFile(uid),t=p+".tmp";fs.writeFileSync(t,JSON.stringify(d,null,2));fs.renameSync(t,p);}
 function auth(req,res,next){
@@ -125,44 +125,50 @@ async function geminiText(prompt,imageBuffer,mime){
 function choose(arr){return arr.length?arr[Math.floor(Math.random()*arr.length)]:null;}
 function removePostedLibraryItem(uid,itemId){if(!itemId)return false;const d=readData(uid);let removed=false;for(const type of ["shayari","jokes"]){const idx=d[type].findIndex(x=>x.id===itemId);if(idx>=0){d[type].splice(idx,1);removed=true;break;}}if(removed){delete d.trash;writeData(uid,d);}return removed;}
 function removePostedPhoto(uid,name){if(!name)return false;const file=path.join(galleryDir(uid),path.basename(name));if(!fs.existsSync(file))return false;fs.unlinkSync(file);return true;}
-const postingTurn=new Map();
-async function scheduledPost(uid){
- const data=readData(uid),cfg=data.settings?.autoPosting||{};if(!cfg.enabled)return;
+const postingModeTurn=new Map();
+async function scheduledPost(uid,mode){
+ const data=readData(uid),cfg=data.settings?.autoPosting||{};
+ if(mode==="manual"?!cfg.manualEnabled:!cfg.aiEnabled)return;
  const sock=sockets.get(uid);if(!sock?.user)return;
- const groups=(cfg.groupIds||[]);if(!groups.length)return;
+ const groups=cfg.groupIds||[];if(!groups.length)return;
  const groupId=choose(groups);if(!groupId)return;
  const photos=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
  if(!photos.length)return;
- const photo=choose(photos),buf=fs.readFileSync(path.join(galleryDir(uid),photo));
- let caption="",chosenItem=null;
  const manualItems=[...(data.shayari||[]).map(x=>({...x,type:"shayari"})),...(data.jokes||[]).map(x=>({...x,type:"jokes"}))];
- const manualAvailable=manualItems.length>0;
- const aiAvailable=!!getGeminiKey();
- let useAI=false;
- if(aiAvailable&&manualAvailable){const turn=(postingTurn.get(uid)||0)+1;postingTurn.set(uid,turn);useAI=turn%2===1;}
- else useAI=aiAvailable;
- if(useAI){
-  try{caption=await geminiText("Look carefully at the attached photo and choose the most suitable format for its visible subject and mood: either a short original Hindi shayari (2-4 lines) OR a clean, funny Hindi joke (1-3 lines). Do not force a joke if the photo suits shayari better, and do not force shayari if a joke fits better. Make the text specifically relevant to what is visible in the photo. Return only the Hindi text, with no label, explanation, hashtags, or quotation marks.",buf,mimeFrom(photo));}
-  catch(e){console.error("Gemini posting failed",uid,e.message);if(manualAvailable){const chosen=choose(manualItems);if(chosen){caption=chosen.text;chosenItem=chosen;}}}
- }else if(manualAvailable){const chosen=choose(manualItems);if(chosen){caption=chosen.text;chosenItem=chosen;}}
-
- if(!caption)return;
+ let photo=null,buf=null,caption="",chosenItem=null;
+ if(mode==="manual"){
+  if(!manualItems.length)return;
+  chosenItem=choose(manualItems);if(!chosenItem)return;
+  photo=choose(photos);buf=fs.readFileSync(path.join(galleryDir(uid),photo));caption=String(chosenItem.text||"");
+ }else{
+  if(!getGeminiKey())return;
+  photo=choose(photos);buf=fs.readFileSync(path.join(galleryDir(uid),photo));
+  caption=await geminiText("Look carefully at the attached photo and choose the most suitable format for its visible subject and mood: either a short original Hindi shayari (2-4 lines) OR a clean, funny Hindi joke (1-3 lines). Make the text specifically relevant to what is visible in the photo. Return only the Hindi text, with no label, explanation, hashtags, or quotation marks.",buf,mimeFrom(photo));
+ }
+ if(!caption.trim())return;
  const wm=data.settings?.watermarkEnabled===false?"":String(data.settings?.watermark||"Pradeep kmt");
  if(wm)caption=caption+"\n\n"+wm;
  await sock.sendMessage(groupId,{image:buf,caption});
- removePostedPhoto(uid,photo);if(chosenItem)removePostedLibraryItem(uid,chosenItem.id);
+ removePostedPhoto(uid,photo);
+ if(chosenItem)removePostedLibraryItem(uid,chosenItem.id);
 }
 function mimeFrom(name){const ext=path.extname(name).toLowerCase();return ext===".png"?"image/png":ext===".webp"?"image/webp":"image/jpeg";}
 function resetScheduler(uid){
  if(timers.has(uid)){clearTimeout(timers.get(uid));timers.delete(uid);}
  const cfg=readData(uid).settings?.autoPosting||{};
- if(!cfg.enabled)return;
+ if(!cfg.manualEnabled&&!cfg.aiEnabled)return;
  const seconds=Math.max(0,Math.min(20,Number.isFinite(Number(cfg.intervalSeconds))?Number(cfg.intervalSeconds):1));
  const run=async()=>{
-  try{await scheduledPost(uid);}catch(e){console.error("Scheduler",uid,e.message);}
   const current=readData(uid).settings?.autoPosting||{};
-  if(current.enabled){
-   const nextSeconds=Math.max(0,Math.min(20,Number.isFinite(Number(current.intervalSeconds))?Number(current.intervalSeconds):1));
+  const modes=[];if(current.manualEnabled)modes.push("manual");if(current.aiEnabled)modes.push("ai");
+  if(!modes.length){timers.delete(uid);return;}
+  const last=postingModeTurn.get(uid)||"ai";
+  const mode=modes.length===1?modes[0]:(last==="manual"?"ai":"manual");
+  postingModeTurn.set(uid,mode);
+  try{await scheduledPost(uid,mode);}catch(e){console.error(mode+" posting",uid,e.message);}
+  const latest=readData(uid).settings?.autoPosting||{};
+  if(latest.manualEnabled||latest.aiEnabled){
+   const nextSeconds=Math.max(0,Math.min(20,Number.isFinite(Number(latest.intervalSeconds))?Number(latest.intervalSeconds):1));
    timers.set(uid,setTimeout(run,(nextSeconds===0?1:nextSeconds)*1000));
   }else timers.delete(uid);
  };
@@ -229,7 +235,7 @@ app.delete("/api/admin/users/:id",auth,admin,(req,res)=>{
  const store=readStore(),u=store.users.find(x=>x.id===req.params.id);if(!u||u.role==="admin")return res.status(404).json({ok:false,error:"User not found."});
  store.users=store.users.filter(x=>x.id!==u.id);writeStore(store);
  for(const [token,uid] of sessions)if(uid===u.id)sessions.delete(token);
- const s=sockets.get(u.id);if(s)s.end(undefined);sockets.delete(u.id);if(timers.has(u.id))clearInterval(timers.get(u.id));
+ const s=sockets.get(u.id);if(s)s.end(undefined);sockets.delete(u.id);if(timers.has(u.id))clearTimeout(timers.get(u.id));
  fs.rmSync(userDir(u.id),{recursive:true,force:true});res.json({ok:true});
 });
 
@@ -365,7 +371,7 @@ app.put("/api/settings",(req,res)=>{
  if(incoming.watermark!==undefined)d.settings.watermark=String(incoming.watermark).slice(0,80);
  if(typeof incoming.watermarkEnabled==="boolean")d.settings.watermarkEnabled=incoming.watermarkEnabled;
  if(incoming.autoPosting&&typeof incoming.autoPosting==="object"){
-  const a=incoming.autoPosting;const rawSeconds=Number(a.intervalSeconds);d.settings.autoPosting={...d.settings.autoPosting,enabled:!!a.enabled,intervalSeconds:Number.isFinite(rawSeconds)?Math.max(0,Math.min(20,rawSeconds)):1,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[]};delete d.settings.autoPosting.intervalMinutes;delete d.settings.autoPosting.manualEnabled;delete d.settings.autoPosting.aiEnabled;
+  const a=incoming.autoPosting;const rawSeconds=Number(a.intervalSeconds);const manualEnabled=typeof a.manualEnabled==="boolean"?a.manualEnabled:!!d.settings.autoPosting?.manualEnabled;const aiEnabled=typeof a.aiEnabled==="boolean"?a.aiEnabled:!!d.settings.autoPosting?.aiEnabled;d.settings.autoPosting={...d.settings.autoPosting,enabled:manualEnabled||aiEnabled,manualEnabled,aiEnabled,intervalSeconds:Number.isFinite(rawSeconds)?Math.max(0,Math.min(20,rawSeconds)):1,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[]};delete d.settings.autoPosting.intervalMinutes;
  }
  if(incoming.autoReply&&typeof incoming.autoReply==="object"){
   const a=incoming.autoReply;d.settings.autoReply={...d.settings.autoReply,enabled:!!a.enabled,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?a.comments.map(x=>String(x).trim()).filter(Boolean).slice(0,100):[]};
