@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "tunnel": "cloudflared tunnel --url http://127.0.0.1:3000 --no-autoupdate"
+    "tunnel": "sh -c 'mkdir -p data; cloudflared tunnel --url http://127.0.0.1:3000 --no-autoupdate 2>&1 | tee data/cloudflared.log'"
   },
   "engines": {
     "node": ">=20"
