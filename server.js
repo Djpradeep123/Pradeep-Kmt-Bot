@@ -8,7 +8,7 @@ const fs = require("fs");
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "127.0.0.1";
-const SESSION_DIR = path.join(__dirname, "sessions", "owner-v7");
+const SESSION_DIR = path.join(__dirname, "sessions", "owner-v7-fresh");
 fs.mkdirSync(SESSION_DIR, { recursive: true });
 
 let socket = null;
@@ -38,9 +38,26 @@ async function startWhatsApp() {
     syncFullHistory: false
   });
   socket = currentSocket;
+  let resolvePairingReady;
+  let rejectPairingReady;
+  let pairingReadySettled = false;
+  currentSocket.pairingReady = new Promise((resolve, reject) => {
+    resolvePairingReady = resolve;
+    rejectPairingReady = reject;
+    setTimeout(() => {
+      if (!pairingReadySettled) {
+        pairingReadySettled = true;
+        reject(new Error("WhatsApp handshake timed out before pairing was ready. Please try again later."));
+      }
+    }, 25000);
+  });
   currentSocket.ev.on("creds.update", saveCreds);
   currentSocket.ev.on("connection.update", (update) => {
-    const { connection, lastDisconnect } = update;
+    const { connection, lastDisconnect, qr } = update;
+    if (qr && !pairingReadySettled) {
+      pairingReadySettled = true;
+      resolvePairingReady();
+    }
     if (connection === "open") {
       whatsappStatus = {
         connected: true,
@@ -55,6 +72,10 @@ async function startWhatsApp() {
       whatsappStatus.connected = false;
       whatsappStatus.connecting = false;
       const disconnectError = lastDisconnect?.error;
+      if (!pairingReadySettled) {
+        pairingReadySettled = true;
+        rejectPairingReady(new Error(disconnectError?.message || "WhatsApp closed before pairing became ready."));
+      }
       const statusCode = disconnectError?.output?.statusCode || disconnectError?.statusCode || null;
       whatsappStatus.lastError = disconnectError?.message || "Connection closed";
       pairingInProgress = false;
@@ -107,6 +128,8 @@ app.post("/api/whatsapp/pair", async (req, res) => {
   whatsappStatus = { connected: false, connecting: true, phone, name: null, lastError: null };
   try {
     const sock = await startWhatsApp();
+    // Wait for WhatsApp's initial QR/handshake event before requesting a phone pairing code.
+    await sock.pairingReady;
     const code = await sock.requestPairingCode(phone);
     return res.json({ ok: true, code, phone, message: "On your phone open WhatsApp → Linked devices → Link a device → Link with phone number instead, then enter this code." });
   } catch (error) {
