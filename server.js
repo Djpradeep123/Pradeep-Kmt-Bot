@@ -212,13 +212,18 @@ function formatImportantWords(text){
  return String(text).replace(wordPattern,(word,offset)=>starts.has(offset)?"*"+word+"*":word);
 }
 function applySelfChatFormat(text,mode){
- const value=String(text||"").trim();if(!value)return value;
- if(mode==="B")return "*"+value+"*";
- if(mode==="I")return "_"+formatImportantWords(value)+"_";
- if(mode==="M")return "```"+value+"```";
- if(mode==="F")return "`"+value.replace(/\s*\n\s*/g," ")+"`";
- if(mode==="Q")return value.split("\n").map(line=>"> "+line).join("\n").replace(/> (.*)/g,(_m,line)=>"> "+formatImportantWords(line));
- if(mode==="H")return formatImportantWords(value);
+ const value=String(text||"").replace(/\r\n?/g,"\n").trim();
+ if(!value)return value;
+ // WhatsApp markdown delimiters are applied to each actual text line.
+ // Keeping opening/closing markers on the same line avoids broken multi-line formatting.
+ const lines=value.split("\n");
+ if(mode==="B")return lines.map(line=>line.trim()? "*"+line.trim()+"*" : "").join("\n");
+ if(mode==="I")return lines.map(line=>line.trim()? "_"+line.trim()+"_" : "").join("\n");
+ if(mode==="M")return lines.map(line=>line.trim()? "```"+line.trim()+"```" : "").join("\n");
+ // F uses visible Unicode frame brackets instead of unsupported single-backtick markdown.
+ if(mode==="F")return lines.map(line=>line.trim()? "「"+line.trim()+"」" : "").join("\n");
+ if(mode==="Q")return lines.map(line=>line.trim()? "> "+formatImportantWords(line.trim()) : "").join("\n");
+ if(mode==="H")return lines.map(line=>line.trim()? formatImportantWords(line.trim()) : "").join("\n");
  return value;
 }
 function isLikelyShayari(text){const t=String(text||"").trim();return t.length>=20&&(t.includes("\n")||t.split(/[.!?।]/).filter(x=>x.trim()).length>=2||/[❤️💔🌹🥀✨]/u.test(t));}
