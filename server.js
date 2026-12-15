@@ -91,23 +91,34 @@ async function startWhatsApp(uid){
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
   if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
-   const dashboardUrl="http://127.0.0.1:3000/";
    const welcome=["👑 *PRADEEP KMT  •  BOT CONNECTED*","━━━━━━━━━━━━━━━━━━━━","✅ आपका WhatsApp Bot सफलतापूर्वक Connect हो गया है।","🌐 *DASHBOARD LINK*","http://127.0.0.1:3000/","","⚙️ *FEATURES*","• Auto Shayari & Jokes Posting","• AI Photo Shayari / Jokes","• Smart Formatting: B / I / M / F / Q / H","• Auto Reply & Watermark Control","","📌 Dashboard खोलने के लिए Bot को Termux में चालू रखें।","👑 *POWERED BY PRADEEP KMT*"].join("\n");
-   const pnJid=String(sock.user?.id||"").replace(/:\\d+(?=@)/,"");
-   const lidJid=String(sock.user?.lid||"").replace(/:\\d+(?=@)/,"");
-   const targets=[...new Set([pnJid,lidJid].filter(Boolean))];
-   if(targets.length){
+   const pnJid=String(sock.user?.id||"");
+   const ownLid=String(sock.user?.lid||"");
+   if(pnJid||ownLid){
     setTimeout(async()=>{
-     let sentAny=false;
-     for(const target of targets){
-      try{
-       const sent=await sock.sendMessage(target,{text:welcome});
-       if(sent?.key?.id){sentAny=true;termLog("OK","Connect details + Dashboard link send request accepted.");}
-      }catch(e){termLog("WARN","Self Chat send attempt failed · "+e.message);}
+     let mappedLid="";
+     try{
+      if(pnJid&&sock.signalRepository?.lidMapping?.getLIDForPN){
+       mappedLid=String(await sock.signalRepository.lidMapping.getLIDForPN(pnJid)||"");
+      }
+     }catch(e){termLog("WARN","Self Chat LID mapping unavailable · "+e.message);}
+     const target=mappedLid||ownLid||pnJid;
+     try{
+      const sent=await sock.sendMessage(target,{text:welcome});
+      if(sent?.key?.id)termLog("OK","Bot connect message + Dashboard link queued for Self Chat.");
+      else termLog("ERROR","WhatsApp ne Self Chat message ID confirm nahi ki.");
+     }catch(e){
+      termLog("ERROR","Self Chat message failed · "+e.message);
+      const fallback=pnJid&&target!==pnJid?pnJid:"";
+      if(fallback){
+       try{
+        const sent=await sock.sendMessage(fallback,{text:welcome});
+        if(sent?.key?.id)termLog("OK","Dashboard link message queued using WhatsApp number.");
+       }catch(err){termLog("ERROR","Self Chat fallback failed · "+err.message);}
+      }
      }
-     if(!sentAny)termLog("ERROR","Connect message could not be submitted to Self Chat.");
-    },4000);
-   }else termLog("WARN","Connect message skipped: WhatsApp self ID unavailable");
+    },5000);
+   }else termLog("ERROR","Self Chat message skipped: WhatsApp own ID missing");
   }
   if(u.connection==="connecting"){sock.__connecting=true;termLog("INFO","WhatsApp connecting · user "+uid);}
   if(u.connection==="close"){
