@@ -94,8 +94,8 @@ async function startWhatsApp(uid){
    const welcome=["👑 *PRADEEP KMT  •  BOT CONNECTED*","━━━━━━━━━━━━━━━━━━━━","✅ आपका WhatsApp Bot सफलतापूर्वक Connect हो गया है।","🌐 *DASHBOARD LINK*","http://127.0.0.1:3000/","","⚙️ *FEATURES*","• Auto Shayari & Jokes Posting","• AI Photo Shayari / Jokes","• Smart Formatting: B / I / M / F / Q / H","• Auto Reply & Watermark Control","","📌 Dashboard खोलने के लिए Bot को Termux में चालू रखें।","👑 *POWERED BY PRADEEP KMT*"].join("\n");
    const rawPnJid=String(sock.user?.id||"");
    const rawOwnLid=String(sock.user?.lid||"");
-   const pnJid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawPnJid):rawPnJid.replace(/:\\d+(?=@)/,"");
-   const ownLid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawOwnLid):rawOwnLid.replace(/:\\d+(?=@)/,"");
+   const pnJid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawPnJid):rawPnJid.replace(/:\d+(?=@)/,"");
+   const ownLid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawOwnLid):rawOwnLid.replace(/:\d+(?=@)/,"");
    if(pnJid||ownLid){
     setTimeout(async()=>{
      let mappedLid="";
