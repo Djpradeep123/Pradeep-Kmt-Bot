@@ -220,8 +220,8 @@ function applySelfChatFormat(text,mode){
  if(mode==="B")return lines.map(line=>line.trim()? "*"+line.trim()+"*" : "").join("\n");
  if(mode==="I")return lines.map(line=>line.trim()? "_"+line.trim()+"_" : "").join("\n");
  if(mode==="M")return lines.map(line=>line.trim()? "```"+line.trim()+"```" : "").join("\n");
- // F uses visible Unicode frame brackets instead of unsupported single-backtick markdown.
- if(mode==="F")return lines.map(line=>line.trim()? "「"+line.trim()+"」" : "").join("\n");
+ // F uses single backticks; M uses triple backticks.
+ if(mode==="F")return lines.map(line=>line.trim()? "`"+line.trim()+"`" : "").join("\n");
  if(mode==="Q")return lines.map(line=>line.trim()? "> "+formatImportantWords(line.trim()) : "").join("\n");
  if(mode==="H")return lines.map(line=>line.trim()? formatImportantWords(line.trim()) : "").join("\n");
  return value;
