@@ -88,7 +88,7 @@ function setSharedPostFormat(mode){const store=readStore();store.sharedPostForma
 function id(){return crypto.randomUUID();}
 function hashPassword(p,salt=crypto.randomBytes(16).toString("hex")){return {salt,hash:crypto.scryptSync(String(p),salt,64).toString("hex")};}
 function checkPassword(p,u){try{return crypto.timingSafeEqual(Buffer.from(hashPassword(p,u.salt).hash,"hex"),Buffer.from(u.passwordHash,"hex"));}catch{return false;}}
-function cleanUser(u){return {id:u.id,login:u.login,displayName:u.displayName,role:u.role,enabled:u.enabled,createdAt:u.createdAt,whatsapp:{connected:!!sockets.get(u.id)?.user,phone:sockets.get(u.id)?.user?.id?.split(":")[0]||null,name:sockets.get(u.id)?.user?.name||null}};}
+function cleanUser(u){return {id:u.id,login:u.login,displayName:u.displayName,role:u.role,enabled:u.enabled,managedOwnerId:u.managedOwnerId||null,createdAt:u.createdAt,whatsapp:{connected:!!sockets.get(u.id)?.user,phone:sockets.get(u.id)?.user?.id?.split(":")[0]||null,name:sockets.get(u.id)?.user?.name||null}};}
 function userDir(uid){return path.join(USERS_DIR,uid);}
 function userDataFile(uid){return path.join(userDir(uid),"data.json");}
 function galleryDir(uid){return path.join(userDir(uid),"uploads");}
