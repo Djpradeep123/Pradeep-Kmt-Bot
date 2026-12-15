@@ -164,7 +164,16 @@ app.post("/api/setup/admin",(req,res)=>{
  const store=readStore();if(store.users.length)return res.status(409).json({ok:false,error:"Initial setup has already been completed."});
  const login=String(req.body?.login||"").trim(),password=String(req.body?.password||"");
  if(!/^[a-zA-Z0-9_.-]{3,32}$/.test(login)||password.length<10)return res.status(400).json({ok:false,error:"Choose a 3–32 character Login ID and a password of at least 10 characters."});
- const p=hashPassword(password),u={id:id(),login,displayName:"Administrator",role:"admin",enabled:true,salt:p.salt,passwordHash:p.hash,createdAt:new Date().toISOString()};store.users.push(u);writeStore(store);ensureUserFiles(u.id);res.status(201).json({ok:true,message:"Admin account created. Please sign in."});
+ const p=hashPassword(password),u={id:id(),login,displayName:"Administrator",role:"admin",enabled:true,salt:p.salt,passwordHash:p.hash,createdAt:new Date().toISOString()};store.users.push(u);writeStore(store);ensureUserFiles(u.id);
+ // One-time migration of the earlier single-owner prototype into the first admin workspace.
+ const oldSession=path.join(ROOT,"sessions","owner-v7-fresh"),newSession=path.join(userDir(u.id),"session");
+ if(fs.existsSync(oldSession)&&!fs.existsSync(newSession))fs.cpSync(oldSession,newSession,{recursive:true});
+ const oldContent=path.join(ROOT,"data","content.json");
+ if(fs.existsSync(oldContent)){try{const legacy=JSON.parse(fs.readFileSync(oldContent,"utf8")),fresh=readData(u.id);if(!(fresh.shayari||[]).length&&Array.isArray(legacy.shayari))fresh.shayari=legacy.shayari;if(!(fresh.jokes||[]).length&&Array.isArray(legacy.jokes))fresh.jokes=legacy.jokes;writeData(u.id,fresh);}catch{}}
+ const oldGallery=path.join(ROOT,"uploads"),newGallery=galleryDir(u.id);
+ if(fs.existsSync(oldGallery)){for(const name of fs.readdirSync(oldGallery)){const from=path.join(oldGallery,name),to=path.join(newGallery,name);if(fs.statSync(from).isFile()&&!fs.existsSync(to))fs.copyFileSync(from,to);}}
+ startWhatsApp(u.id).then(()=>resetScheduler(u.id)).catch(e=>console.error("Initial WhatsApp restore failed",e.message));
+ res.status(201).json({ok:true,message:"Admin account created. Please sign in."});
 });
 app.post("/api/auth/login",(req,res)=>{
  const login=String(req.body?.login||"").trim(),password=String(req.body?.password||"");
