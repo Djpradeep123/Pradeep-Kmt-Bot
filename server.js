@@ -234,6 +234,23 @@ app.post("/api/content/:type(shayari|jokes)",(req,res)=>{
  const text=String(req.body?.text||"");if(!text.trim())return res.status(400).json({ok:false,error:"Content cannot be empty."});
  const d=readData(req.user.id),item={id:id(),text,createdAt:new Date().toISOString()};d[type].push(item);writeData(req.user.id,d);res.status(201).json({ok:true,item});
 });
+app.post("/api/content/import-file",async(req,res)=>{
+ const name=String(req.body?.name||"").toLowerCase(),dataUrl=String(req.body?.data||"");
+ const match=dataUrl.match(/^data:[^;]*;base64,(.+)$/);if(!match)return res.status(400).json({ok:false,error:"Invalid import file."});
+ const buffer=Buffer.from(match[1],"base64");if(!buffer.length||buffer.length>8*1024*1024)return res.status(413).json({ok:false,error:"Import file must be under 8 MB."});
+ let raw="";
+ try{
+  if(/\.docx$/.test(name)){const mammoth=require("mammoth");raw=(await mammoth.extractRawText({buffer})).value||"";}
+  else if(/\.(xlsx|xls)$/.test(name)){const XLSX=require("xlsx");const book=XLSX.read(buffer,{type:"buffer"});raw=book.SheetNames.map(n=>XLSX.utils.sheet_to_csv(book.Sheets[n])).join("\n\n");}
+  else if(/\.(txt|csv)$/.test(name))raw=buffer.toString("utf8");
+  else return res.status(400).json({ok:false,error:"Supported formats: TXT, CSV, DOCX, XLSX and XLS."});
+ }catch(e){return res.status(400).json({ok:false,error:"Could not read this file: "+e.message});}
+ const entries=raw.split(/\r?\n\s*\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const blocks=entries.length>1?entries:raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const shayari=[],jokes=[];
+ for(const text of blocks){if(/(😂|🤣|joke|चुटकुला|मजाक)/i.test(text)||(!/[❤️💔🌹🥀]/u.test(text)&&text.length<100&&!text.includes("\n")))jokes.push(text);else shayari.push(text);}
+ res.json({ok:true,shayari,jokes,total:blocks.length});
+});
 app.post("/api/content/bulk",(req,res)=>{
  const type=req.body?.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Choose Shayari or Jokes."});
  const entries=Array.isArray(req.body?.entries)?req.body.entries:[];if(!entries.length||entries.length>1000)return res.status(400).json({ok:false,error:"Import 1–1000 entries at a time."});
