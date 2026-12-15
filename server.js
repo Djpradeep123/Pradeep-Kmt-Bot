@@ -3,13 +3,20 @@ const express = require("express");
 const helmet = require("helmet");
 const path = require("path");
 const fs = require("fs");
+const crypto = require("crypto");
 // Baileys v7 is ESM; load it dynamically from this CommonJS server.
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "127.0.0.1";
 const SESSION_DIR = path.join(__dirname, "sessions", "owner-v7-fresh");
+const DATA_DIR = path.join(__dirname, "data");
+const GALLERY_DIR = path.join(__dirname, "uploads");
+const CONTENT_FILE = path.join(DATA_DIR, "content.json");
 fs.mkdirSync(SESSION_DIR, { recursive: true });
+fs.mkdirSync(DATA_DIR, { recursive: true });
+fs.mkdirSync(GALLERY_DIR, { recursive: true });
+if (!fs.existsSync(CONTENT_FILE)) fs.writeFileSync(CONTENT_FILE, JSON.stringify({ shayari: [], jokes: [] }, null, 2));
 
 let socket = null;
 let pairingInProgress = false;
@@ -100,6 +107,79 @@ async function startWhatsApp() {
   return socket;
 }
 
+
+function readContent() {
+  try { return JSON.parse(fs.readFileSync(CONTENT_FILE, "utf8")); }
+  catch { return { shayari: [], jokes: [] }; }
+}
+function writeContent(data) {
+  const temp = CONTENT_FILE + ".tmp";
+  fs.writeFileSync(temp, JSON.stringify(data, null, 2));
+  fs.renameSync(temp, CONTENT_FILE);
+}
+function requireConnected(res) {
+  if (!socket || !whatsappStatus.connected) {
+    res.status(409).json({ ok: false, error: "WhatsApp is not connected. Connect the owner account first." });
+    return false;
+  }
+  return true;
+}
+app.get("/api/content", (_req, res) => res.json(readContent()));
+app.post("/api/content/:type", (req, res) => {
+  const type=req.params.type;
+  if (!["shayari","jokes"].includes(type)) return res.status(400).json({ok:false,error:"Unknown content type."});
+  const text=String(req.body?.text||"").trim();
+  if (!text) return res.status(400).json({ok:false,error:"Content cannot be empty."});
+  const data=readContent(); const item={id:crypto.randomUUID(),text,createdAt:new Date().toISOString()};
+  data[type].push(item); writeContent(data); res.status(201).json({ok:true,item});
+});
+app.delete("/api/content/:type/:id",(req,res)=>{
+  const type=req.params.type;
+  if (!["shayari","jokes"].includes(type)) return res.status(400).json({ok:false,error:"Unknown content type."});
+  const data=readContent(), before=data[type].length;
+  data[type]=data[type].filter(x=>x.id!==req.params.id);
+  if(before===data[type].length) return res.status(404).json({ok:false,error:"Item not found."});
+  writeContent(data); res.json({ok:true});
+});
+app.get("/api/groups",async(_req,res)=>{
+  if(!requireConnected(res)) return;
+  try { const groups=await socket.groupFetchAllParticipating();
+    res.json({ok:true,groups:Object.entries(groups).map(([id,g])=>({id,name:g.subject||"WhatsApp group",participants:g.participants?.length||0})).sort((a,b)=>a.name.localeCompare(b.name))});
+  } catch(error){res.status(502).json({ok:false,error:error?.message||"Could not load groups."});}
+});
+app.get("/api/gallery",(_req,res)=>{
+  const files=fs.readdirSync(GALLERY_DIR).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
+  res.json({ok:true,files:files.map(name=>({name,url:"/uploads/"+encodeURIComponent(name)}))});
+});
+app.post("/api/gallery",(req,res)=>{
+  const mime=String(req.body?.mime||""), dataUrl=String(req.body?.data||"");
+  const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
+  if(!allowed[mime]||!dataUrl.startsWith("data:"+mime+";base64,")) return res.status(400).json({ok:false,error:"Only JPG, PNG and WEBP images are supported."});
+  const buffer=Buffer.from(dataUrl.split(",")[1]||"","base64");
+  if(!buffer.length||buffer.length>8*1024*1024) return res.status(413).json({ok:false,error:"Each image must be under 8 MB."});
+  const name=crypto.randomUUID()+"."+allowed[mime]; fs.writeFileSync(path.join(GALLERY_DIR,name),buffer,{flag:"wx"});
+  res.status(201).json({ok:true,name,url:"/uploads/"+name});
+});
+app.delete("/api/gallery/:name",(req,res)=>{
+  const name=path.basename(req.params.name), file=path.join(GALLERY_DIR,name);
+  if(!fs.existsSync(file)) return res.status(404).json({ok:false,error:"Image not found."});
+  fs.unlinkSync(file); res.json({ok:true});
+});
+app.post("/api/post/send",async(req,res)=>{
+  if(!requireConnected(res)) return;
+  const groupId=String(req.body?.groupId||""), text=String(req.body?.text||"");
+  const imageName=req.body?.image?path.basename(String(req.body.image)):"";
+  if(!groupId.endsWith("@g.us")) return res.status(400).json({ok:false,error:"Select a valid WhatsApp group."});
+  if(!text.trim()&&!imageName) return res.status(400).json({ok:false,error:"Add text or choose a photo."});
+  try {
+    const groups=await socket.groupFetchAllParticipating();
+    if(!groups[groupId]) return res.status(403).json({ok:false,error:"This bot account is not a member of the selected group."});
+    let payload;
+    if(imageName){const imagePath=path.join(GALLERY_DIR,imageName);if(!fs.existsSync(imagePath)) return res.status(404).json({ok:false,error:"Selected gallery photo was not found."});payload={image:fs.readFileSync(imagePath),caption:text};}
+    else payload={text};
+    await socket.sendMessage(groupId,payload); res.json({ok:true,message:"Message sent to the selected group."});
+  } catch(error){res.status(502).json({ok:false,error:error?.message||"WhatsApp could not send the message."});}
+});
 app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
@@ -146,4 +226,8 @@ app.get("*", (_req, res) => {
 
 app.listen(PORT, HOST, () => {
   console.log(`Pradeep Kmt dashboard server listening on http://${HOST}:${PORT}`);
+  startWhatsApp().catch(error => {
+    whatsappStatus.lastError = error?.message || "Could not restore WhatsApp session";
+    console.error("WhatsApp session restore failed:", whatsappStatus.lastError);
+  });
 });
