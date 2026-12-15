@@ -3,18 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#081226">
+<meta name="theme-color" content="#080d1b">
+<meta name="description" content="Pradeep Kmt premium WhatsApp creator dashboard">
 <title>Pradeep Kmt — Control Center</title>
 <style>
 :root{color-scheme:dark;--bg:#071122;--panel:#101e35;--panel2:#142541;--line:#243957;--text:#eef4ff;--muted:#9aacc8;--blue:#4d8dff;--cyan:#5bd6e8}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#18345a 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,Segoe UI,sans-serif}header{display:flex;align-items:center;justify-content:space-between;padding:18px clamp(16px,4vw,42px);border-bottom:1px solid var(--line);background:#071122d9;position:sticky;top:0;backdrop-filter:blur(14px);z-index:2}.brand{font-size:20px;font-weight:800;letter-spacing:.2px}.brand span{color:var(--cyan)}.pill{border:1px solid var(--line);border-radius:30px;padding:7px 12px;color:var(--muted);font-size:12px}.wrap{max-width:1000px;margin:auto;padding:28px clamp(16px,4vw,42px)}.hero{display:flex;justify-content:space-between;gap:18px;align-items:center;margin-bottom:24px}.eyebrow{color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase}h1{font-size:clamp(25px,4vw,36px);margin:5px 0}h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted)}.card{background:linear-gradient(145deg,#142541,#0d1a30);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 12px 32px #0002}.section{margin-top:18px}.connection{display:flex;align-items:center;justify-content:space-between;gap:14px}.status{display:inline-flex;align-items:center;gap:8px;color:#ffc76b;font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:#e7a844;box-shadow:0 0 12px #e7a84488}.dot.on{background:#48d597;box-shadow:0 0 12px #48d59788}.formrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}input{min-width:0;flex:1;background:#08162b;border:1px solid var(--line);border-radius:11px;color:var(--text);padding:13px;font:inherit}.action{background:#142541;border:1px solid var(--line);color:var(--text);padding:12px 16px;border-radius:11px;cursor:pointer}.primary{background:linear-gradient(110deg,#2868df,#477ff0);border-color:#5d94ff}.action:disabled{opacity:.55;cursor:wait}.codebox{display:none;margin-top:18px;padding:18px;border:1px dashed #4d8dff;border-radius:14px;text-align:center;background:#10264a}.paircode{font-size:30px;letter-spacing:7px;font-weight:900;color:#fff;margin:8px}.notice{border:1px solid #71572c;background:#382d1c66;color:#f3d59c;border-radius:13px;padding:13px 15px;font-size:13px;margin-top:18px}footer{padding:24px;text-align:center;color:#7185a4;font-size:12px}@media(max-width:600px){.hero,.connection{align-items:flex-start;flex-direction:column}.formrow{flex-direction:column}.action{width:100%}}
 </style>
-</head>
+
+<style>
+:root{color-scheme:dark;--bg:#080d1b;--panel:#101a2d;--panel2:#14223a;--line:#263653;--text:#f4f6fc;--muted:#93a2bb;--blue:#658cff;--cyan:#69d9e7;--gold:#d9b77a}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:100px}body{margin:0;background:radial-gradient(ellipse at 78% -8%,#243b67 0,transparent 34%),radial-gradient(ellipse at 0% 42%,#101d38 0,transparent 32%),var(--bg);color:var(--text);font:14px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.05px}
+header{height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,5vw,72px);border-bottom:1px solid #26365399;background:#080d1beF;position:sticky;top:0;backdrop-filter:blur(18px);z-index:20;gap:20px}
+.brand{display:flex;align-items:center;gap:8px;color:#f5f7ff;text-decoration:none;font-size:16px;font-weight:900;letter-spacing:1.4px;white-space:nowrap}.brand b{color:#8faaff}.brand small{font-size:8px;letter-spacing:2px;color:#8392ad;border-left:1px solid #34425d;padding-left:10px;margin-left:5px}.crown{color:var(--gold);font-size:21px}
+.topnav{display:flex;align-items:center;gap:27px}.topnav a{color:#9baac2;text-decoration:none;font-size:12px;font-weight:650;transition:.2s}.topnav a:hover{color:#fff}.head-right{display:flex;align-items:center;gap:9px}.live-mark{width:7px;height:7px;background:#5bdaa2;border-radius:50%;box-shadow:0 0 12px #5bdaa2}
+.pill{border:1px solid #34425e;border-radius:30px;padding:7px 12px;color:#aab8cf;font-size:10px;letter-spacing:1.2px;font-weight:700}.wrap{max-width:1240px;margin:auto;padding:42px clamp(16px,4vw,46px) 54px}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin:8px 0 28px}.eyebrow{color:#8faaff;font-size:10px;font-weight:800;letter-spacing:2.1px;text-transform:uppercase;display:flex;align-items:center;gap:9px}.eyebrow-line{display:inline-block;width:22px;height:1px;background:var(--gold)}h1{font-size:clamp(30px,4vw,47px);line-height:1.12;letter-spacing:-1.8px;margin:13px 0 10px;font-weight:780}.gradient-text{background:linear-gradient(95deg,#e7d3a6,#93b0ff 75%);-webkit-background-clip:text;background-clip:text;color:transparent}.hero-sub{font-size:14px}.hero-right{display:flex;flex-direction:column;align-items:flex-end;gap:12px}.date-chip{font-size:10px;letter-spacing:1.5px;color:#d9c69d;border:1px solid #76634466;background:#3b30214a;padding:9px 13px;border-radius:9px}.date-chip span{color:#6f7d95}.server-pill{font-size:10px}
+.stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:0 0 20px}.stat-card{display:flex;align-items:center;gap:14px;padding:17px 18px;background:linear-gradient(145deg,#16233b,#10192b);border:1px solid #2a3b59;border-radius:15px;box-shadow:0 12px 30px #0002;min-width:0}.stat-card>div{display:flex;flex-direction:column;min-width:0}.stat-card small{font-size:9px;letter-spacing:1.2px;color:#8495b2;font-weight:800}.stat-card strong{font-size:25px;line-height:1.3;margin:2px 0;font-weight:750}.stat-card span:last-child{font-size:11px;color:#93a2bb}.stat-icon{width:39px;height:39px;border-radius:12px;display:grid;place-items:center;font-size:19px;flex:none}.blue-icon{background:#2d4f8b66;color:#9bb8ff}.violet-icon{background:#5c438766;color:#c7aaff}.cyan-icon{background:#286d7b66;color:#8ce6f0}.green-icon{background:#236b5266;color:#8ce2b8}
+.card{background:linear-gradient(145deg,#15223aee,#10192bed);border:1px solid #2b3c59;border-radius:18px;padding:24px;box-shadow:0 15px 45px #0003;position:relative;overflow:hidden}.card:before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,#ffffff25,transparent);pointer-events:none}.section{margin-top:17px}.connection{display:flex;align-items:center;justify-content:space-between;gap:14px}.connection h2{margin:6px 0 3px}.status{display:inline-flex;align-items:center;gap:9px;color:#f0c77c;font-size:12px;font-weight:700;background:#42341f66;border:1px solid #755d3566;padding:9px 13px;border-radius:30px}.dot{width:8px;height:8px;border-radius:50%;background:#e7a844;box-shadow:0 0 12px #e7a84488}.dot.on{background:#48d597;box-shadow:0 0 12px #48d59788}.section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}.section-head h2{font-size:22px;margin:5px 0 2px;letter-spacing:-.4px}.section-head p{margin:0;font-size:12px}.section-index{color:#7485a3;font-size:9px;letter-spacing:1.5px;font-weight:800;white-space:nowrap;padding-top:5px}h2{font-size:18px;margin:0 0 12px}h3{font-size:13px;letter-spacing:.3px;margin:18px 0 7px;color:#dfe7f7}.subhead{margin-top:24px}.muted{color:var(--muted)}.formrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}input,textarea,select{min-width:0;flex:1;background:#0a1426!important;border:1px solid #30415f!important;border-radius:11px;color:var(--text)!important;padding:13px 14px;font:inherit;outline:none;transition:border .2s,box-shadow .2s}textarea{resize:vertical;line-height:1.6}input:focus,textarea:focus,select:focus{border-color:#7597ef!important;box-shadow:0 0 0 3px #5d82db22}.action{background:#1b2b47;border:1px solid #3a4d6d;color:#e9effb;padding:11px 16px;border-radius:10px;cursor:pointer;font:650 12px inherit;transition:transform .18s,border-color .18s,filter .18s}.action:hover{transform:translateY(-1px);border-color:#7895d5;filter:brightness(1.1)}.primary{background:linear-gradient(110deg,#416bd2,#668af0);border-color:#7899f4;color:white;box-shadow:0 7px 18px #3d68ce33}.action:disabled{opacity:.55;cursor:wait}.codebox{display:none;margin-top:18px;padding:20px;border:1px dashed #668df0;border-radius:14px;text-align:center;background:#182b4b}.paircode{font-size:31px;letter-spacing:7px;font-weight:900;color:#fff;margin:8px}.notice{border:1px solid #71572c;background:#382d1c66;color:#f3d59c;border-radius:13px;padding:13px 15px;font-size:12px;margin-top:20px}
+#shayariList>div,#jokesList>div{background:#0b1629!important;border-color:#2b3d5d!important;color:#e5ebf7;padding:12px!important;border-radius:12px!important;margin-top:9px!important}#shayariList .action,#jokesList .action{float:right;padding:6px 10px;font-size:10px}.gallery-card input[type=file]{padding:10px}.gallery-card #galleryList img{border:1px solid #425575;box-shadow:0 6px 20px #0005}.gallery-card #galleryList>div{background:#0b1629;padding:8px;border:1px solid #293c5b;border-radius:13px}#managerMessage{font-size:12px;margin-top:12px}
+footer{display:flex;justify-content:space-between;gap:10px;padding:24px clamp(18px,5vw,72px);border-top:1px solid #263653;color:#71829e;font-size:9px;letter-spacing:1.5px}.footer-brand{color:#c9d5eb;font-weight:800}
+@media(max-width:850px){.topnav{gap:14px}.topnav a{font-size:11px}.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){header{height:auto;min-height:68px;flex-wrap:wrap;padding:13px 16px;gap:10px}.brand{font-size:14px}.brand small{display:none}.topnav{order:3;width:100%;overflow:auto;gap:21px;padding:6px 0 2px}.topnav a{white-space:nowrap}.head-right .pill{font-size:8px}.wrap{padding:28px 14px 40px}.hero{align-items:flex-start;flex-direction:column;margin-top:0}.hero-right{align-items:flex-start;flex-direction:row;flex-wrap:wrap}.stat-grid{gap:9px}.stat-card{padding:13px 11px;gap:9px}.stat-icon{width:33px;height:33px}.stat-card strong{font-size:21px}.stat-card small{font-size:8px}.card{padding:17px;border-radius:15px}.connection{align-items:flex-start;flex-direction:column}.section-head h2{font-size:19px}.section-index{font-size:8px}.formrow{flex-direction:column}.action{width:100%}footer{flex-direction:column;align-items:center;text-align:center}}
+</style>
+\n</head>
 <body>
-<header><div class="brand">♛ Pradeep <span>Kmt</span></div><div class="pill">PAIRING CODE · BETA</div></header>
-<main class="wrap">
- <div class="hero"><div><div class="eyebrow">WhatsApp automation</div><h1>Connect your WhatsApp</h1><div class="muted">Use an 8-digit pairing code — no QR scan.</div></div><div class="pill" id="serverState">Checking server…</div></div>
- <section class="card connection"><div><div class="eyebrow">WhatsApp account</div><h2 id="accountTitle">Not connected</h2><div class="muted" id="accountInfo">Enter your WhatsApp number with country code to request a pairing code.</div></div><div class="status"><i class="dot" id="statusDot"></i><span id="statusText">Disconnected</span></div></section>
+<header>
+ <a class="brand" href="#" aria-label="Pradeep Kmt home"><span class="crown">♛</span> PRADEEP <b>KMT</b><small>CREATOR STUDIO</small></a>
+ <nav class="topnav"><a href="#overview">Overview</a><a href="#library">Content Library</a><a href="#gallery">Photo Studio</a><a href="#publishing">Publishing</a></nav>
+ <div class="head-right"><span class="live-mark"></span><span class="pill">CONTROL CENTER</span></div>
+</header>
+<main class="wrap" id="overview">
+ <div class="hero">
+ <div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR CREATOR WORKSPACE</div><h1>Good to see you.<br><span class="gradient-text">Let’s create something.</span></h1><div class="muted hero-sub">Manage your content, photos and WhatsApp publishing from one place.</div></div>
+ <div class="hero-right"><div class="date-chip">♛ &nbsp; PRADEEP KMT <span>·</span> PREMIUM</div><div class="pill server-pill" id="serverState">Checking server…</div></div>
+</div>
+<div class="stat-grid">
+ <div class="stat-card"><span class="stat-icon blue-icon">✎</span><div><small>CONTENT LIBRARY</small><strong id="shayariCount">—</strong><span>Shayari entries</span></div></div>
+ <div class="stat-card"><span class="stat-icon violet-icon">☻</span><div><small>JOKE COLLECTION</small><strong id="jokeCount">—</strong><span>Saved jokes</span></div></div>
+ <div class="stat-card"><span class="stat-icon cyan-icon">▧</span><div><small>PHOTO STUDIO</small><strong id="photoCount">—</strong><span>Gallery photos</span></div></div>
+ <div class="stat-card"><span class="stat-icon green-icon">◉</span><div><small>WHATSAPP</small><strong id="connectionMetric">Offline</strong><span>Account status</span></div></div>
+</div>
+ <section class="card connection" id="whatsapp"><div><div class="eyebrow">WhatsApp account</div><h2 id="accountTitle">Not connected</h2><div class="muted" id="accountInfo">Enter your WhatsApp number with country code to request a pairing code.</div></div><div class="status"><i class="dot" id="statusDot"></i><span id="statusText">Disconnected</span></div></section>
  <section class="card section">
   <h2>Pair using phone number</h2>
   <div class="muted">International format: enter country calling code + phone number (7–15 digits total). Digits only; no +, spaces, or leading 00. Example: 14155552671 (US).</div>
@@ -30,7 +60,7 @@
   <p class="muted">Your original text is saved on this device's bot server. It is not rewritten.</p>
   <div class="formrow"><textarea id="shayariInput" placeholder="Paste your Shayari here..." rows="3"></textarea><button class="action primary" onclick="addContent('shayari','shayariInput')">Save Shayari</button></div>
   <div id="shayariList" class="muted"></div>
-  <div class="formrow"><textarea id="jokeInput" placeholder="Paste your Joke here..." rows="3"></textarea><button class="action primary" onclick="addContent('jokes','jokeInput')">Save Joke</button></div>
+  <h3 class="subhead">Jokes Collection</h3><div class="formrow"><textarea id="jokeInput" placeholder="Paste your Joke here..." rows="3"></textarea><button class="action primary" onclick="addContent('jokes','jokeInput')">Save Joke</button></div>
   <div id="jokesList" class="muted"></div>
  </section>
  <section class="card section">
@@ -52,7 +82,7 @@
 
  <div class="notice"><b>Important:</b> This is an early single-account connection test using an unofficial WhatsApp Web library, not an official WhatsApp Business API. Unofficial automation may violate WhatsApp terms or lead to temporary/permanent account restrictions. Never share your pairing code. Keep this dashboard on your own phone; multi-user accounts and remote access are not enabled yet.</div>
 </main>
-<footer>Pradeep Kmt · Pairing code beta</footer>
+<footer><span class="footer-brand">♛ PRADEEP KMT</span><span>CREATOR STUDIO · BUILT FOR YOUR CONTENT</span></footer>
 <script>
 const $=id=>document.getElementById(id);
 async function refreshStatus(){
@@ -61,7 +91,7 @@ async function refreshStatus(){
   $('serverState').textContent='Server online';
   $('statusDot').classList.toggle('on',!!d.connected);
   $('statusText').textContent=d.connected?'Connected':d.connecting?'Waiting for link':'Disconnected';
-  $('accountTitle').textContent=d.connected?(d.name||'WhatsApp connected'):'Not connected';
+  $('connectionMetric').textContent=d.connected?'Online':'Offline';\n  $('accountTitle').textContent=d.connected?(d.name||'WhatsApp connected'):'Not connected';
   $('accountInfo').textContent=d.connected?('Number: '+(d.phone||'Unavailable')):'Enter your WhatsApp number with country code to request a pairing code.';
  }catch(e){$('serverState').textContent='Server unavailable'}
 }
@@ -85,7 +115,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 async function loadContent(){
  try{
   const d=await api('/api/content');
-  for(const [type,id] of [['shayari','shayariList'],['jokes','jokesList']]){
+  $('shayariCount').textContent=d.shayari.length; $('jokeCount').textContent=d.jokes.length;\n  for(const [type,id] of [['shayari','shayariList'],['jokes','jokesList']]){
    $(id).innerHTML=d[type].map(x=>'<div style="padding:9px;margin-top:8px;border:1px solid #243957;border-radius:9px;white-space:pre-wrap">'+esc(x.text)+' <button class="action" onclick="deleteContent(\''+type+'\',\''+x.id+'\')">Delete</button></div>').join('')||'<p>No items added yet.</p>';
   }
  }catch(e){$('managerMessage').textContent=e.message;}
