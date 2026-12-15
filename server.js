@@ -93,8 +93,7 @@ async function handleIncoming(uid,ev){
   if(changed){writeData(uid,data);try{await sock.sendMessage(jid,{text:"Pradeep Kmt settings updated."},{quoted:m});}catch{}}
  }
  if(!cfg.enabled)return;
- if(!cfg.enabled)return;
- const sock=sockets.get(uid);if(!sock?.user)return;
+ if(!sock?.user)return;
  for(const m of ev.messages||[]){
   const key=m.key||{},jid=key.remoteJid||"";if(!jid.endsWith("@g.us")||key.fromMe)continue;
   if(!Array.isArray(cfg.groupIds)||!cfg.groupIds.includes(jid))continue;
