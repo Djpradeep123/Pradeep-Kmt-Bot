@@ -29,6 +29,22 @@ app.use(helmet({contentSecurityPolicy:false}));
 app.use(express.json({limit:"18mb"}));
 app.use(express.static(path.join(ROOT,"public")));
 
+function termLog(level,message){
+ const colors={INFO:"\x1b[36m",OK:"\x1b[32m",WARN:"\x1b[33m",ERROR:"\x1b[31m",BOT:"\x1b[35m"};
+ const reset="\x1b[0m",time=new Date().toLocaleTimeString("en-IN",{hour12:false});
+ const label=String(level||"INFO").toUpperCase();
+ console.log("\x1b[90m["+time+"]\x1b[0m "+(colors[label]||colors.INFO)+"["+label+"]"+reset+" "+message);
+}
+function termBanner(){
+ const line="═".repeat(54);
+ console.log("\n\x1b[36m╔"+line+"╗\x1b[0m");
+ console.log("\x1b[36m║\x1b[0m       \x1b[1m\x1b[35mPRADEEP KMT  •  WHATSAPP BOT\x1b[0m              \x1b[36m║\x1b[0m");
+ console.log("\x1b[36m╠"+line+"╣\x1b[0m");
+ console.log("\x1b[36m║\x1b[0m  Runtime : Node.js "+process.version+"                         \x1b[36m║\x1b[0m");
+ console.log("\x1b[36m║\x1b[0m  Mode    : Multi-user • Auto Posting • Auto Reply \x1b[36m║\x1b[0m");
+ console.log("\x1b[36m╚"+line+"╝\x1b[0m");
+}
+
 function readStore(){try{return JSON.parse(fs.readFileSync(STORE_FILE,"utf8"));}catch{return {users:[]};}}
 function writeStore(s){const t=STORE_FILE+".tmp";fs.writeFileSync(t,JSON.stringify(s,null,2));fs.renameSync(t,STORE_FILE);}
 function id(){return crypto.randomUUID();}
@@ -64,16 +80,16 @@ async function startWhatsApp(uid){
  sock.ev.on("creds.update",saveCreds);
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
-  if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}console.log("WhatsApp connected for user",uid);}
-  if(u.connection==="connecting")sock.__connecting=true;
+  if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","WhatsApp connected · user "+uid);}
+  if(u.connection==="connecting"){sock.__connecting=true;termLog("INFO","WhatsApp connecting · user "+uid);}
   if(u.connection==="close"){
    sock.__connecting=false;const e=u.lastDisconnect?.error;const code=e?.output?.statusCode||e?.statusCode;
    if(!settled){settled=true;rejectReady(new Error(e?.message||"WhatsApp connection closed."));}
-   if(sockets.get(uid)===sock)sockets.delete(uid);
+   if(sockets.get(uid)===sock)sockets.delete(uid);termLog("WARN","WhatsApp disconnected · user "+uid+" · "+(e?.message||"connection closed"));
    if(code===DisconnectReason.restartRequired&&state.creds.registered){setTimeout(()=>startWhatsApp(uid).catch(err=>console.error("WA restart",uid,err.message)),500);}
   }
  });
- sock.ev.on("messages.upsert",ev=>handleIncoming(uid,ev).catch(e=>console.error("Auto reply error",e.message)));
+ sock.ev.on("messages.upsert",ev=>handleIncoming(uid,ev).catch(e=>termLog("ERROR","Auto reply failed · "+e.message)));
  return sock;
 }
 function isLikelyShayari(text){const t=String(text||"").trim();return t.length>=20&&(t.includes("\n")||t.split(/[.!?।]/).filter(x=>x.trim()).length>=2||/[❤️💔🌹🥀✨]/u.test(t));}
@@ -109,7 +125,7 @@ async function handleIncoming(uid,ev){
   const comments=(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
   if(!comments.length)continue;
   const comment=comments[(counter-1)%comments.length];
-  await sock.sendMessage(jid,{text:comment},{quoted:m});
+  await sock.sendMessage(jid,{text:comment},{quoted:m});termLog("BOT","Auto reply sent · user "+uid);
  }
 }
 function getGeminiKey(){try{return process.env.GEMINI_API_KEY||JSON.parse(fs.readFileSync(GEMINI_KEY_FILE,"utf8")).key||"";}catch{return process.env.GEMINI_API_KEY||"";}}
@@ -148,7 +164,7 @@ async function scheduledPost(uid,mode){
  if(!caption.trim())return;
  const wm=data.settings?.watermarkEnabled===false?"":String(data.settings?.watermark||"Pradeep kmt");
  if(wm)caption=caption+"\n\n"+wm;
- await sock.sendMessage(groupId,{image:buf,caption});
+ await sock.sendMessage(groupId,{image:buf,caption});termLog("BOT",mode.toUpperCase()+" post sent · user "+uid);
  removePostedPhoto(uid,photo);
  if(chosenItem)removePostedLibraryItem(uid,chosenItem.id);
 }
@@ -166,7 +182,7 @@ function resetScheduler(uid){
   const last=postingModeTurn.get(uid)||"ai";
   const mode=modes.length===1?modes[0]:(last==="manual"?"ai":"manual");
   postingModeTurn.set(uid,mode);
-  try{await scheduledPost(uid,mode);}catch(e){console.error(mode+" posting",uid,e.message);}
+  try{await scheduledPost(uid,mode);}catch(e){termLog("ERROR",mode+" posting failed · user "+uid+" · "+e.message);}
   const latest=readData(uid).settings?.autoPosting||{};
   if(latest.manualEnabled||latest.aiEnabled){
    const nextSeconds=Math.max(0,Math.min(20,Number.isFinite(Number(latest.intervalSeconds))?Number(latest.intervalSeconds):1));
@@ -392,6 +408,6 @@ app.post("/api/watermark/selfchat",(req,res)=>res.status(410).json({ok:false,err
 
 app.get("*",(_req,res)=>res.sendFile(path.join(ROOT,"public","index.html")));
 app.listen(PORT,HOST,()=>{
- console.log("Pradeep Kmt dashboard running at http://"+HOST+":"+PORT);
- const store=readStore();for(const u of store.users){ensureUserFiles(u.id);if(u.enabled){startWhatsApp(u.id).then(()=>resetScheduler(u.id)).catch(e=>console.error("Restore",u.login,e.message));}}
+ termBanner();termLog("OK","Dashboard running at http://"+HOST+":"+PORT);termLog("INFO","Starting saved WhatsApp sessions…");
+ const store=readStore();for(const u of store.users){ensureUserFiles(u.id);if(u.enabled){startWhatsApp(u.id).then(()=>{termLog("INFO","Session restored · "+u.displayName+" ("+u.login+")");resetScheduler(u.id);}).catch(e=>termLog("ERROR","Session restore failed · "+u.login+" · "+e.message));}}
 });
