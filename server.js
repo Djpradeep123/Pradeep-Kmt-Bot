@@ -91,27 +91,23 @@ async function startWhatsApp(uid){
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
   if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
-   const welcome=["👑 *PRADEEP KMT  |  VIP CONNECTED*","━━━━━━━━━━━━━━━━━━━━","🟢 *WHATSAPP STATUS: ONLINE*","✨ आपका WhatsApp Bot सफलतापूर्वक कनेक्ट हो गया है।","━━━━━━━━━━━━━━━━━━━━","⚡ *PREMIUM FEATURES*","✦ Auto Shayari & Joke Posting","✦ AI Photo Shayari / Joke","✦ Smart Caption Formatting","✦ Auto Reply & Watermark Control","","🎨 *FORMAT COMMAND CENTER*","B  ➜ Bold","I  ➜ Italic + Highlight","M ➜ Monospace","F  ➜ Inline Frame","Q ➜ Quote + Highlight","H ➜ Smart Highlight","","📩 Self Chat में केवल एक Command भेजें।","चुना हुआ फॉर्मेट अगले Command तक Active रहेगा।","━━━━━━━━━━━━━━━━━━━━","👑 *POWERED BY PRADEEP KMT*"].join("\n");
-   const rawSelfJid=String(sock.user?.lid||sock.user?.id||"");
-   const selfJid=rawSelfJid.replace(/:\\d+(?=@)/,"");
-   if(selfJid){
+   const dashboardUrl="http://127.0.0.1:3000/";
+   const welcome=["👑 *PRADEEP KMT  •  BOT CONNECTED*","━━━━━━━━━━━━━━━━━━━━","✅ आपका WhatsApp Bot सफलतापूर्वक Connect हो गया है।","🌐 *DASHBOARD LINK*","http://127.0.0.1:3000/","","⚙️ *FEATURES*","• Auto Shayari & Jokes Posting","• AI Photo Shayari / Jokes","• Smart Formatting: B / I / M / F / Q / H","• Auto Reply & Watermark Control","","📌 Dashboard खोलने के लिए Bot को Termux में चालू रखें।","👑 *POWERED BY PRADEEP KMT*"].join("\n");
+   const pnJid=String(sock.user?.id||"").replace(/:\\d+(?=@)/,"");
+   const lidJid=String(sock.user?.lid||"").replace(/:\\d+(?=@)/,"");
+   const targets=[...new Set([pnJid,lidJid].filter(Boolean))];
+   if(targets.length){
     setTimeout(async()=>{
-     try{
-      const sent=await sock.sendMessage(selfJid,{text:welcome});
-      if(sent?.key?.id)termLog("OK","VIP welcome request accepted · Self Chat LID");
-      else termLog("WARN","VIP welcome was not confirmed by WhatsApp");
-     }catch(e){
-      termLog("ERROR","VIP welcome failed on Self Chat LID · "+e.message);
-      if(sock.user?.id&&sock.user.id!==rawSelfJid){
-       const pnJid=String(sock.user.id).replace(/:\\d+(?=@)/,"");
-       try{
-        const fallback=await sock.sendMessage(pnJid,{text:welcome});
-        if(fallback?.key?.id)termLog("OK","VIP welcome request accepted · Self Chat PN fallback");
-       }catch(fallbackError){termLog("ERROR","VIP welcome PN fallback failed · "+fallbackError.message);}
-      }
+     let sentAny=false;
+     for(const target of targets){
+      try{
+       const sent=await sock.sendMessage(target,{text:welcome});
+       if(sent?.key?.id){sentAny=true;termLog("OK","Connect details + Dashboard link send request accepted.");}
+      }catch(e){termLog("WARN","Self Chat send attempt failed · "+e.message);}
      }
-    },2500);
-   }else termLog("WARN","VIP connection message skipped: own WhatsApp ID unavailable");
+     if(!sentAny)termLog("ERROR","Connect message could not be submitted to Self Chat.");
+    },4000);
+   }else termLog("WARN","Connect message skipped: WhatsApp self ID unavailable");
   }
   if(u.connection==="connecting"){sock.__connecting=true;termLog("INFO","WhatsApp connecting · user "+uid);}
   if(u.connection==="close"){
