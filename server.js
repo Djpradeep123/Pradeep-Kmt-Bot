@@ -292,9 +292,9 @@ app.post("/api/content/import-file",async(req,res)=>{
 app.post("/api/content/bulk",(req,res)=>{
  const type=req.body?.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Choose Shayari or Jokes."});
  const entries=Array.isArray(req.body?.entries)?req.body.entries:[];if(!entries.length||entries.length>1000)return res.status(400).json({ok:false,error:"Import 1–1000 entries at a time."});
- const d=readData(req.user.id),existing=new Set(d[type].map(x=>x.text.trim()));let added=0,duplicates=0;
- for(const raw of entries){const text=String(raw||"");if(!text.trim())continue;if(existing.has(text.trim())){duplicates++;continue;}d[type].push({id:id(),text,createdAt:new Date().toISOString()});existing.add(text.trim());added++;}
- writeData(req.user.id,d);res.json({ok:true,added,duplicates});
+ const d=readData(req.user.id),existing=new Set(d[type].map(x=>x.text.trim()));let added=0,duplicates=0;const addedEntries=[];
+ for(const raw of entries){const text=String(raw||"");if(!text.trim())continue;if(existing.has(text.trim())){duplicates++;continue;}d[type].push({id:id(),text,createdAt:new Date().toISOString()});existing.add(text.trim());added++;addedEntries.push({text});}
+ writeData(req.user.id,d);res.json({ok:true,added,duplicates,addedEntries});
 });
 app.put("/api/content/:type/:itemId",(req,res)=>{
  const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
