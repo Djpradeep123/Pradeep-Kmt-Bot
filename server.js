@@ -255,7 +255,7 @@ function splitContentEntries(raw){
 }
 function classifyPastedContent(raw){
  const blocks=splitContentEntries(raw),jokes=[],shayari=[];
- const jokeHints=/(चुटकुल|जोक|मजाक|हँस|हंस|हाहाहा|😂|🤣|😜|😆|funny|joke|पति.?पत्नी|टीचर|teacher|डॉक्टर|doctor|संता|बंता|पप्पू|गप्पू|बीवी|स्कूल|इंटरव्यू|interview|boss|बॉस|फिर क्या|क्योंकि)/i;
+ const jokeHints=/(चुटकुला|चुटकुले|चुटकुलों|जोक्स?|मजेदार\s+जोक|funny\s+joke|😂|🤣|😜|😆|हाहाहा|हा\s*हा\s*हा|संता\s*[-:：]|बंता\s*[-:：]|पप्पू\s*[-:：]|गप्पू\s*[-:：]|टीचर\s*[-:：]|डॉक्टर\s*[-:：]|पति\s*[-–]\s*पत्नी|पत्नी\s*[-–]\s*पति|प्रश्न\s*[:：-].*उत्तर\s*[:：-])/i;
  for(const block of blocks){
   if(jokeHints.test(block))jokes.push(block);else shayari.push(block);
  }
