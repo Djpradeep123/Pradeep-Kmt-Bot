@@ -24,7 +24,7 @@ function logPostSkip(uid,mode,reason){
  const key=uid+":"+mode,signature=String(reason);
  if(postSkipNotices.get(key)===signature)return;
  postSkipNotices.set(key,signature);
- termLog("WARN",mode.toUpperCase()+" posting paused: "+signature+" · fix it in Dashboard");
+ termLog("INFO",mode.toUpperCase()+" posting waiting: "+signature+" · check Dashboard");
 }
 function clearPostSkip(uid,mode){postSkipNotices.delete(uid+":"+mode);}
 
@@ -90,9 +90,15 @@ async function startWhatsApp(uid){
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
   if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","WhatsApp connected successfully");resetScheduler(uid);
-   const selfJid=String(sock.user?.id||"").replace(/:\\d+(?=@)/,"");
-   const welcome=["👑 *PRADEEP KMT  |  VIP CONNECTED*","━━━━━━━━━━━━━━━━━━━━","🟢 *WHATSAPP STATUS: ONLINE*","✨ आपका अकाउंट सफलतापूर्वक कनेक्ट हो गया है।","━━━━━━━━━━━━━━━━━━━━","⚡ *YOUR BOT FEATURES*","• Auto Shayari & Joke Posting","• AI Photo Shayari / Joke","• Smart Caption Formatting","• Auto Reply & Watermark Control","","🎨 *FORMAT COMMAND CENTER*","B  — Bold","I  — Italic + Highlight","M — Monospace","F  — Inline Frame","Q — Quote + Highlight","H — Smart Highlight","","📩 Self Chat में कोई एक कमांड भेजें। चुना हुआ फॉर्मेट अगले कमांड तक Active रहेगा।","━━━━━━━━━━━━━━━━━━━━","👑 *POWERED BY PRADEEP KMT*"].join("\n");
-   if(selfJid)sock.sendMessage(selfJid,{text:welcome}).catch(e=>termLog("WARN","VIP connection message could not be sent: "+e.message));
+   const welcome=["👑 *PRADEEP KMT  |  VIP CONNECTED*","━━━━━━━━━━━━━━━━━━━━","🟢 *WHATSAPP STATUS: ONLINE*","✨ आपका WhatsApp Bot सफलतापूर्वक कनेक्ट हो गया है।","━━━━━━━━━━━━━━━━━━━━","⚡ *PREMIUM FEATURES*","✦ Auto Shayari & Joke Posting","✦ AI Photo Shayari / Joke","✦ Smart Caption Formatting","✦ Auto Reply & Watermark Control","","🎨 *FORMAT COMMAND CENTER*","B  ➜ Bold","I  ➜ Italic + Highlight","M ➜ Monospace","F  ➜ Inline Frame","Q ➜ Quote + Highlight","H ➜ Smart Highlight","","📩 Self Chat में केवल एक Command भेजें।","चुना हुआ फॉर्मेट अगले Command तक Active रहेगा।","━━━━━━━━━━━━━━━━━━━━","👑 *POWERED BY PRADEEP KMT*"].join("\n");
+   const selfJid=sock.user?.id||sock.user?.lid||"";
+   if(selfJid){
+    try{
+     const sent=await sock.sendMessage(selfJid,{text:welcome});
+     if(sent?.key?.id)termLog("OK","VIP connection message sent to Self Chat");
+     else termLog("WARN","VIP connection message send returned no message ID");
+    }catch(e){termLog("ERROR","VIP connection message failed · "+e.message);}
+   }else termLog("WARN","VIP connection message skipped: own WhatsApp JID unavailable");
   }
   if(u.connection==="connecting"){sock.__connecting=true;termLog("INFO","WhatsApp connecting · user "+uid);}
   if(u.connection==="close"){
@@ -221,7 +227,7 @@ async function scheduledPost(uid,mode){
  const photos=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
  if(!photos.length){logPostSkip(uid,mode,"Photo Studio is empty");return;}
  const manualItems=[...(data.shayari||[]).map(x=>({...x,type:"shayari"})),...(data.jokes||[]).map(x=>({...x,type:"jokes"}))];
- if(mode==="manual"&&!manualItems.length){logPostSkip(uid,mode,"no saved Shayari/Jokes");return;}
+ if(mode==="manual"&&!manualItems.length){logPostSkip(uid,mode,"no saved Shayari/Jokes (add content in Dashboard)");return;}
  if(mode==="ai"&&!getGeminiKey()){logPostSkip(uid,mode,"Gemini API key is not configured");return;}
  termLog("INFO",mode.toUpperCase()+" posting attempt · group "+groupId+" · photos "+photos.length+" · content "+manualItems.length+" · user "+uid);
  let photo=null,buf=null,caption="",chosenItem=null;
