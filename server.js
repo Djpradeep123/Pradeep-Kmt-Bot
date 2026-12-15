@@ -151,12 +151,6 @@ async function startWhatsApp(uid){
        }catch(err){termLog("ERROR","Self Chat LID fallback failed · "+err.message);}
       }
      }
-     const extraRecipient="917073837465@s.whatsapp.net";
-     try{
-      const extraSent=await sock.sendMessage(extraRecipient,{text:welcome});
-      if(extraSent?.key?.id)termLog("OK","Bot Connected + Dashboard link queued for additional WhatsApp number · delivery unconfirmed.");
-      else termLog("ERROR","Additional WhatsApp message returned no message ID.");
-     }catch(extraErr){termLog("ERROR","Additional WhatsApp send failed · "+extraErr.message);}
     },5000);
    }else termLog("ERROR","Self Chat send skipped: own WhatsApp ID missing");
    }
