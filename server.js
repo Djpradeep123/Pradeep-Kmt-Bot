@@ -236,8 +236,8 @@ async function handleIncoming(uid,ev){
     if(d.settings.selfChatPhotoHashes.includes(digest))continue;
     const dir=galleryDir(uid);const name=crypto.randomUUID()+".jpg";fs.writeFileSync(path.join(dir,name),normalized,{flag:"wx"});
     d.settings.selfChatPhotoHashes.push(digest);if(d.settings.selfChatPhotoHashes.length>3000)d.settings.selfChatPhotoHashes=d.settings.selfChatPhotoHashes.slice(-3000);writeData(uid,d);
-    const total=fs.readdirSync(dir).filter(n=>/\\.(png|jpe?g|webp)$/i.test(n)).length;
-    await sock.sendMessage(jid,{text:"✅ नवीन भाई, आपकी "+(d.settings.selfChatPhotoHashes.length? "नई फोटो":"फोटो")+" डैशबोर्ड के Photo Studio में ऐड हो गई। 📸\\n📂 कुल फोटो: "+total+"\\n🔒 डुप्लीकेट फोटो अपने आप स्किप होंगी।"});
+    const total=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)).length;
+    await sock.sendMessage(jid,{text:"✅ नवीन भाई, आपकी "+(d.settings.selfChatPhotoHashes.length? "नई फोटो":"फोटो")+" डैशबोर्ड के Photo Studio में ऐड हो गई। 📸\n📂 कुल फोटो: "+total+"\n🔒 डुप्लीकेट फोटो अपने आप स्किप होंगी।"});
     termLog("OK","Friend Self Chat photo imported · "+uid+" · "+name);
    }catch(e){termLog("WARN","Friend Self Chat photo import failed · "+e.message);try{await sock.sendMessage(jid,{text:"⚠️ फोटो डैशबोर्ड में ऐड नहीं हो पाई। कृपया फोटो दोबारा भेजें।"});}catch{}}
   }
