@@ -49,7 +49,8 @@
   <button class="action primary" type="button" onclick="sendPost()" style="margin-top:10px">Send to selected group</button>
   <p id="managerMessage" class="muted" role="status"></p>
  </section>
-\n <div class="notice"><b>Important:</b> This is an early single-account connection test using an unofficial WhatsApp Web library, not an official WhatsApp Business API. Unofficial automation may violate WhatsApp terms or lead to temporary/permanent account restrictions. Never share your pairing code. Keep this dashboard on your own phone; multi-user accounts and remote access are not enabled yet.</div>
+
+ <div class="notice"><b>Important:</b> This is an early single-account connection test using an unofficial WhatsApp Web library, not an official WhatsApp Business API. Unofficial automation may violate WhatsApp terms or lead to temporary/permanent account restrictions. Never share your pairing code. Keep this dashboard on your own phone; multi-user accounts and remote access are not enabled yet.</div>
 </main>
 <footer>Pradeep Kmt · Pairing code beta</footer>
 <script>
@@ -117,5 +118,6 @@ async function sendPost(){
  catch(e){$('managerMessage').textContent='Send failed: '+e.message;}
 }
 loadContent();loadGallery();
-\n</script>
+
+</script>
 </body></html>
