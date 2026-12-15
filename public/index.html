@@ -174,5 +174,4 @@ $("loginId").addEventListener("input",()=>{if($("loginId").value.length===3)$("l
 ["input","change","paste","keyup"].forEach(evt=>$("loginPassword").addEventListener(evt,updateLoginButton));
 $("loginPassword").addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("loginButton").classList.contains("hidden"))login();});
 if(token)initApp();else{showLogin();checkFirstSetup();updateLoginButton();}
-if(token)initApp();else{showLogin();checkFirstSetup();setTimeout(checkAutoLogin,300);}
 </script></body></html>
