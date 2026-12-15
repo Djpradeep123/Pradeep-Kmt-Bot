@@ -166,7 +166,7 @@ function openFeaturePopup(id){const m=$("featureModal_"+id);if(m)m.classList.add
 function closeFeaturePopup(id){const m=$("featureModal_"+id);if(m)m.classList.remove("open");}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));});
 setupFeaturePopups();
-function checkAutoLogin(){if(loginInProgress)return;const idValue=$("loginId").value.trim(),passValue=$("loginPassword").value;if(/^\\d{3}$/.test(idValue)&&/^\\d{3}$/.test(passValue))login();}
+function checkAutoLogin(){if(loginInProgress)return;const idValue=$("loginId").value.trim(),passValue=$("loginPassword").value;if(/^\d{3}$/.test(idValue)&&/^\d{3}$/.test(passValue))login();}
 $("loginId").addEventListener("input",()=>{if($("loginId").value.length===3)$("loginPassword").focus();checkAutoLogin();});
 ["input","change","paste","blur","keyup"].forEach(evt=>$("loginPassword").addEventListener(evt,()=>setTimeout(checkAutoLogin,80)));
 ["input","change","paste","blur","keyup"].forEach(evt=>$("loginId").addEventListener(evt,()=>setTimeout(checkAutoLogin,80)));
