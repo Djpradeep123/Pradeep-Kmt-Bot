@@ -543,14 +543,22 @@ app.post("/api/friend-account",auth,(req,res)=>{
 });
 app.get("/api/whatsapp/status",(req,res)=>res.json(getStatus(req.controlUserId)));
 app.post("/api/whatsapp/profile-name",async(req,res)=>{
- const uid=req.controlUserId,sock=requireWA(req,res);if(!sock)return;
+ const sock=requireWA(req,res);if(!sock)return;
  const name=String(req.body?.name||"").trim();
- if(!name||name.length>25)return res.status(400).json({ok:false,error:"Name must be 1–25 characters."});
+ const chars=[...name].length;
+ if(!name||chars>25)return res.status(400).json({ok:false,error:"WhatsApp profile name must be between 1 and 25 characters."});
  try{
-  if(typeof sock.updateProfileName!=="function")return res.status(501).json({ok:false,error:"This WhatsApp connection does not support profile-name updates."});
-  await sock.updateProfileName(name);
-  res.json({ok:true,name,message:"WhatsApp profile name updated successfully."});
- }catch(e){res.status(500).json({ok:false,error:"WhatsApp profile name update failed: "+e.message});}
+  if(typeof sock.updateProfileName!=="function")return res.status(501).json({ok:false,error:"Profile-name update is unavailable in this WhatsApp connection. Please update Baileys or reconnect."});
+  const result=await sock.updateProfileName(name);
+  if(result&&typeof result==="object"&&result.status&&result.status>=400)throw new Error("WhatsApp rejected the profile-name update (status "+result.status+").");
+  if(sock.user)sock.user.name=name;
+  res.json({ok:true,name,message:"WhatsApp profile name update request completed."});
+ }catch(e){
+  const detail=String(e?.message||e||"Unknown error");
+  console.error("[WHATSAPP PROFILE NAME] update failed for",req.controlUserId,detail);
+  const hint=/myAppStateKey|app.state|sync/i.test(detail)?" WhatsApp profile sync keys are not ready; reconnect the account and try again.":(/not.?authorized|forbidden|401|403/i.test(detail)?" WhatsApp did not authorize this profile change.":"");
+  res.status(500).json({ok:false,error:"WhatsApp name update failed: "+detail+hint});
+ }
 });
 app.post("/api/whatsapp/pair",async(req,res)=>{
  const uid=req.controlUserId,phone=String(req.body?.phone||"").replace(/\D/g,"");
