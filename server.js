@@ -276,12 +276,7 @@ async function handleIncoming(uid,ev){
    writeData(uid,data);
    const owner=readStore().users.find(x=>x.id===uid&&x.role==="admin");
    if(owner){
-    for(const managed of readStore().users.filter(x=>x.role==="user"&&x.managedOwnerId===uid&&x.enabled)){
-     const friendData=readData(managed.id);friendData.settings=friendData.settings||{};
-     if(/^comment\s/i.test(command)){friendData.settings.autoReply=friendData.settings.autoReply||{};friendData.settings.autoReply.comments=[...(data.settings.autoReply?.comments||[])];}
-     writeData(managed.id,friendData);
-    }
-    try{await sock.sendMessage(jid,{text:"Pradeep Kmt settings updated for MY WHATSAPP and FRIEND’S WHATSAPP."},{quoted:m});}catch{}
+    try{await sock.sendMessage(jid,{text:"Pradeep Kmt settings updated for MY WHATSAPP only. Friend settings are managed separately from the Friend Dashboard."},{quoted:m});}catch{}
    }
   }
  }
