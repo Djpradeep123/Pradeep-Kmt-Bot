@@ -221,8 +221,29 @@ function applySelfChatFormat(text,mode){
 }
 function isLikelyShayari(text){const t=String(text||"").trim();return t.length>=20&&(t.includes("\n")||t.split(/[.!?।]/).filter(x=>x.trim()).length>=2||/[❤️💔🌹🥀✨]/u.test(t));}
 async function handleIncoming(uid,ev){
- const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
+ const account=readStore().users.find(x=>x.id===uid);
  const sock=sockets.get(uid);
+ if(account?.role==="user"&&account.managedOwnerId){
+  for(const m of ev.messages||[]){
+   const key=m.key||{},msg=m.message||{},jid=key.remoteJid||"";
+   if(!jid||jid.endsWith("@g.us")||jid.endsWith("@broadcast")||!msg.imageMessage)continue;
+   try{
+    const baileys=await import("@whiskeysockets/baileys");
+    const media=await baileys.downloadMediaMessage(m,"buffer",{}, {logger:pino({level:"silent"}),reuploadRequest:sock.updateMediaMessage});
+    const normalized=await normalizeWhatsAppImage(media);
+    const digest=crypto.createHash("sha256").update(normalized).digest("hex");
+    const d=readData(uid);d.settings=d.settings||{};d.settings.selfChatPhotoHashes=Array.isArray(d.settings.selfChatPhotoHashes)?d.settings.selfChatPhotoHashes:[];
+    if(d.settings.selfChatPhotoHashes.includes(digest))continue;
+    const dir=galleryDir(uid);const name=crypto.randomUUID()+".jpg";fs.writeFileSync(path.join(dir,name),normalized,{flag:"wx"});
+    d.settings.selfChatPhotoHashes.push(digest);if(d.settings.selfChatPhotoHashes.length>3000)d.settings.selfChatPhotoHashes=d.settings.selfChatPhotoHashes.slice(-3000);writeData(uid,d);
+    const total=fs.readdirSync(dir).filter(n=>/\\.(png|jpe?g|webp)$/i.test(n)).length;
+    await sock.sendMessage(jid,{text:"✅ नवीन भाई, आपकी "+(d.settings.selfChatPhotoHashes.length? "नई फोटो":"फोटो")+" डैशबोर्ड के Photo Studio में ऐड हो गई। 📸\\n📂 कुल फोटो: "+total+"\\n🔒 डुप्लीकेट फोटो अपने आप स्किप होंगी।"});
+    termLog("OK","Friend Self Chat photo imported · "+uid+" · "+name);
+   }catch(e){termLog("WARN","Friend Self Chat photo import failed · "+e.message);try{await sock.sendMessage(jid,{text:"⚠️ फोटो डैशबोर्ड में ऐड नहीं हो पाई। कृपया फोटो दोबारा भेजें।"});}catch{}}
+  }
+ }
+
+ const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
  // Owner self-chat commands: "wm: text", "wm off", "wm on", "comment add: text".
  for(const m of ev.messages||[]){
   const key=m.key||{},body=m.message||{},jid=key.remoteJid||"";
@@ -337,7 +358,7 @@ async function scheduledPost(uid,mode){
   photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));caption=String(chosenItem.text||"");
  }else{
   if(!getGeminiKey(uid))return;
-  photo=choose(photos);buf=fs.readFileSync(path.join(galleryDir(uid),photo));
+  photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));
   caption=await geminiText(uid,"Look carefully at the attached photo and choose the most suitable format for its visible subject and mood: either a short original Hindi shayari (2-4 lines) OR a clean, funny Hindi joke (1-3 lines). Make the text specifically relevant to what is visible in the photo. If you write shayari, naturally add 2-4 tasteful emojis at meaningful places between the lines or after emotionally important words (for example ❤️ 🥀 ✨ 🌙 🌹); choose emojis that match the meaning and mood, and do not overload the text. If you write a joke, use at most one fitting emoji only when it improves the punchline. Return only the Hindi text, with no label, explanation, hashtags, or quotation marks.",buf,mimeFrom(photo));
  }
  if(!caption.trim())return;
