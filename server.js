@@ -114,7 +114,7 @@ app.use("/api",(req,res,next)=>{
  return auth(req,res,next);
 });
 function requireWA(req,res){const s=sockets.get(req.controlUserId||req.user.id);if(!s||!s.user){res.status(409).json({ok:false,error:"Your WhatsApp account is not connected."});return null;}return s;}
-function getStatus(uid){const s=sockets.get(uid);return {connected:!!s?.user,connecting:!!s?.__connecting,phone:s?.user?.id?.split(":")[0]||null,name:s?.user?.name||null,pairing:pairing.has(uid)};}
+function getStatus(uid){const s=sockets.get(uid);return {connected:!!s?.user,connecting:!!s?.__connecting,phone:s?.user?.id?.split(":")[0]||null,name:s?.user?.name||null,accountType:s?.__accountType||"detecting",pairing:pairing.has(uid)};}
 
 async function startWhatsApp(uid){
  if(sockets.get(uid))return sockets.get(uid);
@@ -124,13 +124,15 @@ async function startWhatsApp(uid){
  const dir=path.join(userDir(uid),"session");fs.mkdirSync(dir,{recursive:true});
  const {state,saveCreds}=await useMultiFileAuthState(dir);
  const sock=makeWASocket({auth:state,logger:pino({level:"silent"}),printQRInTerminal:false,browser:Browsers.macOS("Google Chrome"),markOnlineOnConnect:false,syncFullHistory:false});
+ const businessPlatform=typeof baileys.isWABusinessPlatform==="function"?baileys.isWABusinessPlatform(state.creds?.platform):/business|smb/i.test(String(state.creds?.platform||""));
+ sock.__accountType=state.creds?.platform?(businessPlatform?"business":"personal"):"detecting";
  sock.__connecting=true;sockets.set(uid,sock);
  let resolveReady,rejectReady,settled=false;
  sock.pairingReady=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;setTimeout(()=>{if(!settled){settled=true;reject(new Error("WhatsApp handshake timed out. Please try again later."));}},25000);});
  sock.ev.on("creds.update",saveCreds);
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
-  if(u.connection==="open"){sock.__connecting=false;cancelWhatsAppReconnect(uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
+  if(u.connection==="open"){sock.__connecting=false;cancelWhatsAppReconnect(uid);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
    const connectedAccount=readStore().users.find(x=>x.id===uid);
    if(connectedAccount?.role!=="admin"){
     termLog("INFO","Secondary WhatsApp account connected · notifying owner Self Chat.");
