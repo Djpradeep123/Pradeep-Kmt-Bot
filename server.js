@@ -596,7 +596,7 @@ async function askNewPairingNumber(){
  const rl=readline.createInterface({input:process.stdin,output:process.stdout,terminal:true});
  const answer=await new Promise(resolve=>rl.question("Enter NEW WhatsApp number with country code (digits only): ",resolve));
  rl.close();
- return String(answer||"").replace(/\\D/g,"");
+ return String(answer||"").replace(/\D/g,"");
 }
 async function promptStartupChoice(){
  const choice=await readStartupChoice();
@@ -604,7 +604,7 @@ async function promptStartupChoice(){
   const adminUser=readStore().users.find(u=>u.enabled&&u.role==="admin");
   if(!adminUser){termLog("ERROR","No enabled admin account found. Cannot pair a new number.");await restoreSavedSessions();return;}
   const digits=await askNewPairingNumber();
-  if(!/^\\d{7,15}$/.test(digits)){termLog("WARN","Invalid phone number. Keeping saved sessions unchanged.");await restoreSavedSessions();return;}
+  if(!/^\d{7,15}$/.test(digits)){termLog("WARN","Invalid phone number. Please restart and choose 1 again with country code, digits only.");return;}
   // Only after explicit choice 1, replace the admin WhatsApp auth session. Dashboard data is preserved.
   const existing=sockets.get(adminUser.id);
   if(existing){try{existing.end(undefined);}catch{}sockets.delete(adminUser.id);}
@@ -616,7 +616,7 @@ async function promptStartupChoice(){
    const sock=await startWhatsApp(adminUser.id);
    await sock.pairingReady;
    const code=await sock.requestPairingCode(digits);
-   console.log("\\n╭─ WHATSAPP PAIRING CODE ─╮");
+   console.log("\n╭─ WHATSAPP PAIRING CODE ─╮");
    console.log("│  "+code);
    console.log("╰────────────────────────╯");
    console.log("On the NEW phone: WhatsApp → Linked devices → Link a device → Link with phone number instead.");
