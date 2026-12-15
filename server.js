@@ -12,6 +12,19 @@ const HOST = process.env.HOST || "127.0.0.1";
 const ROOT = __dirname;
 const USERS_DIR = path.join(ROOT, "users");
 const STORE_FILE = path.join(ROOT, "data", "store.json");
+async function waitForPublicTunnelUrl(timeoutMs=60000){
+ const logFile=path.join(ROOT,"data","cloudflared.log");
+ const started=Date.now();
+ while(Date.now()-started<timeoutMs){
+  try{
+   const output=fs.readFileSync(logFile,"utf8");
+   const match=output.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
+   if(match)return match[0];
+  }catch(e){}
+  await new Promise(resolve=>setTimeout(resolve,1000));
+ }
+ return "";
+}
 const GEMINI_KEY_FILE = path.join(ROOT, "data", "gemini-key.json");
 const SESSION_SECRET = process.env.SESSION_SECRET || "";
 const sessions = new Map();
@@ -119,7 +132,9 @@ async function startWhatsApp(uid){
    const ownLid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawOwnLid):rawOwnLid.replace(/:\d+(?=@)/,"");
    if(pnJid||ownLid){
     setTimeout(async()=>{
-     const welcome=[welcomeBase,"🌐 *DASHBOARD:*","Public link is shown in your separate Tunnel Session.","✨ *Premium Control Panel*"].join("\n");
+     const publicUrl=await waitForPublicTunnelUrl();
+     const dashboardLine=publicUrl||"Tunnel link not ready. Keep Session 2 running: npm run tunnel";
+     const welcome=[welcomeBase,"🌐 *DASHBOARD:*",dashboardLine,"✨ *Premium Control Panel*"].join("\n");
      let mappedLid="";
      try{
       if(pnJid&&sock.signalRepository?.lidMapping?.getLIDForPN){
