@@ -39,8 +39,8 @@ function userDir(uid){return path.join(USERS_DIR,uid);}
 function userDataFile(uid){return path.join(userDir(uid),"data.json");}
 function galleryDir(uid){return path.join(userDir(uid),"uploads");}
 function ensureUserFiles(uid){fs.mkdirSync(galleryDir(uid),{recursive:true});if(!fs.existsSync(userDataFile(uid)))fs.writeFileSync(userDataFile(uid),JSON.stringify({shayari:[],jokes:[],settings:{watermark:"Pradeep kmt",watermarkEnabled:true,autoPosting:{enabled:false,intervalMinutes:60,groupIds:[],manualEnabled:true,aiEnabled:false},autoReply:{enabled:false,groupIds:[],comments:["Wow","Super","Nyc"]},commentGroups:[]}},null,2));}
-function readData(uid){ensureUserFiles(uid);try{return JSON.parse(fs.readFileSync(userDataFile(uid),"utf8"));}catch{return {shayari:[],jokes:[],settings:{}};}}
-function writeData(uid,d){ensureUserFiles(uid);const p=userDataFile(uid),t=p+".tmp";fs.writeFileSync(t,JSON.stringify(d,null,2));fs.renameSync(t,p);}
+function readData(uid){ensureUserFiles(uid);try{const d=JSON.parse(fs.readFileSync(userDataFile(uid),"utf8"));delete d.trash;return d;}catch{return {shayari:[],jokes:[],settings:{}};}}
+function writeData(uid,d){ensureUserFiles(uid);delete d.trash;const p=userDataFile(uid),t=p+".tmp";fs.writeFileSync(t,JSON.stringify(d,null,2));fs.renameSync(t,p);}
 function auth(req,res,next){
  const token=req.headers.authorization?.replace(/^Bearer\s+/i,"")||req.headers.cookie?.split(";").map(x=>x.trim()).find(x=>x.startsWith("pk_session="))?.slice(11);
  const uid=token?sessions.get(token):null;const u=uid?readStore().users.find(x=>x.id===uid&&x.enabled):null;
