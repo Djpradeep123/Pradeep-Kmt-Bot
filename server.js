@@ -93,7 +93,8 @@ function setSharedPostFormat(mode){const store=readStore();store.sharedPostForma
 function id(){return crypto.randomUUID();}
 function hashPassword(p,salt=crypto.randomBytes(16).toString("hex")){return {salt,hash:crypto.scryptSync(String(p),salt,64).toString("hex")};}
 function checkPassword(p,u){try{return crypto.timingSafeEqual(Buffer.from(hashPassword(p,u.salt).hash,"hex"),Buffer.from(u.passwordHash,"hex"));}catch{return false;}}
-function cleanUser(u){const sock=sockets.get(u.id);return {id:u.id,login:u.login,displayName:u.displayName,role:u.role,enabled:u.enabled,managedOwnerId:u.managedOwnerId||null,createdAt:u.createdAt,whatsapp:{connected:!!sock?.user,connecting:!!sock?.__connecting,phone:sock?.user?.id?.split(":")[0]||null,name:sock?.user?.name||null,pairing:pairing.has(u.id)}};}
+function whatsappLinkedName(sock){const candidates=[sock?.user?.name,sock?.__waMe?.name,sock?.__waCreds?.me?.name];for(const value of candidates){const name=String(value||"").trim();if(name)return name;}return null;}
+function cleanUser(u){const sock=sockets.get(u.id);return {id:u.id,login:u.login,displayName:u.displayName,role:u.role,enabled:u.enabled,managedOwnerId:u.managedOwnerId||null,createdAt:u.createdAt,whatsapp:{connected:!!sock?.user,connecting:!!sock?.__connecting,phone:sock?.user?.id?.split(":")[0]||sock?.__waMe?.id?.split(":")[0]||null,name:whatsappLinkedName(sock),identitySource:whatsappLinkedName(sock)?"whatsapp-linked-profile":"unavailable",pairing:pairing.has(u.id)}};}
 function userDir(uid){return path.join(USERS_DIR,uid);}
 function userDataFile(uid){return path.join(userDir(uid),"data.json");}
 function galleryDir(uid){return path.join(userDir(uid),"uploads");}
@@ -114,7 +115,7 @@ app.use("/api",(req,res,next)=>{
  return auth(req,res,next);
 });
 function requireWA(req,res){const s=sockets.get(req.controlUserId||req.user.id);if(!s||!s.user){res.status(409).json({ok:false,error:"Your WhatsApp account is not connected."});return null;}return s;}
-function getStatus(uid){const s=sockets.get(uid);const me=s?.user||s?.authState?.creds?.me||null;const rawName=String(me?.name||"").trim();return {connected:!!s?.user,connecting:!!s?.__connecting,phone:me?.id?.split(":")[0]||s?.user?.id?.split(":")[0]||null,name:rawName||null,identitySource:rawName?"whatsapp-linked-profile":"unavailable",accountType:s?.__accountType||"detecting",pairing:pairing.has(uid)};}
+function getStatus(uid){const s=sockets.get(uid);const me=s?.user||s?.__waMe||s?.__waCreds?.me||null;const rawName=whatsappLinkedName(s);return {connected:!!s?.user,connecting:!!s?.__connecting,phone:me?.id?.split(":")[0]||s?.user?.id?.split(":")[0]||null,name:rawName,identitySource:rawName?"whatsapp-linked-profile":"unavailable",accountType:s?.__accountType||"detecting",pairing:pairing.has(uid)};}
 
 async function startWhatsApp(uid){
  if(sockets.get(uid))return sockets.get(uid);
@@ -124,6 +125,7 @@ async function startWhatsApp(uid){
  const dir=path.join(userDir(uid),"session");fs.mkdirSync(dir,{recursive:true});
  const {state,saveCreds}=await useMultiFileAuthState(dir);
  const sock=makeWASocket({auth:state,logger:pino({level:"silent"}),printQRInTerminal:false,browser:Browsers.macOS("Google Chrome"),markOnlineOnConnect:false,syncFullHistory:false});
+ sock.__waCreds=state.creds;sock.__waMe=state.creds?.me||null;
  const businessPlatform=typeof baileys.isWABusinessPlatform==="function"?baileys.isWABusinessPlatform(state.creds?.platform):/business|smb/i.test(String(state.creds?.platform||""));
  sock.__accountType=state.creds?.platform?(businessPlatform?"business":"personal"):"detecting";
  sock.__connecting=true;sockets.set(uid,sock);
@@ -144,7 +146,7 @@ async function startWhatsApp(uid){
      const ownerLid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawOwnerLid):rawOwnerLid.replace(/:\\d+(?=@)/,"");
      if(!ownerSock?.user||(!ownerPn&&!ownerLid)){termLog("WARN","Friend connected, but owner WhatsApp is offline; connection notice not sent.");return;}
      const friendNumber=String(sock.user?.id||"").split("@")[0].split(":")[0]||"Not available";
-     const friendName=String(sock.user?.name||connectedAccount.displayName||"Friend");
+     const friendName=whatsappLinkedName(sock)||"WhatsApp name unavailable";
      const notice=["👑 *PRADEEP KMT  |  FRIEND BOT CONNECTED*","🟢 Your friend’s WhatsApp bot is now online.","👤 *Account:* "+friendName,"📱 *Number:* "+friendNumber,"✨ Friend account is linked to your Creator Studio."].join("\\n");
      const target=ownerPn||ownerLid;
      try{const sent=await ownerSock.sendMessage(target,{text:notice});if(sent?.key?.id)termLog("OK","Friend connection notice sent to owner Self Chat · delivery unconfirmed.");else termLog("ERROR","Friend connection notice returned no message ID.");}
