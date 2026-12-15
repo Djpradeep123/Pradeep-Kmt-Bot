@@ -14,20 +14,48 @@ const HOST = process.env.HOST || "127.0.0.1";
 let publicDashboardUrl = "";
 let cloudflaredProcess = null;
 let tunnelStartAttempted = false;
+let tunnelRestartTimer = null;
+let tunnelStopping = false;
 function startCloudflareTunnel(){
- if(tunnelStartAttempted)return;
+ if(tunnelStartAttempted||tunnelStopping)return;
  tunnelStartAttempted=true;
  try{
-  cloudflaredProcess=spawn("cloudflared",["tunnel","--url","http://127.0.0.1:"+PORT,"--no-autoupdate"],{stdio:["ignore","pipe","pipe"]});
+  termLog("INFO","Connecting secure public Dashboard tunnel…");
+  const child=spawn("cloudflared",["tunnel","--url","http://127.0.0.1:"+PORT,"--no-autoupdate"],{stdio:["ignore","pipe","pipe"]});
+  cloudflaredProcess=child;
   const readOutput=chunk=>{
-   const match=String(chunk||"").match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
+   const output=String(chunk||"");
+   const match=output.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
    if(match&&!publicDashboardUrl){publicDashboardUrl=match[0];termLog("OK","Public Dashboard link ready · "+publicDashboardUrl);}
+   const useful=output.split(/\r?\n/).map(x=>x.trim()).filter(x=>/ERR|error|failed|connection|proxy|tunnel/i.test(x));
+   for(const line of useful.slice(-2))termLog("INFO","Cloudflare · "+line.slice(0,220));
   };
-  cloudflaredProcess.stdout.on("data",readOutput);
-  cloudflaredProcess.stderr.on("data",readOutput);
-  cloudflaredProcess.on("error",e=>termLog("ERROR","Cloudflare Tunnel start failed · "+e.message));
-  cloudflaredProcess.on("exit",code=>{publicDashboardUrl="";termLog("WARN","Cloudflare Tunnel stopped · code "+code);});
- }catch(e){termLog("ERROR","Cloudflare Tunnel start failed · "+e.message);}
+  child.stdout.on("data",readOutput);
+  child.stderr.on("data",readOutput);
+  child.on("error",e=>{
+   if(cloudflaredProcess===child)cloudflaredProcess=null;
+   publicDashboardUrl="";
+   termLog("ERROR","Cloudflare Tunnel start failed · "+e.message);
+   scheduleTunnelRestart();
+  });
+  child.on("exit",code=>{
+   if(cloudflaredProcess===child)cloudflaredProcess=null;
+   publicDashboardUrl="";
+   tunnelStartAttempted=false;
+   if(!tunnelStopping){termLog("WARN","Cloudflare Tunnel stopped · code "+code+" · reconnecting automatically");scheduleTunnelRestart();}
+  });
+ }catch(e){
+  tunnelStartAttempted=false;
+  termLog("ERROR","Cloudflare Tunnel start failed · "+e.message);
+  scheduleTunnelRestart();
+ }
+}
+function scheduleTunnelRestart(){
+ if(tunnelStopping||tunnelRestartTimer)return;
+ tunnelRestartTimer=setTimeout(()=>{
+  tunnelRestartTimer=null;
+  startCloudflareTunnel();
+ },5000);
 }
 async function waitForPublicDashboardUrl(timeoutMs=90000){
  const started=Date.now();
