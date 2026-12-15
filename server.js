@@ -91,6 +91,8 @@ async function handleIncoming(uid,ev){
   else if(/^wm\s+on$/i.test(command)){data.settings.watermarkEnabled=true;changed=true;}
   else if(/^wm\s*:\s*/i.test(command)){data.settings.watermark=command.replace(/^wm\s*:\s*/i,"").slice(0,80);data.settings.watermarkEnabled=true;changed=true;}
   else if(/^comment\s+add\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=data.settings.autoReply.comments||[];data.settings.autoReply.comments.push(command.replace(/^comment\s+add\s*:\s*/i,"").slice(0,180));changed=true;}
+  else if(/^comment\s+remove\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=(data.settings.autoReply.comments||[]).filter(x=>x!==command.replace(/^comment\s+remove\s*:\s*/i,"").trim());changed=true;}
+  else if(/^comment\s+clear$/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=[];changed=true;}
   if(changed){writeData(uid,data);try{await sock.sendMessage(jid,{text:"Pradeep Kmt settings updated."},{quoted:m});}catch{}}
  }
  if(!cfg.enabled)return;
