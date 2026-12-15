@@ -542,6 +542,16 @@ app.post("/api/friend-account",auth,(req,res)=>{
  u.enabled=true;writeStore(store);ensureUserFiles(u.id);res.json({ok:true,user:cleanUser(u)});
 });
 app.get("/api/whatsapp/status",(req,res)=>res.json(getStatus(req.controlUserId)));
+app.post("/api/whatsapp/profile-name",async(req,res)=>{
+ const uid=req.controlUserId,sock=requireWA(req,res);if(!sock)return;
+ const name=String(req.body?.name||"").trim();
+ if(!name||name.length>25)return res.status(400).json({ok:false,error:"Name must be 1–25 characters."});
+ try{
+  if(typeof sock.updateProfileName!=="function")return res.status(501).json({ok:false,error:"This WhatsApp connection does not support profile-name updates."});
+  await sock.updateProfileName(name);
+  res.json({ok:true,name,message:"WhatsApp profile name updated successfully."});
+ }catch(e){res.status(500).json({ok:false,error:"WhatsApp profile name update failed: "+e.message});}
+});
 app.post("/api/whatsapp/pair",async(req,res)=>{
  const uid=req.controlUserId,phone=String(req.body?.phone||"").replace(/\D/g,"");
  waReconnectSuppressed.delete(uid);cancelWhatsAppReconnect(uid);
