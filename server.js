@@ -243,9 +243,9 @@ app.post("/api/content/import-file",async(req,res)=>{
  let raw="";
  try{
   if(/\.docx$/.test(name)){const mammoth=require("mammoth");raw=(await mammoth.extractRawText({buffer})).value||"";}
-  else if(/\.(xlsx|xls)$/.test(name)){const XLSX=require("xlsx");const book=XLSX.read(buffer,{type:"buffer"});raw=book.SheetNames.map(n=>XLSX.utils.sheet_to_csv(book.Sheets[n])).join("\n\n");}
+  else if(/\.xlsx$/.test(name)){const ExcelJS=require("exceljs");const book=new ExcelJS.Workbook();await book.xlsx.load(buffer);raw=book.worksheets.map(sheet=>{const rows=[];sheet.eachRow({includeEmpty:false},row=>rows.push(row.values.slice(1).map(v=>typeof v==="object"&&v?.text?v.text:String(v??"")).join(" ")));return rows.join("\n");}).join("\n\n");}
   else if(/\.(txt|csv)$/.test(name))raw=buffer.toString("utf8");
-  else return res.status(400).json({ok:false,error:"Supported formats: TXT, CSV, DOCX, XLSX and XLS."});
+  else return res.status(400).json({ok:false,error:"Supported formats: TXT, CSV, DOCX and XLSX."});
  }catch(e){return res.status(400).json({ok:false,error:"Could not read this file: "+e.message});}
  const entries=raw.split(/\r?\n\s*\r?\n/).map(x=>x.trim()).filter(Boolean);
  const blocks=entries.length>1?entries:raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
