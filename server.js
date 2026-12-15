@@ -229,11 +229,35 @@ function applySelfChatFormat(text,mode){
  return value;
 }
 function isLikelyShayari(text){const t=String(text||"").trim();return t.length>=20&&(t.includes("\n")||t.split(/[.!?।]/).filter(x=>x.trim()).length>=2||/[❤️💔🌹🥀✨]/u.test(t));}
+const friendPhotoAckQueues = new Map();
+function queueFriendPhotoAck(uid,sock,replyJid,{added=0,duplicates=0,failed=0}={}){
+ let q=friendPhotoAckQueues.get(uid);
+ if(!q)q={sock,replyJid,added:0,duplicates:0,failed:0,timer:null};
+ q.sock=sock;q.replyJid=replyJid||q.replyJid;
+ q.added+=added;q.duplicates+=duplicates;q.failed+=failed;
+ if(q.timer)clearTimeout(q.timer);
+ q.timer=setTimeout(async()=>{
+  friendPhotoAckQueues.delete(uid);
+  try{
+   const total=fs.readdirSync(galleryDir(uid)).filter(n=>/\\.(png|jpe?g|webp)$/i.test(n)).length;
+   let message;
+   if(q.added){
+    message="✅ आपकी "+q.added+" नई फोटो एक साथ Dashboard के Photo Studio में ऐड हो गईं। 📸\\n📂 कुल फोटो: "+total;
+    if(q.duplicates)message+="\\n♻️ डुप्लीकेट स्किप: "+q.duplicates;
+   }else if(q.duplicates){
+    message="♻️ भेजी गई "+q.duplicates+" फोटो पहले से Photo Studio में मौजूद थीं। कोई डुप्लीकेट ऐड नहीं हुई।\\n📂 कुल फोटो: "+total;
+   }
+   if(q.failed)message=(message?message+"\\n":"")+"⚠️ "+q.failed+" फोटो ऐड नहीं हो पाईं। उन्हें दोबारा भेजें।";
+   if(message)await q.sock.sendMessage(q.replyJid,{text:message});
+  }catch(e){termLog("WARN","Friend Self Chat photo acknowledgement failed · "+e.message);}
+ },4000);
+ friendPhotoAckQueues.set(uid,q);
+}
 async function handleIncoming(uid,ev){
  const account=readStore().users.find(x=>x.id===uid);
  const sock=sockets.get(uid);
  if(account?.role==="user"&&account.managedOwnerId&&sock?.user){
-  let addedThisEvent=0,duplicatesThisEvent=0,replyJid="";
+  let addedThisEvent=0,duplicatesThisEvent=0,failedThisEvent=0,replyJid="";
   const baileys=await import("@whiskeysockets/baileys");
   const normalizeJid=value=>{
    const raw=String(value||"");
@@ -281,16 +305,11 @@ async function handleIncoming(uid,ev){
     termLog("OK","Friend Self Chat photo imported · "+uid+" · "+name);
    }catch(e){
     termLog("WARN","Friend Self Chat photo import failed · "+e.message);
-    try{await sock.sendMessage(replyJid,{text:"⚠️ फोटो Photo Studio में ऐड नहीं हो पाई। कृपया फोटो दोबारा भेजें।"});}catch{}
+    failedThisEvent++;
    }
   }
-  if(replyJid&&(addedThisEvent||duplicatesThisEvent)){
-   const total=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)).length;
-   const message=addedThisEvent
-    ?"✅ नवीन भाई, इस बार "+addedThisEvent+" नई फोटो आपके Dashboard के Photo Studio में ऐड हो गई। 📸\n📂 कुल फोटो: "+total+(duplicatesThisEvent?"\n♻️ डुप्लीकेट स्किप: "+duplicatesThisEvent:"")
-    :"♻️ नवीन भाई, ये फोटो पहले से Photo Studio में मौजूद हैं। कोई डुप्लीकेट ऐड नहीं हुई।\n📂 कुल फोटो: "+total;
-   try{await sock.sendMessage(replyJid,{text:message});}
-   catch(e){termLog("WARN","Friend Self Chat photo acknowledgement failed · "+e.message);}
+  if(replyJid&&(addedThisEvent||duplicatesThisEvent||failedThisEvent)){
+   queueFriendPhotoAck(uid,sock,replyJid,{added:addedThisEvent,duplicates:duplicatesThisEvent,failed:failedThisEvent});
   }
  }
 
