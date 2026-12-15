@@ -463,8 +463,8 @@ app.post("/api/whatsapp/pair",async(req,res)=>{
  if(getStatus(uid).connected)return res.status(409).json({ok:false,error:"This user already has a connected WhatsApp account."});
  if(pairing.has(uid))return res.status(409).json({ok:false,error:"Pairing already in progress."});
  pairing.add(uid);
- try{const sock=await startWhatsApp(uid);await sock.pairingReady;const code=await sock.requestPairingCode(phone);res.json({ok:true,code,phone,message:"WhatsApp → Linked devices → Link a device → Link with phone number instead."});}
- catch(e){pairing.delete(uid);res.status(500).json({ok:false,error:e.message});}
+ try{const sock=await startWhatsApp(uid);await sock.pairingReady;const code=await sock.requestPairingCode(phone);pairing.delete(uid);res.json({ok:true,code,phone,message:"WhatsApp → Linked devices → Link a device → Link with phone number instead."});}
+ catch(e){pairing.delete(uid);const failed=sockets.get(uid);if(failed&&!failed.user){try{failed.end(undefined);}catch{}if(sockets.get(uid)===failed)sockets.delete(uid);}res.status(500).json({ok:false,error:e.message});}
 });
 app.post("/api/whatsapp/disconnect",(req,res)=>{
  const uid=req.controlUserId,s=sockets.get(uid);if(s){s.logout().catch(()=>{});sockets.delete(uid);}pairing.delete(uid);res.json({ok:true});
