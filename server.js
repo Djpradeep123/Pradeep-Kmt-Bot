@@ -64,7 +64,7 @@ async function startWhatsApp(uid){
  sock.ev.on("creds.update",saveCreds);
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
-  if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);console.log("WhatsApp connected for user",uid);}
+  if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}console.log("WhatsApp connected for user",uid);}
   if(u.connection==="connecting")sock.__connecting=true;
   if(u.connection==="close"){
    sock.__connecting=false;const e=u.lastDisconnect?.error;const code=e?.output?.statusCode||e?.statusCode;
