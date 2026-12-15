@@ -35,6 +35,7 @@ function startCloudflareTunnel(){
   child.on("error",e=>{
    if(cloudflaredProcess===child)cloudflaredProcess=null;
    publicDashboardUrl="";
+   tunnelStartAttempted=false;
    termLog("ERROR","Cloudflare Tunnel start failed · "+e.message);
    scheduleTunnelRestart();
   });
