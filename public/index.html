@@ -24,7 +24,32 @@
   <div class="codebox" id="codeBox"><div class="eyebrow">Your WhatsApp pairing code</div><div class="paircode" id="pairCode">--------</div><button class="action" id="copyCode" type="button">Copy code</button><p class="muted" id="pairInstructions">WhatsApp → Linked devices → Link a device → Link with phone number instead.</p></div>
   <p id="message" class="muted" role="status"></p>
  </section>
- <div class="notice"><b>Important:</b> This is an early single-account connection test using an unofficial WhatsApp Web library, not an official WhatsApp Business API. Unofficial automation may violate WhatsApp terms or lead to temporary/permanent account restrictions. Never share your pairing code. Keep this dashboard on your own phone; multi-user accounts and remote access are not enabled yet.</div>
+
+ <section class="card section">
+  <h2>Shayari & Jokes Manager</h2>
+  <p class="muted">Your original text is saved on this device's bot server. It is not rewritten.</p>
+  <div class="formrow"><textarea id="shayariInput" placeholder="Paste your Shayari here..." rows="3"></textarea><button class="action primary" onclick="addContent('shayari','shayariInput')">Save Shayari</button></div>
+  <div id="shayariList" class="muted"></div>
+  <div class="formrow"><textarea id="jokeInput" placeholder="Paste your Joke here..." rows="3"></textarea><button class="action primary" onclick="addContent('jokes','jokeInput')">Save Joke</button></div>
+  <div id="jokesList" class="muted"></div>
+ </section>
+ <section class="card section">
+  <h2>Photo Gallery</h2><p class="muted">Select multiple JPG, PNG or WEBP photos. Maximum 8 MB per photo.</p>
+  <input id="galleryFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+  <button class="action primary" type="button" onclick="uploadGallery()">Import selected photos</button>
+  <div id="galleryList" class="muted"></div>
+ </section>
+ <section class="card section">
+  <h2>WhatsApp Groups & Posting Test</h2>
+  <p class="muted">Load groups from the connected WhatsApp account. Sending happens only when you press Send.</p>
+  <button class="action" type="button" onclick="loadGroups()">Load my groups</button>
+  <select id="groupSelect" style="width:100%;margin-top:12px;background:#08162b;color:#eef4ff;padding:12px;border:1px solid #243957;border-radius:10px"><option value="">Select a group</option></select>
+  <select id="postPhoto" style="width:100%;margin-top:10px;background:#08162b;color:#eef4ff;padding:12px;border:1px solid #243957;border-radius:10px"><option value="">No photo (text only)</option></select>
+  <textarea id="postText" rows="4" placeholder="Write the exact caption / Shayari to send..." style="width:100%;margin-top:10px;background:#08162b;color:#eef4ff;padding:12px;border:1px solid #243957;border-radius:10px"></textarea>
+  <button class="action primary" type="button" onclick="sendPost()" style="margin-top:10px">Send to selected group</button>
+  <p id="managerMessage" class="muted" role="status"></p>
+ </section>
+\n <div class="notice"><b>Important:</b> This is an early single-account connection test using an unofficial WhatsApp Web library, not an official WhatsApp Business API. Unofficial automation may violate WhatsApp terms or lead to temporary/permanent account restrictions. Never share your pairing code. Keep this dashboard on your own phone; multi-user accounts and remote access are not enabled yet.</div>
 </main>
 <footer>Pradeep Kmt · Pairing code beta</footer>
 <script>
@@ -50,5 +75,47 @@ $('pairForm').addEventListener('submit',async e=>{
 });
 $('copyCode').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('pairCode').textContent);$('copyCode').textContent='Copied'}catch(e){$('message').textContent='Select and copy the code manually.'}});
 refreshStatus();setInterval(refreshStatus,1000);
-</script>
+
+async function api(url, options={}) {
+ const r=await fetch(url,{headers:{'Content-Type':'application/json',...(options.headers||{})},...options});
+ const d=await r.json(); if(!r.ok) throw new Error(d.error||'Request failed'); return d;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function loadContent(){
+ try{
+  const d=await api('/api/content');
+  for(const [type,id] of [['shayari','shayariList'],['jokes','jokesList']]){
+   $(id).innerHTML=d[type].map(x=>'<div style="padding:9px;margin-top:8px;border:1px solid #243957;border-radius:9px;white-space:pre-wrap">'+esc(x.text)+' <button class="action" onclick="deleteContent(\''+type+'\',\''+x.id+'\')">Delete</button></div>').join('')||'<p>No items added yet.</p>';
+  }
+ }catch(e){$('managerMessage').textContent=e.message;}
+}
+async function addContent(type,id){
+ try{const text=$(id).value;if(!text.trim())return;await api('/api/content/'+type,{method:'POST',body:JSON.stringify({text})});$(id).value='';await loadContent();}
+ catch(e){$('managerMessage').textContent=e.message;}
+}
+async function deleteContent(type,id){try{await api('/api/content/'+type+'/'+id,{method:'DELETE'});await loadContent();}catch(e){$('managerMessage').textContent=e.message;}}
+async function loadGallery(){
+ try{const d=await api('/api/gallery');$('galleryList').innerHTML=d.files.map(x=>'<div style="display:inline-block;margin:8px"><img src="'+x.url+'" style="width:92px;height:92px;object-fit:cover;border-radius:10px"><br><button class="action" onclick="deletePhoto(\''+encodeURIComponent(x.name)+'\')">Delete</button></div>').join('')||'<p>No photos imported.</p>';
+ $('postPhoto').innerHTML='<option value="">No photo (text only)</option>'+d.files.map(x=>'<option value="'+esc(x.name)+'">'+esc(x.name.slice(0,16))+'</option>').join('');
+ }catch(e){$('managerMessage').textContent=e.message;}
+}
+async function uploadGallery(){
+ const files=[...$('galleryFiles').files];if(!files.length)return;
+ for(const file of files){
+  try{const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);});await api('/api/gallery',{method:'POST',body:JSON.stringify({mime:file.type,data})});}
+  catch(e){$('managerMessage').textContent=file.name+': '+e.message;}
+ }
+ $('galleryFiles').value='';await loadGallery();
+}
+async function deletePhoto(name){try{await api('/api/gallery/'+name,{method:'DELETE'});await loadGallery();}catch(e){$('managerMessage').textContent=e.message;}}
+async function loadGroups(){
+ try{const d=await api('/api/groups');$('groupSelect').innerHTML='<option value="">Select a group</option>'+d.groups.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+' ('+g.participants+')</option>').join('');$('managerMessage').textContent=d.groups.length+' groups loaded.';}
+ catch(e){$('managerMessage').textContent=e.message;}
+}
+async function sendPost(){
+ try{const groupId=$('groupSelect').value,text=$('postText').value,image=$('postPhoto').value;if(!groupId)throw new Error('Select a group first.');const d=await api('/api/post/send',{method:'POST',body:JSON.stringify({groupId,text,image})});$('managerMessage').textContent=d.message;}
+ catch(e){$('managerMessage').textContent='Send failed: '+e.message;}
+}
+loadContent();loadGallery();
+\n</script>
 </body></html>
