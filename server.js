@@ -405,7 +405,13 @@ app.post("/api/ai/shayari",async(req,res)=>{
  catch(e){res.status(503).json({ok:false,error:e.message});}
 });
 app.post("/api/post/preview",(req,res)=>{
- const d=readData(req.user.id),text=String(req.body?.text||""),wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");res.json({ok:true,caption:[text,wm].filter(Boolean).join("\n\n")});
+ const d=readData(req.user.id),cfg=d.settings?.autoPosting||{};
+ const photos=fs.readdirSync(galleryDir(req.user.id)).filter(n=>/\\.(png|jpe?g|webp)$/i.test(n));
+ const items=[...(d.shayari||[]),...(d.jokes||[])];
+ if(!photos.length)return res.status(400).json({ok:false,error:"Photo Studio में कोई फोटो नहीं है।"});
+ if(!items.length)return res.status(400).json({ok:false,error:"Manual Posting के लिए कोई Shayari/Joke सेव नहीं है।"});
+ const photo=choose(photos),item=choose(items),wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");
+ res.json({ok:true,photo,caption:[String(item.text||""),wm].filter(Boolean).join("\\n\\n")});
 });
 app.post("/api/watermark/selfchat",(req,res)=>res.status(410).json({ok:false,error:"Use WhatsApp self-chat commands: wm: Your Text, wm on, wm off, comment add: text."}));
 
