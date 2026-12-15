@@ -415,6 +415,18 @@ app.delete("/api/admin/users/:id",auth,admin,(req,res)=>{
 });
 
 app.use("/api",auth);
+app.post("/api/friend-account",auth,(req,res)=>{
+ if(req.user.role!=="admin")return res.status(403).json({ok:false,error:"Owner dashboard access required."});
+ const store=readStore();let u=store.users.find(x=>x.role==="user"&&x.managedOwnerId===req.user.id);
+ if(!u){u=store.users.find(x=>x.role==="user"&&!x.managedOwnerId);if(u){u.managedOwnerId=req.user.id;u.displayName="Friend’s WhatsApp";}}
+ if(!u){
+  let login;do{login=String(crypto.randomInt(100,1000));}while(store.users.some(x=>x.login===login));
+  const p=hashPassword(String(crypto.randomInt(100,1000)));
+  u={id:id(),login,displayName:"Friend’s WhatsApp",role:"user",enabled:true,salt:p.salt,passwordHash:p.hash,managedOwnerId:req.user.id,createdAt:new Date().toISOString()};
+  store.users.push(u);
+ }
+ u.enabled=true;writeStore(store);ensureUserFiles(u.id);res.json({ok:true,user:cleanUser(u)});
+});
 app.get("/api/whatsapp/status",(req,res)=>res.json(getStatus(req.controlUserId)));
 app.post("/api/whatsapp/pair",async(req,res)=>{
  const uid=req.controlUserId,phone=String(req.body?.phone||"").replace(/\D/g,"");
