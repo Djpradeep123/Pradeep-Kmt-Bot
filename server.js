@@ -91,12 +91,15 @@ async function startWhatsApp(uid){
   if(u.qr&&!settled){settled=true;resolveReady();}
   if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","WhatsApp connected successfully");resetScheduler(uid);
    const welcome=["👑 *PRADEEP KMT  |  VIP CONNECTED*","━━━━━━━━━━━━━━━━━━━━","🟢 *WHATSAPP STATUS: ONLINE*","✨ आपका WhatsApp Bot सफलतापूर्वक कनेक्ट हो गया है।","━━━━━━━━━━━━━━━━━━━━","⚡ *PREMIUM FEATURES*","✦ Auto Shayari & Joke Posting","✦ AI Photo Shayari / Joke","✦ Smart Caption Formatting","✦ Auto Reply & Watermark Control","","🎨 *FORMAT COMMAND CENTER*","B  ➜ Bold","I  ➜ Italic + Highlight","M ➜ Monospace","F  ➜ Inline Frame","Q ➜ Quote + Highlight","H ➜ Smart Highlight","","📩 Self Chat में केवल एक Command भेजें।","चुना हुआ फॉर्मेट अगले Command तक Active रहेगा।","━━━━━━━━━━━━━━━━━━━━","👑 *POWERED BY PRADEEP KMT*"].join("\n");
-   const selfJid=sock.user?.id||sock.user?.lid||"";
+   const rawSelfJid=String(sock.user?.id||"");
+   const selfJid=rawSelfJid.replace(/:\\d+(?=@)/,"");
    if(selfJid){
-    sock.sendMessage(selfJid,{text:welcome})
-     .then(sent=>{if(sent?.key?.id)termLog("OK","VIP connection message sent to Self Chat");else termLog("WARN","VIP connection message send returned no message ID");})
-     .catch(e=>termLog("ERROR","VIP connection message failed · "+e.message));
-   }else termLog("WARN","VIP connection message skipped: own WhatsApp JID unavailable");
+    setTimeout(()=>{
+     sock.sendMessage(selfJid,{text:welcome})
+      .then(sent=>{if(sent?.key?.id)termLog("OK","VIP welcome accepted for Self Chat · "+selfJid);else termLog("WARN","VIP welcome returned no message ID · "+selfJid);})
+      .catch(e=>termLog("ERROR","VIP welcome delivery request failed · "+e.message));
+    },2500);
+   }else termLog("WARN","VIP connection message skipped: own WhatsApp number unavailable");
   }
   if(u.connection==="connecting"){sock.__connecting=true;termLog("INFO","WhatsApp connecting · user "+uid);}
   if(u.connection==="close"){
