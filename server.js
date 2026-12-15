@@ -6,6 +6,7 @@ const fs = require("fs");
 const crypto = require("crypto");
 const {spawn} = require("child_process");
 const pino = require("pino");
+const readline = require("readline");
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -550,7 +551,54 @@ app.post("/api/post/preview",(req,res)=>{
 app.post("/api/watermark/selfchat",(req,res)=>res.status(410).json({ok:false,error:"Use WhatsApp self-chat commands: wm: Your Text, wm on, wm off, comment add: text."}));
 
 app.get("*",(_req,res)=>res.sendFile(path.join(ROOT,"public","index.html")));
-app.listen(PORT,HOST,()=>{
- termBanner();termLog("OK","Dashboard running at http://"+HOST+":"+PORT);termLog("INFO","Starting Cloudflare public link…");startCloudflareTunnel();termLog("INFO","Starting saved WhatsApp sessions…");
- const store=readStore();for(const u of store.users){ensureUserFiles(u.id);if(u.enabled){startWhatsApp(u.id).then(()=>{termLog("INFO","Session restored · "+u.displayName+" ("+u.login+")");resetScheduler(u.id);}).catch(e=>termLog("ERROR","Session restore failed · "+u.login+" · "+e.message));}}
+async function restoreSavedSessions(){
+ const store=readStore();
+ for(const u of store.users){
+  ensureUserFiles(u.id);
+  if(u.enabled){
+   startWhatsApp(u.id).then(()=>{termLog("OK","Saved session resumed · "+u.displayName);resetScheduler(u.id);})
+    .catch(e=>termLog("ERROR","Session resume failed · "+u.login+" · "+e.message));
+  }
+ }
+}
+async function promptStartupChoice(){
+ const rl=readline.createInterface({input:process.stdin,output:process.stdout,terminal:true});
+ console.log("\\n╭─ PRADEEP KMT • STARTUP OPTIONS ─╮");
+ console.log("│  1  Pair a new WhatsApp number");
+ console.log("│  2  Continue saved WhatsApp session");
+ console.log("╰─────────────────────────────────╯");
+ console.log("Choose 1 or 2 within 3 seconds. No input = auto continue saved session.");
+ const choice=await new Promise(resolve=>{
+  let done=false;
+  const finish=value=>{if(done)return;done=true;clearTimeout(timer);rl.removeListener("line",onLine);resolve(value);};
+  const onLine=line=>finish(String(line||"").trim());
+  rl.on("line",onLine);
+  const timer=setTimeout(()=>finish("2"),3000);
+ });
+ if(choice==="1"){
+  const adminUser=readStore().users.find(u=>u.enabled&&u.role==="admin");
+  if(!adminUser){console.log("No enabled admin account found. Resuming saved sessions.");rl.close();await restoreSavedSessions();return;}
+  const phone=await new Promise(resolve=>rl.question("Enter new WhatsApp number with country code (digits only): ",resolve));
+  const digits=String(phone||"").replace(/\\D/g,"");
+  if(!/^\\d{7,15}$/.test(digits)){console.log("Invalid number. Resuming saved sessions.");rl.close();await restoreSavedSessions();return;}
+  try{
+   const sock=await startWhatsApp(adminUser.id);
+   await sock.pairingReady;
+   const code=await sock.requestPairingCode(digits);
+   console.log("\\n╭─ WHATSAPP PAIRING CODE ─╮");
+   console.log("│  "+code);
+   console.log("╰────────────────────────╯");
+   console.log("WhatsApp → Linked devices → Link a device → Link with phone number instead.");
+   console.log("Complete pairing, then use Dashboard as usual.");
+  }catch(e){termLog("ERROR","New number pairing failed · "+e.message);await restoreSavedSessions();}
+  rl.close();
+  return;
+ }
+ rl.close();
+ termLog("INFO","Continuing saved WhatsApp sessions…");
+ await restoreSavedSessions();
+}
+app.listen(PORT,()=>{
+ termBanner();termLog("OK","Dashboard running at http://"+HOST+":"+PORT);termLog("INFO","Starting Cloudflare public link…");startCloudflareTunnel();
+ promptStartupChoice().catch(e=>termLog("ERROR","Startup selection failed · "+e.message));
 });
