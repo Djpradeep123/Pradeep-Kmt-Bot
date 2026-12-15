@@ -4,6 +4,7 @@ const helmet = require("helmet");
 const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
+const pino = require("pino");
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -82,21 +83,21 @@ async function startWhatsApp(uid){
  const {default:makeWASocket,useMultiFileAuthState,Browsers,DisconnectReason}=baileys;
  const dir=path.join(userDir(uid),"session");fs.mkdirSync(dir,{recursive:true});
  const {state,saveCreds}=await useMultiFileAuthState(dir);
- const sock=makeWASocket({auth:state,printQRInTerminal:false,browser:Browsers.macOS("Google Chrome"),markOnlineOnConnect:false,syncFullHistory:false});
+ const sock=makeWASocket({auth:state,logger:pino({level:"silent"}),printQRInTerminal:false,browser:Browsers.macOS("Google Chrome"),markOnlineOnConnect:false,syncFullHistory:false});
  sock.__connecting=true;sockets.set(uid,sock);
  let resolveReady,rejectReady,settled=false;
  sock.pairingReady=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;setTimeout(()=>{if(!settled){settled=true;reject(new Error("WhatsApp handshake timed out. Please try again later."));}},25000);});
  sock.ev.on("creds.update",saveCreds);
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
-  if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","WhatsApp connected successfully");resetScheduler(uid);
+  if(u.connection==="open"){sock.__connecting=false;pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
    const welcome=["👑 *PRADEEP KMT  |  VIP CONNECTED*","━━━━━━━━━━━━━━━━━━━━","🟢 *WHATSAPP STATUS: ONLINE*","✨ आपका WhatsApp Bot सफलतापूर्वक कनेक्ट हो गया है।","━━━━━━━━━━━━━━━━━━━━","⚡ *PREMIUM FEATURES*","✦ Auto Shayari & Joke Posting","✦ AI Photo Shayari / Joke","✦ Smart Caption Formatting","✦ Auto Reply & Watermark Control","","🎨 *FORMAT COMMAND CENTER*","B  ➜ Bold","I  ➜ Italic + Highlight","M ➜ Monospace","F  ➜ Inline Frame","Q ➜ Quote + Highlight","H ➜ Smart Highlight","","📩 Self Chat में केवल एक Command भेजें।","चुना हुआ फॉर्मेट अगले Command तक Active रहेगा।","━━━━━━━━━━━━━━━━━━━━","👑 *POWERED BY PRADEEP KMT*"].join("\n");
    const rawSelfJid=String(sock.user?.id||"");
    const selfJid=rawSelfJid.replace(/:\\d+(?=@)/,"");
    if(selfJid){
     setTimeout(()=>{
      sock.sendMessage(selfJid,{text:welcome})
-      .then(sent=>{if(sent?.key?.id)termLog("OK","VIP welcome accepted for Self Chat · "+selfJid);else termLog("WARN","VIP welcome returned no message ID · "+selfJid);})
+      .then(sent=>{if(sent?.key?.id)termLog("OK","VIP welcome message WhatsApp ko send kar diya gaya.");else termLog("WARN","VIP welcome returned no message ID · "+selfJid);})
       .catch(e=>termLog("ERROR","VIP welcome delivery request failed · "+e.message));
     },2500);
    }else termLog("WARN","VIP connection message skipped: own WhatsApp number unavailable");
