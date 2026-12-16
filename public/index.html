@@ -1617,7 +1617,7 @@ function schedulePostingGapSave(){
  $("postIntervalValue").textContent=value+" sec";
  postingGapSaveTimer=setTimeout(async()=>{
   try{
-   await api("/settings",{method:"PUT",body:JSON.stringify({autoPosting:{intervalSeconds:value}})});
+   await saveAutomation();
    $("postIntervalValue").textContent=value+" sec";
   }catch(e){$("automationMessage").textContent="Posting Gap save failed: "+(e.message||"Server error");}
  },220);
