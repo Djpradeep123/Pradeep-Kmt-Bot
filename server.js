@@ -696,7 +696,7 @@ app.get("/api/gallery/free/search",async(req,res)=>{
   const d=readData(req.controlUserId),credits=d.settings?.freePhotoCredits||{};
   const seenPages=new Set(Object.values(credits).map(x=>String(x?.sourcePage||"")).filter(Boolean));
   const seenTitles=new Set(Object.values(credits).map(x=>String(x?.title||"").trim().toLowerCase()).filter(Boolean));
-  const clean=x=>String(x||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&nbsp;/gi," ").replace(/\\s+/g," ").trim().slice(0,300);
+  const clean=x=>String(x||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&nbsp;/gi," ").replace(/\s+/g," ").trim().slice(0,300);
   let cached=freePhotoSearchCache.get(category);
   if(!cached||Date.now()-cached.savedAt>3*60*1000){
    const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:queries[category],gsrnamespace:"6",gsrlimit:"50",gsrsort:"relevance",prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"640",format:"json",formatversion:"2"});
@@ -711,7 +711,7 @@ app.get("/api/gallery/free/search",async(req,res)=>{
     const info=page.imageinfo?.[0],meta=info?.extmetadata||{};
     if(!info?.thumburl||!info?.url||!info?.descriptionurl)continue;
     const license=clean(meta.LicenseShortName?.value||meta.UsageTerms?.value||"");
-    const permitted=/^(CC0|CC BY(?:-SA)?(?:\\s|$)|CC-BY(?:-SA)?(?:\\s|$)|Creative Commons Attribution(?:-ShareAlike)?|Attribution(?:-ShareAlike)?|Public domain|PD(?:\\s|$))/i.test(license);
+    const permitted=/^(CC0|CC BY(?:-SA)?(?:\s|$)|CC-BY(?:-SA)?(?:\s|$)|Creative Commons Attribution(?:-ShareAlike)?|Attribution(?:-ShareAlike)?|Public domain|PD(?:\s|$))/i.test(license);
     const width=Number(info.width||0),height=Number(info.height||0);
     if(!permitted||width<200||height<200||width*height<90000)continue;
     candidates.push({title:clean(page.title?.replace(/^File:/,"")),thumbnail:info.thumburl,original:info.url,author:clean(meta.Artist?.value||meta.Credit?.value||"Author not listed"),license,sourcePage:String(info.descriptionurl)});
