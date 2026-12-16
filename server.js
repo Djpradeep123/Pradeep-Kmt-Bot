@@ -700,7 +700,7 @@ app.get("/api/gallery/free/search",async(req,res)=>{
    const info=page.imageinfo?.[0],meta=info?.extmetadata||{};
    const rawLicense=String(meta.LicenseShortName?.value||"").replace(/<[^>]*>/g,"").trim();
    const license=rawLicense.replace(/&amp;/g,"&");
-   const allowed=/CC0|CC BY|CC-BY|Public domain/i.test(license);
+   const allowed=/^(CC0|CC BY(?:-SA)?|CC-BY(?:-SA)?|Public domain)/i.test(license)&&!/(?:NC|ND)/i.test(license);
    const width=Number(info?.width||0),height=Number(info?.height||0);
    if(!info?.thumburl||!info?.url||!allowed||width<500||height<350)return null;
    const clean=x=>String(x||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g," ").trim().slice(0,300);
@@ -729,8 +729,8 @@ app.post("/api/gallery/free/import",async(req,res)=>{
  }catch(e){res.status(502).json({ok:false,error:"Could not prepare this photo for WhatsApp. "+e.message});}
 });
 app.get("/api/gallery",(req,res)=>{
- const dir=galleryDir(req.controlUserId),files=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
- res.json({ok:true,files:files.map(name=>({name,url:"/api/gallery/file/"+encodeURIComponent(name)}))});
+ const dir=galleryDir(req.controlUserId),files=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)),credits=readData(req.controlUserId).settings?.freePhotoCredits||{};
+ res.json({ok:true,files:files.map(name=>({name,url:"/api/gallery/file/"+encodeURIComponent(name),credit:credits[name]||null}))});
 });
 app.get("/api/gallery/file/:name",(req,res)=>{
  const name=path.basename(req.params.name),file=path.join(galleryDir(req.controlUserId),name);if(!fs.existsSync(file))return res.sendStatus(404);res.type(path.extname(name));res.sendFile(file);
