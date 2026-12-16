@@ -503,20 +503,24 @@ async function scheduledPost(uid,mode){
    stopPostingMode(uid,"ai","All remaining gallery photos were previously blocked by Gemini. They were not deleted and remain available for Manual Posting. Add new photos or review the blocked images, then restart AI Posting.");
    return;
   }
-  // Keep the Shayari/Joke turn until a photo is successfully posted.
+  // Classify every photo first. Religious content and existing joke/meme photos override the normal turn.
   const savedTurn=Number(postingCfg.aiCaptionTurn);
   const aiCaptionTurn=Number.isInteger(savedTurn)&&savedTurn>=0?savedTurn%4:0;
   const aiCaptionType=aiCaptionTurn%2===0?"SHAYARI":"JOKE";
-  const aiPrompt=aiCaptionType==="SHAYARI"
-   ?"Inspect the attached photo carefully, then write one natural, original Hindi shayari in 2-4 lines that is relevant to the visible subject, mood, or situation. This slot MUST be SHAYARI, not a joke, even if the photo is humorous. Make the words feel human and specific to this photo. STYLE: Match the user's sample style: place expressive emojis naturally beside the relevant words or phrases throughout the lines (usually 1-2 per line), choosing emojis that fit the exact meaning and emotion of those words. Vary the emoji choices from one generated post to the next; do not reuse a fixed emoji pattern. Do NOT add decorative opening or closing symbols, quotation marks, labels, headings, or wrappers. Return only the shayari."
-   :"Inspect the attached photo carefully, then write one short, natural Hindi joke in 1-3 lines that is relevant to the visible subject, mood, or situation. This slot MUST be a JOKE, not shayari, even if the photo is ordinary. If the photo contains a readable joke, preserve its meaning and punchline in Hindi; otherwise create an original joke that fits the photo. STYLE: Match the user's sample style: place expressive emojis naturally beside the relevant words or phrases, usually 1-2 per line, and choose them according to the exact joke, words, and punchline. Vary the emoji choices from one generated post to the next; do not reuse a fixed emoji pattern. Do NOT add decorative opening or closing symbols, quotation marks, labels, headings, or wrappers. Return only the joke.";
+  let aiSequenceEligible=true;
+  const aiPrompt="Carefully inspect the attached photo AND all readable text. First classify it, then write the caption. PRIORITY 1 — RELIGIOUS/DEVOTIONAL: if it contains or depicts a Hindu god/goddess/deity, religious figure, temple, prayer, devotional artwork, religious quote/poster or worship scene, classify RELIGIOUS and write only a respectful, sincere Hindi devotional caption (never a joke, meme, sarcasm, teasing or comedy). PRIORITY 2 — JOKE/MEME: if the photo itself is a joke/meme, or contains joke text, a punchline, funny dialogue or humorous quote, classify JOKE and write a relevant Hindi joke; never shayari. PRIORITY 3 — GENERAL: for all other ordinary photos, classify GENERAL and follow this turn exactly: "+aiCaptionType+". GENERAL SHAYARI means 2-4 natural Hindi shayari lines; GENERAL JOKE means 1-3 natural Hindi joke lines. For all captions use relevant expressive emojis naturally (usually 1-2 per line), no labels, no decorative opening/closing symbols. Do not guess religious or joke content when uncertain; use GENERAL. Output exactly this format: first line CATEGORY:RELIGIOUS or CATEGORY:JOKE or CATEGORY:GENERAL, then a newline, then the caption only. No markdown fences.";
   let candidates=[...availablePhotos];
   while(candidates.length){
    photo=choose(candidates);candidates=candidates.filter(name=>name!==photo);
    termLog("INFO","AI caption photo selected · "+photo+" · user "+uid);
    buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));
    try{
-    caption=await geminiText(uid,aiPrompt,buf,mimeFrom(photo));
+    const generated=await geminiText(uid,aiPrompt,buf,mimeFrom(photo));
+    const match=String(generated||"").trim().match(/^CATEGORY\s*:\s*(RELIGIOUS|JOKE|GENERAL)\s*\n([\s\S]+)$/i);
+    if(!match)throw new Error("Gemini caption classification was missing or malformed; photo kept for retry.");
+    const category=match[1].toUpperCase();caption=match[2].trim();
+    aiSequenceEligible=category==="GENERAL";
+    termLog("INFO","AI photo classified · "+category+" · caption turn "+(category==="GENERAL"?aiCaptionType:"override")+" · user "+uid);
     break;
    }catch(e){
     const blockedReasons=["PROHIBITED_CONTENT","SAFETY","BLOCKLIST","RECITATION","SPII"];
@@ -572,7 +576,7 @@ async function scheduledPost(uid,mode){
   // Delete the exact gallery photo only after WhatsApp accepted it in at least one selected group.
   if(photo&&removePostedPhoto(uid,photo))termLog("OK",mode.toUpperCase()+" posted photo removed from gallery · "+photo);
   if(chosenItem)removePostedLibraryItem(uid,chosenItem.id);
-  if(mode==="ai"){
+  if(mode==="ai"&&aiSequenceEligible){
    const latestData=readData(uid);latestData.settings=latestData.settings||{};latestData.settings.autoPosting=latestData.settings.autoPosting||{};
    const currentTurn=Number(latestData.settings.autoPosting.aiCaptionTurn);
    latestData.settings.autoPosting.aiCaptionTurn=(Number.isInteger(currentTurn)&&currentTurn>=0?currentTurn%4:0)+1;
