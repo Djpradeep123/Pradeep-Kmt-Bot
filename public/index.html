@@ -470,6 +470,20 @@ input:focus,textarea:focus,select:focus{outline:none!important;border-color:#6e9
 #featureModal_automation .feature-body>.two>.card label,
 #featureModal_automation .feature-body>.card label{color:#e2eee8!important}
 
+
+/* IMPORT RESULTS GLASS CARD FIX */
+#appView #importResultsSection{
+ background:linear-gradient(145deg,rgba(24,57,44,.60),rgba(5,22,19,.72))!important;
+ border:1px solid rgba(157,220,190,.34)!important;
+ color:#f7fff9!important;
+ -webkit-backdrop-filter:blur(18px) saturate(140%)!important;
+ backdrop-filter:blur(18px) saturate(140%)!important;
+ box-shadow:0 12px 30px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.08)!important;
+}
+#appView #importResultsSection h2,
+#appView #importResultsSection .eyebrow{color:#f5fff9!important}
+#appView #importResultsSection #importResults{color:#e2eee8!important}
+
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
