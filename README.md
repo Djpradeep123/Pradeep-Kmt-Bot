@@ -4,7 +4,7 @@ A Termux-hosted, single-user WhatsApp creator dashboard.
 
 ## Included in this build
 
-- First-run Admin setup and Login ID/password login.
+- Single-user Admin login using one 3-digit PIN (no Login ID field); first-run setup still uses an Admin ID, PIN and recovery code.
 - One owner-controlled WhatsApp session, Shayari/Jokes content, photos, settings, and selected groups.
 - Phone-number pairing through a floating WhatsApp dashboard panel.
 - Shayari and Jokes add, edit, delete, delete-last, clear-all, bulk TXT/CSV/DOCX/XLSX import, and recycle-bin restore.

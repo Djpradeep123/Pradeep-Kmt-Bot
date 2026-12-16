@@ -596,14 +596,22 @@ app.post("/api/auth/recovery/set",auth,(req,res)=>{
 app.post("/api/auth/recovery/reset",(req,res)=>{
  const login=String(req.body?.login||"").trim(),recoveryCode=String(req.body?.recoveryCode||""),newPassword=String(req.body?.newPassword||"");if(!/^\d{3}$/.test(newPassword))return res.status(400).json({ok:false,error:"New password must be exactly 3 digits."});const store=readStore(),u=store.users.find(x=>x.login.toLowerCase()===login.toLowerCase()&&x.enabled&&x.role==="admin");if(!u?.recoveryHash||!checkPassword(recoveryCode,{salt:u.recoverySalt,passwordHash:u.recoveryHash}))return res.status(401).json({ok:false,error:"Login ID or recovery code is incorrect."});const p=hashPassword(newPassword);u.salt=p.salt;u.passwordHash=p.hash;writeStore(store);for(const [t,uid] of sessions)if(uid===u.id)sessions.delete(t);res.json({ok:true,message:"Password reset successful. Please sign in."});
 });
+const pinLoginAttempts=new Map();
 app.post("/api/auth/login",(req,res)=>{
- termLog("INFO","Admin login request received.");
+ termLog("INFO","Admin PIN login request received.");
  try{
-  const login=String(req.body?.login||"").trim(),password=String(req.body?.password||"");
-  const u=readStore().users.find(x=>x.login.toLowerCase()===login.toLowerCase()&&x.enabled&&x.role==="admin");
-  if(!u||!checkPassword(password,u)){termLog("WARN","Admin login rejected: credentials did not match.");return res.status(401).json({ok:false,error:"Login ID or password is incorrect."});}
-  const token=crypto.randomBytes(32).toString("hex");sessions.set(token,u.id);termLog("OK","Admin login successful.");return res.set("Cache-Control","no-store").json({ok:true,token,user:cleanUser(u)});
- }catch(e){termLog("ERROR","Admin login failed: "+e.message);return res.status(500).json({ok:false,error:"Login service failed. Restart the dashboard and try again."});}
+  const ip=String(req.ip||req.socket?.remoteAddress||"unknown"),now=Date.now(),state=pinLoginAttempts.get(ip)||{count:0,until:0};
+  if(state.until>now){const wait=Math.ceil((state.until-now)/1000);return res.status(429).json({ok:false,error:"बहुत बार गलत कोड डाला गया। "+wait+" सेकंड बाद फिर प्रयास करें।"});}
+  if(state.until&&state.until<=now){state.count=0;state.until=0;}
+  const pin=String(req.body?.pin||req.body?.password||"");
+  const u=readStore().users.find(x=>x.enabled&&x.role==="admin");
+  if(!/^\d{3}$/.test(pin)||!u||!checkPassword(pin,u)){
+   state.count++;if(state.count>=5){state.until=now+15*60*1000;state.count=0;}
+   pinLoginAttempts.set(ip,state);termLog("WARN","Admin PIN login rejected.");return res.status(401).json({ok:false,error:"गलत 3 अंकों का Login Code। फिर से प्रयास करें।"});
+  }
+  pinLoginAttempts.delete(ip);
+  const token=crypto.randomBytes(32).toString("hex");sessions.set(token,u.id);termLog("OK","Admin PIN login successful.");return res.set("Cache-Control","no-store").json({ok:true,token,user:cleanUser(u)});
+ }catch(e){termLog("ERROR","Admin PIN login failed: "+e.message);return res.status(500).json({ok:false,error:"Login service failed. Restart the dashboard and try again."});}
 });
 app.post("/api/auth/logout",auth,(req,res)=>{sessions.delete(req.token);res.json({ok:true});});
 app.get("/api/auth/me",auth,(req,res)=>res.json({ok:true,user:cleanUser(req.user)}));
