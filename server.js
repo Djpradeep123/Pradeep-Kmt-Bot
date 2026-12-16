@@ -429,7 +429,7 @@ async function geminiText(uid,prompt,imageBuffer,mime,keyOverride){
   if(!keyOverride){const ix=saved.findIndex(x=>x.id===entry.id);if(ix>=0){saved[ix].status="active";saved[ix].lastError="";saved[ix].quotaUntil=null;settings.geminiApiKeys=saved;settings.geminiActiveKeyId=entry.id;d.settings=settings;writeData(uid,d);}}
   geminiRuntimeStatus.set(uid,{lastError:"",lastErrorAt:null,lastSuccessAt:new Date().toISOString(),lastHttpStatus:200,lastFinishReason:finish,lastBlockReason:null,activeKeyId:entry.id||null});return output;
  }catch(e){lastError=e;if(![429,400,403].includes(e.httpStatus))break;}}
- const message=lastError?.message||"No available Gemini API key succeeded.";geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError,lastErrorAt:new Date().toISOString(),lastHttpStatus:lastError?.httpStatus||null});throw lastError||new Error(message);
+ const message=lastError?.message||"No available Gemini API key succeeded.";geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:message,lastErrorAt:new Date().toISOString(),lastHttpStatus:lastError?.httpStatus||null});throw lastError||new Error(message);
 }
 async function classifyGalleryPhoto(uid,imageBuffer){
  const prompt='Classify this image by visible content only. Do not infer anyone’s real gender or identity. Return ONLY valid JSON with category exactly one of: girls, boys, couples, funny, other. Use girls or boys only for a clear single-person portrait with feminine- or masculine-presenting visual styling; couples for two people presented as a pair; funny for memes, jokes, cartoons, humorous graphics; other for unclear, mixed, scenery, objects, or anything uncertain. JSON format: {"category":"other"}';
