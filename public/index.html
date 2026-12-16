@@ -796,7 +796,7 @@ function openToolCard(id){
  requestAnimationFrame(()=>{
   const modal=$("featureModal_"+item[0]),body=modal?.querySelector(".feature-body");
   if(!body)return;
-  const root=body;
+  const root=body.firstElementChild||body;
   const hideAll=()=>Array.from(root.children).forEach(x=>x.style.display="none");
   const showPanel=el=>{if(el)el.style.display="";};
   if(item[0]==="settings"){
@@ -881,7 +881,7 @@ setupTopPostingControls();
 function setupPostingGroupPicker(){
  const automation=document.querySelector("#featureModal_automation .feature-body");
  const section=automation?.querySelector("#postGroups")?.closest(".card");
- const root=automation;
+ const root=automation?.firstElementChild||automation;
  const modes=root?.querySelector(":scope > .two");
  if(!section||!modes)return;
  section.querySelector("h3").textContent="Choose Publishing Groups";
