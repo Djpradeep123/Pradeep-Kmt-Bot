@@ -271,6 +271,72 @@ input:focus,textarea:focus,select:focus{outline:none!important;border-color:#6e9
 #appView .topnav a{color:#d5dced}
 #appView button:focus-visible,#appView input:focus-visible,#appView textarea:focus-visible,#appView select:focus-visible{outline:2px solid var(--photo-accent)!important;outline-offset:2px}
 
+
+/* FINAL PHOTO-GLASS THEME: readable text over a visible rotating gallery background. */
+#dashboardBackdrop{background:#07101d!important}
+#dashboardBackdrop:after{background:linear-gradient(115deg,rgba(3,8,18,.30),rgba(4,10,22,.20) 52%,rgba(3,8,18,.34))!important}
+#dashboardBackdrop img{filter:brightness(.92) saturate(1.08)!important}
+#appView{color:#f7f9ff!important;color-scheme:dark}
+#appView .wrap,#appView main{color:#f7f9ff}
+#appView .card,
+#appView .stat,
+#appView .item,
+#appView .photo,
+#appView .gallery-photo-card,
+#appView .manual-post-preview,
+#appView .tool-photo-card,
+#appView .account-choice,
+#appView .feature-dialog,
+#appView .import-dialog,
+#appView .wa-panel,
+#appView .login-success,
+#appView .notice{
+ background:linear-gradient(145deg,hsla(var(--photo-hue,218),42%,17%,.64),rgba(5,11,23,.68))!important;
+ color:#f7f9ff!important;
+ border:1px solid hsla(var(--photo-hue,218),48%,78%,.30)!important;
+ box-shadow:0 12px 34px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.09)!important;
+ -webkit-backdrop-filter:blur(15px) saturate(125%)!important;
+ backdrop-filter:blur(15px) saturate(125%)!important
+}
+#appView header{background:rgba(5,11,23,.78)!important;-webkit-backdrop-filter:blur(18px)!important;backdrop-filter:blur(18px)!important}
+#appView .feature-head{background:rgba(9,18,34,.88)!important;color:#fff!important}
+#appView h1,#appView h2,#appView h3,#appView h4,
+#appView strong,#appView b,#appView label,
+#appView .wa-profile-main h2,#appView .wa-profile-number,
+#appView .stat strong,#appView .photo-card-number{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.38)}
+#appView p,#appView small,#appView .muted,
+#appView .wa-profile-meta,#appView .stat small,
+#appView .tool-photo-copy small{color:#e0e8f7!important}
+#appView .eyebrow,#appView .brand b{color:var(--photo-accent)!important}
+#appView .tag{background:rgba(5,12,25,.60)!important;color:#f4f7ff!important;border-color:hsla(var(--photo-hue,218),55%,78%,.40)!important}
+#appView input:not([type=checkbox]),#appView textarea,#appView select{
+ background:rgba(4,10,21,.78)!important;color:#fff!important;
+ border:1px solid rgba(210,225,255,.34)!important;
+ -webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important
+}
+#appView input::placeholder,#appView textarea::placeholder{color:#b9c7dc!important;opacity:1}
+#appView .btn{color:#fff!important;border-color:rgba(220,232,255,.38)!important;background:rgba(12,25,46,.78)!important}
+#appView .btn.primary,#appView button.primary{background:linear-gradient(115deg,var(--photo-accent-soft),var(--photo-accent))!important;color:#07111f!important;border-color:var(--photo-accent)!important;text-shadow:none!important}
+#appView .btn.danger,#appView button.danger{background:linear-gradient(120deg,#642d3a,#351923)!important;color:#ffe8eb!important;border-color:#d17b89!important}
+#appView .gallery-category span,#appView .gallery-category strong{color:#fff!important}
+#appView .gallery-category .folder-info{background:linear-gradient(180deg,transparent,rgba(3,8,18,.86))!important}
+#appView #automation .feature-body>.two>.card,
+#appView #automation .feature-body>.card,
+#appView #automation .feature-body .card{
+ background:linear-gradient(145deg,hsla(var(--photo-hue,218),42%,17%,.64),rgba(5,11,23,.68))!important;
+ color:#f7f9ff!important;border-color:hsla(var(--photo-hue,218),48%,78%,.30)!important;
+ -webkit-backdrop-filter:blur(15px)!important;backdrop-filter:blur(15px)!important
+}
+#appView #automation .feature-body .card *,
+#appView #automation .feature-body .two>.card *{color:inherit}
+#appView #automation .feature-body .btn.primary{color:#07111f!important}
+#appView button:focus-visible,#appView input:focus-visible,
+#appView textarea:focus-visible,#appView select:focus-visible{outline:2px solid var(--photo-accent)!important;outline-offset:2px}
+@media(max-width:480px){
+ #dashboardBackdrop:after{background:linear-gradient(115deg,rgba(3,8,18,.36),rgba(4,10,22,.26) 52%,rgba(3,8,18,.40))!important}
+ #appView .card,#appView .stat,#appView .tool-photo-card{ -webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important}
+}
+
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
