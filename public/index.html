@@ -674,6 +674,20 @@ async function rotateFeatureCardPhotos(){
 if(!dashboardBgTimer)dashboardBgTimer=setInterval(()=>{rotateDashboardBackground();rotateFeatureCardPhotos();},15000);
 async function deletePhoto(n){if(!confirm("Delete photo?"))return;await api("/gallery/"+n,{method:"DELETE"});loadGallery();}
 async function clearGallery(){if(!photos.length){$("galleryMessage").textContent="Photo gallery is already empty.";return;}if(!confirm("Delete all "+photos.length+" photos from your gallery? This cannot be undone."))return;const btn=$("clearGalleryBtn");btn.disabled=true;let removed=0,failed=0;for(const p of [...photos]){try{await api("/gallery/"+encodeURIComponent(p.name),{method:"DELETE"});removed++;}catch(e){failed++;}}await loadGallery();btn.disabled=false;$("galleryMessage").textContent=removed+" photos cleared"+(failed?"; "+failed+" could not be deleted.":".");}
+function updatePostingGroupCount(){
+ const host=$("postGroups");
+ if(!host)return;
+ let count=$("postingGroupCount");
+ if(!count){
+  count=document.createElement("p");
+  count.id="postingGroupCount";
+  count.className="small muted";
+  host.insertAdjacentElement("afterend",count);
+ }
+ const boxes=[...host.querySelectorAll('input[type="checkbox"]')];
+ const selected=boxes.filter(x=>x.checked).length;
+ count.textContent=boxes.length?selected+" of "+boxes.length+" publishing groups selected":"No publishing groups loaded yet.";
+}
 async function loadGroups(){
  const post=$("postGroups"),reply=$("replyGroups"),msg=$("automationMessage");
  if(post)post.innerHTML='<span class="muted">Loading WhatsApp groups…</span>';
