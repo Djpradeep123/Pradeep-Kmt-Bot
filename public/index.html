@@ -558,70 +558,153 @@ body.login-locked #appView{display:none!important;visibility:hidden!important;po
 
 
 
-/* ONE UNIFIED SKY-BLUE + MIDNIGHT GLASS THEME — SINGLE SOURCE OF TRUTH */
-:root{--bg:#d9f1ff;--text:#f4f8ff;--muted:#c5d3e9;--line:rgba(220,237,255,.24)}
-html,body{min-height:100%;background:#d9f1ff!important}
-body{color:#f4f8ff!important;background:radial-gradient(ellipse at 12% 4%,rgba(255,255,255,.9),transparent 34%),radial-gradient(ellipse at 90% 26%,rgba(113,190,231,.32),transparent 42%),linear-gradient(145deg,#e4f8ff 0%,#c9eaff 52%,#e0f5ff 100%)!important;background-attachment:fixed!important}
-#dashboardBackdrop{opacity:.10!important}
-#appView,#appView .wrap,#loginView{background:transparent!important;color:#f4f8ff!important}
-#appView header,#appView #overview,#appView section.card,#appView .card,#appView .quick-feature-section,
-#appView .stat,#appView .tool-photo-card,#appView .photo-import-workspace,#appView .photo-import-row,
-#appView .photo-action-card,#appView .item,#appView .photo,#appView .checks,#appView .notice,
+
+/* FINAL SOLID BLUE THEME + REAL MOBILE POSTING CONTROL LAYOUT */
+:root{--bg:#26365f;--text:#f5f7ff;--muted:#d0d9ee}
+html,body{min-height:100%;background:#26365f!important}
+body{background:#26365f!important;background-image:none!important;color:#f5f7ff!important}
+#dashboardBackdrop{display:none!important}
+#appView,#appView .wrap,#loginView{background:transparent!important;color:#f5f7ff!important}
+#appView header,#appView #overview,#appView section.card,#appView .card,
+#appView .quick-feature-section,#appView .stat,#appView .tool-photo-card,
+#appView .photo-import-workspace,#appView .photo-import-row,#appView .photo-action-card,
+#appView .item,#appView .photo,#appView .checks,#appView .notice,
 #appView .stack-list,#appView .folder,#appView .group-option,#appView .vip-name-card,
 #appView .top-login-strip,#appView #topPostingControls,#appView .top-posting-controls,
 #appView .top-posting-gap,#appView .login-success,#appView .quick-tile-icon,
 #loginView .login-card,#appView .import-dialog,#appView .wa-panel,#appView .feature-dialog,
 #appView [id^="featureModal"] .feature-dialog,#appView .feature-body .card{
- background:linear-gradient(145deg,rgba(25,39,79,.91),rgba(36,54,99,.84))!important;
- color:#f4f8ff!important;border:1px solid rgba(220,237,255,.25)!important;
- box-shadow:0 14px 34px rgba(27,71,112,.16),inset 0 1px 0 rgba(255,255,255,.10)!important;
- backdrop-filter:blur(14px) saturate(135%)!important;-webkit-backdrop-filter:blur(14px) saturate(135%)!important;
+ background:rgba(48,67,111,.94)!important;color:#f5f7ff!important;
+ border:1px solid rgba(222,233,255,.22)!important;
+ box-shadow:0 8px 22px rgba(5,13,35,.13),inset 0 1px rgba(255,255,255,.07)!important;
+ backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important;
 }
 #appView header,#appView #overview,#appView section.card,#appView .quick-feature-section,
-#appView #topPostingControls,#appView .top-posting-controls{border-radius:25px!important}
-#appView #accountStatusCard{background:linear-gradient(145deg,rgba(22,35,74,.96),rgba(43,60,108,.88))!important}
-#appView .stat,#appView .tool-photo-card,#appView .photo-import-workspace,#appView .photo-import-row,
-#appView .photo-action-card,#appView .item,#appView .photo,#appView .checks,
-#appView .stack-list,#appView .folder,#appView .group-option,#appView .vip-name-card,
-#appView .feature-body .card{background:rgba(31,48,91,.72)!important}
-#appView .quick-tile-icon{background:rgba(112,151,218,.22)!important}
+#appView #topPostingControls{border-radius:24px!important}
+#appView #accountStatusCard{background:rgba(34,49,88,.96)!important}
+#appView .stat,#appView .tool-photo-card,#appView .photo-import-workspace,
+#appView .photo-import-row,#appView .photo-action-card,#appView .item,
+#appView .photo,#appView .checks,#appView .stack-list,#appView .folder,
+#appView .group-option,#appView .vip-name-card,#appView .feature-body .card{
+ background:rgba(39,56,98,.96)!important
+}
 #appView h1,#appView h2,#appView h3,#appView h4,#appView p,#appView label,
 #appView strong,#appView small,#appView span,#appView .eyebrow,#appView .muted,
 #appView .tool-photo-copy strong,#appView .tool-photo-copy small,
-#appView .photo-import-copy strong,#appView .photo-import-copy span,#appView .photo-import-copy small,
-#appView .wa-profile-number,#appView .wa-profile-meta,#appView .stat small,#appView .stat strong,
-#appView .feature-body,#appView .feature-body label,#appView .feature-head h2,
-#appView .vip-name-title,#appView .vip-name-label,#appView .vip-name-sub,#appView .vip-name-note,
-#appView .vip-name-count,#appView #appFooter{color:#f1f6ff!important}
-#appView .eyebrow,#appView .stat small{color:#bacaff!important;letter-spacing:2px}
-#appView .muted,#appView p.muted,#appView .small.muted{color:#c5d3e9!important}
-#appView .tag,#appView .status,#appView .choice-status{background:rgba(130,166,231,.20)!important;color:#f2f7ff!important;border:1px solid rgba(220,237,255,.25)!important}
-#appView .topnav a{background:rgba(255,255,255,.10)!important;color:#f3f7ff!important;border:1px solid rgba(220,237,255,.18)!important}
+#appView .photo-import-copy strong,#appView .photo-import-copy span,
+#appView .photo-import-copy small,#appView .wa-profile-number,#appView .wa-profile-meta,
+#appView .stat small,#appView .stat strong,#appView .feature-body,
+#appView .feature-body label,#appView .feature-head h2,#appView .vip-name-title,
+#appView .vip-name-label,#appView .vip-name-sub,#appView .vip-name-note,
+#appView .vip-name-count,#appView #appFooter{color:#f3f6ff!important}
+#appView .eyebrow,#appView .stat small{color:#c4d1f3!important}
+#appView .muted,#appView p.muted,#appView .small.muted{color:#d0d9ee!important}
+#appView .topnav a{background:rgba(255,255,255,.09)!important;color:#f5f7ff!important;border:1px solid rgba(220,233,255,.16)!important}
 #appView input:not([type=checkbox]):not([type=range]):not([type=file]),
 #appView textarea,#appView select,#loginView input{
- background:rgba(11,24,57,.52)!important;color:#f4f8ff!important;border:1px solid rgba(220,237,255,.28)!important;
- box-shadow:inset 0 1px 6px rgba(0,0,0,.14)!important;backdrop-filter:blur(9px)!important;-webkit-backdrop-filter:blur(9px)!important
+ background:rgba(19,31,62,.62)!important;color:#f5f7ff!important;
+ border:1px solid rgba(220,233,255,.24)!important;box-shadow:none!important
 }
-#appView input::placeholder,#appView textarea::placeholder,#loginView input::placeholder{color:#b9c9e3!important}
-#appView input:focus,#appView textarea:focus,#appView select:focus{outline:2px solid rgba(146,185,255,.55)!important}
-#appView .btn,#appView button{background:rgba(121,155,220,.20)!important;color:#f5f8ff!important;border:1px solid rgba(220,237,255,.27)!important;box-shadow:0 6px 16px rgba(5,16,48,.14)!important}
-#appView .btn.primary,#appView button.primary{background:linear-gradient(120deg,rgba(91,130,218,.96),rgba(109,165,231,.94))!important;color:#fff!important;border-color:rgba(225,239,255,.4)!important}
-#appView .btn.danger,#appView button.danger{background:rgba(165,78,112,.52)!important;color:#fff!important;border-color:rgba(255,220,231,.28)!important}
-#appView button:disabled{opacity:.48}
-#appView .quick-feature-grid .tool-photo-card{background:rgba(31,48,91,.72)!important}
-#appView .feature-head{background:rgba(255,255,255,.08)!important}
-#appView .import-modal,#appView .feature-modal{background:rgba(9,19,46,.62)!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important}
-#appView .import-dialog,#appView .feature-dialog,#appView .wa-panel{background:linear-gradient(145deg,rgba(19,31,67,.98),rgba(35,53,96,.96))!important}
-#appView .feature-body .card{background:rgba(47,65,111,.72)!important}
-#appView .wa-float-btn{background:rgba(78,127,198,.92)!important;border:1px solid rgba(220,237,255,.35)!important}
-#appView .top-posting-gap label span{background:rgba(126,160,230,.24)!important;color:#fff!important}
-#appView input[type=range],#appView input[type=checkbox]{accent-color:#9bbdff}
-#loginView .login-card{background:linear-gradient(145deg,rgba(25,39,79,.94),rgba(36,54,99,.9))!important}
-#loginView .login-mark,#loginView .muted{color:#edf4ff!important}
-@media(max-width:700px){#appView header,#appView #overview,#appView section.card,#appView .quick-feature-section{border-radius:22px!important}}
+#appView input::placeholder,#appView textarea::placeholder,#loginView input::placeholder{color:#bac8e4!important}
+#appView .btn,#appView button{background:rgba(117,145,204,.25)!important;color:#fff!important;border:1px solid rgba(220,233,255,.23)!important;box-shadow:none!important}
+#appView .btn.primary,#appView button.primary{background:#668edb!important;color:#fff!important;border-color:#9bb8f2!important}
+#appView .btn.danger,#appView button.danger{background:#82566f!important;color:#fff!important;border-color:#b98da4!important}
+#appView button:disabled{opacity:.55}
+#appView .feature-head{background:rgba(24,39,76,.96)!important}
+#appView .feature-modal,#appView .import-modal{background:rgba(8,15,35,.72)!important;backdrop-filter:blur(7px)!important;-webkit-backdrop-filter:blur(7px)!important}
+#appView .import-dialog,#appView .feature-dialog,#appView .wa-panel{background:rgba(34,49,88,.99)!important}
+#appView .wa-float-btn{background:#527cbe!important;border:1px solid rgba(220,233,255,.3)!important}
+
+/* Quick-action cards: remove excessive glow and keep labels legible */
+#appView .quick-feature-section>h2{color:#f5f7ff!important}
+#appView .quick-feature-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+#appView .quick-feature-grid .tool-photo-card{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ min-height:122px!important;padding:14px 10px!important;gap:10px!important;
+ background:rgba(35,52,94,.98)!important;border:1px solid rgba(224,235,255,.25)!important;
+ box-shadow:none!important;filter:none!important
+}
+#appView .quick-feature-grid .tool-photo-card:before{display:none!important}
+#appView .quick-feature-grid .tool-photo-card:hover{transform:none!important;box-shadow:none!important}
+#appView .quick-feature-grid .quick-tile-icon{
+ width:52px!important;height:52px!important;flex:0 0 52px!important;
+ background:rgba(105,137,197,.24)!important;border:1px solid rgba(225,235,255,.2)!important;
+ box-shadow:none!important;filter:none!important
+}
+#appView .quick-feature-grid .quick-tile-icon span{filter:none!important;text-shadow:none!important}
+#appView .quick-feature-grid .tool-photo-copy{padding:0!important;text-align:center!important}
+#appView .quick-feature-grid .tool-photo-copy strong{color:#fff!important;font-size:12px!important;line-height:1.35!important}
+#appView .quick-feature-grid .tool-photo-copy small{color:#d0d9ee!important;font-size:10px!important;line-height:1.4!important}
+
+/* Critical fix: top-login-strip was a 3-column grid; appended controls got squeezed into one cell. */
+#appView .top-login-strip{
+ display:block!important;width:100%!important;min-width:0!important;
+ padding:0!important;margin:0 0 18px!important;background:transparent!important;
+ border:0!important;box-shadow:none!important;overflow:visible!important
+}
+#appView #topPostingControls{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+ align-items:stretch!important;gap:16px!important;width:100%!important;min-width:0!important;
+ box-sizing:border-box!important;padding:18px!important;margin:0!important;
+ background:rgba(43,61,105,.98)!important;overflow:visible!important
+}
+#appView #topPostingControls .top-posting-main{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+ gap:14px!important;width:100%!important;min-width:0!important
+}
+#appView #topPostingControls .login-success-slot{display:block!important;width:100%!important;min-width:0!important}
+#appView #topPostingControls .login-success{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ gap:12px!important;width:100%!important;min-height:58px!important;box-sizing:border-box!important;
+ padding:12px 14px!important;margin:0!important;border-radius:14px!important;
+ background:rgba(30,46,86,.92)!important;border:1px solid rgba(224,235,255,.18)!important
+}
+#appView #topPostingControls .login-success strong{font-size:13px!important;color:#fff!important}
+#appView #topPostingControls .login-success .small{font-size:11px!important;color:#d0d9ee!important}
+#appView #topPostingControls .compact-posting-buttons{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:10px!important;width:100%!important;min-width:0!important
+}
+#appView #topPostingControls .compact-posting-btn{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;min-width:0!important;min-height:58px!important;
+ margin:0!important;padding:12px 8px!important;box-sizing:border-box!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;font-size:14px!important;
+ border-radius:13px!important;position:static!important;transform:none!important
+}
+#appView #topPostingControls .top-posting-gap{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+ gap:14px!important;width:100%!important;min-width:0!important;
+ box-sizing:border-box!important;padding:16px!important;margin:0!important;
+ border-radius:15px!important;background:rgba(28,43,82,.96)!important;
+ border:1px solid rgba(224,235,255,.18)!important
+}
+#appView #topPostingControls .top-posting-gap label{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ flex-wrap:wrap!important;gap:8px!important;width:100%!important;margin:0!important;
+ color:#fff!important;font-size:13px!important
+}
+#appView #topPostingControls .top-posting-gap label span{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-width:68px!important;padding:7px 10px!important;border-radius:9px!important;
+ background:rgba(104,139,207,.25)!important;color:#fff!important
+}
+#appView #topPostingControls #postInterval{
+ display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+ margin:4px 0!important;accent-color:#a8c5ff!important
+}
+#appView #topPostingControls .top-posting-gap small{color:#d0d9ee!important}
+@media(max-width:560px){
+ #appView #topPostingControls{padding:15px!important;gap:13px!important}
+ #appView #topPostingControls .compact-posting-buttons{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ #appView #topPostingControls .compact-posting-btn{min-height:62px!important;font-size:13px!important}
+ #appView .quick-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:360px){
+ #appView #topPostingControls .compact-posting-buttons{grid-template-columns:1fr!important}
+}
 @media(prefers-reduced-transparency:reduce){
- #appView header,#appView #overview,#appView section.card,#appView .card,#appView .quick-feature-section,
- #appView .stat,#appView .tool-photo-card,#appView #topPostingControls,#loginView .login-card{background:rgba(25,39,79,.98)!important}
+ #appView #topPostingControls,#appView .card,#appView .tool-photo-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
 
 
