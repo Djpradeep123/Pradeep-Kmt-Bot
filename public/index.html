@@ -337,6 +337,33 @@ input:focus,textarea:focus,select:focus{outline:none!important;border-color:#6e9
  #appView .card,#appView .stat,#appView .tool-photo-card{ -webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important}
 }
 
+
+/* PHOTO-DRIVEN GLASS THEME + ROTATING FEATURE COVERS */
+#dashboardBackdrop:after{background:linear-gradient(115deg,rgba(3,8,18,.16),rgba(4,10,22,.10) 52%,rgba(3,8,18,.18))!important}
+#dashboardBackdrop img{filter:brightness(1) saturate(1.12)!important}
+#appView{--glass-surface:hsla(var(--photo-hue,218),42%,14%,.66);--glass-surface-strong:hsla(var(--photo-hue,218),46%,10%,.82);--glass-border:hsla(var(--photo-hue,218),58%,78%,.34);--glass-muted:#e2e9f5}
+#appView .card,#appView .stat,#appView .item,#appView .photo,#appView .gallery-photo-card,#appView .manual-post-preview,#appView .tool-photo-card,#appView .feature-dialog,#appView .import-dialog,#appView .wa-panel,#appView .vip-name-card,#appView .top-posting-controls,#appView .account-choice,#appView .login-success,#appView .notice{background:linear-gradient(140deg,var(--glass-surface),var(--glass-surface-strong))!important;color:#fff!important;border:1px solid var(--glass-border)!important;box-shadow:0 12px 34px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.09)!important;-webkit-backdrop-filter:blur(17px) saturate(135%)!important;backdrop-filter:blur(17px) saturate(135%)!important}
+#appView .feature-head{background:var(--glass-surface-strong)!important;color:#fff!important;border-color:var(--glass-border)!important}
+#appView .tool-photo-copy{background:transparent!important}
+#appView .tool-photo-copy strong,#appView .tool-photo-copy small,#appView .feature-head h2,#appView .feature-open h2{color:#fff!important;text-shadow:0 1px 4px #0008}
+#appView .card:after{background:linear-gradient(90deg,transparent,var(--photo-accent),transparent)!important;opacity:.35}
+#appView .stat small,#appView .muted,#appView p,#appView small,#appView .wa-profile-meta,#appView .tool-photo-copy small{color:var(--glass-muted)!important}
+#appView h1,#appView h2,#appView h3,#appView h4,#appView strong,#appView b,#appView label,#appView .stat strong,#appView .wa-profile-number{color:#fff!important;text-shadow:0 1px 3px #0007}
+#appView .eyebrow{color:var(--photo-accent)!important}
+#appView .tag{background:var(--glass-surface-strong)!important;color:#fff!important;border-color:var(--glass-border)!important}
+#appView .btn,#appView button.btn{background:linear-gradient(135deg,hsla(var(--photo-hue,218),42%,24%,.92),hsla(var(--photo-hue,218),48%,13%,.96))!important;color:#fff!important;border:1px solid var(--glass-border)!important}
+#appView .btn.primary,#appView button.primary{background:linear-gradient(115deg,var(--photo-accent-soft),var(--photo-accent))!important;color:#101522!important;border-color:var(--photo-accent)!important;text-shadow:none!important}
+#appView .btn.danger,#appView button.danger{background:linear-gradient(120deg,#713543,#351923)!important;color:#fff!important;border-color:#d17b89!important}
+#appView input:not([type=checkbox]),#appView textarea,#appView select,#appView .vip-name-input{background:rgba(3,9,20,.78)!important;color:#fff!important;border:1px solid var(--glass-border)!important}
+#appView input::placeholder,#appView textarea::placeholder{color:#c4cee0!important;opacity:1}
+#appView .photo-number,#appView .photo-card-meta{color:#fff!important;background:var(--glass-surface)!important}
+#appView #automation .feature-body .card,#appView #automation .feature-body>.two>.card,#appView #automation .feature-body>.card,#appView #automation .feature-body .row,#appView #automation .feature-body .top-posting-controls{background:linear-gradient(140deg,var(--glass-surface),var(--glass-surface-strong))!important;color:#fff!important;border-color:var(--glass-border)!important;-webkit-backdrop-filter:blur(17px)!important;backdrop-filter:blur(17px)!important}
+#appView #automation .feature-body .card *{color:inherit}
+#appView #automation .feature-body .btn.primary{color:#101522!important}
+#appView .tool-photo-cover img{transition:opacity .9s ease,transform 1.1s ease}
+#appView .tool-photo-cover img.photo-rotating-out{opacity:0;transform:scale(1.04)}
+@media(max-width:600px){#appView .tool-photo-cover{overflow:hidden}}
+
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
@@ -482,10 +509,30 @@ function renderGallery(){
  $("galleryList").innerHTML=filtered.map((p,i)=>'<div class="gallery-photo-card"><img loading="lazy" src="'+esc(p.url)+'" alt="'+esc(galleryCategoryNames[selectedGalleryCategory])+' photo '+(i+1)+'"><div class="photo-card-number">PHOTO #'+String(i+1).padStart(2,"0")+'</div>'+(p.credit?'<div class="photo-card-meta">'+esc(p.credit.author||"Author not listed")+' · '+esc(p.credit.license||"")+'</div><a class="small" href="'+esc(p.credit.sourcePage||"#")+'" target="_blank" rel="noopener">Photo credit & licence</a>':'')+'<button class="btn danger" style="width:100%;margin-top:7px" onclick="deletePhoto(\''+encodeURIComponent(p.name)+'\')">Delete</button></div>').join("")||'<p class="muted small" style="grid-column:1/-1">इस फोल्डर में अभी कोई फोटो नहीं है।</p>';
  loadGalleryCategoryCovers();
 }
-async function loadGallery(){let d=await api("/gallery");photos=d.files;$("photoCount").textContent=photos.length;if($("clearPhotoCount"))$("clearPhotoCount").textContent=photos.length;renderGallery();rotateDashboardBackground();}
+async function loadGallery(){let d=await api("/gallery");photos=d.files;$("photoCount").textContent=photos.length;if($("clearPhotoCount"))$("clearPhotoCount").textContent=photos.length;renderGallery();rotateDashboardBackground();rotateFeatureCardPhotos();}
 let dashboardBgTimer=null,dashboardBgObjectUrl=null,dashboardBgLastName="";
 async function rotateDashboardBackground(){const img=$("dashboardBackdropImage");if(!img)return;if(!Array.isArray(photos)||!photos.length){img.style.opacity="0";return;}let pool=photos.filter(p=>p&&p.url&&p.name!==dashboardBgLastName);if(!pool.length)pool=photos.filter(p=>p&&p.url);const photo=pool[Math.floor(Math.random()*pool.length)];if(!photo)return;try{const headers={...(token?{Authorization:"Bearer "+token}:{}),...(me?.role==="admin"&&selectedControlUserId?{"X-Control-User":selectedControlUserId}:{})};const response=await fetch(photo.url,{headers});if(!response.ok)throw new Error("Background photo unavailable");const nextUrl=URL.createObjectURL(await response.blob());const previousUrl=dashboardBgObjectUrl;img.style.opacity="0";const reveal=()=>{try{const canvas=document.createElement("canvas"),w=48,h=48;canvas.width=w;canvas.height=h;const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);const px=ctx.getImageData(0,0,w,h).data;let rr=0,gg=0,bb=0,n=0;for(let i=0;i<px.length;i+=16){rr+=px[i];gg+=px[i+1];bb+=px[i+2];n++;}rr/=n;gg/=n;bb/=n;const max=Math.max(rr,gg,bb)/255,min=Math.min(rr,gg,bb)/255,delta=max-min;let hue=0;if(delta){if(max===rr/255)hue=60*(((gg-bb)/255/delta)%6);else if(max===gg/255)hue=60*((bb-rr)/255/delta+2);else hue=60*((rr-gg)/255/delta+4);}hue=(hue+360)%360;document.getElementById("appView")?.style.setProperty("--photo-hue",String(Math.round(hue)));}catch{}img.style.opacity="1";if(previousUrl&&previousUrl!==nextUrl)URL.revokeObjectURL(previousUrl);};img.onload=reveal;img.src=nextUrl;dashboardBgObjectUrl=nextUrl;dashboardBgLastName=photo.name||photo.url;if(img.complete&&img.naturalWidth)reveal();}catch(e){if(!img.src)img.style.opacity="0";}}
-if(!dashboardBgTimer)dashboardBgTimer=setInterval(rotateDashboardBackground,15000);
+let featurePhotoObjectUrls=[];
+async function rotateFeatureCardPhotos(){
+ const targets=[...document.querySelectorAll("#appView .tool-photo-cover img")];
+ if(!targets.length||!Array.isArray(photos)||!photos.length)return;
+ const pool=photos.filter(p=>p&&p.url);if(!pool.length)return;
+ const shuffled=pool.slice().sort(()=>Math.random()-.5);
+ const headers={...(token?{Authorization:"Bearer "+token}:{}),...(me?.role==="admin"&&selectedControlUserId?{"X-Control-User":selectedControlUserId}:{})};
+ const nextUrls=[];
+ for(let i=0;i<targets.length;i++){
+  const photo=shuffled[i%shuffled.length];
+  try{
+   const response=await fetch(photo.url,{headers});if(!response.ok)continue;
+   const url=URL.createObjectURL(await response.blob());nextUrls.push(url);
+   const img=targets[i];img.classList.add("photo-rotating-out");
+   setTimeout(()=>{if(!img.isConnected){URL.revokeObjectURL(url);return;}img.onload=()=>img.classList.remove("photo-rotating-out");img.src=url;if(img.complete&&img.naturalWidth)img.classList.remove("photo-rotating-out");},350);
+  }catch{}
+ }
+ const previous=featurePhotoObjectUrls;featurePhotoObjectUrls=nextUrls;
+ setTimeout(()=>previous.forEach(url=>URL.revokeObjectURL(url)),1800);
+}
+if(!dashboardBgTimer)dashboardBgTimer=setInterval(()=>{rotateDashboardBackground();rotateFeatureCardPhotos();},15000);
 async function deletePhoto(n){if(!confirm("Delete photo?"))return;await api("/gallery/"+n,{method:"DELETE"});loadGallery();}
 async function clearGallery(){if(!photos.length){$("galleryMessage").textContent="Photo gallery is already empty.";return;}if(!confirm("Delete all "+photos.length+" photos from your gallery? This cannot be undone."))return;const btn=$("clearGalleryBtn");btn.disabled=true;let removed=0,failed=0;for(const p of [...photos]){try{await api("/gallery/"+encodeURIComponent(p.name),{method:"DELETE"});removed++;}catch(e){failed++;}}await loadGallery();btn.disabled=false;$("galleryMessage").textContent=removed+" photos cleared"+(failed?"; "+failed+" could not be deleted.":".");}
 async function loadGroups(){try{const [d,s]=await Promise.all([api("/groups"),api("/settings")]);groups=Array.isArray(d.groups)?d.groups:[];function checks(id,sel){$(id).innerHTML=groups.map(g=>'<label><input type="checkbox" value="'+esc(g.id)+'" '+(sel.includes(g.id)?"checked":"")+'> '+esc(g.name)+'</label>').join("")||'<span class="muted">No groups loaded.</span>';}checks("postGroups",s.autoPosting?.groupIds||[]);checks("replyGroups",s.autoReply?.groupIds||[]);$("automationMessage").textContent=groups.length+" groups loaded for "+(selectedControlUserId===me?.id?"your WhatsApp":"friend’s WhatsApp")+".";
