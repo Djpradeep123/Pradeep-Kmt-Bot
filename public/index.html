@@ -694,10 +694,73 @@ td,th{border-color:rgba(180,193,226,.12)!important}
 
 /* Keep import processing available, but remove its results panel from the dashboard view. */
 #importResultsSection{display:none!important}
+
+/* === TELEGRAM-INSPIRED APP SHELL === */
+:root{--tg-blue:#229ed9;--tg-blue-soft:rgba(34,158,217,.14);--tg-panel:#17212b;--tg-panel2:#202b36;--tg-line:rgba(168,190,208,.12)}
+body{background:#0e1621!important;color:#e8eef4}
+#dashboardBackdrop{background:radial-gradient(ellipse at 72% 8%,rgba(34,158,217,.12),transparent 40%),#0e1621}
+.tg-sidebar{position:fixed;z-index:120;left:18px;top:18px;bottom:18px;width:238px;padding:20px 13px;background:rgba(23,33,43,.94);border:1px solid var(--tg-line);border-radius:22px;box-shadow:0 18px 55px rgba(0,0,0,.32);backdrop-filter:blur(22px);display:flex;flex-direction:column;gap:6px}
+.tg-brand{display:flex;align-items:center;gap:11px;padding:5px 9px 22px;border-bottom:1px solid var(--tg-line);margin-bottom:13px}
+.tg-brand-icon{width:39px;height:39px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#229ed9,#1677b5);font-weight:900;color:white;font-size:19px}
+.tg-brand b{display:block;font-size:12px;letter-spacing:1.1px}.tg-brand small{display:block;color:#8da2b5;font-size:9px;letter-spacing:1.7px;margin-top:3px}
+.tg-nav-label{font-size:9px;letter-spacing:1.8px;color:#71889a;font-weight:800;padding:13px 12px 5px}
+.tg-nav-item{display:flex;align-items:center;gap:13px;width:100%;padding:12px 13px;border:0;border-radius:12px;background:transparent;color:#aebdca;text-align:left;font-size:13px;font-weight:650;cursor:pointer}
+.tg-nav-item span{width:20px;text-align:center;font-size:17px;color:#8ca5b8}
+.tg-nav-item:hover,.tg-nav-item.active{background:var(--tg-blue-soft);color:#eaf7ff}
+.tg-nav-item.active span{color:#55c5f4}
+.tg-sidebar-bottom{margin-top:auto;padding:14px 10px 4px;border-top:1px solid var(--tg-line);font-size:10px;color:#8298a9;display:flex;align-items:center;gap:8px}
+.tg-online-dot{width:7px;height:7px;border-radius:50%;background:#36c98f;box-shadow:0 0 10px #36c98f}
+#appView>header{margin:16px 22px 0 276px!important;min-height:62px;padding:10px 17px!important;border-radius:16px!important;background:rgba(23,33,43,.92)!important;border:1px solid var(--tg-line)!important;box-shadow:0 8px 30px rgba(0,0,0,.2)!important}
+#appView>header .topnav{display:none}
+#appView>header .brand{font-size:12px}
+#appView>.wrap{margin-left:258px;max-width:none;width:auto;padding:22px 24px 80px}
+#overview{background:rgba(23,33,43,.84)!important;border:1px solid var(--tg-line)!important;border-radius:20px!important;box-shadow:0 16px 45px rgba(0,0,0,.2)!important}
+#overview:before{background:linear-gradient(90deg,transparent,#229ed9,transparent)}
+#overview .stat{background:#202b36!important;border:1px solid var(--tg-line)!important;box-shadow:none!important}
+#overview .stat:after{background:rgba(34,158,217,.1)}
+#overview .stat strong{color:#f0f6fb}
+.card,#appView .card{background:#17212b!important;border:1px solid var(--tg-line)!important;border-radius:18px!important;box-shadow:0 12px 35px rgba(0,0,0,.18)!important}
+.quick-feature-section{background:rgba(23,33,43,.76)!important;border:1px solid var(--tg-line)!important;border-radius:20px!important}
+.tool-photo-card,.quick-feature-card,.feature-card{background:#202b36!important;border:1px solid var(--tg-line)!important;border-radius:15px!important;box-shadow:none!important}
+.tool-photo-card:hover,.quick-feature-card:hover,.feature-card:hover{border-color:rgba(34,158,217,.55)!important}
+button,.btn{border-radius:11px!important}
+.btn.primary,.primary{background:#229ed9!important;border-color:#229ed9!important;box-shadow:none!important}
+input,textarea,select{background:#0e1621!important;border:1px solid rgba(168,190,208,.18)!important;border-radius:10px!important}
+.tg-mobile-bar{display:none}
+@media(max-width:900px){
+ .tg-sidebar{width:205px;left:10px;top:10px;bottom:10px}
+ #appView>header{margin-left:228px!important;margin-right:10px!important}
+ #appView>.wrap{margin-left:215px;padding:18px 13px 60px}
+}
+@media(max-width:680px){
+ .tg-sidebar{display:none}
+ #appView>header{margin:9px 10px 0!important;min-height:56px}
+ #appView>.wrap{margin:0!important;padding:14px 11px 88px}
+ .tg-mobile-bar{position:fixed;z-index:150;display:flex;left:10px;right:10px;bottom:10px;justify-content:space-around;gap:3px;padding:8px 5px calc(8px + env(safe-area-inset-bottom));border:1px solid var(--tg-line);border-radius:17px;background:rgba(23,33,43,.96);box-shadow:0 12px 40px rgba(0,0,0,.45);backdrop-filter:blur(22px)}
+ .tg-mobile-bar button,.tg-mobile-bar a{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;border:0;color:#8fa4b5;text-decoration:none;font-size:9px;padding:4px 0;min-width:0}
+ .tg-mobile-bar button span,.tg-mobile-bar a span{font-size:18px;line-height:20px}
+ .tg-mobile-bar .active{color:#55c5f4}
+ #overview{padding:16px!important}
+ #overview .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
-<div id="appView" class="hidden"><header><div class="brand"><i>♛</i>PRADEEP <b>KMT</b></div><nav class="topnav"><a href="#overview">Overview</a><a href="#" onclick="openFeaturePopup('content');return false">Content</a><a href="#" onclick="openFeaturePopup('photos');return false">Photos</a><a href="#" onclick="openFeaturePopup('automation');return false">Automation</a><a href="#" onclick="openFeaturePopup('settings');return false">Settings</a><a href="#" id="adminNav" class="hidden" onclick="openFeaturePopup('admin');return false">Admin</a></nav><div class="row"><span class="tag" id="whoami">Account</span><button class="btn" onclick="logout()">Log out</button></div></header>
+<div id="appView" class="hidden">
+<aside class="tg-sidebar" aria-label="Main navigation">
+ <div class="tg-brand"><span class="tg-brand-icon">P</span><span><b>PRADEEP KMT</b><small>BOT CONTROL</small></span></div>
+ <div class="tg-nav-label">WORKSPACE</div>
+ <a class="tg-nav-item active" href="#overview"><span>⌂</span>Overview</a>
+ <button class="tg-nav-item" type="button" onclick="openFeaturePopup('content')"><span>▤</span>Content Manager</button>
+ <button class="tg-nav-item" type="button" onclick="openFeaturePopup('photos')"><span>▧</span>Photo Studio</button>
+ <button class="tg-nav-item" type="button" onclick="openFeaturePopup('automation')"><span>⚡</span>Automation</button>
+ <div class="tg-nav-label">PREFERENCES</div>
+ <button class="tg-nav-item" type="button" onclick="openFeaturePopup('settings')"><span>⚙</span>Settings</button>
+ <button class="tg-nav-item hidden" id="adminSideNav" type="button" onclick="openFeaturePopup('admin')"><span>♙</span>Admin</button>
+ <div class="tg-sidebar-bottom"><span class="tg-online-dot"></span><span>Control center active</span></div>
+</aside>
+<div class="tg-mobile-bar"><a class="active" href="#overview"><span>⌂</span>Home</a><button onclick="openFeaturePopup('content')"><span>▤</span>Content</button><button onclick="openFeaturePopup('photos')"><span>▧</span>Photos</button><button onclick="openFeaturePopup('automation')"><span>⚡</span>Auto</button><button onclick="openFeaturePopup('settings')"><span>⚙</span>Settings</button></div>
+<header><div class="brand"><i>♛</i>PRADEEP <b>KMT</b></div><nav class="topnav"><a href="#overview">Overview</a><a href="#" onclick="openFeaturePopup('content');return false">Content</a><a href="#" onclick="openFeaturePopup('photos');return false">Photos</a><a href="#" onclick="openFeaturePopup('automation');return false">Automation</a><a href="#" onclick="openFeaturePopup('settings');return false">Settings</a><a href="#" id="adminNav" class="hidden" onclick="openFeaturePopup('admin');return false">Admin</a></nav><div class="row"><span class="tag" id="whoami">Account</span><button class="btn" onclick="logout()">Log out</button></div></header>
 <main class="wrap">
 <div class="top-login-strip"><div class="login-success"><span class="login-success-icon">✓</span><div><strong>LOGIN SUCCESS</strong><span class="small muted">Dashboard unlocked</span></div></div><div id="accountChooser" class="top-account-chooser hidden"><div id="accountChoiceList" class="account-choice-grid"></div><p id="accountChooserMessage" class="muted small"></p></div></div>
 
