@@ -1915,6 +1915,62 @@ body{background:linear-gradient(140deg,#dfe3f5 0%,#f0effb 48%,#e2e6f7 100%)!impo
  #appView .tool-photo-copy strong{font-size:11px!important}
 }
 
+
+/* === FINAL MOBILE-FIRST OWNER DASHBOARD REDESIGN === */
+#loginView.hidden,#loginView[style*="display: none"],body:not(.login-locked) #loginView{display:none!important;visibility:hidden!important;pointer-events:none!important}
+body.login-locked #loginView{display:grid!important;visibility:visible!important;pointer-events:auto!important}
+body.login-locked #appView{display:none!important}
+#appView{background:transparent!important;color:#f5f3ff!important}
+#appView header{position:relative!important;top:auto!important;display:grid!important;grid-template-columns:1fr auto!important;gap:12px!important;margin:12px 12px 0!important;padding:14px!important;border-radius:22px!important;background:linear-gradient(125deg,rgba(20,22,48,.96),rgba(43,39,91,.94))!important;border:1px solid rgba(184,169,255,.28)!important;box-shadow:0 16px 42px rgba(8,7,30,.28)!important}
+#appView header .brand{font-size:15px!important;letter-spacing:2px!important}
+#appView header .topnav{grid-column:1/-1!important;grid-row:2!important;display:flex!important;justify-content:flex-start!important;gap:7px!important;width:100%!important;padding:7px 0 0!important;border-top:1px solid rgba(255,255,255,.12)!important}
+#appView header .topnav a{flex:0 0 auto!important;padding:9px 12px!important;border-radius:12px!important;background:rgba(255,255,255,.075)!important;color:#e6e0ff!important;font-size:11px!important;font-weight:800!important}
+#appView header>.row{grid-column:2!important;grid-row:1!important;display:flex!important;align-items:center!important;gap:8px!important;margin:0!important}
+#appView .photo-session-counter{padding:7px 10px!important;border-radius:14px!important;background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.17)!important}
+#appView .wrap{max-width:1180px!important;padding:20px 13px 70px!important}
+#appView .top-login-strip{display:none!important}
+#overview{position:relative!important;padding:24px!important;border-radius:26px!important;background:linear-gradient(145deg,rgba(25,27,59,.94),rgba(39,34,82,.91))!important;border:1px solid rgba(188,174,255,.28)!important;box-shadow:0 22px 60px rgba(10,8,37,.25)!important;overflow:hidden!important}
+#overview:after{content:"";position:absolute;width:230px;height:230px;right:-100px;top:-125px;border-radius:50%;background:rgba(155,128,255,.16);filter:blur(5px);pointer-events:none}
+#overview #dashboardEyebrow{color:#c5b8ff!important;font-size:10px!important;letter-spacing:2.8px!important}
+#overview h1{font-size:clamp(27px,6vw,42px)!important;line-height:1.12!important;color:#fff!important;text-shadow:none!important}
+#overview #dashboardDescription{color:#d0cce8!important;max-width:620px!important}
+#overview .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+#overview .stat{min-height:98px!important;padding:15px!important;border-radius:18px!important;background:rgba(255,255,255,.075)!important;border:1px solid rgba(255,255,255,.13)!important;box-shadow:none!important}
+#overview .stat small{color:#c5bce9!important}
+#overview .stat strong{font-size:26px!important;color:#fff!important}
+#accountStatusCard{display:block!important;min-height:0!important;margin-top:12px!important;padding:16px!important;border-radius:18px!important;background:rgba(255,255,255,.075)!important;border:1px solid rgba(255,255,255,.13)!important}
+#accountStatusCard .eyebrow{color:#c7bbff!important}
+#accountStatusCard .wa-profile-main h2,#accountStatusCard .wa-profile-number,#accountStatusCard .wa-profile-meta{color:#f4f0ff!important}
+#appView .quick-feature-section{padding:20px!important;border-radius:24px!important;background:rgba(19,20,48,.9)!important;border:1px solid rgba(180,168,245,.2)!important}
+#appView .quick-feature-section>h2{color:#fff!important}
+#appView .quick-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+#appView .tool-photo-card{min-height:82px!important;padding:12px!important;border-radius:17px!important;background:linear-gradient(145deg,rgba(66,59,125,.55),rgba(28,29,63,.82))!important;border:1px solid rgba(190,178,255,.2)!important;box-shadow:none!important}
+#appView .tool-photo-copy strong{color:#fff!important;font-size:12px!important}
+#appView .tool-photo-copy small{color:#c8c2e5!important}
+#appView #content,#appView #photos,#appView #automation,#appView #settings,#appView #admin{padding:20px!important;border-radius:23px!important;background:linear-gradient(145deg,rgba(25,27,58,.96),rgba(15,18,42,.96))!important;border:1px solid rgba(181,169,244,.2)!important}
+#appView #content h2,#appView #photos h2,#appView #automation h2,#appView #settings h2,#appView #admin h2{color:#fff!important}
+#appView .card{color:#f5f3ff!important}
+#appView .top-posting-controls{display:block!important;padding:15px!important;margin:14px 0!important;border-radius:18px!important;background:rgba(22,23,54,.94)!important;border:1px solid rgba(180,168,245,.2)!important}
+#appView .top-posting-modes{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+#appView .top-mode{min-width:0!important;background:rgba(255,255,255,.06)!important;border-radius:14px!important}
+#appView .top-posting-gap{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important}
+#appView input[type=range]{max-width:100%!important;accent-color:#aa91ff!important}
+@media(max-width:560px){
+ #appView header{grid-template-columns:1fr!important;margin:8px 8px 0!important;padding:12px!important}
+ #appView header .brand{grid-column:1!important;grid-row:1!important}
+ #appView header>.row{grid-column:1!important;grid-row:2!important;justify-content:space-between!important}
+ #appView header .topnav{grid-column:1!important;grid-row:3!important}
+ #appView header .topnav a{font-size:10px!important;padding:8px 10px!important}
+ #appView .wrap{padding:14px 9px 55px!important}
+ #overview{padding:17px!important;border-radius:21px!important}
+ #overview .stat{min-height:82px!important;padding:12px!important}
+ #overview .stat strong{font-size:23px!important}
+ #appView .quick-feature-section{padding:14px!important}
+ #appView .quick-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #appView .tool-photo-card{min-height:96px!important;align-items:flex-start!important;flex-direction:column!important;gap:7px!important}
+ #appView .top-posting-modes{grid-template-columns:1fr!important}
+}
+
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="pin" type="password" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" minlength="3" autocomplete="one-time-code" placeholder="3-Digit Login Code" aria-label="3-Digit Login Code" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
