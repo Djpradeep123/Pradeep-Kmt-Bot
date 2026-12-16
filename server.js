@@ -764,7 +764,7 @@ function resetScheduler(uid,runImmediately=false){
   const cycleStartedAt=Date.now();
   const current=readData(uid).settings?.autoPosting||{};
   const modes=[];if(current.manualEnabled)modes.push("manual");if(current.aiEnabled)modes.push("ai");
-  if(!modes.length){timers.delete(uid);return;}
+  if(!modes.length){timers.delete(uid);activePostingCycles.delete(uid);return;}
   const last=postingModeTurn.get(uid)||"ai";
   const mode=modes.length===1?modes[0]:(last==="manual"?"ai":"manual");
   postingModeTurn.set(uid,mode);
