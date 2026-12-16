@@ -405,6 +405,15 @@ async function handleSelfChatTextDocumentImport(uid,m,sock){
  return true;
 }
 async function handleSelfChatPostingCommand(uid,command,waSocket,jid,m){
+ const numeric=String(command||"").trim();
+ if(/^(?:[0-9]|1[0-9]|20)$/.test(numeric)){
+  const requested=Number(numeric),minimumSeconds=60,effectiveSeconds=Math.max(minimumSeconds,requested);
+  const d=readData(uid);d.settings=d.settings||{};const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
+  cfg.intervalSeconds=effectiveSeconds;writeData(uid,d);resetScheduler(uid);
+  await sendSelfChatNotice(uid,"⏱️ *POSTING GAP UPDATED*\nआपका नंबर: *"+requested+"*\nसुरक्षित न्यूनतम अंतराल: *"+effectiveSeconds+" सेकंड*\nयह एक ही Gap AI और Manual Posting दोनों पर लागू है।\nWhatsApp की सुरक्षा के लिए 60 सेकंड से कम Gap स्वीकार नहीं किया जाता।");
+  termLog("OK","Self Chat posting gap set · requested="+requested+"s · effective="+effectiveSeconds+"s · "+uid);
+  return true;
+ }
  const map={AS:{mode:"ai",enabled:true,label:"AI PHOTO POSTING"},ASS:{mode:"ai",enabled:false,label:"AI PHOTO POSTING"},MS:{mode:"manual",enabled:true,label:"MANUAL PHOTO POSTING"},MSS:{mode:"manual",enabled:false,label:"MANUAL PHOTO POSTING"}};
  const action=map[String(command||"").trim().toUpperCase()];if(!action)return false;
  if(action.enabled&&!waSocket?.user){await sendSelfChatNotice(uid,"⚠️ WhatsApp connected नहीं है। पहले Dashboard से connect करें।");return true;}
@@ -733,7 +742,7 @@ function resetScheduler(uid){
  const getIntervalMs=()=>{
   const latest=readData(uid).settings?.autoPosting||{};
   const value=Number(latest.intervalSeconds);
-  return Math.max(0,Math.min(20,Number.isFinite(value)?value:1))*1000;
+  return Math.max(60,Math.min(3600,Number.isFinite(value)?value:60))*1000;
  };
  const run=async()=>{
   const cycleStartedAt=Date.now();
