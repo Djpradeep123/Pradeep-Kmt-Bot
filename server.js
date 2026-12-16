@@ -59,6 +59,12 @@ function logPostSkip(uid,mode,reason){
  termLog("INFO",mode.toUpperCase()+" posting waiting: "+signature+" · check Dashboard");
 }
 function clearPostSkip(uid,mode){postSkipNotices.delete(uid+":"+mode);}
+function stopPostingMode(uid,mode,reason){
+ const d=readData(uid);d.settings=d.settings||{};const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
+ const flag=mode==="manual"?"manualEnabled":"aiEnabled";cfg[flag]=false;cfg.enabled=!!(cfg.manualEnabled||cfg.aiEnabled);
+ cfg[mode+"StopReason"]=String(reason||"Posting requirement failed.");cfg[mode+"StoppedAt"]=new Date().toISOString();
+ writeData(uid,d);logPostSkip(uid,mode,"STOPPED: "+cfg[mode+"StopReason"]);
+}
 
 
 fs.mkdirSync(path.dirname(STORE_FILE), {recursive:true});
@@ -413,10 +419,10 @@ async function scheduledPost(uid,mode){
  const groups=cfg.groupIds||[];if(!groups.length){logPostSkip(uid,mode,"no Auto Posting Groups selected");return;}
  const groupId=choose(groups);if(!groupId){logPostSkip(uid,mode,"no valid group selected");return;}
  const photos=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
- if(!photos.length){logPostSkip(uid,mode,"Photo Studio is empty");return;}
+ if(!photos.length){stopPostingMode(uid,mode,"Photo Studio is empty. Add a photo and start this mode again from Dashboard.");return;}
  const manualItems=[...(data.shayari||[]).map(x=>({...x,type:"shayari"})),...(data.jokes||[]).map(x=>({...x,type:"jokes"}))];
- if(mode==="manual"&&!manualItems.length){logPostSkip(uid,mode,"no saved Shayari/Jokes (add content in Dashboard)");return;}
- if(mode==="ai"&&!getGeminiKey(uid)){logPostSkip(uid,mode,"Gemini API key is not configured");return;}
+ if(mode==="manual"&&!manualItems.length){stopPostingMode(uid,mode,"Manual queue is empty (no Shayari/Jokes). Add content and start Manual again from Dashboard.");return;}
+ if(mode==="ai"&&!getGeminiKey(uid)){stopPostingMode(uid,mode,"Gemini API key is missing. Fix the key and start AI again from Dashboard.");return;}
  termLog("INFO",mode.toUpperCase()+" posting attempt · group "+groupId+" · photos "+photos.length+" · content "+manualItems.length+" · user "+uid);
  let photo=null,buf=null,caption="",chosenItem=null;
  if(mode==="manual"){
@@ -424,11 +430,10 @@ async function scheduledPost(uid,mode){
   chosenItem=choose(manualItems);if(!chosenItem)return;
   photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));caption=String(chosenItem.text||"");
  }else{
-  if(!getGeminiKey(uid))return;
   photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));
   caption=await geminiText(uid,"Look carefully at the attached photo and choose the most suitable format for its visible subject and mood: either a short original Hindi shayari (2-4 lines) OR a clean, funny Hindi joke (1-3 lines). Make the text specifically relevant to what is visible in the photo. If you write shayari, naturally add 2-4 tasteful emojis at meaningful places between the lines or after emotionally important words (for example ❤️ 🥀 ✨ 🌙 🌹); choose emojis that match the meaning and mood, and do not overload the text. If you write a joke, use at most one fitting emoji only when it improves the punchline. Return only the Hindi text, with no label, explanation, hashtags, or quotation marks.",buf,mimeFrom(photo));
  }
- if(!caption.trim())return;
+ if(!caption.trim()){stopPostingMode(uid,mode,"Posting caption is empty. Fix the content/API issue and start this mode again from Dashboard.");return;}
  const postFormat=getSharedPostFormat();
  if(postFormat)caption=applySelfChatFormat(caption,postFormat);
  const wm=data.settings?.watermarkEnabled===false?"":String(data.settings?.watermark||"Pradeep kmt");
@@ -474,7 +479,12 @@ function resetScheduler(uid){
   const last=postingModeTurn.get(uid)||"ai";
   const mode=modes.length===1?modes[0]:(last==="manual"?"ai":"manual");
   postingModeTurn.set(uid,mode);
-  try{await scheduledPost(uid,mode);}catch(e){termLog("ERROR",mode+" posting failed · user "+uid+" · "+e.message);}
+  try{await scheduledPost(uid,mode);}catch(e){
+   const currentSock=sockets.get(uid);
+   if(!currentSock?.user){logPostSkip(uid,mode,"WhatsApp disconnected during posting; waiting for reconnect.");}
+   else stopPostingMode(uid,mode,e.message||"Posting failed.");
+   termLog("ERROR",mode+" posting failed · user "+uid+" · "+e.message);
+  }
   const latest=readData(uid).settings?.autoPosting||{};
   if(latest.manualEnabled||latest.aiEnabled){
    const nextSeconds=Math.max(0,Math.min(20,Number.isFinite(Number(latest.intervalSeconds))?Number(latest.intervalSeconds):1));
