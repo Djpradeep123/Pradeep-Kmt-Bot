@@ -52,9 +52,9 @@ function logPostSkip(uid,mode,reason){
 function clearPostSkip(uid,mode){postSkipNotices.delete(uid+":"+mode);}
 function stopPostingMode(uid,mode,reason){
  const d=readData(uid);d.settings=d.settings||{};const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
- const flag=mode==="manual"?"manualEnabled":"aiEnabled";cfg[flag]=false;cfg.enabled=!!(cfg.manualEnabled||cfg.aiEnabled);
+ const flag=mode==="manual"?"manualEnabled":"aiEnabled";const wasEnabled=!!cfg[flag];cfg[flag]=false;cfg.enabled=!!(cfg.manualEnabled||cfg.aiEnabled);
  cfg[mode+"StopReason"]=String(reason||"Posting requirement failed.");cfg[mode+"StoppedAt"]=new Date().toISOString();
- writeData(uid,d);logPostSkip(uid,mode,"STOPPED: "+cfg[mode+"StopReason"]);
+ writeData(uid,d);if(wasEnabled)sendSelfChatNotice(uid,(mode==="manual"?"⏹️ *MANUAL PHOTO POSTING STOPPED*":"⏹️ *AI PHOTO POSTING STOPPED*")+"\\nReason: "+cfg[mode+"StopReason"]).catch(e=>termLog("WARN","Auto-stop notice failed · "+e.message));logPostSkip(uid,mode,"STOPPED: "+cfg[mode+"StopReason"]);
 }
 
 
@@ -299,7 +299,7 @@ async function handleSelfChatPhotoImport(uid,ev,sock){
    }
   }catch(e){state.pendingFailed++;termLog("WARN","Self Chat photo import failed · "+(e.message||String(e)));}
   const oldFlush=selfChatPhotoFlushTimers.get(uid);if(oldFlush)clearTimeout(oldFlush);
-  selfChatPhotoFlushTimers.set(uid,setTimeout(()=>{selfChatPhotoFlushTimers.delete(uid);flushSelfChatPhotoSummary(uid).catch(e=>termLog("ERROR","Self Chat photo summary failed · "+e.message));},2500));
+  selfChatPhotoFlushTimers.set(uid,setTimeout(()=>{selfChatPhotoFlushTimers.delete(uid);flushSelfChatPhotoSummary(uid).catch(e=>termLog("ERROR","Self Chat photo summary failed · "+e.message));},8000));
   const oldIdle=selfChatPhotoIdleTimers.get(uid);if(oldIdle)clearTimeout(oldIdle);
   selfChatPhotoIdleTimers.set(uid,setTimeout(async()=>{
    selfChatPhotoIdleTimers.delete(uid);const latest=selfChatPhotoImports.get(uid);if(!latest?.armed)return;
