@@ -54,7 +54,7 @@ function stopPostingMode(uid,mode,reason){
  const d=readData(uid);d.settings=d.settings||{};const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
  const flag=mode==="manual"?"manualEnabled":"aiEnabled";const wasEnabled=!!cfg[flag];cfg[flag]=false;cfg.enabled=!!(cfg.manualEnabled||cfg.aiEnabled);
  cfg[mode+"StopReason"]=String(reason||"Posting requirement failed.");cfg[mode+"StoppedAt"]=new Date().toISOString();
- writeData(uid,d);if(wasEnabled)sendSelfChatNotice(uid,(mode==="manual"?"⏹️ *MANUAL PHOTO POSTING STOPPED*":"⏹️ *AI PHOTO POSTING STOPPED*")+"\\nReason: "+cfg[mode+"StopReason"]).catch(e=>termLog("WARN","Auto-stop notice failed · "+e.message));logPostSkip(uid,mode,"STOPPED: "+cfg[mode+"StopReason"]);
+ writeData(uid,d);if(wasEnabled)sendSelfChatNotice(uid,(mode==="manual"?"⏹️ *MANUAL PHOTO POSTING STOPPED*":"⏹️ *AI PHOTO POSTING STOPPED*")+"\nReason: "+cfg[mode+"StopReason"]).catch(e=>termLog("WARN","Auto-stop notice failed · "+e.message));logPostSkip(uid,mode,"STOPPED: "+cfg[mode+"StopReason"]);
 }
 
 
