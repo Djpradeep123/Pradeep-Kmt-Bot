@@ -871,22 +871,8 @@ app.post("/api/gemini/key/verify-all",async(req,res)=>{
  const good=remaining.filter(x=>x.status==="active").length;
  res.json({ok:good>0,verified:good,total:remaining.length,results,keys:publicGeminiKeys(uid),message:good+" / "+remaining.length+" keys verified · "+(snapshot.length-remaining.length)+" removed during verification"});
 });
-app.delete("/api/gemini/key/:id",(req,res)=>{
- const uid=req.controlUserId,id=String(req.params.id||""),d=readData(uid);d.settings=d.settings||{};
- const list=Array.isArray(d.settings.geminiApiKeys)?d.settings.geminiApiKeys:[],
- next=list.filter(x=>String(x.id)!==id);
- let removed=false;
- if(next.length!==list.length){removed=true;d.settings.geminiApiKeys=next;}
- // Support older installations where the first key was stored separately as geminiApiKey.
- if(id==="legacy"&&typeof d.settings.geminiApiKey==="string"&&d.settings.geminiApiKey.trim()){delete d.settings.geminiApiKey;removed=true;}
- if(!removed)return res.status(404).json({ok:false,error:"Gemini API Key not found.",keys:publicGeminiKeys(uid)});
- // Never allow an old legacy field to silently repopulate the list after the final key is deleted.
- if(next.length===0)delete d.settings.geminiApiKey;
- if(d.settings.geminiActiveKeyId===id||next.length===0)delete d.settings.geminiActiveKeyId;
- writeData(uid,d);
- const keys=publicGeminiKeys(uid);
- res.set("Cache-Control","no-store").json({ok:true,deletedId:id,keyCount:keys.length,keys});
-});
+app.delete("/api/gemini/keys",(req,res)=>{const uid=req.controlUserId,d=readData(uid);d.settings=d.settings||{};const previous=Array.isArray(d.settings.geminiApiKeys)?d.settings.geminiApiKeys:[],legacy=typeof d.settings.geminiApiKey==="string"&&d.settings.geminiApiKey.trim().length>0;d.settings.geminiApiKeys=[];delete d.settings.geminiApiKey;delete d.settings.geminiActiveKeyId;writeData(uid,d);res.set("Cache-Control","no-store").json({ok:true,deletedCount:previous.length+(legacy&&!previous.some(x=>x.id==="legacy")?1:0),keyCount:0,keys:[]});});
+app.delete("/api/gemini/key/:id",(req,res)=>{const uid=req.controlUserId,id=String(req.params.id||""),d=readData(uid);d.settings=d.settings||{};const list=Array.isArray(d.settings.geminiApiKeys)?d.settings.geminiApiKeys:[],index=list.findIndex((x,i)=>String(x?.id??i)===id),next=list.filter((x,i)=>i!==index);let removed=index>=0;if(removed)d.settings.geminiApiKeys=next;if(id==="legacy"&&typeof d.settings.geminiApiKey==="string"&&d.settings.geminiApiKey.trim()){delete d.settings.geminiApiKey;removed=true;}if(!removed)return res.status(404).json({ok:false,error:"Gemini API Key not found.",keys:publicGeminiKeys(uid)});if(next.length===0)delete d.settings.geminiApiKey;if(d.settings.geminiActiveKeyId===id||next.length===0)delete d.settings.geminiActiveKeyId;writeData(uid,d);const keys=publicGeminiKeys(uid);res.set("Cache-Control","no-store").json({ok:true,deletedId:id,keyCount:keys.length,keys});});
 app.post("/api/gemini/key/test",async(req,res)=>{const uid=req.controlUserId;try{await geminiText(uid,"Reply with exactly: GEMINI_OK",null,null);res.json({ok:true,activated:true,message:"Gemini connection successful.",keys:publicGeminiKeys(uid)});}catch(e){res.status(502).json({ok:false,error:e.message,activated:false,status:geminiStatus(uid),keys:publicGeminiKeys(uid)});}});
 app.get("/api/whatsapp/status",async(req,res)=>{const status=await getStatus(req.controlUserId);status.photoPosting=getPhotoPostingSession(req.controlUserId);status.currentGalleryPhotos=fs.readdirSync(galleryDir(req.controlUserId)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)).length;res.json(status);});
 app.post("/api/whatsapp/profile-name",async(req,res)=>{
