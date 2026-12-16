@@ -698,7 +698,7 @@ async function loadGroups(){
   const s=await api("/settings");
   const render=(id,selected)=>{const host=$(id);if(!host)return;host.innerHTML=groups.map(g=>'<label class="group-option"><input type="checkbox" value="'+esc(g.id)+'" '+(selected.includes(g.id)?"checked":"")+'><span>'+esc(g.name)+'</span></label>').join("")||'<span class="muted">No WhatsApp groups found in this account.</span>';};
   render("postGroups",s.autoPosting?.groupIds||[]);updatePostingGroupCount();
-  render("replyGroups",s.autoReply?.groupIds||[]);
+  render("replyGroups",s.autoReply?.groupIds||[]);const replyHost=$("replyGroups");if(replyHost)replyHost.onchange=event=>{if(event.target?.matches?.('input[type="checkbox"]'))saveReplyGroupsLive();};
   if(msg)msg.textContent=groups.length+" WhatsApp groups loaded · "+(selectedControlUserId===me?.id?"Your WhatsApp":"Friend’s WhatsApp")+". Posting and Auto Reply selections are separate.";
   return groups.length;
  }catch(e){
@@ -710,6 +710,16 @@ async function loadGroups(){
  }
 }
 function checked(id){return [...$(id).querySelectorAll("input:checked")].map(x=>x.value);}
+let replyGroupSaveQueue=Promise.resolve();
+function saveReplyGroupsLive(){
+ const groupIds=checked("replyGroups"),comments=parseCommentLines($("commentsInput").value).comments,enabled=$("autoReplyEnabled").checked;
+ const msg=$("automationMessage");if(msg)msg.textContent="Saving Auto Reply group selection…";
+ replyGroupSaveQueue=replyGroupSaveQueue.catch(()=>{}).then(async()=>{
+  await api("/settings",{method:"PUT",body:JSON.stringify({autoReply:{enabled,groupIds,comments}})});
+  if(msg)msg.textContent="✓ Auto Reply groups updated live · "+groupIds.length+" selected.";
+ });
+ replyGroupSaveQueue.catch(e=>{if(msg)msg.textContent="Auto Reply group save failed: "+(e.message||e);});
+}
 async function loadSettings(){let s=await api("/settings");$("watermarkText").value=s.watermark||"Pradeep kmt";$("watermarkEnabled").checked=s.watermarkEnabled!==false;manualPostRunning=!!s.autoPosting?.manualEnabled;aiPostRunning=!!s.autoPosting?.aiEnabled;$("postInterval").value=s.autoPosting?.intervalSeconds??1;updatePostIntervalLabel();updatePostingButtons();$("autoReplyEnabled").checked=!!s.autoReply?.enabled;$("commentsInput").value=(s.autoReply?.comments||["Wow","Super","Nyc"]).join("\n");previewCommentsImport();}
 async function loadGeminiKeyStatus(){try{const d=await api("/gemini/key");$("geminiKeyStatus").textContent=d.activated?"✓ GEMINI AI ACTIVATED · One API Key verified.":d.configured?"API Key saved · Please test connection.":"Gemini API Key not configured."; $("geminiKeyError").textContent=d.lastError?"Last API error ("+(d.lastHttpStatus||"runtime")+"): "+d.lastError:"";}catch(e){$("geminiKeyStatus").textContent=e.message;}}
 async function saveGeminiKey(){const key=$("geminiKeyInput").value.trim();if(!key){$("geminiKeyError").textContent="Please paste one Gemini API Key.";return;}$("geminiKeyStatus").textContent="Verifying API Key with Google…";$("geminiKeyError").textContent="";try{const d=await api("/gemini/key",{method:"PUT",body:JSON.stringify({key})});$("geminiKeyInput").value="";$("geminiKeyStatus").textContent="✓ "+d.message;$("geminiKeyError").textContent="";}catch(e){$("geminiKeyStatus").textContent="Gemini activation failed.";$("geminiKeyError").textContent="GEMINI ERROR: "+e.message;}}
