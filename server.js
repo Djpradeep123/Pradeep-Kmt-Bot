@@ -428,6 +428,37 @@ function choose(arr){return arr.length?arr[Math.floor(Math.random()*arr.length)]
 function removePostedLibraryItem(uid,itemId){if(!itemId)return false;const d=readData(uid);let removed=false;for(const type of ["shayari","jokes"]){const idx=d[type].findIndex(x=>x.id===itemId);if(idx>=0){d[type].splice(idx,1);removed=true;break;}}if(removed){delete d.trash;writeData(uid,d);}return removed;}
 function removePostedPhoto(uid,name){if(!name)return false;const file=path.join(galleryDir(uid),path.basename(name));if(!fs.existsSync(file))return false;fs.unlinkSync(file);return true;}
 const postingModeTurn=new Map();
+const groupListFetches=new Map();
+const GROUP_LIST_CACHE_TTL_MS=12*60*60*1000;
+async function getParticipatingGroups(uid,sock){
+ const data=readData(uid);data.settings=data.settings||{};
+ const saved=data.settings.participatingGroupsCache;
+ const now=Date.now();
+ const validSaved=saved&&Array.isArray(saved.groups)&&saved.groups.length&&Number.isFinite(Number(saved.savedAt));
+ if(validSaved&&now-Number(saved.savedAt)<GROUP_LIST_CACHE_TTL_MS)return Object.fromEntries(saved.groups.map(g=>[g.id,g]));
+ if(groupListFetches.has(uid))return groupListFetches.get(uid);
+ const task=(async()=>{
+  try{
+   if(typeof sock?.groupFetchAllParticipating!=="function")throw new Error("WhatsApp group-list method unavailable");
+   const raw=await sock.groupFetchAllParticipating();
+   const groups=Object.entries(raw||{}).map(([id,g])=>({id,name:g.subject||g.name||"WhatsApp group",participants:Array.isArray(g.participants)?g.participants.length:0}));
+   if(!groups.length&&validSaved)return Object.fromEntries(saved.groups.map(g=>[g.id,g]));
+   data.settings.participatingGroupsCache={groups,savedAt:Date.now()};
+   writeData(uid,data);
+   participatingGroupCache.set(uid,{groups,savedAt:Date.now()});
+   termLog("INFO","WhatsApp group list cached · user "+uid+" · groups="+groups.length);
+   return raw||{};
+  }catch(e){
+   if(validSaved){
+    termLog("WARN","Using saved WhatsApp group list; refresh limited · user "+uid+" · "+(e.message||String(e)));
+    return Object.fromEntries(saved.groups.map(g=>[g.id,g]));
+   }
+   throw e;
+  }
+ })();
+ groupListFetches.set(uid,task);
+ try{return await task;}finally{groupListFetches.delete(uid);}
+}
 async function scheduledPost(uid,mode){
  const data=readData(uid),cfg=data.settings?.autoPosting||{};
  if(mode==="manual"?!cfg.manualEnabled:!cfg.aiEnabled){logPostSkip(uid,mode,"posting is disabled");return;}
@@ -454,8 +485,8 @@ async function scheduledPost(uid,mode){
  const wm=data.settings?.watermarkEnabled===false?"":String(data.settings?.watermark||"Pradeep kmt");
  if(wm)caption=caption+"\n\n"+wm;
  let participating={};
- try{participating=await sock.groupFetchAllParticipating();}
- catch(e){termLog("ERROR",mode.toUpperCase()+" could not load WhatsApp groups · "+e.message);}
+ try{participating=await getParticipatingGroups(uid,sock);}
+ catch(e){termLog("ERROR",mode.toUpperCase()+" could not load cached WhatsApp groups · "+e.message);}
  const eligible=groups.filter(groupId=>{
   if(participating[groupId])return true;
   termLog("ERROR",mode.toUpperCase()+" skipped selected group · bot not joined or group unavailable · "+groupId);
@@ -752,36 +783,17 @@ app.post("/api/content/:type/clear",(req,res)=>{
  const d=readData(req.controlUserId);const count=d[type].length;d[type]=[];delete d.trash;writeData(req.controlUserId,d);res.json({ok:true,count});
 });
 const participatingGroupCache=new Map();
-const participatingGroupFetches=new Map();
-const GROUP_REFRESH_COOLDOWN_MS=60*1000;
 app.get("/api/groups",async(req,res)=>{
  const uid=req.controlUserId||req.user?.id,sock=requireWA(req,res);if(!sock)return;
- const cached=participatingGroupCache.get(uid);
- const respond=(list,stale=false)=>res.json({ok:true,connected:true,userId:uid,count:list.length,groups:list,cached:stale,message:stale?"Showing last successfully loaded group list; WhatsApp refresh is temporarily limited.":list.length?"Groups loaded.":"No participating groups were returned for this WhatsApp account."});
- if(cached&&Date.now()-cached.savedAt<GROUP_REFRESH_COOLDOWN_MS)return respond(cached.groups,true);
- if(participatingGroupFetches.has(uid)){
-  try{return respond(await participatingGroupFetches.get(uid),true);}
-  catch(e){if(cached)return respond(cached.groups,true);return res.status(429).json({ok:false,connected:!!sock.user,userId:uid,error:"WhatsApp is temporarily limiting group refresh. Please wait before trying again."});}
- }
- if(cached&&Date.now()-cached.savedAt<GROUP_REFRESH_COOLDOWN_MS*5)return respond(cached.groups,true);
- if(typeof sock.groupFetchAllParticipating!=="function"){
-  if(cached)return respond(cached.groups,true);
-  return res.status(503).json({ok:false,connected:!!sock.user,userId:uid,error:"WhatsApp group-list method is unavailable in this session. Reconnect this WhatsApp account."});
- }
- const fetchPromise=(async()=>{
-  const raw=await sock.groupFetchAllParticipating();
+ try{
+  const raw=await getParticipatingGroups(uid,sock);
   const list=Object.entries(raw||{}).map(([id,g])=>({id,name:g.subject||g.name||"WhatsApp group",participants:Array.isArray(g.participants)?g.participants.length:0})).sort((a,b)=>a.name.localeCompare(b.name));
   participatingGroupCache.set(uid,{groups:list,savedAt:Date.now()});
-  termLog("INFO","Group list refreshed · user "+uid+" · groups="+list.length);
-  return list;
- })();
- participatingGroupFetches.set(uid,fetchPromise);
- try{return respond(await fetchPromise,false);}
- catch(e){
-  termLog("WARN","Group list refresh limited · user "+uid+" · "+(e.message||String(e)));
-  if(cached)return respond(cached.groups,true);
-  res.status(429).json({ok:false,connected:!!sock.user,userId:uid,error:"WhatsApp is temporarily limiting group refresh (rate-overlimit). Please wait a little and refresh once. No groups were removed."});
- }finally{participatingGroupFetches.delete(uid);}
+  res.json({ok:true,connected:true,userId:uid,count:list.length,groups:list,cached:true,message:list.length?"Saved WhatsApp groups loaded.":"No participating groups were returned for this account."});
+ }catch(e){
+  termLog("WARN","Group list unavailable · user "+uid+" · "+(e.message||String(e)));
+  res.status(429).json({ok:false,connected:!!sock.user,userId:uid,error:"WhatsApp has temporarily rate-limited the first group-list request. The app will reuse saved groups and avoid repeated requests; wait for WhatsApp to allow a fresh list."});
+ }
 });
 const freePhotoSearchCache=new Map();
 app.get("/api/gallery/free/search",async(req,res)=>{
@@ -858,7 +870,7 @@ app.post("/api/post/send",async(req,res)=>{
  const sock=requireWA(req,res);if(!sock)return;const groupId=String(req.body?.groupId||""),text=String(req.body?.text||""),imageName=req.body?.image?path.basename(String(req.body.image)):"";
  if(!groupId.endsWith("@g.us"))return res.status(400).json({ok:false,error:"Select a valid group."});
  if(!text.trim()&&!imageName)return res.status(400).json({ok:false,error:"Add text or choose a photo."});
- try{const groups=await sock.groupFetchAllParticipating();if(!groups[groupId])return res.status(403).json({ok:false,error:"Not a member of this group."});
+ try{const groups=await getParticipatingGroups(req.controlUserId,sock);if(!groups[groupId])return res.status(403).json({ok:false,error:"Not a member of this group."});
  const d=readData(req.controlUserId),postFormat=getSharedPostFormat(),formattedText=postFormat?applySelfChatFormat(text,postFormat):text,wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");const caption=[formattedText,wm].filter(Boolean).join("\n\n");
  let deleted=false,deletedContent=false;
  if(imageName){const file=path.join(galleryDir(req.controlUserId),imageName);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});await sock.sendMessage(groupId,{image:await normalizeWhatsAppImage(fs.readFileSync(file)),caption});
