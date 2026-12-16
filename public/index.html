@@ -694,6 +694,35 @@ td,th{border-color:rgba(180,193,226,.12)!important}
 
 /* Keep import processing available, but remove its results panel from the dashboard view. */
 #importResultsSection{display:none!important}
+
+/* FINAL: CLEAR PHOTO + MINIMAL TRANSPARENT GLASS SURFACES */
+#dashboardBackdrop{background:#080a12!important}
+#dashboardBackdrop:after{background:rgba(5,9,16,.08)!important}
+#dashboardBackdrop img{filter:brightness(.88) saturate(1.04) blur(1.2px)!important;transform:scale(1.025)}
+#appView{--glass-surface:rgba(12,18,28,.17)!important;--glass-surface-strong:rgba(12,18,28,.24)!important;--glass-border:rgba(255,255,255,.16)!important}
+#appView .card,#appView .stat,#appView .item,#appView .photo,#appView .gallery-photo-card,
+#appView .tool-photo-card,#appView .quick-feature-section,#appView .feature-card,
+#appView .photo-action-card,#appView .account-card,#appView .panel,
+#appView [class*="card"],#appView [class*="panel"]{
+ background:rgba(10,16,25,.16)!important;
+ background-image:none!important;
+ -webkit-backdrop-filter:blur(4px)!important;
+ backdrop-filter:blur(4px)!important;
+ border-color:rgba(255,255,255,.14)!important;
+ box-shadow:0 5px 22px rgba(0,0,0,.08)!important;
+}
+#appView .stat:before,#appView .stat:after,#appView .card:before{opacity:0!important}
+#appView header{background:rgba(10,16,25,.20)!important;-webkit-backdrop-filter:blur(5px)!important;backdrop-filter:blur(5px)!important;border-color:rgba(255,255,255,.14)!important}
+#appView button:not(.primary):not(.danger),#appView .btn:not(.primary):not(.danger){
+ background:rgba(255,255,255,.07)!important;background-image:none!important;
+ border-color:rgba(255,255,255,.18)!important;box-shadow:none!important
+}
+#appView input,#appView textarea,#appView select{background:rgba(8,13,22,.20)!important;background-image:none!important;border-color:rgba(255,255,255,.18)!important;backdrop-filter:blur(3px)!important}
+#appView h1,#appView h2,#appView h3,#appView h4,#appView p,#appView label,#appView small,#appView strong,#appView span{ text-shadow:0 1px 3px rgba(0,0,0,.28)}
+@media(max-width:680px){
+ #dashboardBackdrop:after{background:rgba(5,9,16,.10)!important}
+ #appView .card,#appView .stat,#appView .tool-photo-card,#appView .quick-feature-section{background:rgba(10,16,25,.19)!important;backdrop-filter:blur(4px)!important}
+}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
