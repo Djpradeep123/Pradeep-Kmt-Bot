@@ -41,7 +41,7 @@ const replyCounters = new Map();
 const postSkipNotices = new Map();
 // In-memory photo counters are scoped to one WhatsApp connection; reconnect starts a fresh session.
 const photoPostingSessions = new Map();
-function beginPhotoPostingSession(uid){const total=fs.readdirSync(galleryDir(uid)).filter(n=>/\\.(png|jpe?g|webp)$/i.test(n)).length;photoPostingSessions.set(uid,{total,posted:0,startedAt:new Date().toISOString()});}
+function beginPhotoPostingSession(uid){const total=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)).length;photoPostingSessions.set(uid,{total,posted:0,startedAt:new Date().toISOString()});}
 function getPhotoPostingSession(uid){let session=photoPostingSessions.get(uid);if(!session&&sockets.get(uid)?.user){beginPhotoPostingSession(uid);session=photoPostingSessions.get(uid);}if(!session)return {total:0,posted:0,remaining:0,percent:0};const total=Math.max(0,Number(session.total)||0),posted=Math.min(total,Math.max(0,Number(session.posted)||0));return {total,posted,remaining:Math.max(0,total-posted),percent:total?Math.round(posted/total*100):0,startedAt:session.startedAt};}
 function logPostSkip(uid,mode,reason){
  const key=uid+":"+mode,signature=String(reason);
