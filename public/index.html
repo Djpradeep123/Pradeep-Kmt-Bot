@@ -622,6 +622,75 @@ td,th{border-color:rgba(180,193,226,.12)!important}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
+
+/* === REFERENCE-LED CONTROL CENTER LAYOUT === */
+#appView header{display:flex;align-items:center;gap:18px;min-height:66px;margin:14px clamp(12px,3vw,42px) 0;padding:10px 17px;border:1px solid rgba(196,205,231,.17);border-radius:22px;background:rgba(13,17,29,.76);box-shadow:0 14px 42px rgba(0,0,0,.3)}
+#appView header .brand{white-space:nowrap}
+#appView header .topnav{flex:1;justify-content:center}
+#appView header>.row{margin-left:auto;white-space:nowrap}
+#appView header .tag{background:rgba(24,31,48,.9);color:#c6cde0}
+#appView header .btn{padding:8px 12px}
+#appView .wrap{max-width:1120px;padding-top:28px}
+#overview{position:relative;padding:28px;border:1px solid rgba(193,203,230,.2);border-radius:28px;background:linear-gradient(145deg,rgba(26,31,47,.79),rgba(10,14,25,.84));box-shadow:0 28px 75px rgba(0,0,0,.35);backdrop-filter:blur(24px);overflow:hidden}
+#overview:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,rgba(126,176,255,.8),rgba(180,139,255,.8),transparent)}
+#overview #dashboardEyebrow{margin-bottom:9px}
+#overview h1{margin:0 0 7px;font-size:clamp(29px,4vw,39px);letter-spacing:-1.2px}
+#overview #dashboardDescription{margin:0 0 22px;max-width:650px}
+#overview .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:0 0 13px}
+#overview .stat{min-height:83px;border-radius:17px;padding:14px 16px;background:rgba(10,14,25,.66);box-shadow:none}
+#overview .stat strong{font-size:25px}
+#accountStatusCard{margin:0!important;min-height:100px;border-radius:17px!important;background:rgba(10,14,25,.58)!important;box-shadow:none!important;padding:15px 17px!important;display:flex;align-items:center}
+#accountStatusCard .eyebrow{margin-bottom:8px}
+#accountStatusCard .wa-profile-row{width:100%}
+.quick-feature-section{margin-top:27px;padding:21px;border:1px solid rgba(184,196,227,.15);border-radius:24px;background:rgba(13,17,29,.56);backdrop-filter:blur(18px)}
+.quick-feature-section>h2{font-size:22px;margin:5px 0 16px!important}
+.quick-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tool-photo-card{display:flex;align-items:center;min-height:86px;text-align:left;gap:13px;padding:10px!important;border-radius:17px!important;background:rgba(9,13,24,.64)!important}
+.tool-photo-cover{flex:0 0 58px;width:58px;height:58px;border-radius:14px;overflow:hidden}
+.tool-photo-cover img{width:100%;height:100%;object-fit:cover}
+.tool-photo-cover span{font-size:20px}
+.tool-photo-copy{display:flex;flex-direction:column;gap:4px;padding:0!important}
+.tool-photo-copy strong{font-size:13px}
+.tool-photo-copy small{font-size:11px;color:#9da8bf}
+#content,#photos,#automation,#settings,#admin,#importResultsSection{margin-top:22px;border-radius:24px!important;background:linear-gradient(145deg,rgba(23,28,44,.83),rgba(10,14,25,.87))!important}
+#content>h2,#photos>h2,#automation>h2,#settings>h2,#admin>h2,#importResultsSection>h2{font-size:23px;margin:7px 0 10px}
+#content .card,#photos .photo-action-card,#automation .two>.card,#automation>.card,#settings .card,#admin .two>div{background:rgba(8,12,23,.52)!important;border:1px solid rgba(184,196,227,.14)!important;border-radius:18px!important;box-shadow:none!important}
+#photos .photo-action-grid{gap:13px}
+#photos .photo-action-card{padding:15px}
+#automation .two{gap:13px}
+#automation .row{gap:9px;flex-wrap:wrap}
+#automation button,#photos button,#settings button,#admin button,#content button{min-height:42px;border-radius:13px}
+#automation .btn.primary,#photos .btn.primary,#settings .btn.primary,#admin .btn.primary,#content .btn.primary{background:linear-gradient(115deg,#8b72dc,#647fce);border:1px solid rgba(197,178,255,.4)}
+#automation .btn.danger,#photos .btn.danger{background:linear-gradient(115deg,rgba(130,48,67,.4),rgba(66,27,43,.62));border:1px solid rgba(244,119,146,.28);color:#ffb5c3}
+#automation .checks{padding:12px;border:1px solid rgba(182,194,225,.13);border-radius:15px;background:rgba(4,8,17,.35)}
+#automation textarea,#settings input,#admin input{width:100%;margin:7px 0}
+#automation input[type=range]{accent-color:#a78bfa}
+#settings .card{padding:17px!important}
+.notice{margin-top:22px;border:1px solid rgba(246,184,108,.2);border-radius:15px;background:rgba(92,64,27,.16);color:#c9b99e;padding:13px 15px}
+#appView button:focus-visible,#appView a:focus-visible,.tool-photo-card:focus-visible{outline:2px solid #b6a0ff;outline-offset:3px}
+@media(max-width:850px){
+ #appView header{flex-wrap:wrap;margin:10px 10px 0}
+ #appView header .topnav{order:3;flex:1 0 100%;justify-content:flex-start;overflow-x:auto}
+ .quick-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #overview{padding:20px}
+}
+@media(max-width:560px){
+ #appView header{gap:8px;padding:9px 11px;border-radius:17px}
+ #appView header .brand{font-size:12px}
+ #appView header .topnav{gap:3px}
+ #appView header .topnav a{font-size:10px;padding:7px 8px;white-space:nowrap}
+ #appView header>.row .tag{display:none}
+ #appView .wrap{padding:16px 11px 55px}
+ #overview{padding:17px;border-radius:21px}
+ #overview .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #accountStatusCard{align-items:flex-start}
+ .quick-feature-section{padding:14px;border-radius:20px}
+ .quick-feature-grid{grid-template-columns:1fr}
+ .tool-photo-card{min-height:74px}
+ #automation .two{grid-template-columns:1fr}
+ #photos .photo-action-grid{grid-template-columns:1fr}
+}
+
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
