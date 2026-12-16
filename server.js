@@ -217,46 +217,61 @@ const selfChatPhotoImports = new Map();
 const selfChatPhotoFlushTimers = new Map();
 const selfChatPhotoIdleTimers = new Map();
 function selfChatJids(sock){
- const clean=value=>String(value||"").replace(/:\\d+(?=@)/,"");
+ const clean=value=>String(value||"").replace(/:\d+(?=@)/,"");
  return [...new Set([clean(sock?.user?.id),clean(sock?.user?.lid)].filter(Boolean))];
 }
 async function sendSelfChatNotice(uid,text){
  const sock=sockets.get(uid);if(!sock?.user)return false;
- const targets=selfChatJids(sock);
- for(const target of targets){try{const sent=await sock.sendMessage(target,{text});if(sent?.key?.id)return true;}catch(e){termLog("WARN","Self Chat notice send failed · "+e.message);}}
+ for(const target of selfChatJids(sock)){
+  try{const sent=await sock.sendMessage(target,{text});if(sent?.key?.id)return true;}
+  catch(e){termLog("WARN","Self Chat notice send failed · "+e.message);}
+ }
  return false;
 }
 function clearSelfChatPhotoTimers(uid){
- for(const map of [selfChatPhotoFlushTimers,selfChatPhotoIdleTimers]){const timer=map.get(uid);if(timer)clearTimeout(timer);map.delete(uid);}
+ for(const map of [selfChatPhotoFlushTimers,selfChatPhotoIdleTimers]){
+  const timer=map.get(uid);if(timer)clearTimeout(timer);map.delete(uid);
+ }
 }
 async function flushSelfChatPhotoSummary(uid){
- const state=selfChatPhotoImports.get(uid);if(!state||!state.pendingAdded&&!state.pendingDuplicates&&!state.pendingFailed)return;
+ const state=selfChatPhotoImports.get(uid);
+ if(!state||(!state.pendingAdded&&!state.pendingDuplicates&&!state.pendingFailed))return;
  const added=state.pendingAdded,duplicates=state.pendingDuplicates,failed=state.pendingFailed;
  state.pendingAdded=0;state.pendingDuplicates=0;state.pendingFailed=0;
+ const total=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)).length;
  const lines=["📸 *PHOTO STUDIO • SELF CHAT IMPORT*","✅ Added: *"+added+"*","♻️ Duplicate skipped: *"+duplicates+"*"];
  if(failed)lines.push("⚠️ Failed: *"+failed+"*");
- lines.push("🖼️ Total photos in gallery: *"+fs.readdirSync(galleryDir(uid)).filter(n=>/\\.(png|jpe?g|webp)$/i.test(n)).length+"*");
- await sendSelfChatNotice(uid,lines.join("\\n"));
+ lines.push("🖼️ Total photos in gallery: *"+total+"*");
+ await sendSelfChatNotice(uid,lines.join("\n"));
 }
 async function armSelfChatPhotoImport(uid){
+ const previous=selfChatPhotoImports.get(uid);
+ if(previous)await flushSelfChatPhotoSummary(uid);
  const dir=galleryDir(uid),hashes=new Set();
- for(const name of fs.readdirSync(dir)){if(!/\\.(png|jpe?g|webp)$/i.test(name))continue;try{hashes.add(crypto.createHash("sha256").update(fs.readFileSync(path.join(dir,name))).digest("hex"));}catch{}}
+ for(const name of fs.readdirSync(dir)){
+  if(!/\.(png|jpe?g|webp)$/i.test(name))continue;
+  try{hashes.add(crypto.createHash("sha256").update(fs.readFileSync(path.join(dir,name))).digest("hex"));}catch{}
+ }
  selfChatPhotoImports.set(uid,{armed:true,hashes,pendingAdded:0,pendingDuplicates:0,pendingFailed:0,lastPhotoAt:Date.now()});
  clearSelfChatPhotoTimers(uid);
- await sendSelfChatNotice(uid,"📥 *SELF CHAT PHOTO IMPORT READY*\\nअब इसी Self Chat में फोटो भेजें।\\nडुप्लीकेट फोटो अपने आप skip होंगी।\\nकाम पूरा होने पर *DONE* भेजें।");
+ await sendSelfChatNotice(uid,"📥 *SELF CHAT PHOTO IMPORT READY*\nअब इसी Self Chat में फोटो भेजें।\nडुप्लीकेट फोटो अपने आप skip होंगी।\nकाम पूरा होने पर *DONE* भेजें।");
 }
 async function handleSelfChatPhotoImport(uid,ev,sock){
  const own=new Set(selfChatJids(sock));
  if(!own.size||readStore().users.find(x=>x.id===uid)?.role!=="admin")return;
  for(const m of ev.messages||[]){
-  const key=m.key||{},jid=String(key.remoteJid||"").replace(/:\\d+(?=@)/,"");
+  const key=m.key||{},jid=String(key.remoteJid||"").replace(/:\d+(?=@)/,"");
   if(!key.fromMe||!own.has(jid))continue;
   const body=m.message||{};
   const command=String(body.conversation||body.extendedTextMessage?.text||"").trim();
   if(/^ADD$/i.test(command)){await armSelfChatPhotoImport(uid);continue;}
   if(/^DONE$/i.test(command)){
    const state=selfChatPhotoImports.get(uid);
-   if(state?.armed){state.armed=false;clearSelfChatPhotoTimers(uid);await flushSelfChatPhotoSummary(uid);await sendSelfChatNotice(uid,"🔒 Self Chat photo import बंद कर दिया गया। अगली बार फोटो जोड़ने के लिए *ADD* भेजें.");}
+   if(state?.armed){
+    state.armed=false;clearSelfChatPhotoTimers(uid);
+    await flushSelfChatPhotoSummary(uid);
+    await sendSelfChatNotice(uid,"🔒 Self Chat photo import बंद कर दिया गया। अगली बार फोटो जोड़ने के लिए *ADD* भेजें।");
+   }
    continue;
   }
   let message=body;
@@ -268,20 +283,20 @@ async function handleSelfChatPhotoImport(uid,ev,sock){
   if(!state?.armed)continue;
   try{
    const baileys=await import("@whiskeysockets/baileys");
-   const raw=await baileys.downloadMediaMessage(m,"buffer",{},{
-    logger:pino({level:"silent"}),
-    reuploadRequest:sock.updateMediaMessage
-   });
+   const raw=await baileys.downloadMediaMessage(m,"buffer",{},{logger:pino({level:"silent"}),reuploadRequest:sock.updateMediaMessage});
    if(!Buffer.isBuffer(raw)||!raw.length)throw new Error("Empty image data");
    if(raw.length>16*1024*1024)throw new Error("Photo exceeds 16 MB");
    const normalized=await normalizeWhatsAppImage(raw);
    const digest=crypto.createHash("sha256").update(normalized).digest("hex");
-   if(state.hashes.has(digest)){state.pendingDuplicates++;continue;}
-   const name=crypto.randomUUID()+".jpg";
-   fs.writeFileSync(path.join(galleryDir(uid),name),normalized,{flag:"wx"});
-   state.hashes.add(digest);state.pendingAdded++;state.lastPhotoAt=Date.now();
-   const data=readData(uid);data.settings=data.settings||{};data.settings.photoCategories=data.settings.photoCategories||{};data.settings.photoCategories[name]="other";writeData(uid,data);
-   termLog("OK","Self Chat photo imported · "+name+" · user "+uid);
+   if(state.hashes.has(digest))state.pendingDuplicates++;
+   else{
+    const name=crypto.randomUUID()+".jpg";
+    fs.writeFileSync(path.join(galleryDir(uid),name),normalized,{flag:"wx"});
+    state.hashes.add(digest);state.pendingAdded++;state.lastPhotoAt=Date.now();
+    const data=readData(uid);data.settings=data.settings||{};data.settings.photoCategories=data.settings.photoCategories||{};
+    data.settings.photoCategories[name]="other";writeData(uid,data);
+    termLog("OK","Self Chat photo imported · "+name+" · user "+uid);
+   }
   }catch(e){state.pendingFailed++;termLog("WARN","Self Chat photo import failed · "+(e.message||String(e)));}
   const oldFlush=selfChatPhotoFlushTimers.get(uid);if(oldFlush)clearTimeout(oldFlush);
   selfChatPhotoFlushTimers.set(uid,setTimeout(()=>{selfChatPhotoFlushTimers.delete(uid);flushSelfChatPhotoSummary(uid).catch(e=>termLog("ERROR","Self Chat photo summary failed · "+e.message));},2500));
@@ -289,11 +304,10 @@ async function handleSelfChatPhotoImport(uid,ev,sock){
   selfChatPhotoIdleTimers.set(uid,setTimeout(async()=>{
    selfChatPhotoIdleTimers.delete(uid);const latest=selfChatPhotoImports.get(uid);if(!latest?.armed)return;
    latest.armed=false;await flushSelfChatPhotoSummary(uid);
-   await sendSelfChatNotice(uid,"🔒 Photo import automatically बंद कर दिया गया। नई photos के लिए *ADD* भेजें.");
+   await sendSelfChatNotice(uid,"🔒 Photo import automatically बंद कर दिया गया। नई photos के लिए *ADD* भेजें।");
   },10*60*1000));
  }
 }
-
 async function handleIncoming(uid,ev){
  await handleSelfChatPhotoImport(uid,ev,sock);
   const sock=sockets.get(uid);
@@ -999,10 +1013,9 @@ app.post("/api/post/send",async(req,res)=>{
 });
 app.get("/api/settings",(req,res)=>res.json(readData(req.controlUserId).settings||{}));
 app.put("/api/settings",(req,res)=>{
+ const d=readData(req.controlUserId),incoming=req.body||{};
  const previousPosting=d.settings?.autoPosting||{};
  const previousManual=!!previousPosting.manualEnabled,previousAI=!!previousPosting.aiEnabled;
-
- const d=readData(req.controlUserId),incoming=req.body||{};
  if(incoming.autoPosting&&typeof incoming.autoPosting==="object")termLog("INFO","Posting settings request · user "+req.controlUserId+" · manual="+!!incoming.autoPosting.manualEnabled+" · ai="+!!incoming.autoPosting.aiEnabled+" · groups="+(Array.isArray(incoming.autoPosting.groupIds)?incoming.autoPosting.groupIds.length:0));
  if(incoming.watermark!==undefined)d.settings.watermark=String(incoming.watermark).slice(0,80);
  if(typeof incoming.watermarkEnabled==="boolean")d.settings.watermarkEnabled=incoming.watermarkEnabled;
