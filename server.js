@@ -484,7 +484,14 @@ async function scheduledPost(uid,mode){
   photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));caption=String(chosenItem.text||"");
  }else{
   photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));
-  caption=await geminiText(uid,"You are a visual classifier and Hindi caption writer. FIRST inspect the image and decide which ONE category it belongs to: (A) JOKE/MEME or (B) NON-JOKE image. Category A ONLY when the image clearly contains a written joke, meme punchline, funny dialogue, or is unmistakably a humorous/comedic meme scene. If Category A and readable joke text exists, reproduce that SAME joke faithfully in Hindi, preserving its punchline and meaning; do not replace it with a new joke. If Category A is clearly funny but has no readable joke text, create one short original Hindi joke (1-3 lines) that fits the image. Category B applies to ordinary photos, people, places, nature, objects, designs, and any image that is not clearly a joke/meme. For Category B, DO NOT write a joke. Instead write a relevant, natural Hindi shayari (2-4 lines) inspired by the image. Do not classify an image as a joke merely because it looks unusual or contains a person/object. When uncertain, choose Category B and write shayari. Use a few suitable emojis, not too many. Return only the caption, with no category label, explanation, hashtags, or quotation marks.",buf,mimeFrom(photo));
+  // Persisted four-photo sequence: Shayari, Joke, Shayari, Joke. Advance only after a successful send.
+  const savedTurn=Number(data.settings?.autoPosting?.aiCaptionTurn);
+  const aiCaptionTurn=Number.isInteger(savedTurn)&&savedTurn>=0?savedTurn%4:0;
+  const aiCaptionType=aiCaptionTurn%2===0?"SHAYARI":"JOKE";
+  const aiPrompt=aiCaptionType==="SHAYARI"
+   ?"Inspect the attached photo carefully, then write one natural, original Hindi shayari in 2-4 lines that is relevant to the visible subject, mood, or situation. This slot MUST be SHAYARI, not a joke, even if the photo is humorous. Make the words feel human and specific to this photo. Use a few suitable emojis. Return only the shayari."
+   :"Inspect the attached photo carefully, then write one short, natural Hindi joke in 1-3 lines that is relevant to the visible subject, mood, or situation. This slot MUST be a JOKE, not shayari, even if the photo is ordinary. If the photo contains a readable joke, preserve its meaning and punchline in Hindi; otherwise create an original joke that fits the photo. Use a few suitable emojis. Return only the joke.";
+  caption=await geminiText(uid,aiPrompt,buf,mimeFrom(photo));
  }
  if(!caption.trim()){stopPostingMode(uid,mode,"Posting caption is empty. Fix the content/API issue and start this mode again from Dashboard.");return;}
  const postFormat=getSharedPostFormat();
@@ -516,6 +523,14 @@ async function scheduledPost(uid,mode){
   // Delete the exact gallery photo only after WhatsApp accepted it in at least one selected group.
   if(photo&&removePostedPhoto(uid,photo))termLog("OK",mode.toUpperCase()+" posted photo removed from gallery · "+photo);
   if(chosenItem)removePostedLibraryItem(uid,chosenItem.id);
+  if(mode==="ai"){
+   const latestData=readData(uid);latestData.settings=latestData.settings||{};latestData.settings.autoPosting=latestData.settings.autoPosting||{};
+   const currentTurn=Number(latestData.settings.autoPosting.aiCaptionTurn);
+   latestData.settings.autoPosting.aiCaptionTurn=(Number.isInteger(currentTurn)&&currentTurn>=0?currentTurn%4:0)+1;
+   latestData.settings.autoPosting.aiCaptionTurn%=4;
+   writeData(uid,latestData);
+   termLog("INFO","AI caption sequence advanced · next="+(latestData.settings.autoPosting.aiCaptionTurn%2===0?"SHAYARI":"JOKE")+" · user "+uid);
+  }
   termLog("OK",mode.toUpperCase()+" posting cycle finished · accepted "+sent+" groups · failed "+failed+" · user "+uid);
  }else{
   const e=new Error("Post could not be sent to any selected group. Check group membership, permissions and WhatsApp connection. Failed groups: "+failed);
