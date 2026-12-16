@@ -1488,6 +1488,60 @@ td,th{border-color:rgba(180,193,226,.12)!important}
  #appView #topPostingControls .top-posting-gap label span{font-size:10px!important}
  #appView #topPostingControls .top-posting-gap input[type=range]{height:24px!important}
 }
+
+/* Clean fixed photo background: no scroll movement or white footer strip */
+html,body{min-height:100%;background:#050914!important}
+body{background-color:#050914!important;background-image:none!important}
+#dashboardBackdrop{
+ position:fixed!important;inset:0!important;top:0!important;right:0!important;
+ bottom:0!important;left:0!important;width:100vw!important;height:100dvh!important;
+ min-height:100dvh!important;max-height:none!important;overflow:hidden!important;
+ transform:translateZ(0)!important;contain:strict!important;pointer-events:none!important;
+}
+#dashboardBackdrop img,#dashboardBackdrop #dashboardBackdropImage{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;
+ object-fit:cover!important;object-position:center center!important;
+ transform:translateZ(0)!important;animation:none!important;will-change:auto!important;
+}
+#appView,#appFooter{position:relative;z-index:1}
+#appFooter{display:none!important;background:transparent!important}
+.wa-float-btn,.wa-panel{display:none!important;visibility:hidden!important;pointer-events:none!important}
+
+/* One consistent soft white glass treatment for every dashboard card */
+#appView .card,
+#appView .stat,
+#appView .tool-photo-card,
+#appView .feature-launch-card,
+#appView .gallery-category,
+#appView .gallery-photo-card,
+#appView .photo,
+#appView .photo-number,
+#appView .item,
+#appView .account-choice,
+#appView .photo-session-counter,
+#appView .login-success,
+#appView .top-posting-gap,
+#appView .feature-dialog,
+#appView .import-dialog,
+#appView .wa-panel{
+ background:rgba(255,255,255,.13)!important;
+ background-image:none!important;
+ border:1px solid rgba(255,255,255,.28)!important;
+ box-shadow:0 8px 26px rgba(0,0,0,.10),inset 0 1px 0 rgba(255,255,255,.18)!important;
+ -webkit-backdrop-filter:blur(14px) saturate(125%)!important;
+ backdrop-filter:blur(14px) saturate(125%)!important;
+}
+#appView .stat,
+#appView .tool-photo-card,
+#appView .feature-launch-card{color:#fff!important}
+#appView .tool-photo-card .tool-photo-copy small{color:rgba(255,255,255,.82)!important}
+#appView .quick-feature-section{background:transparent!important}
+#appView .quick-feature-grid .tool-photo-card{min-height:78px!important}
+@media(max-width:600px){
+ #dashboardBackdrop{height:100dvh!important;min-height:100dvh!important}
+ #dashboardBackdrop img{height:100%!important}
+}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
@@ -1530,7 +1584,7 @@ Nyc</textarea><div class="row"><button class="btn danger" id="clearCommentsBtn" 
 </section>
 <section id="settings" class="card"><div class="eyebrow">PERSONAL SETTINGS</div><div class="card"><h3>Account Recovery</h3><p class="muted small">Set or change your private Recovery Code. You will need your current password. Keep the code safe; it cannot be shown again.</p><input id="recoveryCurrentPassword" type="password" placeholder="Current password"><input id="recoveryNewCode" type="password" placeholder="New Recovery Code (10+ characters)"><button class="btn primary" onclick="saveRecoveryCode()">Save Recovery Code</button><p id="recoverySettingsMessage" class="muted small"></p></div><h2>Watermark Settings</h2><label class="small">Watermark text</label><input id="watermarkText" maxlength="80" placeholder="अपना अलग watermark लिखें"><label><input type="checkbox" id="watermarkEnabled" checked> Add watermark below caption</label><button class="btn primary" onclick="saveSettings()">Save Settings</button><p class="muted small">Watermark is appended as a separate caption line. Change watermark in WhatsApp self-chat: wm: Your Text, wm on, wm off. Comments: comment add: text, comment remove: text, comment clear.</p><div id="geminiAdminBox" class="card"><h3>Gemini AI · 10 Key Rotation</h3><p class="muted small">एक ही बॉक्स में API Key डालें और Add Key दबाएँ। हर बार नई Key नीचे जुड़ती जाएगी। सभी Keys जोड़ने के बाद Verify All दबाएँ। Quota खत्म होने पर अगली Verified Key चलेगी और आखिरी के बाद फिर पहली Key पर लौटेगी।</p><div class="card gemini-slot" style="transform:perspective(900px) rotateX(1deg);border:1px solid #65738a66;box-shadow:0 12px 26px #0007,inset 0 1px 0 #ffffff18;border-radius:18px"><input id="geminiKeyInput" type="password" autocomplete="off" placeholder="Paste Gemini API Key"><button class="btn primary" id="addGeminiKeyBtn" onclick="saveGeminiKey()">＋ Add Key</button><p class="muted small" id="geminiKeyAddError"></p></div><div class="row"><button class="btn primary" onclick="verifyAllGeminiKeys(this)">✓ Verify All Keys</button><button class="btn" onclick="loadGeminiKeyStatus()">Refresh Status</button></div><p id="geminiKeyStatus" class="muted small">Gemini AI status checking…</p><p id="geminiKeyError" class="muted small"></p><div id="geminiKeyList" class="stack-list"></div></div><p id="settingsMessage" class="muted small"></p></section>
 <div class="notice">Unofficial WhatsApp Web automation may violate WhatsApp terms and may lead to account restrictions. Termux/Android may stop background processes; 24/7 uptime is not guaranteed.</div><section id="importResultsSection" class="card"><div class="eyebrow">IMPORT RESULTS</div><h2>Added Shayari & Jokes</h2><div id="importResults" class="muted small">Import की गई सामग्री यहाँ नीचे दिखाई देगी।</div></section></main>
-<div id="importModal" class="import-modal" onclick="if(event.target===this)closeImportModal()"><div class="import-dialog"><div class="import-modal-head"><div><div class="eyebrow">CONTENT IMPORT</div><h2>Shayari & Jokes Import</h2></div><button class="btn" onclick="closeImportModal()">Close ×</button></div><p class="muted small">एक ही बॉक्स में numbered Shayari और Jokes paste करें। सिस्टम उन्हें पहचानकर अलग-अलग सेव करेगा।</p><textarea id="mixedPaste" rows="9" placeholder="यहाँ Shayari और Jokes paste करें..."></textarea><div class="row"><button class="btn primary" onclick="importPastedContent()">Import pasted content</button><button class="btn" onclick="clearMixedPaste()">Clear box</button></div><div class="card"><h3>Import from file</h3><p class="muted small">TXT / CSV / DOCX / XLSX</p><input id="bulkFile" type="file" accept=".txt,.csv,.docx,.xlsx,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button class="btn primary" onclick="importBulk()">Import file</button></div><div class="mini-actions"><span>Shayari</span><button class="btn" onclick="deleteLast('shayari')">Delete last</button><button class="btn danger" onclick="clearContent('shayari')">Clear all</button><span>Jokes</span><button class="btn" onclick="deleteLast('jokes')">Delete last</button><button class="btn danger" onclick="clearContent('jokes')">Clear all</button></div><p class="muted small">Import का पूरा रिजल्ट डैशबोर्ड के सबसे नीचे दिखाई देगा।</p></div></div><div id="waPanel" class="wa-panel"><div class="wa-head"><div><div class="eyebrow">ACCOUNT CONNECTION</div><h2 id="pairingTitle">MY WHATSAPP · PAIRING</h2></div><button class="btn" onclick="closeWA()">×</button></div><p id="waStatus" class="tag">Disconnected</p><p id="waAccount" class="muted small">Connect your own number.</p><form id="pairForm" onsubmit="pairWhatsApp(event)"><label class="small" id="pairPhoneLabel">Your WhatsApp number with country code</label><input id="pairPhone" type="tel" inputmode="numeric" placeholder="91XXXXXXXXXX" minlength="7" maxlength="15" required><button class="btn primary" style="width:100%">Get Pairing Code</button></form><div id="pairCodeBox" class="card hidden"><div class="eyebrow">PAIRING CODE</div><h1 id="pairCode" style="letter-spacing:7px;text-align:center"></h1><button class="btn" onclick="copyPairCode()">Copy code</button><p class="muted small">WhatsApp → Linked devices → Link a device → Link with phone number instead.</p></div><p id="pairMessage" class="muted small"></p><div class="row"><button class="btn danger" onclick="changeWhatsAppNumber()">Change WhatsApp Number</button><button class="btn" onclick="disconnectWA()">Log out</button></div></div><button class="wa-float-btn" onclick="openWA()" aria-label="WhatsApp pairing">☏</button></div><footer id="appFooter" class="hidden">♛ PRADEEP KMT · CREATOR STUDIO</footer>
+<div id="importModal" class="import-modal" onclick="if(event.target===this)closeImportModal()"><div class="import-dialog"><div class="import-modal-head"><div><div class="eyebrow">CONTENT IMPORT</div><h2>Shayari & Jokes Import</h2></div><button class="btn" onclick="closeImportModal()">Close ×</button></div><p class="muted small">एक ही बॉक्स में numbered Shayari और Jokes paste करें। सिस्टम उन्हें पहचानकर अलग-अलग सेव करेगा।</p><textarea id="mixedPaste" rows="9" placeholder="यहाँ Shayari और Jokes paste करें..."></textarea><div class="row"><button class="btn primary" onclick="importPastedContent()">Import pasted content</button><button class="btn" onclick="clearMixedPaste()">Clear box</button></div><div class="card"><h3>Import from file</h3><p class="muted small">TXT / CSV / DOCX / XLSX</p><input id="bulkFile" type="file" accept=".txt,.csv,.docx,.xlsx,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button class="btn primary" onclick="importBulk()">Import file</button></div><div class="mini-actions"><span>Shayari</span><button class="btn" onclick="deleteLast('shayari')">Delete last</button><button class="btn danger" onclick="clearContent('shayari')">Clear all</button><span>Jokes</span><button class="btn" onclick="deleteLast('jokes')">Delete last</button><button class="btn danger" onclick="clearContent('jokes')">Clear all</button></div><p class="muted small">Import का पूरा रिजल्ट डैशबोर्ड के सबसे नीचे दिखाई देगा।</p></div></div><div id="waPanel" class="wa-panel"><div class="wa-head"><div><div class="eyebrow">ACCOUNT CONNECTION</div><h2 id="pairingTitle">MY WHATSAPP · PAIRING</h2></div><button class="btn" onclick="closeWA()">×</button></div><p id="waStatus" class="tag">Disconnected</p><p id="waAccount" class="muted small">Connect your own number.</p><form id="pairForm" onsubmit="pairWhatsApp(event)"><label class="small" id="pairPhoneLabel">Your WhatsApp number with country code</label><input id="pairPhone" type="tel" inputmode="numeric" placeholder="91XXXXXXXXXX" minlength="7" maxlength="15" required><button class="btn primary" style="width:100%">Get Pairing Code</button></form><div id="pairCodeBox" class="card hidden"><div class="eyebrow">PAIRING CODE</div><h1 id="pairCode" style="letter-spacing:7px;text-align:center"></h1><button class="btn" onclick="copyPairCode()">Copy code</button><p class="muted small">WhatsApp → Linked devices → Link a device → Link with phone number instead.</p></div><p id="pairMessage" class="muted small"></p><div class="row"><button class="btn danger" onclick="changeWhatsAppNumber()">Change WhatsApp Number</button><button class="btn" onclick="disconnectWA()">Log out</button></div></div></div><footer id="appFooter" class="hidden">♛ PRADEEP KMT · CREATOR STUDIO</footer>
 <script>
 let token=sessionStorage.getItem("pk_token")||"",me=null,groups=[],photos=[],contentCache={},bulkClass=null,manualPostRunning=false,aiPostRunning=false,manualPreviewObjectUrl=null,loginInProgress=false,galleryPreviewUrls=[];const $=id=>document.getElementById(id);
 function api(p,o={}){return fetch("/api"+p,{...o,headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(o.headers||{})}}).then(async r=>{let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||"Request failed");return d;});}
