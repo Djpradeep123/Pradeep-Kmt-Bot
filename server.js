@@ -433,7 +433,7 @@ async function classifyGalleryPhoto(uid,imageBuffer){
 }
 function choose(arr){return arr.length?arr[Math.floor(Math.random()*arr.length)]:null;}
 function removePostedLibraryItem(uid,itemId){if(!itemId)return false;const d=readData(uid);let removed=false;for(const type of ["shayari","jokes"]){const idx=d[type].findIndex(x=>x.id===itemId);if(idx>=0){d[type].splice(idx,1);removed=true;break;}}if(removed){delete d.trash;writeData(uid,d);}return removed;}
-function removePostedPhoto(uid,name){if(!name)return false;const file=path.join(galleryDir(uid),path.basename(name));if(!fs.existsSync(file))return false;fs.unlinkSync(file);return true;}
+function removePostedPhoto(uid,name){if(!name)return false;const safeName=path.basename(name),file=path.join(galleryDir(uid),safeName);if(!fs.existsSync(file))return false;fs.unlinkSync(file);const data=readData(uid);if(data.settings?.photoCategories)delete data.settings.photoCategories[safeName];if(data.settings?.freePhotoCredits)delete data.settings.freePhotoCredits[safeName];writeData(uid,data);return true;}
 const postingModeTurn=new Map();
 const groupListFetches=new Map();
 const GROUP_LIST_CACHE_TTL_MS=12*60*60*1000;
@@ -513,7 +513,8 @@ async function scheduledPost(uid,mode){
  });
  if(sent>0){
   clearPostSkip(uid,mode);
-  // Keep gallery photos after a successful post so new imports never exhaust the posting library.
+  // Delete the exact gallery photo only after WhatsApp accepted it in at least one selected group.
+  if(photo&&removePostedPhoto(uid,photo))termLog("OK",mode.toUpperCase()+" posted photo removed from gallery · "+photo);
   if(chosenItem)removePostedLibraryItem(uid,chosenItem.id);
   termLog("OK",mode.toUpperCase()+" posting cycle finished · accepted "+sent+" groups · failed "+failed+" · user "+uid);
  }else{
