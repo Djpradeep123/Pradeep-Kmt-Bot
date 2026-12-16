@@ -393,6 +393,15 @@ const geminiRuntimeStatus=new Map();
 function geminiStatus(uid){return geminiRuntimeStatus.get(uid)||{lastError:"",lastErrorAt:null,lastSuccessAt:null,lastHttpStatus:null};}
 function getGeminiKey(uid){if(!uid)return "";try{const saved=readData(uid).settings?.geminiApiKey;return typeof saved==="string"?saved.trim():"";}catch{return "";}}
 async function geminiText(uid,prompt,imageBuffer,mime,keyOverride){const key=String(keyOverride||getGeminiKey(uid)||"").trim();if(!key){const e=new Error("Gemini API key is not configured for this account. Add one in Dashboard Settings.");geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:e.message,lastErrorAt:new Date().toISOString(),lastHttpStatus:null});throw e;}const model=process.env.GEMINI_MODEL||"gemini-3.5-flash-lite",parts=[{text:prompt}];if(imageBuffer)parts.push({inline_data:{mime_type:mime||"image/jpeg",data:imageBuffer.toString("base64")}});try{const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:0.9,maxOutputTokens:500}})});let result={};try{result=await response.json();}catch{}if(!response.ok){const e=new Error("HTTP "+response.status+" · "+(result.error?.message||"Gemini request failed."));e.httpStatus=response.status;throw e;}const output=result.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim()||"";if(!output)throw new Error("Gemini returned an empty response.");geminiRuntimeStatus.set(uid,{lastError:"",lastErrorAt:null,lastSuccessAt:new Date().toISOString(),lastHttpStatus:200});return output;}catch(e){geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:e.message,lastErrorAt:new Date().toISOString(),lastHttpStatus:e.httpStatus||null});throw e;}}
+async function classifyGalleryPhoto(uid,imageBuffer){
+ const prompt='Classify this image by visible content only. Do not infer anyone’s real gender or identity. Return ONLY valid JSON with category exactly one of: girls, boys, couples, funny, other. Use girls or boys only for a clear single-person portrait with feminine- or masculine-presenting visual styling; couples for two people presented as a pair; funny for memes, jokes, cartoons, humorous graphics; other for unclear, mixed, scenery, objects, or anything uncertain. JSON format: {"category":"other"}';
+ try{
+  const raw=await geminiText(uid,prompt,imageBuffer,"image/jpeg");
+  const match=raw.match(/\{[\s\S]*\}/),parsed=JSON.parse(match?match[0]:raw);
+  const allowed=new Set(["girls","boys","couples","funny","other"]);
+  return allowed.has(String(parsed.category||"").toLowerCase())?String(parsed.category).toLowerCase():"other";
+ }catch(e){termLog("WARN","Photo classification unavailable · "+uid+" · "+e.message);return "other";}
+}
 function choose(arr){return arr.length?arr[Math.floor(Math.random()*arr.length)]:null;}
 function removePostedLibraryItem(uid,itemId){if(!itemId)return false;const d=readData(uid);let removed=false;for(const type of ["shayari","jokes"]){const idx=d[type].findIndex(x=>x.id===itemId);if(idx>=0){d[type].splice(idx,1);removed=true;break;}}if(removed){delete d.trash;writeData(uid,d);}return removed;}
 function removePostedPhoto(uid,name){if(!name)return false;const file=path.join(galleryDir(uid),path.basename(name));if(!fs.existsSync(file))return false;fs.unlinkSync(file);return true;}
@@ -743,8 +752,8 @@ app.post("/api/gallery/free/import",async(req,res)=>{
  }catch(e){res.status(502).json({ok:false,error:"Could not prepare this photo for WhatsApp. "+e.message});}
 });
 app.get("/api/gallery",(req,res)=>{
- const dir=galleryDir(req.controlUserId),files=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)),credits=readData(req.controlUserId).settings?.freePhotoCredits||{};
- res.json({ok:true,files:files.map(name=>({name,url:"/api/gallery/file/"+encodeURIComponent(name),credit:credits[name]||null}))});
+ const dir=galleryDir(req.controlUserId),files=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)),data=readData(req.controlUserId),credits=data.settings?.freePhotoCredits||{},categories=data.settings?.photoCategories||{};
+ res.json({ok:true,files:files.map(name=>({name,url:"/api/gallery/file/"+encodeURIComponent(name),category:categories[name]||"other",credit:credits[name]||null}))});
 });
 app.get("/api/gallery/file/:name",(req,res)=>{
  const name=path.basename(req.params.name),file=path.join(galleryDir(req.controlUserId),name);if(!fs.existsSync(file))return res.sendStatus(404);res.type(path.extname(name));res.sendFile(file);
@@ -755,7 +764,7 @@ app.post("/api/gallery",async(req,res)=>{
  let buf=Buffer.from(dataUrl.split(",")[1]||"","base64");if(!buf.length||buf.length>8*1024*1024)return res.status(413).json({ok:false,error:"Each photo must be under 8 MB."});try{buf=await normalizeWhatsAppImage(buf);}catch(e){return res.status(400).json({ok:false,error:"This photo format could not be prepared for WhatsApp. Please choose another photo."});}
  const digest=crypto.createHash("sha256").update(buf).digest("hex"),dir=galleryDir(req.controlUserId);
  for(const name of fs.readdirSync(dir)){try{if(crypto.createHash("sha256").update(fs.readFileSync(path.join(dir,name))).digest("hex")===digest)return res.json({ok:true,duplicate:true,name});}catch{}}
- const name=crypto.randomUUID()+".jpg";fs.writeFileSync(path.join(dir,name),buf,{flag:"wx"});res.status(201).json({ok:true,name});
+ const category=await classifyGalleryPhoto(req.controlUserId,buf);const name=crypto.randomUUID()+".jpg";fs.writeFileSync(path.join(dir,name),buf,{flag:"wx"});const data=readData(req.controlUserId);data.settings=data.settings||{};data.settings.photoCategories=data.settings.photoCategories||{};data.settings.photoCategories[name]=category;writeData(req.controlUserId,data);res.status(201).json({ok:true,name,category});
 });
 app.delete("/api/gallery/:name",(req,res)=>{const name=path.basename(req.params.name),file=path.join(galleryDir(req.controlUserId),name);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});fs.unlinkSync(file);const d=readData(req.controlUserId);if(d.settings?.freePhotoCredits){delete d.settings.freePhotoCredits[name];writeData(req.controlUserId,d);}res.json({ok:true});});
 app.post("/api/post/send",async(req,res)=>{
