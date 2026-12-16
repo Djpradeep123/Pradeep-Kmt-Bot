@@ -2149,6 +2149,79 @@ footer{color:#8589aa!important}
  #content,#photos,#automation,#settings,#importResultsSection{padding:13px!important;border-radius:22px!important}
 }
 
+
+/* USER REQUEST: subtle charcoal frosted-glass cards */
+html,body{background:#dfe2f3!important}
+body{background:radial-gradient(ellipse at 18% 10%,#f0f1fb 0%,transparent 46%),linear-gradient(145deg,#d9dced 0%,#e8e9f4 52%,#d7daea 100%)!important}
+#appView .wrap{background:transparent!important}
+#overview,
+#accountStatusCard,
+.quick-feature-section,
+#content,#photos,#automation,#settings,#importResultsSection,
+#appView .card,
+#overview .stat,
+.quick-feature-grid .tool-photo-card,
+.quick-feature-grid .quick-tile-icon,
+#appView .feature-dialog,
+#appView .import-dialog{
+ background:rgba(22,25,43,.19)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(125%)!important;
+ backdrop-filter:blur(18px) saturate(125%)!important;
+ border:1px solid rgba(255,255,255,.48)!important;
+ box-shadow:0 10px 28px rgba(26,29,55,.10),inset 0 1px 0 rgba(255,255,255,.32)!important;
+}
+#overview:before{
+ background:linear-gradient(135deg,rgba(20,23,48,.82),rgba(38,42,83,.76))!important;
+ -webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important;
+}
+.quick-feature-section:after{
+ background:linear-gradient(135deg,rgba(20,23,48,.78),rgba(38,42,83,.74))!important;
+}
+#overview .stat,
+#accountStatusCard,
+.quick-feature-section,
+#content,#photos,#automation,#settings,#importResultsSection,
+#appView .card,
+.quick-feature-grid .tool-photo-card{
+ color:#f7f7ff!important;
+}
+#overview .stat small,#overview .stat strong,
+#accountStatusCard .eyebrow,#accountStatusCard .wa-profile-main h2,
+#accountStatusCard .wa-profile-number,#accountStatusCard .wa-profile-meta,
+.quick-feature-section>.eyebrow,.quick-feature-section>h2,
+.quick-feature-grid .tool-photo-copy strong,
+.quick-feature-grid .tool-photo-copy small,
+#content h2,#photos h2,#automation h2,#settings h2,#importResultsSection h2,
+#content h3,#photos h3,#automation h3,#settings h3,
+#appView .card h3,#appView .card strong,#appView .card label{
+ color:#f6f6ff!important;text-shadow:0 1px 2px rgba(0,0,0,.16)!important;
+}
+#overview #dashboardDescription,
+#content .muted,#photos .muted,#automation .muted,#settings .muted,#importResultsSection .muted,
+#appView .card .muted{color:rgba(245,246,255,.78)!important}
+.quick-feature-grid .quick-tile-icon{
+ background:rgba(245,247,255,.20)!important;
+ border-color:rgba(255,255,255,.52)!important;
+ box-shadow:0 7px 18px rgba(20,23,48,.13),inset 0 1px 0 rgba(255,255,255,.42)!important;
+}
+#appView #content .card,#appView #photos .card,#appView #automation .card,#appView #settings .card{
+ background:rgba(12,15,34,.22)!important;
+ border:1px solid rgba(255,255,255,.30)!important;
+ -webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important;
+}
+#appView input:not([type=checkbox]):not([type=range]),#appView textarea,#appView select{
+ background:rgba(245,247,255,.78)!important;color:#252744!important;
+}
+#appView .btn:not(.primary):not(.danger){
+ background:rgba(245,247,255,.19)!important;color:#fff!important;
+ border:1px solid rgba(255,255,255,.38)!important;
+ box-shadow:0 5px 14px rgba(18,21,45,.10)!important;
+}
+#accountStatusCard #statusText{background:rgba(87,205,151,.20)!important;color:#d8ffeb!important;border-color:rgba(117,230,178,.45)!important}
+@media(max-width:760px){
+ #overview .stat,#accountStatusCard,.quick-feature-grid .tool-photo-card{background:rgba(22,25,43,.20)!important}
+}
+
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="pin" type="password" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" minlength="3" autocomplete="one-time-code" placeholder="3-Digit Login Code" aria-label="3-Digit Login Code" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
