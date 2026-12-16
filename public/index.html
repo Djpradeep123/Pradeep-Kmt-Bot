@@ -484,16 +484,42 @@ function openToolCard(id){
  openFeaturePopup(item[0]);
  requestAnimationFrame(()=>{
   const modal=$("featureModal_"+item[0]),body=modal?.querySelector(".feature-body");
-  if(item[0]==="automation"&&body){
+  if(!body)return;
+  const hideAll=()=>Array.from(body.children).forEach(x=>x.style.display="none");
+  const showPanel=el=>{if(el)el.style.display="";};
+  if(item[0]==="settings"){
+   hideAll();
+   const recovery=$("recoveryCurrentPassword")?.closest(".card");
+   const gemini=$("geminiAdminBox");
+   const children=Array.from(body.children);
+   const watermarkIndex=children.findIndex(x=>x.tagName==="H2"&&/watermark/i.test(x.textContent));
+   if(id==="recovery"){showPanel(recovery);}
+   else if(id==="gemini"){showPanel(gemini);}
+   else if(id==="watermark"&&watermarkIndex>=0){
+    for(let i=watermarkIndex;i<children.length;i++){
+     const node=children[i];
+     if(node===gemini||node===recovery)break;
+     showPanel(node);
+    }
+   }
+  }else if(item[0]==="automation"){
+   hideAll();
+   const cards=Array.from(body.querySelectorAll(".card"));
+   const findCard=(selector)=>{const el=$(selector);return el?.closest(".card");};
+   const manual=cards.find(x=>/Manual Posting/i.test(x.querySelector("h3")?.textContent||""));
+   const ai=cards.find(x=>/AI Posting/i.test(x.querySelector("h3")?.textContent||""));
+   const schedule=findCard("postGroups");
+   const reply=findCard("autoReplyEnabled");
    const two=body.querySelector(".two");
-   const panels={manual:two?.children[0],ai:two?.children[1],schedule:[...body.querySelectorAll(".card")].find(x=>x.querySelector("#postGroups")),reply:[...body.querySelectorAll(".card")].find(x=>x.querySelector("#autoReplyEnabled"))};
-   body.querySelectorAll(":scope > .card,:scope > .two,:scope > .row,:scope > #automationMessage").forEach(x=>x.style.display="none");
-   if(two)two.style.display=(id==="manual"||id==="ai")?"block":"none";
-   if(two)Array.from(two.children).forEach(x=>x.style.display=(id==="manual"&&x===panels.manual)||(id==="ai"&&x===panels.ai)?"block":"none");
-   if(id==="schedule"&&panels.schedule)panels.schedule.style.display="block";
-   if(id==="reply"&&panels.reply)panels.reply.style.display="block";
+   if(id==="manual"){showPanel(two);if(two)Array.from(two.children).forEach(x=>x.style.display=x===manual?"":"none");}
+   else if(id==="ai"){showPanel(two);if(two)Array.from(two.children).forEach(x=>x.style.display=x===ai?"":"none");}
+   else if(id==="schedule"){showPanel(schedule);}
+   else if(id==="reply"){showPanel(reply);}
+   const message=$("automationMessage");if(message)message.style.display="none";
+   const actions=body.querySelector(":scope > .row");if(actions)actions.style.display="none";
   }
-  const el=$(item[1]);if(el){const panel=el.closest(".card")||el;panel.scrollIntoView({behavior:"smooth",block:"start"});}
+  const el=$(item[1]);
+  if(el){const panel=el.closest(".card")||el;panel.scrollIntoView({behavior:"smooth",block:"start"});}
  });
 }
 setupFeaturePopups();
