@@ -1258,6 +1258,55 @@ td,th{border-color:rgba(180,193,226,.12)!important}
  #appView .photo-upload-btn{grid-column:3!important;grid-row:1 / span 2!important;align-self:center!important;min-height:36px!important;padding:8px 12px!important}
  #appView .photo-library-footer{padding:10px 0 8px!important}
 }
+
+/* Full-width posting-gap slider beneath the four quick controls */
+#appView #topPostingControls{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ width:100%!important;flex:1 0 100%!important;min-width:100%!important;
+ gap:7px!important;margin-top:5px!important;padding:0!important;
+ border:0!important;border-radius:0!important;background:transparent!important;
+ box-shadow:none!important;backdrop-filter:none!important;
+}
+#appView #topPostingControls .compact-posting-actions{width:100%!important;flex:0 0 auto!important}
+#appView #topPostingControls .compact-posting-buttons{width:100%!important}
+#appView #topPostingControls .top-posting-gap{
+ display:grid!important;grid-template-columns:auto auto minmax(0,1fr)!important;
+ align-items:center!important;gap:10px!important;width:100%!important;
+ padding:7px 10px!important;margin:0!important;border:0!important;
+ border-radius:10px!important;background:rgba(7,14,25,.20)!important;
+ box-shadow:none!important;backdrop-filter:none!important;
+}
+#appView #topPostingControls .top-posting-gap label{display:contents!important}
+#appView #topPostingControls .top-posting-gap label strong{font-size:10px!important;white-space:nowrap!important}
+#appView #topPostingControls .top-posting-gap label span{font-size:12px!important;font-weight:800!important;white-space:nowrap!important}
+#appView #topPostingControls .top-posting-gap input[type=range]{
+ grid-column:3!important;display:block!important;width:100%!important;min-width:0!important;
+ max-width:none!important;margin:0!important;height:26px!important;touch-action:pan-y!important;
+ accent-color:#8dbaff!important;cursor:pointer!important;
+}
+#appView #topPostingControls .top-posting-gap small{display:none!important}
+/* Smaller, tighter dashboard overview */
+#appView #overview{padding:18px!important;border-radius:21px!important;margin-bottom:16px!important}
+#appView #overview #dashboardEyebrow{font-size:10px!important;margin-bottom:6px!important}
+#appView #overview h1{font-size:clamp(23px,6vw,30px)!important;line-height:1.08!important;margin-bottom:6px!important}
+#appView #overview #dashboardDescription{font-size:13px!important;line-height:1.4!important;margin-bottom:13px!important}
+#appView #overview .grid{gap:8px!important;margin-bottom:9px!important}
+#appView #overview .stat{min-height:65px!important;padding:10px 12px!important;border-radius:13px!important}
+#appView #overview .stat strong{font-size:21px!important}
+#appView #overview #accountStatusCard{padding:12px!important;margin-top:8px!important}
+@media(max-width:560px){
+ #appView .top-login-strip{flex-wrap:wrap!important}
+ #appView #topPostingControls{flex:1 0 100%!important;min-width:100%!important;margin-top:3px!important}
+ #appView #topPostingControls .top-posting-gap{grid-template-columns:auto auto minmax(0,1fr)!important;gap:8px!important;padding:6px 8px!important}
+ #appView #topPostingControls .top-posting-gap label strong{font-size:9px!important}
+ #appView #topPostingControls .top-posting-gap label span{font-size:11px!important}
+ #appView #topPostingControls .top-posting-gap input[type=range]{height:28px!important}
+ #appView #overview{padding:14px!important;border-radius:17px!important}
+ #appView #overview h1{font-size:24px!important}
+ #appView #overview #dashboardDescription{font-size:12px!important;margin-bottom:10px!important}
+ #appView #overview .stat{min-height:58px!important;padding:8px 10px!important}
+ #appView #overview .stat strong{font-size:19px!important}
+}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
@@ -1561,6 +1610,19 @@ function previewCommentsImport(){const el=$("commentImportStats");if(!el)return;
 async function clearOldComments(){const current=parseCommentLines($("commentsInput").value).comments.length;if(!confirm("Clear all "+current+" existing comments? You can add new comments afterward."))return;const btn=$("clearCommentsBtn");btn.disabled=true;$("commentsInput").value="";previewCommentsImport();try{await saveAutomation();$("automationMessage").textContent="All old comments cleared. You can now add new comments and save.";}catch(e){$("automationMessage").textContent="Could not clear comments: "+e.message;}finally{btn.disabled=false;}}
 async function saveAutomation(){try{const parsed=parseCommentLines($("commentsInput").value);await api("/settings",{method:"PUT",body:JSON.stringify({autoPosting:{manualEnabled:manualPostRunning,aiEnabled:aiPostRunning,intervalSeconds:+$("postInterval").value,groupIds:checked("postGroups")},autoReply:{enabled:$("autoReplyEnabled").checked,groupIds:checked("replyGroups"),comments:parsed.comments}})});$("automationMessage").textContent="Saved "+parsed.comments.length+" comments · Duplicates: "+parsed.duplicates+" · Rejected: "+parsed.rejected+".";previewCommentsImport();}catch(e){$("automationMessage").textContent=e.message;throw e;}}
 function updatePostIntervalLabel(){const n=+$("postInterval").value;$("postIntervalValue").textContent=n===0?"0 sec":n+" sec";}
+let postingGapSaveTimer=null;
+function schedulePostingGapSave(){
+ if(postingGapSaveTimer)clearTimeout(postingGapSaveTimer);
+ const value=Math.max(0,Math.min(20,Number($("postInterval").value)||0));
+ $("postIntervalValue").textContent=value+" sec";
+ postingGapSaveTimer=setTimeout(async()=>{
+  try{
+   await api("/settings",{method:"PUT",body:JSON.stringify({autoPosting:{intervalSeconds:value}})});
+   $("postIntervalValue").textContent=value+" sec";
+  }catch(e){$("automationMessage").textContent="Posting Gap save failed: "+(e.message||"Server error");}
+ },220);
+}
+
 function updatePostingButtons(){$("manualPostStatus").textContent=manualPostRunning?"Running":"Stopped";$("aiPostStatus").textContent=aiPostRunning?"Running":"Stopped";if($("manualQuickStatus"))$("manualQuickStatus").textContent=manualPostRunning?"Running":"Stopped";if($("aiQuickStatus"))$("aiQuickStatus").textContent=aiPostRunning?"Running":"Stopped";for(const id of ["manualStartBtn","manualStartQuickBtn"])if($(id))$(id).disabled=manualPostRunning;for(const id of ["manualStopBtn","manualStopQuickBtn"])if($(id))$(id).disabled=!manualPostRunning;for(const id of ["aiStartBtn","aiStartQuickBtn"])if($(id))$(id).disabled=aiPostRunning;for(const id of ["aiStopBtn","aiStopQuickBtn"])if($(id))$(id).disabled=!aiPostRunning;}
 async function togglePostingMode(mode,enabled){const oldManual=manualPostRunning,oldAI=aiPostRunning;const status=$(mode==="manual"?"manualPostStatus":"aiPostStatus");if(mode==="manual")manualPostRunning=enabled;else aiPostRunning=enabled;updatePostingButtons();if(status)status.textContent=enabled?"Starting…":"Stopping…";$("automationMessage").textContent=(mode==="manual"?"Manual":"AI")+" posting request sent to server…";try{const d=await api("/settings",{method:"PUT",body:JSON.stringify({autoPosting:{manualEnabled:manualPostRunning,aiEnabled:aiPostRunning,intervalSeconds:+$("postInterval").value,groupIds:checked("postGroups")}})});const saved=d.settings?.autoPosting||{};manualPostRunning=!!saved.manualEnabled;aiPostRunning=!!saved.aiEnabled;updatePostingButtons();if(status)status.textContent=enabled?(saved[mode==="manual"?"manualEnabled":"aiEnabled"]?"Start accepted · scheduler active":"Start was not saved"):"Stopped";$("automationMessage").textContent=(mode==="manual"?"Manual":"AI")+" setting saved by server. "+(enabled?"Scheduler is armed; check Termux for the first cycle.":"Posting stopped.");}catch(e){manualPostRunning=oldManual;aiPostRunning=oldAI;updatePostingButtons();if(status)status.textContent="Start failed: "+(e.message||"Server error");$("automationMessage").textContent="POSTING START ERROR: "+(e.message||"Server error");}}
 function updatePairingAccountLabels(){$("pairingTitle").textContent="MY WHATSAPP · CONNECTION";$("pairPhoneLabel").textContent="Enter your own WhatsApp number with country code";$("waAccount").textContent="Manage your own WhatsApp connection.";}
@@ -1642,7 +1704,7 @@ function setupTopPostingControls(){
  // Put the dashboard overview first, then keep login status and compact controls together.
  if(overview&&overview.previousElementSibling!==accountStrip)accountStrip.parentNode.insertBefore(overview,accountStrip);
  const bar=document.createElement("section");bar.id="topPostingControls";bar.className="top-posting-controls";
- bar.innerHTML='<div class="compact-posting-actions"><div class="compact-posting-buttons"></div></div><div class="top-posting-gap"><label for="postInterval"><strong>POSTING GAP</strong><span id="postIntervalValue">1 sec</span></label><input type="range" id="postInterval" min="0" max="20" step="1" value="1" oninput="updatePostIntervalLabel()"></div>';
+ bar.innerHTML='<div class="compact-posting-actions"><div class="compact-posting-buttons"></div></div><div class="top-posting-gap"><label for="postInterval"><strong>POSTING GAP</strong><span id="postIntervalValue">1 sec</span></label><input type="range" id="postInterval" min="0" max="20" step="1" value="1" oninput="updatePostIntervalLabel();schedulePostingGapSave()"></div>';
  const buttons=bar.querySelector(".compact-posting-buttons");
  for(const id of ["manualStartBtn","manualStopBtn","aiStartBtn","aiStopBtn"]){const el=$(id);if(el){el.classList.add("compact-posting-btn");buttons.appendChild(el);}}
  const interval=$("postInterval");
@@ -1657,6 +1719,9 @@ function setupTopPostingControls(){
   oldLabel?.remove();
  }
  accountStrip.appendChild(bar);
+ const gapSlider=$("postInterval");
+ if(gapSlider){gapSlider.min="0";gapSlider.max="20";gapSlider.step="1";gapSlider.setAttribute("aria-label","Posting gap from 0 to 20 seconds");}
+
  const scheduleTitle=[...automation.querySelectorAll("h3")].find(x=>x.textContent.trim()==="Posting Schedule");
  const scheduleCard=scheduleTitle?.closest(".card");
  if(scheduleCard){
