@@ -421,6 +421,55 @@ input:focus,textarea:focus,select:focus{outline:none!important;border-color:#6e9
 #featureModal_content .feature-body .item{background:rgba(8,19,37,.56)!important}
 #featureModal_content .feature-body .tag{background:rgba(75,101,145,.24)!important;color:#dce8ff!important;border-color:rgba(160,190,235,.3)!important}
 
+
+/* FINAL FIX: transparent glass for the two Manual/AI posting tiles */
+#appView .top-posting-controls{
+ background:linear-gradient(145deg,rgba(14,39,31,.72),rgba(5,19,17,.78))!important;
+ border:1px solid rgba(157,220,190,.34)!important;
+ color:#f7fff9!important;
+ -webkit-backdrop-filter:blur(20px) saturate(140%)!important;
+ backdrop-filter:blur(20px) saturate(140%)!important;
+ box-shadow:0 14px 34px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.10)!important;
+}
+#appView .top-posting-controls .top-mode{
+ background:linear-gradient(145deg,rgba(35,73,58,.58),rgba(8,30,24,.66))!important;
+ border:1px solid rgba(168,226,198,.36)!important;
+ border-radius:15px!important;
+ color:#fff!important;
+ -webkit-backdrop-filter:blur(18px) saturate(145%)!important;
+ backdrop-filter:blur(18px) saturate(145%)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.12),0 8px 20px rgba(0,0,0,.16)!important;
+}
+#appView .top-posting-controls .top-mode>strong{
+ color:#f5fff9!important;
+ text-shadow:0 1px 4px rgba(0,0,0,.45)!important;
+}
+#appView .top-posting-controls .top-mode-buttons .btn.primary{
+ background:linear-gradient(120deg,rgba(40,190,130,.94),rgba(74,220,164,.88))!important;
+ border:1px solid rgba(164,255,215,.68)!important;
+ color:#06251a!important;
+}
+#appView .top-posting-controls .top-mode-buttons .btn.danger{
+ background:linear-gradient(120deg,rgba(111,43,61,.94),rgba(67,25,39,.96))!important;
+ border:1px solid rgba(235,142,160,.58)!important;
+ color:#fff0f2!important;
+}
+#featureModal_automation .feature-body>.two>.card,
+#featureModal_automation .feature-body>.card{
+ background:linear-gradient(145deg,rgba(24,57,44,.60),rgba(5,22,19,.72))!important;
+ border:1px solid rgba(157,220,190,.34)!important;
+ color:#f7fff9!important;
+ -webkit-backdrop-filter:blur(18px) saturate(140%)!important;
+ backdrop-filter:blur(18px) saturate(140%)!important;
+ box-shadow:0 12px 30px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.08)!important;
+}
+#featureModal_automation .feature-body>.two>.card h3,
+#featureModal_automation .feature-body>.card h3{color:#fff!important}
+#featureModal_automation .feature-body>.two>.card p,
+#featureModal_automation .feature-body>.card p,
+#featureModal_automation .feature-body>.two>.card label,
+#featureModal_automation .feature-body>.card label{color:#e2eee8!important}
+
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
