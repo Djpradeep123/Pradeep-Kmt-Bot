@@ -246,6 +246,7 @@ async function flushSelfChatPhotoSummary(uid){
 }
 async function armSelfChatPhotoImport(uid){
  const previous=selfChatPhotoImports.get(uid);
+ clearSelfChatPhotoTimers(uid);
  if(previous)await flushSelfChatPhotoSummary(uid);
  const dir=galleryDir(uid),hashes=new Set();
  for(const name of fs.readdirSync(dir)){
