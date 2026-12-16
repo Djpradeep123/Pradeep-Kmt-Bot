@@ -456,21 +456,23 @@ async function scheduledPost(uid,mode){
  let participating={};
  try{participating=await sock.groupFetchAllParticipating();}
  catch(e){termLog("ERROR",mode.toUpperCase()+" could not load WhatsApp groups · "+e.message);}
- let sent=0,failed=0;
- for(let i=0;i<groups.length;i++){
-  const groupId=groups[i];
-  if(!participating[groupId]){
-   failed++;termLog("ERROR",mode.toUpperCase()+" skipped selected group · not joined or unavailable · "+groupId);
-   continue;
-  }
-  try{
-   await sock.sendMessage(groupId,{image:buf,caption});
+ const eligible=groups.filter(groupId=>{
+  if(participating[groupId])return true;
+  termLog("ERROR",mode.toUpperCase()+" skipped selected group · bot not joined or group unavailable · "+groupId);
+  return false;
+ });
+ const results=await Promise.allSettled(eligible.map(groupId=>
+  sock.sendMessage(groupId,{image:buf,caption})
+ ));
+ let sent=0,failed=groups.length-eligible.length;
+ results.forEach((result,index)=>{
+  const groupId=eligible[index];
+  if(result.status==="fulfilled"){
    sent++;termLog("BOT",mode.toUpperCase()+" post accepted for group "+groupId+" ("+sent+"/"+groups.length+")");
-  }catch(e){
-   failed++;termLog("ERROR",mode.toUpperCase()+" group send failed · "+groupId+" · "+e.message);
+  }else{
+   failed++;termLog("ERROR",mode.toUpperCase()+" group send failed · "+groupId+" · "+(result.reason?.message||String(result.reason)));
   }
-  if(i<groups.length-1)await sleep(1500);
- }
+ });
  if(sent>0){
   clearPostSkip(uid,mode);
   removePostedPhoto(uid,photo);
