@@ -751,21 +751,37 @@ app.post("/api/content/:type/clear",(req,res)=>{
  const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
  const d=readData(req.controlUserId);const count=d[type].length;d[type]=[];delete d.trash;writeData(req.controlUserId,d);res.json({ok:true,count});
 });
+const participatingGroupCache=new Map();
+const participatingGroupFetches=new Map();
+const GROUP_REFRESH_COOLDOWN_MS=60*1000;
 app.get("/api/groups",async(req,res)=>{
  const uid=req.controlUserId||req.user?.id,sock=requireWA(req,res);if(!sock)return;
- try{
-  if(typeof sock.groupFetchAllParticipating!=="function")throw new Error("WhatsApp group-list method is unavailable in this session. Reconnect this WhatsApp account.");
-  let groups={},lastError=null;
-  for(let attempt=1;attempt<=3;attempt++){
-   try{groups=await sock.groupFetchAllParticipating();lastError=null;if(groups&&Object.keys(groups).length)break;}
-   catch(e){lastError=e;}
-   if(attempt<3)await new Promise(resolve=>setTimeout(resolve,1200));
-  }
-  if(lastError)throw lastError;
-  const list=Object.entries(groups||{}).map(([id,g])=>({id,name:g.subject||g.name||"WhatsApp group",participants:Array.isArray(g.participants)?g.participants.length:0})).sort((a,b)=>a.name.localeCompare(b.name));
-  termLog("INFO","Group list requested · user "+uid+" · groups="+list.length);
-  res.json({ok:true,connected:true,userId:uid,count:list.length,groups:list,message:list.length?"Groups loaded.":"WhatsApp is connected, but no participating groups were returned. Check that this number has joined groups and reconnect it if needed."});
- }catch(e){termLog("ERROR","Group list failed · user "+uid+" · "+(e.message||String(e)));res.status(502).json({ok:false,connected:!!sock.user,userId:uid,error:e.message||"Unable to fetch WhatsApp groups."});}
+ const cached=participatingGroupCache.get(uid);
+ const respond=(list,stale=false)=>res.json({ok:true,connected:true,userId:uid,count:list.length,groups:list,cached:stale,message:stale?"Showing last successfully loaded group list; WhatsApp refresh is temporarily limited.":list.length?"Groups loaded.":"No participating groups were returned for this WhatsApp account."});
+ if(cached&&Date.now()-cached.savedAt<GROUP_REFRESH_COOLDOWN_MS)return respond(cached.groups,true);
+ if(participatingGroupFetches.has(uid)){
+  try{return respond(await participatingGroupFetches.get(uid),true);}
+  catch(e){if(cached)return respond(cached.groups,true);return res.status(429).json({ok:false,connected:!!sock.user,userId:uid,error:"WhatsApp is temporarily limiting group refresh. Please wait before trying again."});}
+ }
+ if(cached&&Date.now()-cached.savedAt<GROUP_REFRESH_COOLDOWN_MS*5)return respond(cached.groups,true);
+ if(typeof sock.groupFetchAllParticipating!=="function"){
+  if(cached)return respond(cached.groups,true);
+  return res.status(503).json({ok:false,connected:!!sock.user,userId:uid,error:"WhatsApp group-list method is unavailable in this session. Reconnect this WhatsApp account."});
+ }
+ const fetchPromise=(async()=>{
+  const raw=await sock.groupFetchAllParticipating();
+  const list=Object.entries(raw||{}).map(([id,g])=>({id,name:g.subject||g.name||"WhatsApp group",participants:Array.isArray(g.participants)?g.participants.length:0})).sort((a,b)=>a.name.localeCompare(b.name));
+  participatingGroupCache.set(uid,{groups:list,savedAt:Date.now()});
+  termLog("INFO","Group list refreshed · user "+uid+" · groups="+list.length);
+  return list;
+ })();
+ participatingGroupFetches.set(uid,fetchPromise);
+ try{return respond(await fetchPromise,false);}
+ catch(e){
+  termLog("WARN","Group list refresh limited · user "+uid+" · "+(e.message||String(e)));
+  if(cached)return respond(cached.groups,true);
+  res.status(429).json({ok:false,connected:!!sock.user,userId:uid,error:"WhatsApp is temporarily limiting group refresh (rate-overlimit). Please wait a little and refresh once. No groups were removed."});
+ }finally{participatingGroupFetches.delete(uid);}
 });
 const freePhotoSearchCache=new Map();
 app.get("/api/gallery/free/search",async(req,res)=>{
