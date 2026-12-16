@@ -1284,7 +1284,88 @@ async function importBulk(){
  }catch(e){$("importResults").textContent=e.message;}
 }
 function updatePhotoPickLabel(source){const input=$(source==="folder"?"folderFiles":"galleryFiles"),label=$(source==="folder"?"folderPickLabel":"photoPickLabel"),files=[...(input?.files||[])];label.textContent=files.length?"चुनी: "+files.length+" · अपलोड: 0/"+files.length+" · सफल: 0":"0 फोटो चुनी";}
-async function uploadGallery(source){const input=$(source==="folder"?"folderFiles":"galleryFiles"),files=[...(input?.files||[])];if(!files.length){$("galleryMessage").textContent=source==="folder"?"पहले कोई फोल्डर चुनें।":"पहले फोटो चुनें।";return;}let added=0,rejected=0,dups=0,done=0,next=0;const total=files.length,workers=Math.min(4,total),btn=$(source==="folder"?"importFolderBtn":"importPhotosBtn");$("galleryProgress").classList.remove("hidden");const pickLabel=$(source==="folder"?"folderPickLabel":"photoPickLabel");pickLabel.textContent="चुनी: "+total+" · अपलोड: 0/"+total+" · सफल: 0";btn.disabled=true;$("galleryTotal").textContent=total;$("galleryUploaded").textContent="0";$("galleryRejected").textContent="0";$("galleryDuplicates").textContent="0";$("galleryPercent").textContent="0%";$("galleryProgressBar").style.width="0%";$("galleryProgressStatus").textContent="Starting fast import ("+workers+" parallel uploads)…";$("galleryMessage").textContent="";const paint=()=>{const pct=Math.round(done/total*100);$("galleryPercent").textContent=pct+"%";$("galleryProgressBar").style.width=pct+"%";$("galleryUploaded").textContent=added;$("galleryRejected").textContent=rejected;$("galleryDuplicates").textContent=dups;$("galleryProgressStatus").textContent="अपलोड "+done+"/"+total+" · सफल "+added+" · बाकी "+(total-done)+" · "+workers+" साथ में";pickLabel.textContent="चुनी: "+total+" · अपलोड: "+done+"/"+total+" · सफल: "+added;};async function worker(){while(true){const index=next++;if(index>=total)return;const f=files[index];try{if(!/^image\/(jpeg|png|webp)$/.test(f.type)){rejected++;}else{const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error("Could not read file"));r.readAsDataURL(f);});const d=await api("/gallery",{method:"POST",body:JSON.stringify({mime:f.type,data})});if(d.duplicate)dups++;else added++;}}catch(e){rejected++;}done++;paint();}}try{await Promise.all(Array.from({length:workers},()=>worker()));}finally{input.value="";updatePhotoPickLabel(source);$("galleryProgressStatus").textContent="पूरा · "+added+" सफल / "+total+" फोटो";pickLabel.textContent="कुल: "+total+" · अपलोड: "+done+"/"+total+" · सफल: "+added;$("galleryMessage").textContent="Complete · "+added+" uploaded · "+rejected+" rejected · "+dups+" duplicates skipped.";btn.disabled=false;await loadGallery();}}
+async function uploadGallery(source){
+ const input=$(source==="folder"?"folderFiles":"galleryFiles");
+ const files=[...(input?.files||[])];
+ if(!files.length){
+  $("galleryMessage").textContent=source==="folder"?"पहले कोई फोल्डर चुनें।":"पहले फोटो चुनें।";
+  return;
+ }
+
+ let added=0,rejected=0,dups=0,done=0;
+ const total=files.length,batchSize=3;
+ const btn=$(source==="folder"?"importFolderBtn":"importPhotosBtn");
+ const pickLabel=$(source==="folder"?"folderPickLabel":"photoPickLabel");
+
+ $("galleryProgress").classList.remove("hidden");
+ btn.disabled=true;
+ $("galleryTotal").textContent=total;
+ $("galleryUploaded").textContent="0";
+ $("galleryRejected").textContent="0";
+ $("galleryDuplicates").textContent="0";
+ $("galleryPercent").textContent="0%";
+ $("galleryProgressBar").style.width="0%";
+ $("galleryProgressStatus").textContent="Fast batch import starting…";
+ $("galleryMessage").textContent="";
+
+ const paint=()=>{
+  const pct=Math.round(done/total*100);
+  $("galleryPercent").textContent=pct+"%";
+  $("galleryProgressBar").style.width=pct+"%";
+  $("galleryUploaded").textContent=added;
+  $("galleryRejected").textContent=rejected;
+  $("galleryDuplicates").textContent=dups;
+  $("galleryProgressStatus").textContent=
+   "अपलोड "+done+"/"+total+" · सफल "+added+" · डुप्लीकेट "+dups+" · बाकी "+(total-done);
+  pickLabel.textContent="चुनी: "+total+" · अपलोड: "+done+"/"+total+" · सफल: "+added;
+ };
+
+ try{
+  for(let start=0;start<total;start+=batchSize){
+   const batch=files.slice(start,start+batchSize);
+   const valid=batch.filter(f=>/^image\/(jpeg|png|webp)$/.test(f.type));
+   rejected+=batch.length-valid.length;
+
+   try{
+    if(valid.length){
+     const payload=await Promise.all(valid.map(f=>new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve({mime:f.type,data:reader.result});
+      reader.onerror=()=>reject(new Error("Could not read photo."));
+      reader.readAsDataURL(f);
+     })));
+
+     const response=await api("/gallery/batch",{
+      method:"POST",
+      body:JSON.stringify({photos:payload})
+     });
+
+     for(const result of response.results||[]){
+      if(!result.ok)rejected++;
+      else if(result.duplicate)dups++;
+      else added++;
+     }
+
+     if(!Array.isArray(response.results))rejected+=valid.length;
+    }
+   }catch(e){
+    rejected+=valid.length;
+   }
+
+   done+=batch.length;
+   paint();
+  }
+ }finally{
+  input.value="";
+  updatePhotoPickLabel(source);
+  $("galleryProgressStatus").textContent="पूरा · "+added+" सफल / "+total+" फोटो";
+  pickLabel.textContent="कुल: "+total+" · अपलोड: "+done+"/"+total+" · सफल: "+added;
+  $("galleryMessage").textContent=
+   "Complete · "+added+" uploaded · "+rejected+" rejected · "+dups+" duplicates skipped.";
+  btn.disabled=false;
+  await loadGallery();
+ }
+}
 let freePhotoResults=[];
 async function searchFreePhotos(category){
  const box=$("freePhotoResults"),msg=$("freePhotoMessage");

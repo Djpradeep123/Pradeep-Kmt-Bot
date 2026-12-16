@@ -64,7 +64,10 @@ if(!fs.existsSync(STORE_FILE)) fs.writeFileSync(STORE_FILE, JSON.stringify({user
 
 app.disable("x-powered-by");
 app.use(helmet({contentSecurityPolicy:false}));
-app.use(express.json({limit:"18mb"}));
+app.use((req,res,next)=>{
+ if(req.method==="POST"&&req.path==="/api/gallery/batch")return next();
+ express.json({limit:"18mb"})(req,res,next);
+});
 app.use(express.static(path.join(ROOT,"public")));
 
 function termLog(level,message){
@@ -487,7 +490,7 @@ async function scheduledPost(uid,mode){
  if(mode==="manual"&&!manualItems.length){stopPostingMode(uid,mode,"Manual queue is empty (no Shayari/Jokes). Add content and start Manual again from Dashboard.");return;}
  if(mode==="ai"&&!getGeminiKey(uid)){stopPostingMode(uid,mode,"Gemini API key is missing. Fix the key and start AI again from Dashboard.");return;}
  termLog("INFO",mode.toUpperCase()+" posting cycle · selected groups "+groups.length+" · photos "+photos.length+" · content "+manualItems.length+" · user "+uid);
- let photo=null,buf=null,caption="",chosenItem=null;
+ let photo=null,buf=null,caption="",chosenItem=null,aiSequenceEligible=true;
  if(mode==="manual"){
   chosenItem=choose(manualItems);if(!chosenItem)return;
   photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));caption=String(chosenItem.text||"");
@@ -507,8 +510,7 @@ async function scheduledPost(uid,mode){
   const savedTurn=Number(postingCfg.aiCaptionTurn);
   const aiCaptionTurn=Number.isInteger(savedTurn)&&savedTurn>=0?savedTurn%4:0;
   const aiCaptionType=aiCaptionTurn%2===0?"SHAYARI":"JOKE";
-  let aiSequenceEligible=true;
-  const aiPrompt="You are a skilled human Hindi/Hinglish social-media writer, not a template generator. Study the attached photo and every readable word carefully before writing. The caption must sound genuinely human, effortless, specific to THIS exact image, and emotionally or humorously truthful. NATURAL QUALITY RULES: use simple fluent everyday Hindi; choose precise words that fit together naturally; make every line connect logically to the photo and to the line before it; avoid forced rhymes, awkward word order, filler, over-poetic vocabulary, generic motivational phrases, cliches, repeated openings/endings, robotic explanations, and phrases that sound translated or AI-generated. Never add words just to complete a rhyme. Prefer a short excellent caption over a long weak one. Do not invent details that are not visible. Vary sentence structure and vocabulary across posts; do not reuse familiar templates. PRIORITY 1 — RELIGIOUS/DEVOTIONAL: if it contains or depicts a Hindu god/goddess/deity, religious figure, temple, prayer, devotional artwork, religious quote/poster or worship scene, classify RELIGIOUS and write a sincere, dignified, respectful Hindi devotional caption. No jokes, sarcasm, teasing, casual slang, commercial punchlines or disrespect. Keep the wording reverent and natural, not exaggerated or preachy. PRIORITY 2 — JOKE/MEME: if the image itself is a joke/meme or contains joke text, punchline, funny dialogue or humorous quote, classify JOKE and write only a relevant Hindi joke. If readable joke text exists, understand its actual setup and punchline; preserve its meaning, do not contradict it or replace it with unrelated humour. Make the punchline clear, concise and natural, not forced. Never write shayari for this category. PRIORITY 3 — GENERAL: for every other ordinary photo, classify GENERAL and follow this turn exactly: "+aiCaptionType+". GENERAL SHAYARI: 2-4 meaningful, natural Hindi lines with a genuine emotion connected to the visible subject; no forced rhyme. GENERAL JOKE: 1-3 short, genuinely funny Hindi lines whose humour fits the actual photo; no unrelated punchline. EMOJI RULE: use only a few relevant emojis where they naturally add feeling; do not force emojis into every line or repeat a fixed pattern. Final silent quality check before responding: would a real Hindi speaker naturally say this, do all words fit their meaning, does every line match the photo, and is the category correct? If not, rewrite it. Do not output your analysis. Output exactly this format: first line CATEGORY:RELIGIOUS or CATEGORY:JOKE or CATEGORY:GENERAL, then a newline, then the final caption only. No labels beyond the category line, no quotation marks, no markdown fences.";
+  const aiPrompt="You are a skilled human Hindi/Hinglish social-media writer, not a template generator. Study the attached photo and every readable word carefully before writing. The caption must sound genuinely human, effortless, specific to THIS exact image, and emotionally or humorously truthful. NATURAL QUALITY RULES: use simple fluent everyday Hindi; choose precise words that fit together naturally; make every line connect logically to the photo and to the line before it; avoid forced rhymes, awkward word order, filler, over-poetic vocabulary, generic motivational phrases, cliches, repeated openings/endings, robotic explanations, and phrases that sound translated or AI-generated. Never add words just to complete a rhyme. Prefer a short excellent caption over a long weak one. Do not invent details that are not visible. Vary sentence structure and vocabulary across posts; do not reuse familiar templates. PRIORITY 1 — RELIGIOUS/DEVOTIONAL: if it contains or depicts a Hindu god/goddess/deity, religious figure, temple, prayer, devotional artwork, religious quote/poster or worship scene, classify RELIGIOUS and write a sincere, dignified, respectful Hindi devotional caption. No jokes, sarcasm, teasing, casual slang, commercial punchlines or disrespect. Keep the wording reverent and natural, not exaggerated or preachy. PRIORITY 2 — JOKE/MEME: if the image itself is a joke/meme or contains joke text, punchline, funny dialogue or humorous quote, classify JOKE and write only a relevant Hindi joke. If the image contains readable joke, meme, dialogue or humorous quote text, reproduce that original joke text EXACTLY as the caption, in its original language, original words, original order and wording. Preserve its line breaks and punctuation wherever readable. Do not translate, rewrite, shorten, paraphrase, improve, correct spelling, add a new punchline, add an introduction, or add any extra commentary. Do not generate a different joke. If some words are genuinely unreadable, reproduce only the clearly readable joke text and never guess missing words. Generate a new natural Hindi joke ONLY when the image contains no readable joke text at all. In that case, make it relevant to the actual photo. Never write shayari for this category. PRIORITY 3 — GENERAL: for every other ordinary photo, classify GENERAL and follow this turn exactly: "+aiCaptionType+". GENERAL SHAYARI: 2-4 meaningful, natural Hindi lines with a genuine emotion connected to the visible subject; no forced rhyme. GENERAL JOKE: 1-3 short, genuinely funny Hindi lines whose humour fits the actual photo; no unrelated punchline. EMOJI RULE: use only a few relevant emojis where they naturally add feeling; do not force emojis into every line or repeat a fixed pattern. Final silent quality check before responding: would a real Hindi speaker naturally say this, do all words fit their meaning, does every line match the photo, and is the category correct? If not, rewrite it. Do not output your analysis. Output exactly this format: first line CATEGORY:RELIGIOUS or CATEGORY:JOKE or CATEGORY:GENERAL, then a newline, then the final caption only. No labels beyond the category line, no quotation marks, no markdown fences.";
   let candidates=[...availablePhotos];
   while(candidates.length){
    photo=choose(candidates);candidates=candidates.filter(name=>name!==photo);
@@ -935,6 +937,73 @@ app.get("/api/gallery",(req,res)=>{
 app.get("/api/gallery/file/:name",(req,res)=>{
  const name=path.basename(req.params.name),file=path.join(galleryDir(req.controlUserId),name);if(!fs.existsSync(file))return res.sendStatus(404);res.type(path.extname(name));res.sendFile(file);
 });
+app.post("/api/gallery/batch",express.json({limit:"36mb"}),async(req,res)=>{
+ const items=req.body?.photos;
+ if(!Array.isArray(items)||!items.length||items.length>3)
+  return res.status(400).json({ok:false,error:"Send between 1 and 3 photos per batch."});
+
+ const allowed={"image/jpeg":true,"image/png":true,"image/webp":true};
+ const uid=req.controlUserId,dir=galleryDir(uid);
+ const knownHashes=new Set();
+
+ // Read and hash the existing gallery only once for this batch.
+ for(const name of fs.readdirSync(dir)){
+  if(!/\.(png|jpe?g|webp)$/i.test(name))continue;
+  try{
+   const existing=fs.readFileSync(path.join(dir,name));
+   knownHashes.add(crypto.createHash("sha256").update(existing).digest("hex"));
+  }catch{}
+ }
+
+ const data=readData(uid);
+ data.settings=data.settings||{};
+ data.settings.photoCategories=data.settings.photoCategories||{};
+ const results=[];
+ let added=0,changed=false;
+
+ for(const item of items){
+  try{
+   const mime=String(item?.mime||"");
+   const dataUrl=String(item?.data||"");
+   const prefix="data:"+mime+";base64,";
+
+   if(!allowed[mime]||!dataUrl.startsWith(prefix)){
+    results.push({ok:false,error:"Unsupported image format."});
+    continue;
+   }
+
+   const raw=Buffer.from(dataUrl.slice(prefix.length),"base64");
+   if(!raw.length||raw.length>8*1024*1024){
+    results.push({ok:false,error:"Photo must be under 8 MB."});
+    continue;
+   }
+
+   const normalized=await normalizeWhatsAppImage(raw);
+   const digest=crypto.createHash("sha256").update(normalized).digest("hex");
+
+   if(knownHashes.has(digest)){
+    results.push({ok:true,duplicate:true});
+    continue;
+   }
+
+   const name=crypto.randomUUID()+".jpg";
+   fs.writeFileSync(path.join(dir,name),normalized,{flag:"wx"});
+   knownHashes.add(digest);
+   data.settings.photoCategories[name]="other";
+   results.push({ok:true,name,category:"other"});
+   added++;
+   changed=true;
+  }catch(e){
+   results.push({ok:false,error:"This photo could not be processed."});
+  }
+ }
+
+ // Save gallery metadata once, not once per photo.
+ if(changed)writeData(uid,data);
+
+ res.status(200).json({ok:true,results,added});
+});
+
 app.post("/api/gallery",async(req,res)=>{
  const mime=String(req.body?.mime||""),dataUrl=String(req.body?.data||""),allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
  if(!allowed[mime]||!dataUrl.startsWith("data:"+mime+";base64,"))return res.status(400).json({ok:false,error:"Only JPG, PNG and WEBP are supported."});
