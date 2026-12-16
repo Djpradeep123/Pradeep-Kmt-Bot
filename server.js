@@ -742,7 +742,7 @@ function resetScheduler(uid){
  const getIntervalMs=()=>{
   const latest=readData(uid).settings?.autoPosting||{};
   const value=Number(latest.intervalSeconds);
-  return Math.max(0,Math.min(20,Number.isFinite(value)?value:1))*1000;
+  return Math.max(60,Math.min(3600,Number.isFinite(value)?value:60))*1000;
  };
  const run=async()=>{
   const cycleStartedAt=Date.now();
