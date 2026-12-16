@@ -538,8 +538,7 @@ function resetScheduler(uid){
   }
   const latest=readData(uid).settings?.autoPosting||{};
   if(latest.manualEnabled||latest.aiEnabled){
-   // intervalSeconds is a start-to-start target. Do not overlap cycles:
-   // if processing takes longer than the selected interval, start the next cycle as soon as this one finishes.
+   // intervalSeconds is measured start-to-start. Never overlap posting cycles.
    const remainingMs=Math.max(0,getIntervalMs()-(Date.now()-cycleStartedAt));
    timers.set(uid,setTimeout(run,Math.max(retryDelayMs,remainingMs)));
   }else timers.delete(uid);
