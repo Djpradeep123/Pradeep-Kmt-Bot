@@ -1028,8 +1028,8 @@ app.put("/api/settings",(req,res)=>{
 
  writeData(req.controlUserId,d);resetScheduler(req.controlUserId);
  const currentPosting=d.settings.autoPosting||{};
- if(previousManual!==!!currentPosting.manualEnabled)sendSelfChatNotice(req.controlUserId,!!currentPosting.manualEnabled?"▶️ *MANUAL PHOTO POSTING STARTED*\\nManual mode चालू हो गया है।":"⏹️ *MANUAL PHOTO POSTING STOPPED*\\nManual mode बंद हो गया है।").catch(e=>termLog("WARN","Manual status notice failed · "+e.message));
- if(previousAI!==!!currentPosting.aiEnabled)sendSelfChatNotice(req.controlUserId,!!currentPosting.aiEnabled?"🤖 *AI PHOTO POSTING STARTED*\\nAI mode चालू हो गया है।":"⏹️ *AI PHOTO POSTING STOPPED*\\nAI mode बंद हो गया है।").catch(e=>termLog("WARN","AI status notice failed · "+e.message));
+ if(previousManual!==!!currentPosting.manualEnabled)sendSelfChatNotice(req.controlUserId,!!currentPosting.manualEnabled?"▶️ *MANUAL PHOTO POSTING STARTED*\nManual mode चालू हो गया है।":"⏹️ *MANUAL PHOTO POSTING STOPPED*\nManual mode बंद हो गया है।").catch(e=>termLog("WARN","Manual status notice failed · "+e.message));
+ if(previousAI!==!!currentPosting.aiEnabled)sendSelfChatNotice(req.controlUserId,!!currentPosting.aiEnabled?"🤖 *AI PHOTO POSTING STARTED*\nAI mode चालू हो गया है।":"⏹️ *AI PHOTO POSTING STOPPED*\nAI mode बंद हो गया है।").catch(e=>termLog("WARN","AI status notice failed · "+e.message));
  res.json({ok:true,settings:d.settings,geminiConfigured:!!getGeminiKey(req.controlUserId)});
 });
 app.post("/api/ai/analyze",(req,res)=>{res.status(400).json({ok:false,error:"Use /api/ai/shayari with a selected gallery photo."});});
