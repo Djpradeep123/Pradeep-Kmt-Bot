@@ -228,6 +228,8 @@ function applySelfChatFormat(text,mode){
 }
 function isLikelyShayari(text){const t=String(text||"").trim();return t.length>=20&&(t.includes("\n")||t.split(/[.!?।]/).filter(x=>x.trim()).length>=2||/[❤️💔🌹🥀✨]/u.test(t));}
 const friendPhotoAckQueues = new Map();
+// Latest Self Chat import batch only; replaced by the next completed batch (not cumulative).
+const latestSelfChatPhotoBatch = new Map();
 function queueFriendPhotoAck(uid,sock,replyJid,{added=0,duplicates=0,failed=0}={}){
  let q=friendPhotoAckQueues.get(uid);
  if(!q)q={sock,replyJid,added:0,duplicates:0,failed:0,timer:null};
@@ -236,6 +238,7 @@ function queueFriendPhotoAck(uid,sock,replyJid,{added=0,duplicates=0,failed=0}={
  if(q.timer)clearTimeout(q.timer);
  q.timer=setTimeout(async()=>{
   friendPhotoAckQueues.delete(uid);
+  latestSelfChatPhotoBatch.set(uid,q.added);
   try{
    const total=fs.readdirSync(galleryDir(uid)).filter(n=>/\\.(png|jpe?g|webp)$/i.test(n)).length;
    let message;
@@ -727,7 +730,7 @@ app.post("/api/friend-account",auth,(req,res)=>{
  }
  u.enabled=true;writeStore(store);ensureUserFiles(u.id);res.json({ok:true,user:cleanUser(u)});
 });
-app.get("/api/whatsapp/status",async(req,res)=>{const status=await getStatus(req.controlUserId);status.photoPosting=getPhotoPostingSession(req.controlUserId);status.currentGalleryPhotos=fs.readdirSync(galleryDir(req.controlUserId)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)).length;res.json(status);});
+app.get("/api/whatsapp/status",async(req,res)=>{const status=await getStatus(req.controlUserId);status.photoPosting=getPhotoPostingSession(req.controlUserId);status.currentGalleryPhotos=fs.readdirSync(galleryDir(req.controlUserId)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)).length;status.latestSelfChatPhotoBatch=latestSelfChatPhotoBatch.get(req.controlUserId)||0;res.json(status);});
 app.post("/api/whatsapp/profile-name",async(req,res)=>{
  const sock=requireWA(req,res);if(!sock)return;
  const name=String(req.body?.name||"").trim();
