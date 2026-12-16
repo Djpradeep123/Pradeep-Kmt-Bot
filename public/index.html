@@ -1723,6 +1723,198 @@ body{background:linear-gradient(135deg,#11183e 0%,#17143d 48%,#0a1734 100%)!impo
  #appView .tool-photo-copy strong{font-size:10px!important}
 }
 
+
+/* =========================================================
+   CREATOR STUDIO — COMPLETE FILE-MANAGER INSPIRED UI
+   Layout/presentation only. Existing DOM IDs, handlers,
+   API calls, automation logic and data workflows are retained.
+   ========================================================= */
+:root{
+ color-scheme:light;
+ --ui-bg:#e9eaf7;--ui-ink:#171a3a;--ui-muted:#747895;
+ --ui-navy:#171a3c;--ui-navy2:#252957;--ui-lilac:#c9c8f0;
+ --ui-purple:#8059ed;--ui-blue:#6386ee;--ui-cyan:#61c5dc;
+ --ui-line:rgba(92,99,157,.17);--ui-white:rgba(255,255,255,.88);
+}
+html{background:var(--ui-bg)!important;scroll-behavior:smooth}
+body{background:linear-gradient(140deg,#dfe3f5 0%,#f0effb 48%,#e2e6f7 100%)!important;color:var(--ui-ink)!important}
+#dashboardBackdrop{background:linear-gradient(145deg,#dfe3f5,#eeecfb 55%,#dce4f8)!important;opacity:1!important}
+#dashboardBackdrop:after{background:radial-gradient(ellipse at 16% 8%,rgba(255,255,255,.58),transparent 45%),linear-gradient(135deg,rgba(220,222,248,.30),rgba(222,230,250,.22))!important}
+#dashboardBackdrop img{opacity:0!important;display:none!important}
+#appView{color:var(--ui-ink)!important;min-height:100dvh}
+#appView header{
+ position:relative;z-index:25;display:flex;align-items:center;gap:18px;
+ margin:16px auto 18px!important;padding:13px 18px!important;width:calc(100% - 32px);
+ max-width:1320px;border:1px solid rgba(255,255,255,.74)!important;border-radius:24px!important;
+ color:#fff!important;background:linear-gradient(115deg,#171a3b 0%,#282b60 58%,#3d3d7a 100%)!important;
+ box-shadow:0 16px 38px rgba(41,47,103,.20),inset 0 1px rgba(255,255,255,.17)!important;
+ -webkit-backdrop-filter:blur(22px)!important;backdrop-filter:blur(22px)!important
+}
+#appView .brand{color:#fff!important;font-size:17px!important;font-weight:900!important;letter-spacing:2px!important;white-space:nowrap}
+#appView .brand i{display:inline-grid;place-items:center;width:38px;height:38px;margin-right:9px;border-radius:13px;background:linear-gradient(145deg,#9875ff,#5d75e8);color:#fff!important;font-style:normal;box-shadow:0 6px 16px #080d2d55}
+#appView .brand b{color:#a8c9ff!important}
+#appView .topnav{display:flex;align-items:center;justify-content:center;gap:6px!important;flex:1;min-width:0}
+#appView .topnav a{display:inline-flex;align-items:center;justify-content:center;padding:9px 12px!important;border:1px solid transparent;border-radius:12px;color:#e4e5ff!important;font-size:11px!important;font-weight:800;letter-spacing:.5px;text-decoration:none;white-space:nowrap}
+#appView .topnav a:hover,#appView .topnav a:focus{background:rgba(255,255,255,.13)!important;border-color:rgba(255,255,255,.18)!important}
+#appView header>.row{display:flex;align-items:center;gap:9px!important;flex-wrap:nowrap}
+#appView #whoami{display:none!important}
+#appView .photo-session-counter{display:flex!important;flex-direction:column;gap:1px;padding:8px 11px!important;border-radius:13px!important;background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.24)!important;color:#fff!important;white-space:nowrap}
+#appView .photo-session-counter b{font-size:12px!important;color:#fff!important}
+#appView .photo-session-counter small{font-size:9px!important;color:#d8ddff!important}
+#appView header .btn{padding:9px 12px!important;font-size:11px!important;white-space:nowrap}
+#appView .wrap{width:min(1220px,calc(100% - 34px))!important;max-width:1220px!important;margin:0 auto!important;padding:0 0 50px!important}
+#appView .top-login-strip{margin:0 0 14px!important;padding:12px 16px!important;border-radius:18px!important;background:rgba(255,255,255,.62)!important;border:1px solid rgba(255,255,255,.86)!important;box-shadow:0 7px 22px rgba(60,67,127,.07)!important}
+#appView .login-success{display:flex!important;align-items:center!important;gap:10px!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;color:var(--ui-ink)!important}
+#appView .login-success-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:#e3eaff;color:#4f72d8!important;font-size:21px!important}
+#appView .login-success strong{color:var(--ui-ink)!important;font-size:11px!important;letter-spacing:1px}
+#appView .login-success .muted{color:var(--ui-muted)!important;font-size:10px!important}
+#appView #overview{
+ position:relative;isolation:isolate;overflow:hidden;margin:0 0 18px!important;padding:25px 25px 22px!important;
+ border-radius:30px!important;border:1px solid rgba(255,255,255,.78)!important;
+ background:linear-gradient(145deg,#171a3c 0%,#242750 53%,#35366d 100%)!important;
+ box-shadow:0 20px 46px rgba(41,47,103,.19),inset 0 1px rgba(255,255,255,.15)!important;color:#fff!important
+}
+#appView #overview:before{content:"";position:absolute;z-index:-1;right:-80px;top:-160px;width:440px;height:390px;border-radius:50%;background:radial-gradient(circle,rgba(151,131,255,.34),transparent 68%)}
+#appView #overview:after{content:"";position:absolute;z-index:-1;left:-8%;right:-8%;bottom:-54px;height:120px;border-radius:50% 50% 0 0/42% 42% 0 0;background:linear-gradient(110deg,rgba(255,255,255,.10),rgba(198,204,255,.15));pointer-events:none}
+#appView #overview .eyebrow{color:#b9b9ff!important;letter-spacing:2.5px!important;font-size:10px!important;font-weight:900}
+#appView #overview h1{margin:8px 0 7px!important;color:#fff!important;font-size:clamp(25px,4vw,38px)!important;line-height:1.12!important;letter-spacing:-1px}
+#appView #overview h1 span{color:#b8c8ff!important}
+#appView #overview>p{max-width:650px;margin:0 0 19px!important;color:#d5d8f4!important;font-size:12px!important}
+#appView #overview>.grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:11px!important;margin:0 0 13px!important}
+#appView #overview .stat{
+ min-height:94px!important;padding:15px 16px!important;border-radius:19px!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.17),rgba(255,255,255,.075))!important;
+ border:1px solid rgba(255,255,255,.23)!important;box-shadow:inset 0 1px rgba(255,255,255,.13)!important;
+ -webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important
+}
+#appView #overview .stat small{display:block;color:#c6c9f1!important;font-size:9px!important;letter-spacing:1.8px!important;font-weight:900}
+#appView #overview .stat strong{display:block;margin-top:6px;color:#fff!important;font-size:25px!important;line-height:1.15;text-shadow:none!important}
+#appView #accountStatusCard{display:flex!important;align-items:center!important;gap:16px!important;margin:0!important;padding:14px 17px!important;border-radius:18px!important;background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.21)!important;box-shadow:none!important}
+#appView #accountStatusCard .eyebrow{margin:0!important;min-width:120px;color:#c9c9ff!important}
+#appView .wa-profile-row{display:flex!important;align-items:center!important;gap:12px!important;min-width:0}
+#appView .wa-profile-avatar{width:42px!important;height:42px!important;border-radius:15px!important;background:linear-gradient(145deg,#8f79f2,#4d74d9)!important;border:1px solid rgba(255,255,255,.3)!important}
+#appView .wa-profile-main h2{margin:0!important;color:#fff!important;font-size:14px!important}
+#appView .wa-profile-number,#appView .wa-profile-meta{color:#d5d8f4!important;font-size:10px!important}
+#appView #statusText{display:inline-flex;margin-top:5px!important;padding:4px 9px!important;background:rgba(115,224,176,.14)!important;border:1px solid rgba(133,238,192,.25)!important;color:#b8f4d3!important;font-size:9px!important}
+#appView .quick-feature-section{
+ margin:0 0 18px!important;padding:19px!important;border-radius:27px!important;
+ background:rgba(255,255,255,.63)!important;border:1px solid rgba(255,255,255,.88)!important;
+ box-shadow:0 12px 34px rgba(54,63,126,.09)!important
+}
+#appView .quick-feature-section>.eyebrow{color:#7774bb!important;font-size:10px!important;font-weight:900;letter-spacing:2.4px!important}
+#appView .quick-feature-section>h2{margin:3px 0 16px!important;color:#1c2044!important;font-size:21px!important}
+#appView .quick-feature-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}
+#appView .tool-photo-card{
+ position:relative;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;
+ gap:10px!important;min-height:132px!important;padding:16px!important;overflow:hidden!important;cursor:pointer;
+ border:1px solid rgba(110,119,183,.16)!important;border-radius:21px!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(239,241,253,.92))!important;
+ box-shadow:0 7px 18px rgba(57,67,128,.075),inset 0 1px 0 #fff!important;color:#202348!important;
+ transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease!important
+}
+#appView .tool-photo-card:before{content:"";position:absolute;right:-36px;top:-44px;width:105px;height:105px;border-radius:50%;background:rgba(133,119,231,.075);pointer-events:none}
+#appView .tool-photo-card:hover{transform:translateY(-3px)!important;border-color:rgba(126,104,231,.35)!important;box-shadow:0 13px 25px rgba(65,68,143,.13)!important}
+#appView .quick-tile-icon{display:grid!important;place-items:center!important;width:48px!important;height:48px!important;flex:0 0 48px!important;border-radius:17px!important;
+ background:linear-gradient(145deg,#f0edff,#e4eaff)!important;border:1px solid rgba(128,112,222,.12)!important;
+ box-shadow:0 5px 12px rgba(102,103,177,.10),inset 0 1px #fff!important}
+#appView .quick-tile-icon span{font-size:23px!important;line-height:1}
+#appView .tool-photo-copy{display:flex!important;flex-direction:column!important;gap:3px!important;min-width:0!important}
+#appView .tool-photo-copy strong{color:#202348!important;font-size:12px!important;line-height:1.3!important;font-weight:900!important}
+#appView .tool-photo-copy small{color:#8185a4!important;font-size:9px!important;line-height:1.35!important}
+#appView .feature-launch-card{border-radius:20px!important;background:linear-gradient(145deg,#fff,#f0f2fc)!important;border:1px solid var(--ui-line)!important;box-shadow:0 8px 22px rgba(60,67,127,.08)!important}
+#appView .feature-launch-icon{border-radius:16px!important;background:linear-gradient(145deg,#eeebff,#e4edff)!important;color:#6758c9!important}
+#appView section.card:not(#accountStatusCard),#appView .card:not(#accountStatusCard){
+ color:var(--ui-ink)!important;background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(244,245,253,.94))!important;
+ border:1px solid rgba(115,123,178,.17)!important;border-radius:22px!important;
+ box-shadow:0 8px 24px rgba(54,63,126,.075),inset 0 1px 0 #fff!important;
+ -webkit-backdrop-filter:blur(18px)!important;backdrop-filter:blur(18px)!important
+}
+#appView section.card h2,#appView section.card h3,#appView .card h2,#appView .card h3{color:#202348!important}
+#appView section.card .eyebrow,#appView .card .eyebrow{color:#7774bb!important;font-size:10px!important;letter-spacing:2px!important;font-weight:900}
+#appView .muted,#appView .small.muted{color:#777d9b!important}
+#appView .btn,#appView button{
+ min-height:38px!important;padding:9px 14px!important;border-radius:13px!important;
+ border:1px solid rgba(107,105,191,.18)!important;
+ background:linear-gradient(145deg,#f8f8ff,#e9ebfb)!important;color:#292b55!important;
+ box-shadow:0 5px 13px rgba(57,65,133,.08),inset 0 1px 0 #fff!important;font-weight:800!important
+}
+#appView .btn.primary,#appView button.primary{background:linear-gradient(135deg,#7659e8,#5b83e7)!important;color:#fff!important;border-color:rgba(255,255,255,.30)!important;box-shadow:0 7px 16px rgba(101,91,215,.22)!important}
+#appView .btn.danger,#appView button.danger{background:linear-gradient(135deg,#f7e9f0,#f0dce8)!important;color:#a33e6d!important;border-color:rgba(195,91,137,.24)!important}
+#appView input:not([type=file]),#appView textarea,#appView select{
+ background:#f5f6fd!important;color:#202348!important;border:1px solid rgba(107,116,176,.19)!important;border-radius:13px!important;box-shadow:inset 0 2px 5px rgba(51,58,117,.035)!important
+}
+#appView input::placeholder,#appView textarea::placeholder{color:#9a9db7!important}
+#appView input:focus,#appView textarea:focus,#appView select:focus{outline:none!important;border-color:#8975e9!important;box-shadow:0 0 0 3px rgba(128,100,231,.13)!important}
+#appView .tag{background:#eeeffb!important;border:1px solid rgba(112,116,182,.17)!important;color:#525887!important;border-radius:12px!important}
+#appView .photo-import-workspace,#appView .photo-import-row{background:#f7f8ff!important;border-color:rgba(113,121,180,.18)!important;border-radius:19px!important}
+#appView .photo-import-icon{background:linear-gradient(145deg,#e9e7ff,#e4edff)!important;border-radius:15px!important}
+#appView .gallery-progress-track{background:#e1e4f4!important}
+#appView .gallery-progress-bar{background:linear-gradient(90deg,#8c68ee,#5f9de9)!important}
+#appView .import-modal,#appView .feature-modal{background:rgba(23,26,60,.54)!important;-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important}
+#appView .import-dialog,#appView .feature-dialog{
+ background:linear-gradient(145deg,#fdfdff,#eef0fb)!important;color:#202348!important;
+ border:1px solid rgba(255,255,255,.92)!important;border-radius:25px!important;
+ box-shadow:0 25px 75px rgba(27,31,83,.25)!important
+}
+#appView .feature-head{background:rgba(249,249,255,.96)!important;color:#202348!important;border-bottom:1px solid rgba(105,111,171,.16)!important}
+#appView .feature-head h2,#appView .import-modal-head h2{color:#202348!important}
+#appView .feature-body{color:#34385e!important}
+#appView .feature-body .card{background:linear-gradient(145deg,#fff,#f1f3fc)!important;border-color:rgba(111,119,180,.16)!important}
+#appView .feature-body h3,#appView .feature-body h2{color:#24274c!important}
+#appView .feature-body label{color:#4d5278!important}
+#appView .checks{background:#f4f5fc!important;border:1px solid rgba(110,117,177,.16)!important;border-radius:15px!important}
+#appView .wa-panel{background:linear-gradient(145deg,#fff,#eef0fb)!important;color:#202348!important;border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 20px 65px rgba(27,31,83,.25)!important;border-radius:25px!important}
+#appView .wa-panel h2{color:#202348!important}
+#appView .wa-panel .muted{color:#747a99!important}
+#appView #appFooter{display:none!important}
+#loginView{min-height:100dvh!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:22px!important;background:transparent!important}
+#loginView .login-card{width:min(420px,100%)!important;padding:30px!important;border-radius:28px!important;background:linear-gradient(145deg,#fff,#eff1fc)!important;border:1px solid rgba(255,255,255,.92)!important;box-shadow:0 24px 65px rgba(42,48,105,.18)!important;color:#202348!important}
+#loginView .login-card input{background:#f5f6fd!important;color:#202348!important;border:1px solid rgba(107,116,176,.2)!important}
+#loginView .login-mark{display:grid;place-items:center;width:62px;height:62px;border-radius:20px;margin:0 auto 18px;background:linear-gradient(145deg,#9574f2,#5c78e4)!important;color:#fff!important;box-shadow:0 10px 22px rgba(104,91,210,.24)!important}
+#loginView .muted{color:#777d9b!important}
+@media(min-width:980px){
+ #appView header{position:sticky!important;top:12px!important}
+ #appView .quick-feature-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+@media(max-width:760px){
+ #appView header{width:calc(100% - 18px)!important;margin:9px auto 12px!important;padding:10px 11px!important;border-radius:19px!important;display:grid!important;grid-template-columns:1fr auto!important;gap:8px!important}
+ #appView .brand{font-size:13px!important;letter-spacing:1.3px!important}
+ #appView .brand i{width:32px;height:32px;margin-right:6px;border-radius:11px}
+ #appView header>.row{grid-column:2;grid-row:1;gap:6px!important}
+ #appView .photo-session-counter{padding:6px 8px!important}
+ #appView header .btn{padding:7px 9px!important;min-height:32px!important;font-size:9px!important}
+ #appView .topnav{grid-column:1/-1;grid-row:2;justify-content:space-between;gap:3px!important;width:100%;overflow-x:auto;scrollbar-width:none}
+ #appView .topnav::-webkit-scrollbar{display:none}
+ #appView .topnav a{padding:7px 9px!important;font-size:9px!important;flex:0 0 auto}
+ #appView .wrap{width:calc(100% - 18px)!important;padding-bottom:30px!important}
+ #appView .top-login-strip{padding:9px 12px!important;margin-bottom:10px!important}
+ #appView #overview{padding:19px 15px 17px!important;border-radius:24px!important;margin-bottom:12px!important}
+ #appView #overview h1{font-size:26px!important}
+ #appView #overview>p{font-size:10px!important;margin-bottom:13px!important}
+ #appView #overview>.grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ #appView #overview .stat{min-height:76px!important;padding:11px 12px!important;border-radius:15px!important}
+ #appView #overview .stat strong{font-size:21px!important}
+ #appView #accountStatusCard{padding:10px!important;gap:8px!important;flex-wrap:wrap!important}
+ #appView #accountStatusCard>.eyebrow{min-width:0!important;width:100%!important}
+ #appView .wa-profile-avatar{width:36px!important;height:36px!important}
+ #appView .quick-feature-section{padding:14px!important;border-radius:22px!important;margin-bottom:12px!important}
+ #appView .quick-feature-section>h2{font-size:18px!important;margin-bottom:12px!important}
+ #appView .quick-feature-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+ #appView .tool-photo-card{min-height:112px!important;padding:10px 8px!important;gap:8px!important;border-radius:17px!important}
+ #appView .quick-tile-icon{width:42px!important;height:42px!important;flex-basis:42px!important;border-radius:14px!important}
+ #appView .quick-tile-icon span{font-size:21px!important}
+ #appView .tool-photo-copy strong{font-size:10px!important;line-height:1.25!important}
+ #appView .tool-photo-copy small{font-size:8px!important}
+ #appView section.card:not(#accountStatusCard){padding:14px!important;border-radius:19px!important}
+ #appView .feature-dialog,#appView .import-dialog{max-height:92dvh!important;padding:13px!important;border-radius:22px!important}
+ #appView .feature-modal,#appView .import-modal{padding:8px!important}
+}
+@media(max-width:390px){
+ #appView .quick-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #appView .tool-photo-card{min-height:105px!important;padding:11px!important}
+ #appView .tool-photo-copy strong{font-size:11px!important}
+}
+
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
