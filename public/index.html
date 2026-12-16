@@ -212,6 +212,21 @@ input:focus,textarea:focus,select:focus{outline:none!important;border-color:#6e9
 .tool-photo-copy small{font-size:10px;line-height:1.45;color:#718096}
 @media(max-width:600px){.quick-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tool-photo-cover{height:92px}.tool-photo-copy{padding:10px}.tool-photo-copy strong{font-size:12px}}
 @media(min-width:900px){.quick-feature-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.top-posting-controls{margin:0 0 18px;padding:13px 15px;border:1px solid #34496d;border-radius:16px;background:linear-gradient(135deg,#14233d,#0d172b);display:grid;gap:13px}
+.top-posting-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.top-mode{min-width:0;padding:10px;border:1px solid #35496a;border-radius:12px;background:#101d33}
+.top-mode>strong{display:block;font-size:10px;letter-spacing:.8px;color:#b8c9ed;margin-bottom:8px}
+.top-mode-buttons{display:flex;gap:8px}
+.top-mode-buttons .btn{flex:1;min-width:0;margin:0;padding:9px 8px;font-size:11px}
+.top-posting-gap{border-top:1px solid #34496d;padding-top:11px}
+.top-posting-gap label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:#e8efff}
+.top-posting-gap label strong{letter-spacing:.8px}
+.top-posting-gap label span{font-weight:800;color:#a9c0ff}
+.top-posting-gap input[type=range]{width:100%;display:block;margin:9px 0 2px}
+.top-posting-gap small{display:block;color:#9aaac4;font-size:10px}
+@media(max-width:480px){.top-posting-controls{padding:10px;gap:10px}.top-posting-modes{gap:7px}.top-mode{padding:8px}.top-mode-buttons{gap:5px}.top-mode-buttons .btn{font-size:10px;padding:8px 5px}}
+
 </style></head><body>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
 <div id="appView" class="hidden"><header><div class="brand"><i>♛</i>PRADEEP <b>KMT</b></div><nav class="topnav"><a href="#overview">Overview</a><a href="#" onclick="openFeaturePopup('content');return false">Content</a><a href="#" onclick="openFeaturePopup('photos');return false">Photos</a><a href="#" onclick="openFeaturePopup('automation');return false">Automation</a><a href="#" onclick="openFeaturePopup('settings');return false">Settings</a><a href="#" id="adminNav" class="hidden" onclick="openFeaturePopup('admin');return false">Admin</a></nav><div class="row"><span class="tag" id="whoami">Account</span><button class="btn" onclick="logout()">Log out</button></div></header>
@@ -457,6 +472,44 @@ function openToolCard(id){
  requestAnimationFrame(()=>{const el=$(item[1]);if(el){const panel=el.closest(".card")||el;panel.scrollIntoView({behavior:"smooth",block:"start"});panel.style.outline="2px solid #9bb8ee";setTimeout(()=>panel.style.outline="",1300);}});
 }
 setupFeaturePopups();
+function setupTopPostingControls(){
+ const accountStrip=document.querySelector(".top-login-strip");
+ const automation=document.querySelector("#featureModal_automation .feature-body");
+ if(!accountStrip||!automation||$("topPostingControls"))return;
+ const bar=document.createElement("section");bar.id="topPostingControls";bar.className="top-posting-controls";
+ bar.innerHTML='<div class="top-posting-modes"><div class="top-mode"><strong>MANUAL POSTING</strong><div class="top-mode-buttons"></div></div><div class="top-mode"><strong>AI POSTING</strong><div class="top-mode-buttons"></div></div></div><div class="top-posting-gap"><label for="postInterval"><strong>POSTING GAP</strong><span id="postIntervalValue">1 second</span></label><input type="range" id="postInterval" min="0" max="20" step="1" value="1" oninput="updatePostIntervalLabel()"><small>दो पोस्ट के बीच का समय चुनें · बदलाव अपने-आप सेव होगा</small></div>';
+ const modes=bar.querySelectorAll(".top-mode-buttons");
+ for(const id of ["manualStartBtn","manualStopBtn","aiStartBtn","aiStopBtn"]){const el=$(id);if(el){const idx=id.startsWith("manual")?0:1;modes[idx].appendChild(el);}}
+ const interval=$("postInterval");
+ if(interval){
+  const oldCard=interval.closest(".card");
+  const oldLabel=oldCard?.querySelector('label[for="postInterval"]');
+  const oldHelp=oldLabel?.nextElementSibling?.nextElementSibling;
+  const gap=bar.querySelector(".top-posting-gap");
+  const newLabel=gap.querySelector("label");
+  newLabel.insertBefore(oldLabel?.querySelector("strong")?.cloneNode(true)||document.createTextNode("POSTING GAP"),newLabel.firstChild);
+  newLabel.appendChild($("postIntervalValue"));
+  gap.querySelector("input").replaceWith(interval);
+  if(oldHelp&&oldHelp.tagName==="P")oldHelp.remove();
+  oldLabel?.remove();
+ }
+ accountStrip.insertAdjacentElement("afterend",bar);
+ const scheduleTitle=[...automation.querySelectorAll("h3")].find(x=>x.textContent.trim()==="Posting Schedule");
+ const scheduleCard=scheduleTitle?.closest(".card");
+ if(scheduleCard){
+  const oldLabel=scheduleCard.querySelector('label[for="postInterval"]');
+  oldLabel?.remove();
+  scheduleCard.querySelector("#postInterval")?.remove();
+  scheduleCard.querySelector("#postIntervalValue")?.remove();
+  const paras=scheduleCard.querySelectorAll("p.small");
+  paras.forEach(p=>{if(p.textContent.includes("0 = start immediately")||p.textContent.trim()==="Posting Groups")p.remove();});
+ }
+ const actionRow=automation.querySelector('button[onclick="saveAutomation()"]')?.parentElement;
+ actionRow?.querySelector('button[onclick="saveAutomation()"]')?.remove();
+ if(actionRow&&!actionRow.querySelector("button"))actionRow.remove();
+}
+setupTopPostingControls();
+
 let automationSaveTimer=null,settingsSaveTimer=null,automationSaveBusy=false,automationSaveAgain=false;
 function setAutoSaveStatus(message,isError=false){
  const el=$("automationAutoSaveStatus");if(el){el.textContent=message;el.style.color=isError?"#b42335":"#62748d";}
