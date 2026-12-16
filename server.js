@@ -7,7 +7,7 @@ const crypto = require("crypto");
 const pino = require("pino");
 const { Jimp } = require("jimp");
 const os = require("os");
-const { spawn, spawnSync } = require("child_process");
+const { spawnSync } = require("child_process");
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -15,41 +15,6 @@ const HOST = process.env.HOST || "127.0.0.1";
 const ROOT = __dirname;
 const USERS_DIR = path.join(ROOT, "users");
 const STORE_FILE = path.join(ROOT, "data", "store.json");
-let publicTunnelUrl="",tunnelState="starting",tunnelChild=null,tunnelRestartTimer=null,tunnelRestartDelay=5000;
-function startCloudflareTunnel(){
- if(tunnelChild||tunnelRestartTimer)return;
- const logFile=path.join(ROOT,"data","cloudflared.log");
- fs.mkdirSync(path.dirname(logFile),{recursive:true});
- try{fs.writeFileSync(logFile,"");}catch(e){}
- tunnelState="connecting";publicTunnelUrl="";
- termLog("INFO","Starting Cloudflare Quick Tunnel automatically…");
- let child;
- try{child=spawn("cloudflared",["tunnel","--url",`http://${HOST}:${PORT}`,"--no-autoupdate"],{cwd:ROOT,stdio:["ignore","pipe","pipe"]});}
- catch(e){tunnelState="error";termLog("ERROR","cloudflared could not start · "+e.message);scheduleTunnelRestart();return;}
- tunnelChild=child;
- const record=(chunk)=>{const line=String(chunk||"");try{fs.appendFileSync(logFile,line);}catch(e){}const match=line.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);if(match){publicTunnelUrl=match[0];tunnelState="online";tunnelRestartDelay=5000;termLog("OK","Public Dashboard link ready · "+publicTunnelUrl);}};
- child.stdout.on("data",record);child.stderr.on("data",record);
- child.on("error",e=>{if(tunnelChild===child){tunnelChild=null;tunnelState="error";termLog("ERROR","Cloudflare Tunnel launch failed · "+e.message);scheduleTunnelRestart();}});
- child.on("close",(code)=>{if(tunnelChild===child){tunnelChild=null;publicTunnelUrl="";tunnelState="reconnecting";termLog("WARN","Cloudflare Tunnel stopped (code "+code+"). Auto-reconnecting…");scheduleTunnelRestart();}});
-}
-function scheduleTunnelRestart(){
- if(tunnelRestartTimer)return;
- const delay=tunnelRestartDelay;tunnelRestartDelay=Math.min(60000,tunnelRestartDelay*2);
- tunnelRestartTimer=setTimeout(()=>{tunnelRestartTimer=null;startCloudflareTunnel();},delay);
-}
-async function waitForPublicTunnelUrl(timeoutMs=60000){
- const logFile=path.join(ROOT,"data","cloudflared.log");
- const started=Date.now();
- while(Date.now()-started<timeoutMs){
-  try{
-   const output=fs.readFileSync(logFile,"utf8");
-   const match=output.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
-   if(match)return match[0];
-  }catch(e){}
-  await new Promise(resolve=>setTimeout(resolve,1000));
- }
- return "";
-}
 const GEMINI_KEY_FILE = path.join(ROOT, "data", "gemini-key.json");
 const SESSION_SECRET = process.env.SESSION_SECRET || "";
 const sessions = new Map();
@@ -190,9 +155,7 @@ async function startWhatsApp(uid){
    const ownLid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawOwnLid):rawOwnLid.replace(/:\d+(?=@)/,"");
    if(pnJid||ownLid){
     setTimeout(async()=>{
-     const publicUrl=await waitForPublicTunnelUrl();
-     const dashboardLine=publicUrl||"Tunnel link not ready. Keep Session 2 running: npm run tunnel";
-     const welcome=[welcomeBase,"🌐 *DASHBOARD:*",dashboardLine,"✨ *Premium Control Panel*"].join("\n");
+     const welcome=[welcomeBase,"✨ *Premium Control Panel*"].join("\n");
      let mappedLid="";
      try{
       if(pnJid&&sock.signalRepository?.lidMapping?.getLIDForPN){
@@ -204,7 +167,7 @@ async function startWhatsApp(uid){
      const target=pnJid||mappedLid||ownLid;
      try{
       const sent=await sock.sendMessage(target,{text:welcome});
-      if(sent?.key?.id)termLog("OK","Bot Connected + Dashboard link sent in one Self Chat message · delivery unconfirmed.");
+      if(sent?.key?.id)termLog("OK","Bot Connected notice sent in Self Chat · delivery unconfirmed.");
       else termLog("ERROR","Self Chat send request returned no message ID.");
      }catch(e){
       termLog("ERROR","Self Chat send failed · "+e.message);
@@ -524,7 +487,6 @@ function initAdmin(){
 }
 initAdmin();
 
-app.get("/api/tunnel/status",(_req,res)=>res.json({ok:true,status:tunnelState,url:publicTunnelUrl}));
 app.get("/api/health",(_req,res)=>res.json({ok:true,app:"Pradeep Kmt",status:"running",features:{multiUser:true,gemini:readStore().users.some(u=>!!getGeminiKey(u.id)),scheduler:true,autoReply:true}}));
 app.get("/api/setup/status",(_req,res)=>{const store=readStore();res.json({setupRequired:!store.users.some(u=>u.role==="admin")});});
 app.post("/api/setup/admin",(req,res)=>{
@@ -797,7 +759,7 @@ async function restoreSavedSessions(skipUid=""){
  }
 }
 app.listen(PORT,()=>{
- termBanner();termLog("OK","Dashboard running at http://"+HOST+":"+PORT);startCloudflareTunnel();
+ termBanner();termLog("OK","Dashboard running at http://"+HOST+":"+PORT);
  // Restore saved WhatsApp sessions in the background; dashboard and pairing UI remain available independently.
  restoreSavedSessions().catch(e=>termLog("ERROR","Saved session restore failed · "+e.message));
 });
