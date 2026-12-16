@@ -649,7 +649,7 @@ async function scheduledPost(uid,mode){
     if(!match)throw new Error("Gemini caption classification was missing or malformed; photo kept for retry.");
     const category=match[1].toUpperCase();caption=addEmojiAfterWordPairs(match[2].trim());
     aiSequenceEligible=true;
-    termLog("INFO","AI photo classified · "+category+" · caption turn "+(category==="GENERAL"?aiCaptionType:"override")+" · user "+uid);
+    termLog("INFO","AI photo caption generated · "+category+" · user "+uid);
     break;
    }catch(e){
     const blockedReasons=["PROHIBITED_CONTENT","SAFETY","BLOCKLIST","RECITATION","SPII"];
