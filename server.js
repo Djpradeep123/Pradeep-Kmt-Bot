@@ -727,7 +727,7 @@ app.post("/api/friend-account",auth,(req,res)=>{
  }
  u.enabled=true;writeStore(store);ensureUserFiles(u.id);res.json({ok:true,user:cleanUser(u)});
 });
-app.get("/api/whatsapp/status",async(req,res)=>{const status=await getStatus(req.controlUserId);status.photoPosting=getPhotoPostingSession(req.controlUserId);res.json(status);});
+app.get("/api/whatsapp/status",async(req,res)=>{const status=await getStatus(req.controlUserId);status.photoPosting=getPhotoPostingSession(req.controlUserId);status.currentGalleryPhotos=fs.readdirSync(galleryDir(req.controlUserId)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)).length;res.json(status);});
 app.post("/api/whatsapp/profile-name",async(req,res)=>{
  const sock=requireWA(req,res);if(!sock)return;
  const name=String(req.body?.name||"").trim();
