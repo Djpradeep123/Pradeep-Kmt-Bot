@@ -883,6 +883,71 @@ td,th{border-color:rgba(180,193,226,.12)!important}
  background-image:none!important;
  box-shadow:none!important;
 }
+
+/* BORDER-TRACING LIGHT FOR THE FOUR MOVED POSTING BUTTONS */
+#featureModal_automation #topPostingControls .top-mode{
+ background:rgba(8,13,22,.035)!important;
+ background-color:rgba(8,13,22,.035)!important;
+ background-image:none!important;
+ border:1px solid rgba(255,255,255,.20)!important;
+ box-shadow:none!important;
+ -webkit-backdrop-filter:blur(2px)!important;
+ backdrop-filter:blur(2px)!important;
+}
+#featureModal_automation #topPostingControls .top-mode-buttons .btn,
+#featureModal_automation #manualStartBtn,
+#featureModal_automation #manualStopBtn,
+#featureModal_automation #aiStartBtn,
+#featureModal_automation #aiStopBtn{
+ position:relative!important;
+ isolation:isolate!important;
+ overflow:hidden!important;
+ background:rgba(255,255,255,.025)!important;
+ background-color:rgba(255,255,255,.025)!important;
+ background-image:none!important;
+ color:#fff!important;
+ border:1px solid rgba(255,255,255,.38)!important;
+ border-radius:12px!important;
+ box-shadow:none!important;
+ -webkit-backdrop-filter:blur(1px)!important;
+ backdrop-filter:blur(1px)!important;
+}
+#featureModal_automation #topPostingControls .top-mode-buttons .btn:before,
+#featureModal_automation #manualStartBtn:before,
+#featureModal_automation #manualStopBtn:before,
+#featureModal_automation #aiStartBtn:before,
+#featureModal_automation #aiStopBtn:before{
+ content:""!important;
+ position:absolute!important;
+ inset:0!important;
+ border-radius:inherit!important;
+ padding:2px!important;
+ background:conic-gradient(from 0deg,transparent 0deg,transparent 275deg,#72e5ff 300deg,#ffffff 318deg,#b99aff 334deg,transparent 355deg,transparent 360deg)!important;
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0)!important;
+ -webkit-mask-composite:xor!important;
+ mask-composite:exclude!important;
+ animation:postingButtonBorderRun 2.8s linear infinite!important;
+ pointer-events:none!important;
+ z-index:4!important;
+ opacity:1!important;
+}
+#featureModal_automation #topPostingControls .top-mode-buttons .btn:after,
+#featureModal_automation #manualStartBtn:after,
+#featureModal_automation #manualStopBtn:after,
+#featureModal_automation #aiStartBtn:after,
+#featureModal_automation #aiStopBtn:after{
+ content:""!important;
+ position:absolute!important;
+ inset:2px!important;
+ border-radius:10px!important;
+ background:transparent!important;
+ pointer-events:none!important;
+ z-index:-1!important;
+}
+@keyframes postingButtonBorderRun{to{transform:rotate(360deg)}}
+#featureModal_automation #topPostingControls .top-mode-buttons .btn:hover{
+ background:rgba(255,255,255,.075)!important;
+}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
