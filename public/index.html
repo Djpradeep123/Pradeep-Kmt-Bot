@@ -1011,6 +1011,88 @@ td,th{border-color:rgba(180,193,226,.12)!important}
   from{transform:rotate(0deg)}
   to{transform:rotate(360deg)}
 }
+
+/* CLEAN GLASS FINISH: no animated border; soft neutral tint for readable text */
+#appView .card,#appView .stat,#appView .item,#appView .photo,
+#appView .gallery-photo-card,#appView .tool-photo-card,
+#appView .quick-feature-card,#appView .feature-card,
+#appView .quick-feature-section,#appView .top-login-strip,
+#appView .top-posting-controls,#appView .top-mode,
+#appView .top-mode-buttons,#appView .top-posting-gap,
+#appView .friend-dashboard,#appView .account-card,#appView .panel,
+#appView [class*="feature"],#appView [class*="section"],#appView [class*="panel"]{
+ background:rgba(13,19,30,.30)!important;
+ background-color:rgba(13,19,30,.30)!important;
+ background-image:none!important;
+ -webkit-backdrop-filter:blur(4px)!important;
+ backdrop-filter:blur(4px)!important;
+ border-color:rgba(235,245,255,.25)!important;
+ box-shadow:0 3px 16px rgba(0,0,0,.12)!important;
+}
+#appView #topPostingControls .top-mode,
+#featureModal_automation #topPostingControls .top-mode{
+ background:rgba(13,19,30,.28)!important;
+ border:1px solid rgba(235,245,255,.28)!important;
+}
+#appView #topPostingControls #manualStartBtn,
+#appView #topPostingControls #manualStopBtn,
+#appView #topPostingControls #aiStartBtn,
+#appView #topPostingControls #aiStopBtn,
+#featureModal_automation #manualStartBtn,
+#featureModal_automation #manualStopBtn,
+#featureModal_automation #aiStartBtn,
+#featureModal_automation #aiStopBtn{
+ background:rgba(18,26,39,.34)!important;
+ background-color:rgba(18,26,39,.34)!important;
+ background-image:none!important;
+ color:#fff!important;
+ border:1px solid rgba(240,247,255,.42)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 9px rgba(0,0,0,.10)!important;
+ -webkit-backdrop-filter:blur(3px)!important;
+ backdrop-filter:blur(3px)!important;
+ animation:none!important;
+}
+#appView #topPostingControls .top-mode-buttons .btn:before,
+#appView #topPostingControls .top-mode-buttons .btn:after,
+#appView #topPostingControls #manualStartBtn:before,
+#appView #topPostingControls #manualStartBtn:after,
+#appView #topPostingControls #manualStopBtn:before,
+#appView #topPostingControls #manualStopBtn:after,
+#appView #topPostingControls #aiStartBtn:before,
+#appView #topPostingControls #aiStartBtn:after,
+#appView #topPostingControls #aiStopBtn:before,
+#appView #topPostingControls #aiStopBtn:after,
+#featureModal_automation #manualStartBtn:before,
+#featureModal_automation #manualStartBtn:after,
+#featureModal_automation #manualStopBtn:before,
+#featureModal_automation #manualStopBtn:after,
+#featureModal_automation #aiStartBtn:before,
+#featureModal_automation #aiStartBtn:after,
+#featureModal_automation #aiStopBtn:before,
+#featureModal_automation #aiStopBtn:after{
+ content:none!important;
+ display:none!important;
+ animation:none!important;
+ background:none!important;
+}
+#appView button:not(.primary):not(.danger),#appView .btn:not(.primary):not(.danger){
+ background-color:rgba(18,26,39,.28)!important;
+ background-image:none!important;
+ border-color:rgba(235,245,255,.30)!important;
+}
+#appView .btn.primary,#appView button.primary{
+ background:rgba(34,197,143,.24)!important;
+ background-image:none!important;
+}
+#appView .btn.danger,#appView button.danger{
+ background:rgba(210,55,83,.22)!important;
+ background-image:none!important;
+}
+#appView h1,#appView h2,#appView h3,#appView h4,#appView p,
+#appView label,#appView small,#appView strong,#appView span{
+ color:inherit;
+ text-shadow:0 1px 3px rgba(0,0,0,.72),0 0 1px rgba(0,0,0,.45)!important;
+}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
