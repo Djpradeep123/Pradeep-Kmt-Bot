@@ -108,7 +108,7 @@ app.use("/api",(req,res,next)=>{
  return auth(req,res,next);
 });
 function requireWA(req,res){const s=sockets.get(req.controlUserId||req.user.id);if(!s||!s.user){res.status(409).json({ok:false,error:"Your WhatsApp account is not connected."});return null;}return s;}
-function getStatus(uid){const s=sockets.get(uid);const me=s?.user||s?.__waMe||s?.__waCreds?.me||null;const rawName=whatsappLinkedName(s);return {connected:!!s?.user,connecting:!!s?.__connecting,phone:me?.id?.split(":")[0]||s?.user?.id?.split(":")[0]||null,name:rawName,identitySource:rawName?"whatsapp-linked-profile":"unavailable",accountType:s?.__accountType||"detecting",pairing:pairing.has(uid)};}
+async function getStatus(uid){const s=sockets.get(uid);const me=s?.user||s?.__waMe||s?.__waCreds?.me||null;const rawName=whatsappLinkedName(s);const jid=me?.id||s?.user?.id||null;let profilePic=null;if(s&&jid&&s.user){try{profilePic=await s.profilePictureUrl(jid,"image");}catch{}}return {connected:!!s?.user,connecting:!!s?.__connecting,phone:jid?.split(":")[0]?.split("@")[0]||null,name:rawName,profilePic,identitySource:rawName?"whatsapp-linked-profile":"unavailable",accountType:s?.__accountType||"detecting",pairing:pairing.has(uid)};}
 
 async function startWhatsApp(uid){
  if(sockets.get(uid))return sockets.get(uid);
@@ -568,7 +568,7 @@ app.post("/api/friend-account",auth,(req,res)=>{
  }
  u.enabled=true;writeStore(store);ensureUserFiles(u.id);res.json({ok:true,user:cleanUser(u)});
 });
-app.get("/api/whatsapp/status",(req,res)=>res.json(getStatus(req.controlUserId)));
+app.get("/api/whatsapp/status",async(req,res)=>res.json(await getStatus(req.controlUserId)));
 app.post("/api/whatsapp/profile-name",async(req,res)=>{
  const sock=requireWA(req,res);if(!sock)return;
  const name=String(req.body?.name||"").trim();
