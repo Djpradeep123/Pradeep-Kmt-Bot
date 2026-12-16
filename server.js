@@ -689,40 +689,42 @@ app.get("/api/groups",async(req,res)=>{
 });
 app.get("/api/gallery/free/search",async(req,res)=>{
  const category=String(req.query.category||"");
- const terms={girls:["woman portrait","female portrait","woman smiling portrait"],boys:["man portrait","male portrait","man smiling portrait"],couples:["couple portrait","romantic couple","couple together"],funny:["funny cartoon","comic illustration","humorous illustration"]};
+ const terms={girls:["woman portrait","female portrait","woman smiling","female model portrait","portrait of a woman"],boys:["man portrait","male portrait","man smiling","male model portrait","portrait of a man"],couples:["couple portrait","romantic couple","couple together","wedding couple","people in love"],funny:["funny cartoon","comic illustration","humorous illustration","funny drawing","comic strip"]};
  if(!Object.prototype.hasOwnProperty.call(terms,category))return res.status(400).json({ok:false,error:"Choose a valid photo category."});
  try{
   const d=readData(req.controlUserId),credits=d.settings?.freePhotoCredits||{},seenPages=new Set(Object.values(credits).map(x=>String(x?.sourcePage||"")).filter(Boolean)),seenTitles=new Set(Object.values(credits).map(x=>String(x?.title||"").trim().toLowerCase()).filter(Boolean));
-  const photos=[],seenIds=new Set();
+  const photos=[],seenIds=new Set();let searched=0,licenseRejected=0,dimensionRejected=0,duplicateRejected=0;
   for(const term of terms[category]){
-   if(photos.length>=24)break;
-   const searchParams=new URLSearchParams({action:"query",list:"search",srsearch:term,srnamespace:"6",srlimit:"50",format:"json",formatversion:"2"});
-   const searchResponse=await fetch("https://commons.wikimedia.org/w/api.php?"+searchParams.toString(),{headers:{"User-Agent":"PradeepKmtBot/1.0 (free photo gallery)"}});
+   if(photos.length>=30)break;
+   const searchParams=new URLSearchParams({action:"query",list:"search",srsearch:term,srnamespace:"6",srlimit:"100",format:"json",formatversion:"2"});
+   const searchResponse=await fetch("https://commons.wikimedia.org/w/api.php?"+searchParams.toString(),{headers:{"User-Agent":"PradeepKmtBot/1.0 (free photo gallery; reusable image search)","Accept":"application/json"}});
    if(!searchResponse.ok)throw new Error("Wikimedia search returned HTTP "+searchResponse.status);
    const searchData=await searchResponse.json(),matches=searchData.query?.search||[];
    const titles=matches.map(x=>x.title).filter(x=>x&&!seenIds.has(x));
-   titles.forEach(x=>seenIds.add(x));
+   titles.forEach(x=>seenIds.add(x));searched+=titles.length;
    if(!titles.length)continue;
    const infoParams=new URLSearchParams({action:"query",prop:"imageinfo",titles:titles.join("|"),iiprop:"url|extmetadata",iiurlwidth:"640",format:"json",formatversion:"2"});
-   const infoResponse=await fetch("https://commons.wikimedia.org/w/api.php?"+infoParams.toString(),{headers:{"User-Agent":"PradeepKmtBot/1.0 (free photo gallery)"}});
+   const infoResponse=await fetch("https://commons.wikimedia.org/w/api.php?"+infoParams.toString(),{headers:{"User-Agent":"PradeepKmtBot/1.0 (free photo gallery; reusable image search)","Accept":"application/json"}});
    if(!infoResponse.ok)throw new Error("Wikimedia image details returned HTTP "+infoResponse.status);
    const infoData=await infoResponse.json();
    for(const page of (infoData.query?.pages||[])){
-    if(photos.length>=24)break;
+    if(photos.length>=30)break;
     const info=page.imageinfo?.[0],meta=info?.extmetadata||{};
-    const clean=x=>String(x||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g," ").trim().slice(0,300);
-    const license=clean(meta.LicenseShortName?.value||"");
-    const permitted=/^(CC0|CC BY(?:-SA)?(?:\s|$)|CC-BY(?:-SA)?(?:\s|$)|Public domain)/i.test(license);
+    const clean=x=>String(x||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&nbsp;/gi," ").replace(/\s+/g," ").trim().slice(0,300);
+    const license=clean(meta.LicenseShortName?.value||meta.UsageTerms?.value||"");
+    const permitted=/^(CC0|CC BY(?:-SA)?(?:\s|$)|CC-BY(?:-SA)?(?:\s|$)|Creative Commons Attribution(?:-ShareAlike)?|Attribution(?:-ShareAlike)?|Public domain|PD(?:\s|$))/i.test(license);
     const width=Number(info?.width||0),height=Number(info?.height||0);
     const sourcePage=String(info?.descriptionurl||"");
     const title=clean(page.title?.replace(/^File:/,""));
-    if(!info?.thumburl||!info?.url||!sourcePage||!permitted||width<300||height<250)continue;
-    if(seenPages.has(sourcePage)||seenTitles.has(title.toLowerCase()))continue;
+    if(!info?.thumburl||!info?.url||!sourcePage)continue;
+    if(!permitted){licenseRejected++;continue;}
+    if(Math.min(width,height)<200||width*height<90000){dimensionRejected++;continue;}
+    if(seenPages.has(sourcePage)||seenTitles.has(title.toLowerCase())){duplicateRejected++;continue;}
     photos.push({title,thumbnail:info.thumburl,original:info.url,author:clean(meta.Artist?.value||meta.Credit?.value||"Author not listed"),license,sourcePage});
     seenPages.add(sourcePage);seenTitles.add(title.toLowerCase());
    }
   }
-  res.json({ok:true,photos});
+  res.json({ok:true,photos,diagnostics:photos.length?undefined:{searched,licenseRejected,dimensionRejected,duplicateRejected}});
  }catch(e){res.status(502).json({ok:false,error:"Free photo search is temporarily unavailable. "+e.message});}
 });
 app.post("/api/gallery/free/import",async(req,res)=>{
