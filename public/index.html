@@ -683,7 +683,7 @@ async function loadGroups(){
   const d=await api("/groups");groups=Array.isArray(d.groups)?d.groups:[];
   const s=await api("/settings");
   const render=(id,selected)=>{const host=$(id);if(!host)return;host.innerHTML=groups.map(g=>'<label class="group-option"><input type="checkbox" value="'+esc(g.id)+'" '+(selected.includes(g.id)?"checked":"")+'><span>'+esc(g.name)+'</span></label>').join("")||'<span class="muted">No WhatsApp groups found in this account.</span>';};
-  render("postGroups",s.autoPosting?.groupIds||[]);
+  render("postGroups",s.autoPosting?.groupIds||[]);updatePostingGroupCount();
   render("replyGroups",s.autoReply?.groupIds||[]);
   if(msg)msg.textContent=groups.length+" WhatsApp groups loaded · "+(selectedControlUserId===me?.id?"Your WhatsApp":"Friend’s WhatsApp")+". Posting and Auto Reply selections are separate.";
   return groups.length;
@@ -783,7 +783,7 @@ function setupFeaturePopups(){
   dialog.append(head,body);modal.appendChild(dialog);$("appView").appendChild(modal);
  }
 }
-function openFeaturePopup(id){document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));const m=$("featureModal_"+id);if(m)m.classList.add("open");if(id==="automation"){const body=m?.querySelector(".feature-body"),root=body?.firstElementChild||body;if(root){Array.from(root.children).forEach(x=>x.style.display="");const two=root.querySelector(":scope > .two");if(two)Array.from(two.children).forEach(x=>x.style.display="");const msg=$("automationMessage");if(msg)msg.style.display="";const actions=root.querySelector(":scope > .row");if(actions)actions.style.display="";}requestAnimationFrame(()=>{loadGroups();});}}
+function openFeaturePopup(id){document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));const m=$("featureModal_"+id);if(m)m.classList.add("open");if(id==="automation"){setupPostingGroupPicker();const body=m?.querySelector(".feature-body"),root=body?.firstElementChild||body;if(root){Array.from(root.children).forEach(x=>x.style.display="");const two=root.querySelector(":scope > .two");if(two)Array.from(two.children).forEach(x=>x.style.display="");const msg=$("automationMessage");if(msg)msg.style.display="";const actions=root.querySelector(":scope > .row");if(actions)actions.style.display="";}requestAnimationFrame(()=>{loadGroups();});}}
 function closeFeaturePopup(id){const m=$("featureModal_"+id);if(m)m.classList.remove("open");}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));});
 
@@ -871,6 +871,34 @@ function setupTopPostingControls(){
  if(actionRow&&!actionRow.querySelector("button"))actionRow.remove();
 }
 setupTopPostingControls();
+function setupPostingGroupPicker(){
+ const automation=document.querySelector("#featureModal_automation .feature-body");
+ const section=automation?.querySelector("#postGroups")?.closest(".card");
+ const root=automation?.firstElementChild||automation;
+ const modes=root?.querySelector(":scope > .two");
+ if(!section||!modes)return;
+ section.querySelector("h3").textContent="Choose Publishing Groups";
+ const help=section.querySelector("p.small");
+ if(help)help.textContent="Select only the WhatsApp groups where you want posts. Unchecked groups will NOT receive Manual or AI posts.";
+ const host=section.querySelector("#postGroups");
+ if(!host)return;
+ if(!$("postingGroupActions")){
+  const actions=document.createElement("div");actions.id="postingGroupActions";actions.className="row";
+  actions.innerHTML='<button type="button" class="btn" id="selectAllPostingGroups">Select all</button><button type="button" class="btn" id="clearPostingGroups">Clear selection</button><span id="postingGroupCount" class="small muted">0 groups selected</span>';
+  host.insertAdjacentElement("beforebegin",actions);
+  $("selectAllPostingGroups").addEventListener("click",()=>{host.querySelectorAll('input[type="checkbox"]').forEach(x=>x.checked=true);updatePostingGroupCount();scheduleAutomationAutoSave(150);});
+  $("clearPostingGroups").addEventListener("click",()=>{host.querySelectorAll('input[type="checkbox"]').forEach(x=>x.checked=false);updatePostingGroupCount();scheduleAutomationAutoSave(150);});
+  host.addEventListener("change",updatePostingGroupCount);
+ }
+ if(section.parentElement===root&&modes.nextElementSibling!==section)root.insertBefore(section,modes);
+ updatePostingGroupCount();
+}
+function updatePostingGroupCount(){
+ const host=$("postGroups"),count=$("postingGroupCount");
+ if(!host||!count)return;
+ const total=host.querySelectorAll('input[type="checkbox"]').length,selected=host.querySelectorAll('input[type="checkbox"]:checked').length;
+ count.textContent=selected+" of "+total+" groups selected for Manual + AI posting";
+}
 
 let automationSaveTimer=null,settingsSaveTimer=null,automationSaveBusy=false,automationSaveAgain=false;
 function setAutoSaveStatus(message,isError=false){
