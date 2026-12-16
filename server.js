@@ -390,9 +390,31 @@ async function handleIncoming(uid,ev){
  }
 }
 const geminiRuntimeStatus=new Map();
+let geminiNextRequestAt=0;
+let geminiQueue=Promise.resolve();
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function waitForGeminiSlot(){let release;const previous=geminiQueue;geminiQueue=new Promise(resolve=>{release=resolve;});await previous;try{const wait=Math.max(0,geminiNextRequestAt-Date.now());if(wait)await sleep(wait);geminiNextRequestAt=Date.now()+5000;}finally{release();}}
 function geminiStatus(uid){return geminiRuntimeStatus.get(uid)||{lastError:"",lastErrorAt:null,lastSuccessAt:null,lastHttpStatus:null};}
 function getGeminiKey(uid){if(!uid)return "";try{const saved=readData(uid).settings?.geminiApiKey;return typeof saved==="string"?saved.trim():"";}catch{return "";}}
-async function geminiText(uid,prompt,imageBuffer,mime,keyOverride){const key=String(keyOverride||getGeminiKey(uid)||"").trim();if(!key){const e=new Error("Gemini API key is not configured for this account. Add one in Dashboard Settings.");geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:e.message,lastErrorAt:new Date().toISOString(),lastHttpStatus:null});throw e;}const model=process.env.GEMINI_MODEL||"gemini-3.5-flash-lite",parts=[{text:prompt}];if(imageBuffer)parts.push({inline_data:{mime_type:mime||"image/jpeg",data:imageBuffer.toString("base64")}});try{const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:0.9,maxOutputTokens:500}})});let result={};try{result=await response.json();}catch{}if(!response.ok){const e=new Error("HTTP "+response.status+" · "+(result.error?.message||"Gemini request failed."));e.httpStatus=response.status;throw e;}const output=result.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim()||"";if(!output)throw new Error("Gemini returned an empty response.");geminiRuntimeStatus.set(uid,{lastError:"",lastErrorAt:null,lastSuccessAt:new Date().toISOString(),lastHttpStatus:200});return output;}catch(e){geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:e.message,lastErrorAt:new Date().toISOString(),lastHttpStatus:e.httpStatus||null});throw e;}}
+function geminiRetryDelay(message,status){const retry=String(message||"").match(/retry in ([0-9.]+)s/i);if(retry)return Math.max(5000,Math.ceil(Number(retry[1])*1000)+1000);return status===429?35000:15000;}
+async function geminiText(uid,prompt,imageBuffer,mime,keyOverride){
+ const key=String(keyOverride||getGeminiKey(uid)||"").trim();
+ if(!key){const e=new Error("Gemini API key is not configured for this account. Add one in Dashboard Settings.");geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:e.message,lastErrorAt:new Date().toISOString(),lastHttpStatus:null});throw e;}
+ const model=process.env.GEMINI_MODEL||"gemini-2.0-flash",parts=[{text:prompt}];
+ if(imageBuffer)parts.push({inline_data:{mime_type:mime||"image/jpeg",data:imageBuffer.toString("base64")}});
+ try{
+  for(let attempt=0;attempt<2;attempt++){
+   await waitForGeminiSlot();
+   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:0.9,maxOutputTokens:500}})});
+   let result={};try{result=await response.json();}catch{}
+   if(!response.ok){const message=result.error?.message||"Gemini request failed.";const e=new Error("HTTP "+response.status+" · "+message);e.httpStatus=response.status;if(attempt===0&&(response.status===429||response.status===503)){const delay=geminiRetryDelay(message,response.status);termLog("WARN","Gemini temporary limit/service busy · retrying after "+Math.ceil(delay/1000)+"s");await sleep(delay);continue;}throw e;}
+   const output=result.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim()||"";
+   if(!output)throw new Error("Gemini returned an empty response.");
+   geminiRuntimeStatus.set(uid,{lastError:"",lastErrorAt:null,lastSuccessAt:new Date().toISOString(),lastHttpStatus:200});return output;
+  }
+  throw new Error("Gemini retry ended without a response.");
+ }catch(e){geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:e.message,lastErrorAt:new Date().toISOString(),lastHttpStatus:e.httpStatus||null});throw e;}
+}
 async function classifyGalleryPhoto(uid,imageBuffer){
  const prompt='Classify this image by visible content only. Do not infer anyone’s real gender or identity. Return ONLY valid JSON with category exactly one of: girls, boys, couples, funny, other. Use girls or boys only for a clear single-person portrait with feminine- or masculine-presenting visual styling; couples for two people presented as a pair; funny for memes, jokes, cartoons, humorous graphics; other for unclear, mixed, scenery, objects, or anything uncertain. JSON format: {"category":"other"}';
  try{
@@ -473,16 +495,21 @@ function resetScheduler(uid){
   const last=postingModeTurn.get(uid)||"ai";
   const mode=modes.length===1?modes[0]:(last==="manual"?"ai":"manual");
   postingModeTurn.set(uid,mode);
+  let retryDelayMs=0;
   try{await scheduledPost(uid,mode);}catch(e){
    const currentSock=sockets.get(uid);
    if(!currentSock?.user){logPostSkip(uid,mode,"WhatsApp disconnected during posting; waiting for reconnect.");}
-   else stopPostingMode(uid,mode,e.message||"Posting failed.");
+   else if(mode==="ai"&&(/HTTP (429|503)/.test(String(e.message||"")))){
+    const status=e.httpStatus||Number((String(e.message).match(/HTTP (\\d+)/)||[])[1]);
+    retryDelayMs=geminiRetryDelay(e.message,status);
+    logPostSkip(uid,mode,"Gemini temporary limit/service busy; retrying in "+Math.ceil(retryDelayMs/1000)+" seconds.");
+   }else stopPostingMode(uid,mode,e.message||"Posting failed.");
    termLog("ERROR",mode+" posting failed · user "+uid+" · "+e.message);
   }
   const latest=readData(uid).settings?.autoPosting||{};
   if(latest.manualEnabled||latest.aiEnabled){
    const nextSeconds=Math.max(0,Math.min(20,Number.isFinite(Number(latest.intervalSeconds))?Number(latest.intervalSeconds):1));
-   timers.set(uid,setTimeout(run,(nextSeconds===0?1:nextSeconds)*1000));
+   timers.set(uid,setTimeout(run,Math.max(retryDelayMs,(nextSeconds===0?1:nextSeconds)*1000)));
   }else timers.delete(uid);
  };
  timers.set(uid,setTimeout(run,seconds*1000));
