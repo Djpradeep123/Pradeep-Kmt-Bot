@@ -485,7 +485,8 @@ function openToolCard(id){
  requestAnimationFrame(()=>{
   const modal=$("featureModal_"+item[0]),body=modal?.querySelector(".feature-body");
   if(!body)return;
-  const root=body.firstElementChild||body;\n  const hideAll=()=>Array.from(root.children).forEach(x=>x.style.display="none");
+  const root=body.firstElementChild||body;
+  const hideAll=()=>Array.from(root.children).forEach(x=>x.style.display="none");
   const showPanel=el=>{if(el)el.style.display="";};
   if(item[0]==="settings"){
    hideAll();
