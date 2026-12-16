@@ -415,6 +415,7 @@ function setupFeaturePopups(){
   const icons={content:"✍️",photos:"🖼️",automation:"⚙️",settings:"⚡",admin:"👥"};
   launcher.innerHTML='<div class="feature-launch-card" role="button" tabindex="0" onclick="openFeaturePopup(\''+id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openFeaturePopup(\''+id+'\')}"><span class="feature-launch-icon">'+(icons[id]||"✦")+'</span><span class="feature-launch-copy"><strong>'+m.title+'</strong><small>'+m.desc+'</small><span class="feature-launch-hint">TAP TO OPEN CONTROLS</span></span><span class="feature-launch-arrow">›</span></div>';
   section.appendChild(launcher);
+  section.style.display="none"; // Keep the feature content for its popup; the 2x2 quick-action tiles are the only visible launchers.
   const modal=document.createElement("div");modal.className="feature-modal";modal.id="featureModal_"+id;
   modal.addEventListener("click",e=>{if(e.target===modal)closeFeaturePopup(id)});
   const dialog=document.createElement("div");dialog.className="feature-dialog";
