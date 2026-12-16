@@ -948,6 +948,69 @@ td,th{border-color:rgba(180,193,226,.12)!important}
 #featureModal_automation #topPostingControls .top-mode-buttons .btn:hover{
  background:rgba(255,255,255,.075)!important;
 }
+
+/* NEON RUNNER: moving light segment travels along each of the four button borders */
+#appView #topPostingControls .top-mode-buttons .btn,
+#appView #topPostingControls #manualStartBtn,
+#appView #topPostingControls #manualStopBtn,
+#appView #topPostingControls #aiStartBtn,
+#appView #topPostingControls #aiStopBtn{
+  position:relative!important;
+  isolation:isolate!important;
+  overflow:hidden!important;
+  border:1px solid rgba(190,225,255,.52)!important;
+  border-radius:13px!important;
+  background:rgba(255,255,255,.018)!important;
+  background-color:rgba(255,255,255,.018)!important;
+  background-image:none!important;
+  color:#fff!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.035)!important;
+  -webkit-backdrop-filter:blur(2px)!important;
+  backdrop-filter:blur(2px)!important;
+}
+#appView #topPostingControls .top-mode-buttons .btn:before,
+#appView #topPostingControls #manualStartBtn:before,
+#appView #topPostingControls #manualStopBtn:before,
+#appView #topPostingControls #aiStartBtn:before,
+#appView #topPostingControls #aiStopBtn:before{
+  content:""!important;
+  position:absolute!important;
+  inset:0!important;
+  padding:2px!important;
+  border-radius:inherit!important;
+  background:conic-gradient(from 0deg,
+    transparent 0deg 300deg,
+    rgba(34,211,238,.12) 310deg,
+    #22d3ee 322deg,
+    #ffffff 330deg,
+    #60a5fa 338deg,
+    transparent 350deg 360deg)!important;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0)!important;
+  -webkit-mask-composite:xor!important;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0)!important;
+  mask-composite:exclude!important;
+  animation:buttonPerimeterRunner 2.6s linear infinite!important;
+  pointer-events:none!important;
+  z-index:5!important;
+  opacity:1!important;
+}
+#appView #topPostingControls .top-mode-buttons .btn:after,
+#appView #topPostingControls #manualStartBtn:after,
+#appView #topPostingControls #manualStopBtn:after,
+#appView #topPostingControls #aiStartBtn:after{
+  content:""!important;
+  position:absolute!important;
+  inset:2px!important;
+  border-radius:10px!important;
+  background:transparent!important;
+  pointer-events:none!important;
+  z-index:1!important;
+}
+#appView #topPostingControls .top-mode-buttons .btn{z-index:0!important}
+@keyframes buttonPerimeterRunner{
+  from{transform:rotate(0deg)}
+  to{transform:rotate(360deg)}
+}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
