@@ -694,7 +694,7 @@ app.get("/api/gallery/free/search",async(req,res)=>{
  try{
   const d=readData(req.controlUserId),credits=d.settings?.freePhotoCredits||{},seenPages=new Set(Object.values(credits).map(x=>String(x?.sourcePage||"")).filter(Boolean)),seenTitles=new Set(Object.values(credits).map(x=>String(x?.title||"").trim().toLowerCase()).filter(Boolean));
   const photos=[],seenIds=new Set();let searched=0,licenseRejected=0,dimensionRejected=0,duplicateRejected=0;
-  const clean=x=>String(x||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&nbsp;/gi," ").replace(/\\s+/g," ").trim().slice(0,300);
+  const clean=x=>String(x||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&nbsp;/gi," ").replace(/\s+/g," ").trim().slice(0,300);
   const headers={"User-Agent":"PradeepKmtBot/1.0 (free photo gallery; reusable image search)","Accept":"application/json"};
   for(const term of terms[category]){
    if(photos.length>=30)break;
@@ -717,7 +717,7 @@ app.get("/api/gallery/free/search",async(req,res)=>{
      if(photos.length>=30)break;
      const info=page.imageinfo?.[0],meta=info?.extmetadata||{};
      const license=clean(meta.LicenseShortName?.value||meta.UsageTerms?.value||"");
-     const permitted=/^(CC0|CC BY(?:-SA)?(?:\\s|$)|CC-BY(?:-SA)?(?:\\s|$)|Creative Commons Attribution(?:-ShareAlike)?|Attribution(?:-ShareAlike)?|Public domain|PD(?:\\s|$))/i.test(license);
+     const permitted=/^(CC0|CC BY(?:-SA)?(?:\s|$)|CC-BY(?:-SA)?(?:\s|$)|Creative Commons Attribution(?:-ShareAlike)?|Attribution(?:-ShareAlike)?|Public domain|PD(?:\s|$))/i.test(license);
      const width=Number(info?.width||0),height=Number(info?.height||0);
      const sourcePage=String(info?.descriptionurl||"");
      const title=clean(page.title?.replace(/^File:/,""));
