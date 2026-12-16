@@ -818,6 +818,71 @@ td,th{border-color:rgba(180,193,226,.12)!important}
 #appView #topPostingControls .top-posting-gap{background:rgba(8,12,20,.045)!important}
 #dashboardBackdrop:after{background:rgba(5,8,14,.025)!important}
 #dashboardBackdrop img{filter:brightness(1) saturate(1.05) blur(1.8px)!important}
+
+/* MANUAL + AI FOUR BUTTONS: transparent glass with travelling perimeter light */
+#appView #topPostingControls{
+ position:relative!important;
+ isolation:isolate!important;
+ overflow:visible!important;
+ background:rgba(5,12,20,.035)!important;
+ background-color:rgba(5,12,20,.035)!important;
+ background-image:none!important;
+ border:1px solid rgba(255,255,255,.18)!important;
+ -webkit-backdrop-filter:blur(2px)!important;
+ backdrop-filter:blur(2px)!important;
+}
+#appView #topPostingControls .top-mode{
+ position:relative!important;
+ isolation:isolate!important;
+ overflow:hidden!important;
+ background:rgba(5,12,20,.025)!important;
+ background-color:rgba(5,12,20,.025)!important;
+ background-image:none!important;
+ border:1px solid rgba(255,255,255,.24)!important;
+ box-shadow:none!important;
+}
+#appView #topPostingControls .top-mode:before{
+ content:""!important;
+ position:absolute!important;
+ inset:0!important;
+ padding:1.5px!important;
+ border-radius:inherit!important;
+ background:conic-gradient(from 0deg,transparent 0deg,transparent 250deg,#7dd3fc 285deg,#c4b5fd 315deg,#ffffff 330deg,transparent 350deg,transparent 360deg)!important;
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0)!important;
+ -webkit-mask-composite:xor!important;
+ mask-composite:exclude!important;
+ animation:topModeBorderTravel 4s linear infinite!important;
+ pointer-events:none!important;
+ z-index:2!important;
+ opacity:.95!important;
+}
+@keyframes topModeBorderTravel{to{transform:rotate(360deg)}}
+#appView #topPostingControls #manualStartBtn,
+#appView #topPostingControls #manualStopBtn,
+#appView #topPostingControls #aiStartBtn,
+#appView #topPostingControls #aiStopBtn{
+ background:rgba(255,255,255,.025)!important;
+ background-color:rgba(255,255,255,.025)!important;
+ background-image:none!important;
+ color:#f7f9ff!important;
+ border:1px solid rgba(255,255,255,.38)!important;
+ box-shadow:none!important;
+ -webkit-backdrop-filter:blur(1px)!important;
+ backdrop-filter:blur(1px)!important;
+ position:relative!important;
+ z-index:3!important;
+}
+#appView #topPostingControls #manualStartBtn:hover,
+#appView #topPostingControls #manualStopBtn:hover,
+#appView #topPostingControls #aiStartBtn:hover,
+#appView #topPostingControls #aiStopBtn:hover{
+ background:rgba(255,255,255,.10)!important;
+}
+#appView #topPostingControls .top-posting-gap{
+ background:rgba(5,12,20,.025)!important;
+ background-image:none!important;
+ box-shadow:none!important;
+}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
