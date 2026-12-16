@@ -487,7 +487,6 @@ function setupTopPostingControls(){
   const oldHelp=oldLabel?.nextElementSibling?.nextElementSibling;
   const gap=bar.querySelector(".top-posting-gap");
   const newLabel=gap.querySelector("label");
-  newLabel.insertBefore(oldLabel?.querySelector("strong")?.cloneNode(true)||document.createTextNode("POSTING GAP"),newLabel.firstChild);
   newLabel.appendChild($("postIntervalValue"));
   gap.querySelector("input").replaceWith(interval);
   if(oldHelp&&oldHelp.tagName==="P")oldHelp.remove();
