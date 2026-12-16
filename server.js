@@ -309,6 +309,117 @@ async function handleSelfChatPhotoImport(uid,ev,sock){
   },10*60*1000));
  }
 }
+
+const selfChatTextImportMaxBytes=3*1024*1024;
+function unwrapWhatsAppMessage(message){
+ let current=message||{};
+ for(let i=0;i<6;i++){
+  const next=current.ephemeralMessage?.message||current.viewOnceMessage?.message||current.viewOnceMessageV2?.message||current.documentWithCaptionMessage?.message;
+  if(!next)break;current=next;
+ }
+ return current;
+}
+function splitImportedText(text){
+ const normalized=String(text||"").replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
+ const chunks=normalized.split(/\n\s*(?:[-_=]{3,}|[•·]{3,})\s*\n|\n{2,}/).map(x=>x.trim()).filter(Boolean);
+ const entries=[];
+ for(const chunk of chunks){
+  const cleaned=chunk.replace(/^\s*(?:\d{1,4}[.)、:-]\s*|[•●▪]\s*)/gm,"").trim();
+  if(!cleaned)continue;
+  if(cleaned.length>1800){
+   const paragraphs=cleaned.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+   for(const p of paragraphs)if(p.length>=8)entries.push(p);
+  }else entries.push(cleaned);
+ }
+ return entries.slice(0,1000);
+}
+function classifyImportedText(value){
+ const t=String(value||"").trim(),low=t.toLocaleLowerCase("hi-IN");
+ if(!t||t.length<8||t.length>1800)return "unclassified";
+ const jokeSignals=/(चुटकुल|जोक|जोक्स|हंस|हँस|😂|🤣|😜|😆|funny|joke|punchline|पति.?पत्नी|टीचर.?स्टूडेंट)/iu.test(t);
+ if(jokeSignals)return "jokes";
+ const commentSignals=/(वाह|बहुत खूब|शानदार|कमाल|सुंदर|बेहतरीन|लाजवाब|सही कहा|सुपर|nice|wow|awesome|beautiful|great|amazing)/iu.test(t);
+ const lines=t.split("\n").map(x=>x.trim()).filter(Boolean);
+ const poeticSignals=/(मोहब्बत|इश्क|दिल|ख़्वाब|ख्वाब|यादें|वफ़ा|बेवफ़ा|चाँद|चांद|तुम_हो|❤️|💔|🌹|🥀|✨)/iu.test(t);
+ if((lines.length>=2&&t.length>=24)||poeticSignals&&t.length>=24)return "shayari";
+ if(commentSignals||t.length<=180&&lines.length<=2)return "comments";
+ return "unclassified";
+}
+function normalizeImportedText(value){
+ return String(value||"").normalize("NFKC").toLocaleLowerCase("hi-IN").replace(/[\p{P}\p{S}\s_]+/gu,"").trim();
+}
+function importedTextSimilarity(a,b){
+ const x=normalizeImportedText(a),y=normalizeImportedText(b);
+ if(!x||!y)return 0;if(x===y)return 1;
+ if(Math.min(x.length,y.length)<24)return 0;
+ const grams=value=>{const out=new Set();for(let i=0;i<value.length-2;i++)out.add(value.slice(i,i+3));return out;};
+ const A=grams(x),B=grams(y);let common=0;for(const g of A)if(B.has(g))common++;
+ return common/Math.max(1,Math.min(A.size,B.size));
+}
+function importTextContent(uid,entries){
+ const d=readData(uid);d.shayari=Array.isArray(d.shayari)?d.shayari:[];d.jokes=Array.isArray(d.jokes)?d.jokes:[];
+ d.settings=d.settings||{};d.settings.autoReply=d.settings.autoReply||{};const comments=Array.isArray(d.settings.autoReply.comments)?d.settings.autoReply.comments:[];
+ const existing=[...d.shayari.map(x=>({type:"shayari",text:typeof x==="string"?x:x?.text||x?.content||""})),...d.jokes.map(x=>({type:"jokes",text:typeof x==="string"?x:x?.text||x?.content||""})),...comments.map(x=>({type:"comments",text:String(x)}))];
+ const result={shayari:0,jokes:0,comments:0,duplicates:0,unclassified:0,failed:0};
+ const seen=new Set(existing.map(x=>normalizeImportedText(x.text)).filter(Boolean));
+ const candidates=existing.map(x=>x.text).filter(Boolean);
+ for(const raw of entries){
+  const item=String(raw||"").trim();if(!item){result.failed++;continue;}
+  const key=normalizeImportedText(item);
+  if(!key){result.unclassified++;continue;}
+  let duplicate=seen.has(key);
+  if(!duplicate&&item.length>=40)duplicate=candidates.some(old=>importedTextSimilarity(item,old)>=0.91);
+  if(duplicate){result.duplicates++;continue;}
+  const type=classifyImportedText(item);
+  if(type==="unclassified"){result.unclassified++;continue;}
+  if(type==="shayari")d.shayari.push(item);
+  else if(type==="jokes")d.jokes.push(item);
+  else if(type==="comments"){
+   if(item.length>180){result.unclassified++;continue;}
+   if(comments.length>=1000){result.failed++;continue;}
+   comments.push(item);d.settings.autoReply.comments=comments;
+  }
+  result[type]++;seen.add(key);candidates.push(item);
+ }
+ writeData(uid,d);return result;
+}
+async function handleSelfChatTextDocumentImport(uid,m,sock){
+ const message=unwrapWhatsAppMessage(m.message||{}),doc=message.documentMessage;
+ if(!doc)return false;
+ const fileName=String(doc.fileName||"").trim();
+ if(!/\.txt$/i.test(fileName)||(!/text\/plain/i.test(String(doc.mimetype||""))&&!/\.txt$/i.test(fileName)))return false;
+ const size=Number(doc.fileLength||0);
+ if(size>selfChatTextImportMaxBytes){await sendSelfChatNotice(uid,"⚠️ TXT फाइल 3 MB से बड़ी है। कृपया छोटी TXT फाइल भेजें।");return true;}
+ try{
+  const baileys=await import("@whiskeysockets/baileys");
+  const raw=await baileys.downloadMediaMessage(m,"buffer",{},{logger:pino({level:"silent"}),reuploadRequest:sock.updateMediaMessage});
+  if(!Buffer.isBuffer(raw)||!raw.length||raw.length>selfChatTextImportMaxBytes)throw new Error("TXT file is empty or exceeds 3 MB.");
+  const entries=splitImportedText(raw.toString("utf8"));
+  const counts=importTextContent(uid,entries);
+  const lines=["📄 *TXT CONTENT IMPORT REPORT*","🌹 Shayari added: *"+counts.shayari+"*","😂 Jokes added: *"+counts.jokes+"*","💬 Comments added: *"+counts.comments+"*","♻️ Exact / close duplicates skipped: *"+counts.duplicates+"*","❔ Unclassified (not added): *"+counts.unclassified+"*"];
+  if(counts.failed)lines.push("⚠️ Failed: *"+counts.failed+"*");
+  lines.push("📚 Total entries checked: *"+entries.length+"*","🛡️ पुराना content सुरक्षित रखा गया; केवल नए entries जोड़े गए।");
+  await sendSelfChatNotice(uid,lines.join("\n"));
+  termLog("OK","Self Chat TXT import · "+JSON.stringify(counts)+" · user "+uid);
+ }catch(e){termLog("WARN","Self Chat TXT import failed · "+e.message);await sendSelfChatNotice(uid,"⚠️ TXT import नहीं हो पाया: "+String(e.message||e).slice(0,180));}
+ return true;
+}
+async function handleSelfChatPostingCommand(uid,command,waSocket,jid,m){
+ const map={AS:{mode:"ai",enabled:true,label:"AI PHOTO POSTING"},ASS:{mode:"ai",enabled:false,label:"AI PHOTO POSTING"},MS:{mode:"manual",enabled:true,label:"MANUAL PHOTO POSTING"},MSS:{mode:"manual",enabled:false,label:"MANUAL PHOTO POSTING"}};
+ const action=map[String(command||"").trim().toUpperCase()];if(!action)return false;
+ if(action.enabled&&!waSocket?.user){await sendSelfChatNotice(uid,"⚠️ WhatsApp connected नहीं है। पहले Dashboard से connect करें।");return true;}
+ const d=readData(uid);d.settings=d.settings||{};const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
+ const flag=action.mode==="ai"?"aiEnabled":"manualEnabled";
+ cfg[flag]=action.enabled;cfg.enabled=!!(cfg.aiEnabled||cfg.manualEnabled);
+ if(action.enabled){cfg[action.mode+"StopReason"]="";cfg[action.mode+"StartedAt"]=new Date().toISOString();}
+ else{cfg[action.mode+"StopReason"]="Stopped by Self Chat command.";cfg[action.mode+"StoppedAt"]=new Date().toISOString();}
+ writeData(uid,d);resetScheduler(uid);
+ const state=action.enabled?"🟢 STARTED":"🔴 STOPPED";
+ await sendSelfChatNotice(uid,(action.enabled?"▶️":"⏹️")+" *"+action.label+" "+state+"*\nCommand: *"+String(command).toUpperCase()+"*\n"+(action.enabled?"Dashboard scheduler updated.":"यह posting mode बंद कर दिया गया है."));
+ termLog("OK","Self Chat posting command · "+command+" · "+uid);
+ return true;
+}
+
 async function handleIncoming(uid,ev){
  const waSocket=sockets.get(uid);
  await handleSelfChatPhotoImport(uid,ev,waSocket);
@@ -322,7 +433,9 @@ async function handleIncoming(uid,ev){
   if(readStore().users.find(x=>x.id===uid)?.role!=="admin")continue;
   if(!key.fromMe||!waSocket?.user||!incomingJids.some(x=>ownJids.includes(x)))continue;
   const command=String(body.conversation||body.extendedTextMessage?.text||"").trim();
+  if(!command){if(await handleSelfChatTextDocumentImport(uid,m,waSocket))continue;}
   if(!command)continue;
+  if(await handleSelfChatPostingCommand(uid,command,waSocket,jid,m))continue;
   if(/^(B|I|M|F|Q|H)$/i.test(command)){
    const mode=command.toUpperCase();
    setSharedPostFormat(mode);
