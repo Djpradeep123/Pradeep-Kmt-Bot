@@ -483,15 +483,54 @@ async function scheduledPost(uid,mode){
   chosenItem=choose(manualItems);if(!chosenItem)return;
   photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));caption=String(chosenItem.text||"");
  }else{
-  photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));
-  // Persisted four-photo sequence: Shayari, Joke, Shayari, Joke. Advance only after a successful send.
-  const savedTurn=Number(data.settings?.autoPosting?.aiCaptionTurn);
+  // Gemini-blocked photos are skipped only by AI and remain in the gallery for Manual Posting.
+  const latestData=readData(uid);latestData.settings=latestData.settings||{};latestData.settings.autoPosting=latestData.settings.autoPosting||{};
+  const postingCfg=latestData.settings.autoPosting;
+  const previousBlocked=Array.isArray(postingCfg.aiBlockedPhotos)?postingCfg.aiBlockedPhotos:[];
+  const blockedPhotos=previousBlocked.filter(name=>photos.includes(name));
+  if(blockedPhotos.length!==previousBlocked.length){postingCfg.aiBlockedPhotos=blockedPhotos;writeData(uid,latestData);}
+  const availablePhotos=photos.filter(name=>!blockedPhotos.includes(name));
+  if(!availablePhotos.length){
+   stopPostingMode(uid,"ai","All remaining gallery photos were previously blocked by Gemini. They were not deleted and remain available for Manual Posting. Add new photos or review the blocked images, then restart AI Posting.");
+   return;
+  }
+  // Keep the Shayari/Joke turn until a photo is successfully posted.
+  const savedTurn=Number(postingCfg.aiCaptionTurn);
   const aiCaptionTurn=Number.isInteger(savedTurn)&&savedTurn>=0?savedTurn%4:0;
   const aiCaptionType=aiCaptionTurn%2===0?"SHAYARI":"JOKE";
   const aiPrompt=aiCaptionType==="SHAYARI"
    ?"Inspect the attached photo carefully, then write one natural, original Hindi shayari in 2-4 lines that is relevant to the visible subject, mood, or situation. This slot MUST be SHAYARI, not a joke, even if the photo is humorous. Make the words feel human and specific to this photo. STYLE: Match the user's sample style: place expressive emojis naturally beside the relevant words or phrases throughout the lines (usually 1-2 per line), choosing emojis that fit the exact meaning and emotion of those words. Vary the emoji choices from one generated post to the next; do not reuse a fixed emoji pattern. Do NOT add decorative opening or closing symbols, quotation marks, labels, headings, or wrappers. Return only the shayari."
    :"Inspect the attached photo carefully, then write one short, natural Hindi joke in 1-3 lines that is relevant to the visible subject, mood, or situation. This slot MUST be a JOKE, not shayari, even if the photo is ordinary. If the photo contains a readable joke, preserve its meaning and punchline in Hindi; otherwise create an original joke that fits the photo. STYLE: Match the user's sample style: place expressive emojis naturally beside the relevant words or phrases, usually 1-2 per line, and choose them according to the exact joke, words, and punchline. Vary the emoji choices from one generated post to the next; do not reuse a fixed emoji pattern. Do NOT add decorative opening or closing symbols, quotation marks, labels, headings, or wrappers. Return only the joke.";
-  caption=await geminiText(uid,aiPrompt,buf,mimeFrom(photo));
+  let candidates=[...availablePhotos];
+  while(candidates.length){
+   photo=choose(candidates);candidates=candidates.filter(name=>name!==photo);
+   termLog("INFO","AI caption photo selected · "+photo+" · user "+uid);
+   buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));
+   try{
+    caption=await geminiText(uid,aiPrompt,buf,mimeFrom(photo));
+    break;
+   }catch(e){
+    const blockedReasons=["PROHIBITED_CONTENT","SAFETY","BLOCKLIST","RECITATION","SPII"];
+    const reason=String(e.blockReason||e.finishReason||"").toUpperCase();
+    if(!blockedReasons.includes(reason))throw e;
+    const fresh=readData(uid);fresh.settings=fresh.settings||{};fresh.settings.autoPosting=fresh.settings.autoPosting||{};
+    const list=Array.isArray(fresh.settings.autoPosting.aiBlockedPhotos)?fresh.settings.autoPosting.aiBlockedPhotos:[];
+    if(!list.includes(photo))list.push(photo);
+    fresh.settings.autoPosting.aiBlockedPhotos=list;writeData(uid,fresh);
+    termLog("WARN","AI photo skipped by Gemini safety filter; kept for Manual Posting · "+photo+" · "+reason+" · user "+uid);
+    caption="";
+   }
+  }
+  if(!caption.trim()){
+   const fresh=readData(uid),blocked=Array.isArray(fresh.settings?.autoPosting?.aiBlockedPhotos)?fresh.settings.autoPosting.aiBlockedPhotos:[];
+   const remaining=photos.filter(name=>!blocked.includes(name));
+   if(!remaining.length){
+    stopPostingMode(uid,"ai","Gemini safety filter blocked all available photos. No photos were deleted; they remain available for Manual Posting. Add new photos or review the blocked images, then restart AI Posting.");
+   }else{
+    logPostSkip(uid,"ai","Gemini safety filter skipped blocked photos; another photo will be tried next cycle.");
+   }
+   return;
+  }
  }
  if(!caption.trim()){stopPostingMode(uid,mode,"Posting caption is empty. Fix the content/API issue and start this mode again from Dashboard.");return;}
  const postFormat=getSharedPostFormat();
