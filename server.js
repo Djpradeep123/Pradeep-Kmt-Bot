@@ -512,8 +512,13 @@ function resetScheduler(uid){
  const data=readData(uid),cfg=data.settings?.autoPosting||{};
  if(cfg.enabled&&typeof cfg.manualEnabled!=="boolean"&&typeof cfg.aiEnabled!=="boolean"){cfg.manualEnabled=true;cfg.aiEnabled=true;writeData(uid,data);}
  if(!cfg.manualEnabled&&!cfg.aiEnabled)return;
- const seconds=Math.max(0,Math.min(20,Number.isFinite(Number(cfg.intervalSeconds))?Number(cfg.intervalSeconds):1));
+ const getIntervalMs=()=>{
+  const latest=readData(uid).settings?.autoPosting||{};
+  const value=Number(latest.intervalSeconds);
+  return Math.max(0,Math.min(20,Number.isFinite(value)?value:1))*1000;
+ };
  const run=async()=>{
+  const cycleStartedAt=Date.now();
   const current=readData(uid).settings?.autoPosting||{};
   const modes=[];if(current.manualEnabled)modes.push("manual");if(current.aiEnabled)modes.push("ai");
   if(!modes.length){timers.delete(uid);return;}
@@ -525,7 +530,7 @@ function resetScheduler(uid){
    const currentSock=sockets.get(uid);
    if(!currentSock?.user){logPostSkip(uid,mode,"WhatsApp disconnected during posting; waiting for reconnect.");}
    else if(mode==="ai"&&(/HTTP (429|503)/.test(String(e.message||"")))){
-    const status=e.httpStatus||Number((String(e.message).match(/HTTP (\d+)/)||[])[1]);
+    const status=e.httpStatus||Number((String(e.message).match(/HTTP (\\d+)/)||[])[1]);
     retryDelayMs=geminiRetryDelay(e.message,status);
     logPostSkip(uid,mode,"Gemini temporary limit/service busy; retrying in "+Math.ceil(retryDelayMs/1000)+" seconds.");
    }else stopPostingMode(uid,mode,e.message||"Posting failed.");
@@ -533,11 +538,13 @@ function resetScheduler(uid){
   }
   const latest=readData(uid).settings?.autoPosting||{};
   if(latest.manualEnabled||latest.aiEnabled){
-   const nextSeconds=Math.max(0,Math.min(20,Number.isFinite(Number(latest.intervalSeconds))?Number(latest.intervalSeconds):1));
-   timers.set(uid,setTimeout(run,Math.max(retryDelayMs,nextSeconds*1000)));
+   // intervalSeconds is a start-to-start target. Do not overlap cycles:
+   // if processing takes longer than the selected interval, start the next cycle as soon as this one finishes.
+   const remainingMs=Math.max(0,getIntervalMs()-(Date.now()-cycleStartedAt));
+   timers.set(uid,setTimeout(run,Math.max(retryDelayMs,remainingMs)));
   }else timers.delete(uid);
  };
- timers.set(uid,setTimeout(run,seconds*1000));
+ timers.set(uid,setTimeout(run,getIntervalMs()));
 }
 function initAdmin(){
  const login=process.env.ADMIN_LOGIN||"";
