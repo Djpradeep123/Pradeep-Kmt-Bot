@@ -513,7 +513,7 @@ async function scheduledPost(uid,mode){
  });
  if(sent>0){
   clearPostSkip(uid,mode);
-  removePostedPhoto(uid,photo);
+  // Keep gallery photos after a successful post so new imports never exhaust the posting library.
   if(chosenItem)removePostedLibraryItem(uid,chosenItem.id);
   termLog("OK",mode.toUpperCase()+" posting cycle finished · accepted "+sent+" groups · failed "+failed+" · user "+uid);
  }else{
@@ -870,7 +870,7 @@ app.post("/api/gallery",async(req,res)=>{
  let buf=Buffer.from(dataUrl.split(",")[1]||"","base64");if(!buf.length||buf.length>8*1024*1024)return res.status(413).json({ok:false,error:"Each photo must be under 8 MB."});try{buf=await normalizeWhatsAppImage(buf);}catch(e){return res.status(400).json({ok:false,error:"This photo format could not be prepared for WhatsApp. Please choose another photo."});}
  const digest=crypto.createHash("sha256").update(buf).digest("hex"),dir=galleryDir(req.controlUserId);
  for(const name of fs.readdirSync(dir)){try{if(crypto.createHash("sha256").update(fs.readFileSync(path.join(dir,name))).digest("hex")===digest)return res.json({ok:true,duplicate:true,name});}catch{}}
- const category=await classifyGalleryPhoto(req.controlUserId,buf);const name=crypto.randomUUID()+".jpg";fs.writeFileSync(path.join(dir,name),buf,{flag:"wx"});const data=readData(req.controlUserId);data.settings=data.settings||{};data.settings.photoCategories=data.settings.photoCategories||{};data.settings.photoCategories[name]=category;writeData(req.controlUserId,data);res.status(201).json({ok:true,name,category});
+ const name=crypto.randomUUID()+".jpg";fs.writeFileSync(path.join(dir,name),buf,{flag:"wx"});const data=readData(req.controlUserId);data.settings=data.settings||{};data.settings.photoCategories=data.settings.photoCategories||{};data.settings.photoCategories[name]="other";writeData(req.controlUserId,data);res.status(201).json({ok:true,name,category:"other"});
 });
 app.delete("/api/gallery/:name",(req,res)=>{const name=path.basename(req.params.name),file=path.join(galleryDir(req.controlUserId),name);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});fs.unlinkSync(file);const d=readData(req.controlUserId);if(d.settings?.freePhotoCredits){delete d.settings.freePhotoCredits[name];writeData(req.controlUserId,d);}res.json({ok:true});});
 app.post("/api/post/send",async(req,res)=>{
