@@ -394,7 +394,7 @@ let geminiNextRequestAt=0;
 let geminiQueue=Promise.resolve();
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function waitForGeminiSlot(){let release;const previous=geminiQueue;geminiQueue=new Promise(resolve=>{release=resolve;});await previous;try{const wait=Math.max(0,geminiNextRequestAt-Date.now());if(wait)await sleep(wait);geminiNextRequestAt=Date.now()+5000;}finally{release();}}
-function geminiStatus(uid){return geminiRuntimeStatus.get(uid)||{lastError:"",lastErrorAt:null,lastSuccessAt:null,lastHttpStatus:null};}
+function geminiStatus(uid){return geminiRuntimeStatus.get(uid)||{lastError:"",lastErrorAt:null,lastSuccessAt:null,lastHttpStatus:null,lastFinishReason:null,lastBlockReason:null};}
 function getGeminiKey(uid){if(!uid)return "";try{const saved=readData(uid).settings?.geminiApiKey;return typeof saved==="string"?saved.trim():"";}catch{return "";}}
 function geminiRetryDelay(message,status){const retry=String(message||"").match(/retry in ([0-9.]+)s/i);if(retry)return Math.max(5000,Math.ceil(Number(retry[1])*1000)+1000);return status===429?35000:15000;}
 async function geminiText(uid,prompt,imageBuffer,mime,keyOverride){
@@ -405,15 +405,22 @@ async function geminiText(uid,prompt,imageBuffer,mime,keyOverride){
  try{
   for(let attempt=0;attempt<2;attempt++){
    await waitForGeminiSlot();
-   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:0.9,maxOutputTokens:500}})});
+   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:attempt===0?0.9:0.7,maxOutputTokens:700}})});
    let result={};try{result=await response.json();}catch{}
    if(!response.ok){const message=result.error?.message||"Gemini request failed.";const e=new Error("HTTP "+response.status+" · "+message);e.httpStatus=response.status;if(attempt===0&&(response.status===429||response.status===503)){const delay=geminiRetryDelay(message,response.status);termLog("WARN","Gemini temporary limit/service busy · retrying after "+Math.ceil(delay/1000)+"s");await sleep(delay);continue;}throw e;}
-   const output=result.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim()||"";
-   if(!output)throw new Error("Gemini returned an empty response.");
-   geminiRuntimeStatus.set(uid,{lastError:"",lastErrorAt:null,lastSuccessAt:new Date().toISOString(),lastHttpStatus:200});return output;
+   const candidate=result.candidates?.[0]||{},finishReason=String(candidate.finishReason||"UNKNOWN"),blockReason=String(result.promptFeedback?.blockReason||"");
+   const output=candidate.content?.parts?.map(p=>typeof p.text==="string"?p.text:"").join("").trim()||"";
+   if(!output){
+    const detail=blockReason?"prompt blocked: "+blockReason:(finishReason!=="UNKNOWN"?"finishReason: "+finishReason:"candidate/text missing");
+    termLog("WARN","Gemini empty output · user "+uid+" · model="+model+" · "+detail+" · attempt="+(attempt+1)+"/2");
+    geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:"Gemini returned no text ("+detail+").",lastErrorAt:new Date().toISOString(),lastHttpStatus:200,lastFinishReason:finishReason,lastBlockReason:blockReason||null});
+    if(attempt===0&&!blockReason&&!["SAFETY","RECITATION","BLOCKLIST","PROHIBITED_CONTENT","SPII"].includes(finishReason)){await sleep(3000);continue;}
+    const e=new Error(blockReason?"Gemini blocked the prompt: "+blockReason:"Gemini returned no text. "+detail);e.httpStatus=200;e.finishReason=finishReason;e.blockReason=blockReason;throw e;
+   }
+   geminiRuntimeStatus.set(uid,{lastError:"",lastErrorAt:null,lastSuccessAt:new Date().toISOString(),lastHttpStatus:200,lastFinishReason:finishReason,lastBlockReason:null});return output;
   }
   throw new Error("Gemini retry ended without a response.");
- }catch(e){geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:e.message,lastErrorAt:new Date().toISOString(),lastHttpStatus:e.httpStatus||null});throw e;}
+ }catch(e){geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:e.message,lastErrorAt:new Date().toISOString(),lastHttpStatus:e.httpStatus||null,lastFinishReason:e.finishReason||geminiStatus(uid).lastFinishReason,lastBlockReason:e.blockReason||geminiStatus(uid).lastBlockReason});throw e;}
 }
 async function classifyGalleryPhoto(uid,imageBuffer){
  const prompt='Classify this image by visible content only. Do not infer anyone’s real gender or identity. Return ONLY valid JSON with category exactly one of: girls, boys, couples, funny, other. Use girls or boys only for a clear single-person portrait with feminine- or masculine-presenting visual styling; couples for two people presented as a pair; funny for memes, jokes, cartoons, humorous graphics; other for unclear, mixed, scenery, objects, or anything uncertain. JSON format: {"category":"other"}';
