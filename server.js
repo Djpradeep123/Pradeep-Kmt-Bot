@@ -36,6 +36,7 @@ function scheduleWhatsAppReconnect(uid,delay=7000){
 }
 const suppressWelcomeForUid = new Set();
 const timers = new Map();
+const activePostingCycles = new Set();
 const replySeen = new Set();
 const replyCounters = new Map();
 const postSkipNotices = new Map();
@@ -743,7 +744,7 @@ async function normalizeWhatsAppImage(input){
  return buffer;
 }
 function mimeFrom(name){return "image/jpeg";}
-function resetScheduler(uid){
+function resetScheduler(uid,runImmediately=false){
  if(timers.has(uid)){clearTimeout(timers.get(uid));timers.delete(uid);}
  const data=readData(uid),cfg=data.settings?.autoPosting||{};
  if(cfg.enabled&&typeof cfg.manualEnabled!=="boolean"&&typeof cfg.aiEnabled!=="boolean"){cfg.manualEnabled=true;cfg.aiEnabled=true;writeData(uid,data);}
@@ -755,10 +756,15 @@ function resetScheduler(uid){
   return Math.max(60,Math.min(3600,Number.isFinite(value)?value:60))*1000;
  };
  const run=async()=>{
+  if(activePostingCycles.has(uid)){
+   timers.set(uid,setTimeout(run,1000));
+   return;
+  }
+  activePostingCycles.add(uid);
   const cycleStartedAt=Date.now();
   const current=readData(uid).settings?.autoPosting||{};
   const modes=[];if(current.manualEnabled)modes.push("manual");if(current.aiEnabled)modes.push("ai");
-  if(!modes.length){timers.delete(uid);return;}
+  if(!modes.length){timers.delete(uid);activePostingCycles.delete(uid);return;}
   const last=postingModeTurn.get(uid)||"ai";
   const mode=modes.length===1?modes[0]:(last==="manual"?"ai":"manual");
   postingModeTurn.set(uid,mode);
@@ -780,8 +786,12 @@ function resetScheduler(uid){
    const remainingMs=Math.max(0,getIntervalMs()-(Date.now()-cycleStartedAt));
    timers.set(uid,setTimeout(run,Math.max(retryDelayMs,remainingMs)));
   }else timers.delete(uid);
+  activePostingCycles.delete(uid);
  };
- timers.set(uid,setTimeout(run,getIntervalMs()));
+ if(runImmediately){
+  termLog("INFO","Posting start requested · launching first cycle immediately · user "+uid);
+  timers.set(uid,setTimeout(run,0));
+ }else timers.set(uid,setTimeout(run,getIntervalMs()));
 }
 function initAdmin(){
  const login=process.env.ADMIN_LOGIN||"";
@@ -1195,14 +1205,16 @@ app.put("/api/settings",(req,res)=>{
  if(incoming.watermark!==undefined)d.settings.watermark=String(incoming.watermark).slice(0,80);
  if(typeof incoming.watermarkEnabled==="boolean")d.settings.watermarkEnabled=incoming.watermarkEnabled;
  if(incoming.autoPosting&&typeof incoming.autoPosting==="object"){
-  const a=incoming.autoPosting;const rawSeconds=Number(a.intervalSeconds);const manualEnabled=typeof a.manualEnabled==="boolean"?a.manualEnabled:!!d.settings.autoPosting?.manualEnabled;const aiEnabled=typeof a.aiEnabled==="boolean"?a.aiEnabled:!!d.settings.autoPosting?.aiEnabled;d.settings.autoPosting={...d.settings.autoPosting,enabled:manualEnabled||aiEnabled,manualEnabled,aiEnabled,intervalSeconds:Number.isFinite(rawSeconds)?Math.max(0,Math.min(20,rawSeconds)):1,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[]};if(a.manualEnabled===true){delete d.settings.autoPosting.manualStopReason;delete d.settings.autoPosting.manualStoppedAt;}if(a.aiEnabled===true){delete d.settings.autoPosting.aiStopReason;delete d.settings.autoPosting.aiStoppedAt;}delete d.settings.autoPosting.intervalMinutes;
+  const a=incoming.autoPosting;const rawSeconds=Number(a.intervalSeconds);const manualEnabled=typeof a.manualEnabled==="boolean"?a.manualEnabled:!!d.settings.autoPosting?.manualEnabled;const aiEnabled=typeof a.aiEnabled==="boolean"?a.aiEnabled:!!d.settings.autoPosting?.aiEnabled;d.settings.autoPosting={...d.settings.autoPosting,enabled:manualEnabled||aiEnabled,manualEnabled,aiEnabled,intervalSeconds:Number.isFinite(rawSeconds)?Math.max(60,Math.min(3600,rawSeconds)):60,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[]};if(a.manualEnabled===true){delete d.settings.autoPosting.manualStopReason;delete d.settings.autoPosting.manualStoppedAt;}if(a.aiEnabled===true){delete d.settings.autoPosting.aiStopReason;delete d.settings.autoPosting.aiStoppedAt;}delete d.settings.autoPosting.intervalMinutes;
  }
  if(incoming.autoReply&&typeof incoming.autoReply==="object"){
   const a=incoming.autoReply;d.settings.autoReply={...d.settings.autoReply,enabled:!!a.enabled,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?(()=>{const seen=new Set();return a.comments.map(x=>String(x).trim()).filter(x=>{if(!x||x.length>180)return false;const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;}).slice(0,500);})():[]};
  }
 
- writeData(req.controlUserId,d);resetScheduler(req.controlUserId);
+ writeData(req.controlUserId,d);
  const currentPosting=d.settings.autoPosting||{};
+ const newlyEnabled=(!previousManual&&!!currentPosting.manualEnabled)||(!previousAI&&!!currentPosting.aiEnabled);
+ resetScheduler(req.controlUserId,newlyEnabled);
  if(previousManual!==!!currentPosting.manualEnabled)sendSelfChatNotice(req.controlUserId,!!currentPosting.manualEnabled?"▶️ *MANUAL PHOTO POSTING STARTED*\nManual mode चालू हो गया है।":"⏹️ *MANUAL PHOTO POSTING STOPPED*\nManual mode बंद हो गया है।").catch(e=>termLog("WARN","Manual status notice failed · "+e.message));
  if(previousAI!==!!currentPosting.aiEnabled)sendSelfChatNotice(req.controlUserId,!!currentPosting.aiEnabled?"🤖 *AI PHOTO POSTING STARTED*\nAI mode चालू हो गया है।":"⏹️ *AI PHOTO POSTING STOPPED*\nAI mode बंद हो गया है।").catch(e=>termLog("WARN","AI status notice failed · "+e.message));
  res.json({ok:true,settings:d.settings,geminiConfigured:!!getGeminiKey(req.controlUserId)});
