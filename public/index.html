@@ -1347,6 +1347,70 @@ td,th{border-color:rgba(180,193,226,.12)!important}
  #appView .quick-feature-grid .tool-photo-copy strong{font-size:11px!important}
  #appView .quick-feature-grid .tool-photo-copy small{font-size:9px!important}
 }
+
+/* Compact side-by-side login status and posting controls */
+#appView .top-login-strip{
+ display:grid!important;grid-template-columns:minmax(112px, .34fr) minmax(0, .66fr)!important;
+ align-items:center!important;gap:10px!important;width:100%!important;
+ padding:12px!important;margin:0 0 14px!important;
+}
+#appView .top-login-strip>.login-success{
+ width:auto!important;min-width:0!important;min-height:88px!important;
+ padding:10px!important;margin:0!important;display:flex!important;
+ flex-direction:column!important;align-items:flex-start!important;
+ justify-content:center!important;gap:5px!important;border-radius:14px!important;
+}
+#appView .top-login-strip .login-success-icon{font-size:20px!important}
+#appView .top-login-strip .login-success strong{font-size:10px!important;line-height:1.2!important}
+#appView .top-login-strip .login-success .small{font-size:9px!important;line-height:1.2!important}
+#appView #topPostingControls{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ width:100%!important;min-width:0!important;max-width:none!important;
+ flex:none!important;gap:6px!important;margin:0!important;padding:0!important;
+ border:0!important;border-radius:0!important;background:transparent!important;
+ box-shadow:none!important;backdrop-filter:none!important;
+}
+#appView #topPostingControls .compact-posting-actions,
+#appView #topPostingControls .compact-posting-buttons{width:100%!important;min-width:0!important}
+#appView #topPostingControls .compact-posting-buttons{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:6px!important;
+}
+#appView #topPostingControls .compact-posting-btn{
+ min-width:0!important;width:100%!important;min-height:34px!important;
+ padding:6px 4px!important;font-size:10px!important;line-height:1.1!important;
+ border-radius:10px!important;white-space:nowrap!important;
+}
+#appView #topPostingControls .top-posting-gap{
+ display:grid!important;grid-template-columns:auto auto minmax(0,1fr)!important;
+ align-items:center!important;gap:5px!important;width:100%!important;
+ min-width:0!important;padding:5px 6px!important;margin:0!important;
+ border:1px solid rgba(210,224,245,.13)!important;border-radius:10px!important;
+ background:rgba(7,14,25,.18)!important;box-shadow:none!important;
+}
+#appView #topPostingControls .top-posting-gap label{display:contents!important}
+#appView #topPostingControls .top-posting-gap label strong{font-size:8px!important;letter-spacing:.3px!important;white-space:nowrap!important}
+#appView #topPostingControls .top-posting-gap label span{font-size:9px!important;font-weight:800!important;white-space:nowrap!important}
+#appView #topPostingControls .top-posting-gap input[type=range]{
+ display:block!important;grid-column:3!important;width:100%!important;min-width:0!important;
+ max-width:none!important;height:23px!important;margin:0!important;touch-action:pan-y!important;
+}
+@media(max-width:560px){
+ #appView .top-login-strip{
+  grid-template-columns:minmax(94px, .32fr) minmax(0, .68fr)!important;
+  gap:7px!important;padding:9px!important;margin-bottom:11px!important;
+ }
+ #appView .top-login-strip>.login-success{min-height:82px!important;padding:8px!important;gap:4px!important}
+ #appView .top-login-strip .login-success strong{font-size:9px!important}
+ #appView .top-login-strip .login-success .small{font-size:8px!important}
+ #appView #topPostingControls{gap:5px!important}
+ #appView #topPostingControls .compact-posting-buttons{gap:5px!important}
+ #appView #topPostingControls .compact-posting-btn{min-height:31px!important;font-size:9px!important;padding:5px 2px!important}
+ #appView #topPostingControls .top-posting-gap{grid-template-columns:auto auto minmax(0,1fr)!important;gap:4px!important;padding:4px 5px!important}
+ #appView #topPostingControls .top-posting-gap label strong{font-size:7px!important}
+ #appView #topPostingControls .top-posting-gap label span{font-size:8px!important}
+ #appView #topPostingControls .top-posting-gap input[type=range]{height:21px!important}
+}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
