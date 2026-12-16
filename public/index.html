@@ -674,8 +674,27 @@ async function rotateFeatureCardPhotos(){
 if(!dashboardBgTimer)dashboardBgTimer=setInterval(()=>{rotateDashboardBackground();rotateFeatureCardPhotos();},15000);
 async function deletePhoto(n){if(!confirm("Delete photo?"))return;await api("/gallery/"+n,{method:"DELETE"});loadGallery();}
 async function clearGallery(){if(!photos.length){$("galleryMessage").textContent="Photo gallery is already empty.";return;}if(!confirm("Delete all "+photos.length+" photos from your gallery? This cannot be undone."))return;const btn=$("clearGalleryBtn");btn.disabled=true;let removed=0,failed=0;for(const p of [...photos]){try{await api("/gallery/"+encodeURIComponent(p.name),{method:"DELETE"});removed++;}catch(e){failed++;}}await loadGallery();btn.disabled=false;$("galleryMessage").textContent=removed+" photos cleared"+(failed?"; "+failed+" could not be deleted.":".");}
-async function loadGroups(){try{const [d,s]=await Promise.all([api("/groups"),api("/settings")]);groups=Array.isArray(d.groups)?d.groups:[];function checks(id,sel){$(id).innerHTML=groups.map(g=>'<label><input type="checkbox" value="'+esc(g.id)+'" '+(sel.includes(g.id)?"checked":"")+'> '+esc(g.name)+'</label>').join("")||'<span class="muted">No groups loaded.</span>';}checks("postGroups",s.autoPosting?.groupIds||[]);checks("replyGroups",s.autoReply?.groupIds||[]);$("automationMessage").textContent=groups.length+" groups loaded for "+(selectedControlUserId===me?.id?"your WhatsApp":"friend’s WhatsApp")+".";
-}catch(e){$("postGroups").innerHTML='<span class="muted">Connect the selected WhatsApp number, then refresh groups.</span>';$("replyGroups").innerHTML='<span class="muted">Connect the selected WhatsApp number, then refresh groups.</span>';$("automationMessage").textContent="Group loading error: "+e.message+" · Comments and content can still be saved for this account.";}}
+async function loadGroups(){
+ const post=$("postGroups"),reply=$("replyGroups"),msg=$("automationMessage");
+ if(post)post.innerHTML='<span class="muted">Loading WhatsApp groups…</span>';
+ if(reply)reply.innerHTML='<span class="muted">Loading WhatsApp groups…</span>';
+ if(msg)msg.textContent="Loading groups for the selected WhatsApp account…";
+ try{
+  const d=await api("/groups");groups=Array.isArray(d.groups)?d.groups:[];
+  const s=await api("/settings");
+  const render=(id,selected)=>{const host=$(id);if(!host)return;host.innerHTML=groups.map(g=>'<label class="group-option"><input type="checkbox" value="'+esc(g.id)+'" '+(selected.includes(g.id)?"checked":"")+'><span>'+esc(g.name)+'</span></label>').join("")||'<span class="muted">No WhatsApp groups found in this account.</span>';};
+  render("postGroups",s.autoPosting?.groupIds||[]);
+  render("replyGroups",s.autoReply?.groupIds||[]);
+  if(msg)msg.textContent=groups.length+" WhatsApp groups loaded · "+(selectedControlUserId===me?.id?"Your WhatsApp":"Friend’s WhatsApp")+". Posting and Auto Reply selections are separate.";
+  return groups.length;
+ }catch(e){
+  const error=String(e.message||e);
+  if(post)post.innerHTML='<span class="muted">Groups unavailable: '+esc(error)+'</span>';
+  if(reply)reply.innerHTML='<span class="muted">Groups unavailable: '+esc(error)+'</span>';
+  if(msg)msg.textContent="Group loading failed: "+error;
+  return 0;
+ }
+}
 function checked(id){return [...$(id).querySelectorAll("input:checked")].map(x=>x.value);}
 async function loadSettings(){let s=await api("/settings");$("watermarkText").value=s.watermark||"Pradeep kmt";$("watermarkEnabled").checked=s.watermarkEnabled!==false;manualPostRunning=!!s.autoPosting?.manualEnabled;aiPostRunning=!!s.autoPosting?.aiEnabled;$("postInterval").value=s.autoPosting?.intervalSeconds??1;updatePostIntervalLabel();updatePostingButtons();$("autoReplyEnabled").checked=!!s.autoReply?.enabled;$("commentsInput").value=(s.autoReply?.comments||["Wow","Super","Nyc"]).join("\n");previewCommentsImport();}
 async function loadGeminiKeyStatus(){try{const d=await api("/gemini/key");$("geminiKeyStatus").textContent=d.activated?"✓ GEMINI AI ACTIVATED · One API Key verified.":d.configured?"API Key saved · Please test connection.":"Gemini API Key not configured."; $("geminiKeyError").textContent=d.lastError?"Last API error ("+(d.lastHttpStatus||"runtime")+"): "+d.lastError:"";}catch(e){$("geminiKeyStatus").textContent=e.message;}}
@@ -764,7 +783,7 @@ function setupFeaturePopups(){
   dialog.append(head,body);modal.appendChild(dialog);$("appView").appendChild(modal);
  }
 }
-function openFeaturePopup(id){document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));const m=$("featureModal_"+id);if(m)m.classList.add("open");}
+function openFeaturePopup(id){document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));const m=$("featureModal_"+id);if(m)m.classList.add("open");if(id==="automation"){requestAnimationFrame(()=>{loadGroups();});}}
 function closeFeaturePopup(id){const m=$("featureModal_"+id);if(m)m.classList.remove("open");}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));});
 
