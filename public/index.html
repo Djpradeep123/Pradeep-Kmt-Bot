@@ -213,7 +213,7 @@ async function searchFreePhotos(category){
  try{
   const d=await api("/gallery/free/search?category="+encodeURIComponent(category));
   freePhotoResults=Array.isArray(d.photos)?d.photos:[];
-  if(!freePhotoResults.length){msg.textContent="No suitable photos found in this category. Try again later.";return;}
+  if(!freePhotoResults.length){const x=d.diagnostics||{};msg.textContent="No suitable photos found. Search checked "+(x.searched||0)+" files; licence rejected: "+(x.licenseRejected||0)+", small images: "+(x.dimensionRejected||0)+", already added: "+(x.duplicateRejected||0)+". Tap the category again to retry.";return;}
   msg.textContent=freePhotoResults.length+" photos found · Check the preview, author and licence before adding.";
   box.innerHTML=freePhotoResults.map((p,i)=>'<div class="photo"><img loading="lazy" src="'+esc(p.thumbnail)+'" alt="'+esc(p.title)+'" style="width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:8px"><div class="small" style="margin-top:6px">'+esc(p.title)+'</div><div class="muted small">'+esc(p.author||"Author not listed")+' · '+esc(p.license||"Licence details")+'</div><button class="btn primary" style="width:100%" onclick="addFreePhoto('+i+')">＋ Add to Photo Studio</button><a class="small" href="'+esc(p.sourcePage)+'" target="_blank" rel="noopener">View source & licence</a></div>').join("");
  }catch(e){msg.textContent="Photo search failed: "+e.message;}
