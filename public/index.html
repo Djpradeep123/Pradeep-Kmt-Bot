@@ -783,7 +783,7 @@ function setupFeaturePopups(){
   dialog.append(head,body);modal.appendChild(dialog);$("appView").appendChild(modal);
  }
 }
-function openFeaturePopup(id){document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));const m=$("featureModal_"+id);if(m)m.classList.add("open");if(id==="automation"){requestAnimationFrame(()=>loadGroups());}}
+function openFeaturePopup(id){document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));const m=$("featureModal_"+id);if(m)m.classList.add("open");if(id==="automation"){const body=m?.querySelector(".feature-body"),content=body?.firstElementChild;if(body){body.style.display="block";body.style.visibility="visible";body.style.maxHeight="min(72vh,760px)";body.style.overflowY="auto";}if(content){content.style.removeProperty("display");Array.from(content.children).forEach(el=>el.style.removeProperty("display"));content.querySelectorAll("*").forEach(el=>{if(el.style.display==="none")el.style.removeProperty("display");});const two=content.querySelector(":scope > .two");if(two)Array.from(two.children).forEach(el=>el.style.removeProperty("display"));}requestAnimationFrame(()=>loadGroups());}}
 function closeFeaturePopup(id){const m=$("featureModal_"+id);if(m)m.classList.remove("open");}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));});
 
