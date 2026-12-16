@@ -723,6 +723,64 @@ td,th{border-color:rgba(180,193,226,.12)!important}
  #dashboardBackdrop:after{background:rgba(5,9,16,.10)!important}
  #appView .card,#appView .stat,#appView .tool-photo-card,#appView .quick-feature-section{background:rgba(10,16,25,.19)!important;backdrop-filter:blur(4px)!important}
 }
+
+/* TRUE TRANSPARENT OVERRIDE — keep existing layout, remove colored card fills */
+#appView .card,
+#appView .stat,
+#appView .item,
+#appView .photo,
+#appView .gallery-photo-card,
+#appView .tool-photo-card,
+#appView .quick-feature-card,
+#appView .feature-card,
+#appView .quick-feature-section,
+#appView .top-login-strip,
+#appView .top-posting-controls,
+#appView .top-mode,
+#appView .top-mode-buttons,
+#appView .top-posting-gap,
+#appView .friend-dashboard,
+#appView .account-card,
+#appView .panel,
+#appView [class*="feature"],
+#appView [class*="section"],
+#appView [class*="panel"]{
+ background:rgba(8,13,22,.10)!important;
+ background-color:rgba(8,13,22,.10)!important;
+ background-image:none!important;
+ -webkit-backdrop-filter:blur(3px)!important;
+ backdrop-filter:blur(3px)!important;
+ border-color:rgba(255,255,255,.17)!important;
+ box-shadow:0 4px 18px rgba(0,0,0,.07)!important;
+}
+#appView .card:before,#appView .card:after,
+#appView .stat:before,#appView .stat:after,
+#appView .top-posting-controls:before,#appView .top-posting-controls:after{
+ background:none!important;opacity:0!important;
+}
+#appView .top-mode-buttons button,
+#appView button:not(.primary):not(.danger),
+#appView .btn:not(.primary):not(.danger){
+ background:rgba(255,255,255,.055)!important;
+ background-image:none!important;
+ box-shadow:none!important;
+}
+#appView .btn.primary,#appView button.primary{
+ background:rgba(34,197,143,.30)!important;
+ background-image:none!important;
+}
+#appView .btn.danger,#appView button.danger{
+ background:rgba(210,55,83,.28)!important;
+ background-image:none!important;
+}
+#appView header{
+ background:rgba(8,13,22,.12)!important;
+ background-image:none!important;
+ -webkit-backdrop-filter:blur(3px)!important;
+ backdrop-filter:blur(3px)!important;
+}
+#dashboardBackdrop:after{background:rgba(5,9,16,.06)!important}
+#dashboardBackdrop img{filter:brightness(.92) saturate(1.05) blur(1.4px)!important}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
