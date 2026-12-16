@@ -364,6 +364,63 @@ input:focus,textarea:focus,select:focus{outline:none!important;border-color:#6e9
 #appView .tool-photo-cover img.photo-rotating-out{opacity:0;transform:scale(1.04)}
 @media(max-width:600px){#appView .tool-photo-cover{overflow:hidden}}
 
+
+/* FINAL GLASS OVERRIDES: MANUAL, AI AND SHAYARI/JOKES */
+#featureModal_automation .feature-dialog,
+#featureModal_content .feature-dialog{
+ background:linear-gradient(145deg,rgba(13,25,45,.76),rgba(6,14,29,.82))!important;
+ border:1px solid rgba(160,190,235,.28)!important;
+ backdrop-filter:blur(22px) saturate(145%)!important;
+}
+#featureModal_automation .feature-body .card,
+#featureModal_automation .feature-body>.two>.card,
+#featureModal_automation .feature-body>.card,
+#featureModal_content .feature-body .card,
+#featureModal_content .feature-body>.card,
+#featureModal_content .feature-body .item,
+#featureModal_content .feature-body .stat{
+ background:linear-gradient(145deg,rgba(22,39,65,.56),rgba(8,19,37,.66))!important;
+ border:1px solid rgba(151,181,226,.28)!important;
+ color:#f3f6ff!important;
+ box-shadow:0 12px 30px rgba(0,0,0,.16)!important;
+ backdrop-filter:blur(18px) saturate(135%)!important;
+}
+#featureModal_automation .feature-body h2,
+#featureModal_automation .feature-body h3,
+#featureModal_content .feature-body h2,
+#featureModal_content .feature-body h3,
+#featureModal_content .feature-body strong,
+#featureModal_automation .feature-body strong{color:#f3f6ff!important}
+#featureModal_automation .feature-body p,
+#featureModal_automation .feature-body label,
+#featureModal_content .feature-body p,
+#featureModal_content .feature-body label,
+#featureModal_content .feature-body small{color:#c0cde2!important}
+#featureModal_automation .feature-body input:not([type=checkbox]):not([type=range]),
+#featureModal_automation .feature-body textarea,
+#featureModal_automation .feature-body select,
+#featureModal_content .feature-body input:not([type=checkbox]):not([type=range]),
+#featureModal_content .feature-body textarea,
+#featureModal_content .feature-body select,
+#featureModal_automation .feature-body #postGroups,
+#featureModal_automation .feature-body #replyGroups{
+ background:rgba(5,14,29,.58)!important;
+ border:1px solid rgba(145,174,220,.34)!important;
+ color:#f3f6ff!important;
+}
+#featureModal_automation .feature-body .btn:not(.primary):not(.danger),
+#featureModal_content .feature-body .btn:not(.primary):not(.danger){
+ background:rgba(69,96,139,.28)!important;
+ border:1px solid rgba(160,190,235,.38)!important;
+ color:#edf4ff!important;
+}
+#featureModal_automation .feature-body .btn.danger{background:rgba(142,49,67,.28)!important;color:#ffd5dc!important;border-color:rgba(235,130,148,.45)!important}
+#featureModal_automation .feature-body .btn.primary{background:linear-gradient(120deg,rgba(54,104,196,.88),rgba(91,130,210,.78))!important;color:#fff!important;border-color:rgba(170,199,255,.5)!important}
+#featureModal_automation .feature-head,
+#featureModal_content .feature-head{background:rgba(10,21,39,.86)!important;backdrop-filter:blur(18px)!important}
+#featureModal_content .feature-body .item{background:rgba(8,19,37,.56)!important}
+#featureModal_content .feature-body .tag{background:rgba(75,101,145,.24)!important;color:#dce8ff!important;border-color:rgba(160,190,235,.3)!important}
+
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
