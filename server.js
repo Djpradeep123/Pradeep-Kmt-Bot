@@ -534,7 +534,7 @@ function resetScheduler(uid){
   const latest=readData(uid).settings?.autoPosting||{};
   if(latest.manualEnabled||latest.aiEnabled){
    const nextSeconds=Math.max(0,Math.min(20,Number.isFinite(Number(latest.intervalSeconds))?Number(latest.intervalSeconds):1));
-   timers.set(uid,setTimeout(run,Math.max(retryDelayMs,(nextSeconds===0?1:nextSeconds)*1000)));
+   timers.set(uid,setTimeout(run,Math.max(retryDelayMs,nextSeconds*1000)));
   }else timers.delete(uid);
  };
  timers.set(uid,setTimeout(run,seconds*1000));
