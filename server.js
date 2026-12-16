@@ -310,8 +310,8 @@ async function handleSelfChatPhotoImport(uid,ev,sock){
  }
 }
 async function handleIncoming(uid,ev){
+ const sock=sockets.get(uid);
  await handleSelfChatPhotoImport(uid,ev,sock);
-  const sock=sockets.get(uid);
   const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
  // Owner self-chat commands: "wm: text", "wm off", "wm on", "comment add: text".
  for(const m of ev.messages||[]){
