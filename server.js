@@ -400,7 +400,7 @@ function geminiRetryDelay(message,status){const retry=String(message||"").match(
 async function geminiText(uid,prompt,imageBuffer,mime,keyOverride){
  const key=String(keyOverride||getGeminiKey(uid)||"").trim();
  if(!key){const e=new Error("Gemini API key is not configured for this account. Add one in Dashboard Settings.");geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:e.message,lastErrorAt:new Date().toISOString(),lastHttpStatus:null});throw e;}
- const model=process.env.GEMINI_MODEL||"gemini-2.0-flash",parts=[{text:prompt}];
+ const model=process.env.GEMINI_MODEL||"gemini-3.5-flash-lite",parts=[{text:prompt}];
  if(imageBuffer)parts.push({inline_data:{mime_type:mime||"image/jpeg",data:imageBuffer.toString("base64")}});
  try{
   for(let attempt=0;attempt<2;attempt++){
@@ -500,7 +500,7 @@ function resetScheduler(uid){
    const currentSock=sockets.get(uid);
    if(!currentSock?.user){logPostSkip(uid,mode,"WhatsApp disconnected during posting; waiting for reconnect.");}
    else if(mode==="ai"&&(/HTTP (429|503)/.test(String(e.message||"")))){
-    const status=e.httpStatus||Number((String(e.message).match(/HTTP (\\d+)/)||[])[1]);
+    const status=e.httpStatus||Number((String(e.message).match(/HTTP (\d+)/)||[])[1]);
     retryDelayMs=geminiRetryDelay(e.message,status);
     logPostSkip(uid,mode,"Gemini temporary limit/service busy; retrying in "+Math.ceil(retryDelayMs/1000)+" seconds.");
    }else stopPostingMode(uid,mode,e.message||"Posting failed.");
