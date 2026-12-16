@@ -743,6 +743,40 @@ input,textarea,select{background:#0e1621!important;border:1px solid rgba(168,190
  #overview{padding:16px!important}
  #overview .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* TELEGRAM MOBILE INBOX REFERENCE LAYOUT */
+.tg-inbox{display:none}
+@media(max-width:680px){
+ body{background:#fff!important;color:#18212b!important;font-family:Roboto,Arial,system-ui,sans-serif!important}
+ #dashboardBackdrop{display:none!important}
+ #appView>header{background:#fff!important;border:0!important;box-shadow:none!important;border-radius:0!important;margin:0!important;padding:13px 18px!important;color:#18212b!important}
+ #appView>header .brand{font-size:20px!important;color:#229ed9!important}
+ #appView>header .brand i{display:inline-grid;place-items:center;background:#229ed9;color:#fff;border-radius:50%;width:34px;height:34px;margin-right:7px}
+ #appView>header .row{gap:6px}
+ #appView>header #whoami{display:none}
+ #appView>header .btn{font-size:11px!important;padding:7px 10px!important;background:#f0f3f5!important;color:#52616d!important}
+ #appView>.wrap{padding:0 0 88px!important;margin:0!important}
+ .tg-inbox{display:block!important;background:#fff!important;color:#18212b!important;margin:0!important;padding:0 0 12px!important}
+ .tg-inbox-head{height:66px;display:flex;align-items:center;padding:0 19px;gap:12px;color:#229ed9}
+ .tg-inbox-logo{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#229ed9;color:white;font-size:22px;transform:rotate(-25deg)}
+ .tg-inbox-head strong{font-size:23px;font-weight:700;letter-spacing:-.5px}
+ .tg-search{margin-left:auto;font-size:30px;color:#1d2933}.tg-more{font-size:27px;color:#1d2933;padding-left:6px}
+ .tg-tabs{display:flex;gap:24px;overflow-x:auto;white-space:nowrap;margin:8px 14px 9px;padding:10px 13px;border:1px solid #edf0f2;border-radius:30px;box-shadow:0 2px 5px rgba(0,0,0,.07);color:#71808b;font-size:14px;font-weight:600}
+ .tg-tabs span{padding:5px 2px}.tg-tabs .selected{color:#159b72;background:#e0f5ec;border-radius:22px;padding:5px 12px}.tg-tabs b{font-size:10px;margin-left:4px}
+ .tg-chat-row{width:100%;display:flex;align-items:center;gap:13px;padding:12px 17px;border:0!important;border-radius:0!important;background:#fff!important;color:#18212b!important;text-align:left;box-shadow:none!important;min-height:78px;border-bottom:1px solid #f3f5f6!important}
+ .tg-chat-row:active{background:#f3f8fb!important}
+ .tg-avatar{width:54px;height:54px;flex:0 0 54px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:24px;font-weight:600}
+ .tg-green{background:#27b982}.tg-blue{background:#299ed6}.tg-mint{background:#53c9a0}.tg-orange{background:#ee9857}.tg-purple{background:#8e79cf}.tg-coral{background:#e77c69}.tg-indigo{background:#627be0}.tg-gray{background:#9aa5ad}.tg-teal{background:#27a9a1}
+ .tg-chat-copy{display:flex;flex-direction:column;min-width:0;gap:4px;flex:1}
+ .tg-chat-copy b{font-size:16px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .tg-chat-copy small{font-size:13px;color:#87939c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .tg-chat-meta{display:flex;flex-direction:column;align-items:flex-end;gap:9px;color:#91a0aa}
+ .tg-chat-meta small{font-size:9px;font-weight:700;letter-spacing:.6px}.tg-chat-meta i{font-style:normal;font-size:22px}
+ #overview,#appView .quick-feature-section{display:none!important}
+ .tg-mobile-bar{background:rgba(255,255,255,.97)!important;border:1px solid #e9edef!important;box-shadow:0 3px 16px rgba(0,0,0,.12)!important}
+ .tg-mobile-bar button,.tg-mobile-bar a{color:#64727c!important;font-size:10px!important}
+ .tg-mobile-bar .active{color:#159b72!important;background:#e1f5ec;border-radius:13px}
+}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
@@ -762,6 +796,19 @@ input,textarea,select{background:#0e1621!important;border:1px solid rgba(168,190
 <div class="tg-mobile-bar"><a class="active" href="#overview"><span>⌂</span>Home</a><button onclick="openFeaturePopup('content')"><span>▤</span>Content</button><button onclick="openFeaturePopup('photos')"><span>▧</span>Photos</button><button onclick="openFeaturePopup('automation')"><span>⚡</span>Auto</button><button onclick="openFeaturePopup('settings')"><span>⚙</span>Settings</button></div>
 <header><div class="brand"><i>♛</i>PRADEEP <b>KMT</b></div><nav class="topnav"><a href="#overview">Overview</a><a href="#" onclick="openFeaturePopup('content');return false">Content</a><a href="#" onclick="openFeaturePopup('photos');return false">Photos</a><a href="#" onclick="openFeaturePopup('automation');return false">Automation</a><a href="#" onclick="openFeaturePopup('settings');return false">Settings</a><a href="#" id="adminNav" class="hidden" onclick="openFeaturePopup('admin');return false">Admin</a></nav><div class="row"><span class="tag" id="whoami">Account</span><button class="btn" onclick="logout()">Log out</button></div></header>
 <main class="wrap">
+<section class="tg-inbox" aria-label="Telegram style dashboard home">
+ <div class="tg-inbox-head"><div class="tg-inbox-logo">➤</div><strong>PRADEEP KMT</strong><span class="tg-search">⌕</span><span class="tg-more">⋮</span></div>
+ <div class="tg-tabs"><span class="selected">All <b>●</b></span><span>Content</span><span>Photos</span><span>Groups</span></div>
+ <button class="tg-chat-row" onclick="openFeaturePopup('automation')"><span class="tg-avatar tg-green">⚡</span><span class="tg-chat-copy"><b>Automation & Posting</b><small>Manual Posting · Auto Posting · Auto Reply</small></span><span class="tg-chat-meta"><small>CONTROL</small><i>›</i></span></button>
+ <button class="tg-chat-row" onclick="openFeaturePopup('content')"><span class="tg-avatar tg-blue">✍</span><span class="tg-chat-copy"><b>Shayari & Jokes</b><small>Content import and library manager</small></span><span class="tg-chat-meta"><small>CONTENT</small><i>›</i></span></button>
+ <button class="tg-chat-row" onclick="openFeaturePopup('photos')"><span class="tg-avatar tg-mint">▧</span><span class="tg-chat-copy"><b>Photo Studio</b><small>Import photos · Folder · Gallery</small></span><span class="tg-chat-meta"><small>PHOTOS</small><i>›</i></span></button>
+ <button class="tg-chat-row" onclick="openToolCard('schedule')"><span class="tg-avatar tg-orange">◷</span><span class="tg-chat-copy"><b>Posting Schedule</b><small>Set timing and choose groups</small></span><span class="tg-chat-meta"><small>SCHEDULE</small><i>›</i></span></button>
+ <button class="tg-chat-row" onclick="openToolCard('reply')"><span class="tg-avatar tg-purple">☏</span><span class="tg-chat-copy"><b>Auto Reply & Comments</b><small>Manage replies and comments</small></span><span class="tg-chat-meta"><small>REPLIES</small><i>›</i></span></button>
+ <button class="tg-chat-row" onclick="openToolCard('watermark')"><span class="tg-avatar tg-coral">©</span><span class="tg-chat-copy"><b>Watermark Settings</b><small>Customize photo watermark</small></span><span class="tg-chat-meta"><small>DESIGN</small><i>›</i></span></button>
+ <button class="tg-chat-row" onclick="openToolCard('gemini')"><span class="tg-avatar tg-indigo">✧</span><span class="tg-chat-copy"><b>Gemini AI Setup</b><small>AI caption settings</small></span><span class="tg-chat-meta"><small>AI</small><i>›</i></span></button>
+ <button class="tg-chat-row" onclick="openFeaturePopup('settings')"><span class="tg-avatar tg-gray">⚙</span><span class="tg-chat-copy"><b>Settings & Recovery</b><small>Account, recovery and preferences</small></span><span class="tg-chat-meta"><small>SETTINGS</small><i>›</i></span></button>
+ <button class="tg-chat-row" onclick="openToolCard('users')"><span class="tg-avatar tg-teal">♙</span><span class="tg-chat-copy"><b>User Management</b><small>Manage dashboard accounts</small></span><span class="tg-chat-meta"><small>ADMIN</small><i>›</i></span></button>
+</section>
 <div class="top-login-strip"><div class="login-success"><span class="login-success-icon">✓</span><div><strong>LOGIN SUCCESS</strong><span class="small muted">Dashboard unlocked</span></div></div><div id="accountChooser" class="top-account-chooser hidden"><div id="accountChoiceList" class="account-choice-grid"></div><p id="accountChooserMessage" class="muted small"></p></div></div>
 
 <section id="overview"><div class="eyebrow" id="dashboardEyebrow">YOUR CREATOR WORKSPACE</div><h1 id="dashboardTitle">MY DASHBOARD <span style="color:#a8bcff">Control Center</span></h1><p class="muted" id="dashboardDescription">Manage your content, photos, WhatsApp groups and automation.</p><div class="grid"><div class="stat"><small>SHAYARI</small><strong id="shayariCount">0</strong></div><div class="stat"><small>JOKES</small><strong id="jokeCount">0</strong></div><div class="stat"><small>PHOTOS</small><strong id="photoCount">0</strong></div><div class="stat"><small>WHATSAPP</small><strong id="waMetric">Offline</strong></div></div><div class="card" id="accountStatusCard"><div class="eyebrow">WHATSAPP ACCOUNT</div><div class="wa-profile-row"><div class="wa-profile-avatar"><img id="waProfilePic" alt="WhatsApp profile photo" style="display:none"><span id="waProfileFallback">WA</span></div><div class="wa-profile-main"><h2 id="accountTitle">WhatsApp not connected</h2><div class="wa-profile-number" id="waProfileNumber">Number unavailable</div><div class="wa-profile-meta" id="accountInfo">Connect WhatsApp to view account details.</div><span class="tag" id="statusText">Disconnected</span></div></div></div></section>
