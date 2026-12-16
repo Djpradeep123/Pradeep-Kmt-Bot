@@ -796,7 +796,7 @@ function openToolCard(id){
  requestAnimationFrame(()=>{
   const modal=$("featureModal_"+item[0]),body=modal?.querySelector(".feature-body");
   if(!body)return;
-  const root=body.firstElementChild||body;
+  const root=body;
   const hideAll=()=>Array.from(root.children).forEach(x=>x.style.display="none");
   const showPanel=el=>{if(el)el.style.display="";};
   if(item[0]==="settings"){
@@ -816,17 +816,24 @@ function openToolCard(id){
    }
   }else if(item[0]==="automation"){
    hideAll();
-   const cards=Array.from(root.querySelectorAll(".card"));
-   const findCard=(selector)=>{const el=$(selector);return el?.closest(".card");};
-   const manual=cards.find(x=>/Manual Posting/i.test(x.querySelector("h3")?.textContent||""));
-   const ai=cards.find(x=>/AI Posting/i.test(x.querySelector("h3")?.textContent||""));
-   const schedule=findCard("postGroups");
-   const reply=findCard("autoReplyEnabled");
-   const two=root.querySelector(".two");
-   if(id==="manual"){showPanel(two);if(two)Array.from(two.children).forEach(x=>x.style.display=x===manual?"":"none");}
-   else if(id==="ai"){showPanel(two);if(two)Array.from(two.children).forEach(x=>x.style.display=x===ai?"":"none");}
-   else if(id==="schedule"){showPanel(schedule);}
-   else if(id==="reply"){showPanel(reply);}
+   const two=root.querySelector(":scope > .two");
+   const schedule=$("postGroups")?.closest(".card");
+   const reply=$("autoReplyEnabled")?.closest(".card");
+   const manual=two?.children[0],ai=two?.children[1];
+   if(id==="manual"||id==="ai"){
+    showPanel(two);
+    if(two)Array.from(two.children).forEach(x=>x.style.display=x===(id==="manual"?manual:ai)?"":"none");
+    showPanel(schedule);
+    setupPostingGroupPicker();
+    loadGroups();
+   }else if(id==="schedule"){
+    showPanel(schedule);
+    setupPostingGroupPicker();
+    loadGroups();
+   }else if(id==="reply"){
+    showPanel(reply);
+    loadGroups();
+   }
    const message=$("automationMessage");if(message)message.style.display="none";
    const actions=root.querySelector(":scope > .row");if(actions)actions.style.display="none";
   }
@@ -874,7 +881,7 @@ setupTopPostingControls();
 function setupPostingGroupPicker(){
  const automation=document.querySelector("#featureModal_automation .feature-body");
  const section=automation?.querySelector("#postGroups")?.closest(".card");
- const root=automation?.firstElementChild||automation;
+ const root=automation;
  const modes=root?.querySelector(":scope > .two");
  if(!section||!modes)return;
  section.querySelector("h3").textContent="Choose Publishing Groups";
