@@ -39,6 +39,10 @@ const timers = new Map();
 const replySeen = new Set();
 const replyCounters = new Map();
 const postSkipNotices = new Map();
+// In-memory photo counters are scoped to one WhatsApp connection; reconnect starts a fresh session.
+const photoPostingSessions = new Map();
+function beginPhotoPostingSession(uid){const total=fs.readdirSync(galleryDir(uid)).filter(n=>/\\.(png|jpe?g|webp)$/i.test(n)).length;photoPostingSessions.set(uid,{total,posted:0,startedAt:new Date().toISOString()});}
+function getPhotoPostingSession(uid){let session=photoPostingSessions.get(uid);if(!session&&sockets.get(uid)?.user){beginPhotoPostingSession(uid);session=photoPostingSessions.get(uid);}if(!session)return {total:0,posted:0,remaining:0,percent:0};const total=Math.max(0,Number(session.total)||0),posted=Math.min(total,Math.max(0,Number(session.posted)||0));return {total,posted,remaining:Math.max(0,total-posted),percent:total?Math.round(posted/total*100):0,startedAt:session.startedAt};}
 function logPostSkip(uid,mode,reason){
  const key=uid+":"+mode,signature=String(reason);
  if(postSkipNotices.get(key)===signature)return;
@@ -127,7 +131,7 @@ async function startWhatsApp(uid){
  sock.ev.on("creds.update",saveCreds);
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
-  if(u.connection==="open"){sock.__connecting=false;cancelWhatsAppReconnect(uid);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
+  if(u.connection==="open"){sock.__connecting=false;beginPhotoPostingSession(uid);cancelWhatsAppReconnect(uid);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
    const connectedAccount=readStore().users.find(x=>x.id===uid);
    if(connectedAccount?.role!=="admin"){
     termLog("INFO","Secondary WhatsApp account connected · notifying owner Self Chat.");
@@ -185,6 +189,7 @@ async function startWhatsApp(uid){
   }
   if(u.connection==="connecting"){sock.__connecting=true;termLog("INFO","WhatsApp connecting · user "+uid);}
   if(u.connection==="close"){
+   photoPostingSessions.delete(uid);
    sock.__connecting=false;const e=u.lastDisconnect?.error;const code=e?.output?.statusCode||e?.statusCode;
    if(!settled){settled=true;rejectReady(new Error(e?.message||"WhatsApp connection closed."));}
    if(sockets.get(uid)===sock)sockets.delete(uid);termLog("WARN","WhatsApp disconnected · user "+uid+" · "+(e?.message||"connection closed"));
@@ -558,6 +563,7 @@ async function scheduledPost(uid,mode){
   }
  });
  if(sent>0){
+  const photoSession=photoPostingSessions.get(uid);if(photoSession&&photo)photoSession.posted=Math.min(photoSession.total,photoSession.posted+1);
   clearPostSkip(uid,mode);
   // Delete the exact gallery photo only after WhatsApp accepted it in at least one selected group.
   if(photo&&removePostedPhoto(uid,photo))termLog("OK",mode.toUpperCase()+" posted photo removed from gallery · "+photo);
@@ -721,7 +727,7 @@ app.post("/api/friend-account",auth,(req,res)=>{
  }
  u.enabled=true;writeStore(store);ensureUserFiles(u.id);res.json({ok:true,user:cleanUser(u)});
 });
-app.get("/api/whatsapp/status",async(req,res)=>res.json(await getStatus(req.controlUserId)));
+app.get("/api/whatsapp/status",async(req,res)=>{const status=await getStatus(req.controlUserId);status.photoPosting=getPhotoPostingSession(req.controlUserId);res.json(status);});
 app.post("/api/whatsapp/profile-name",async(req,res)=>{
  const sock=requireWA(req,res);if(!sock)return;
  const name=String(req.body?.name||"").trim();
