@@ -432,17 +432,16 @@ async function scheduledPost(uid,mode){
  const data=readData(uid),cfg=data.settings?.autoPosting||{};
  if(mode==="manual"?!cfg.manualEnabled:!cfg.aiEnabled){logPostSkip(uid,mode,"posting is disabled");return;}
  const sock=sockets.get(uid);if(!sock?.user){logPostSkip(uid,mode,"WhatsApp is not connected");return;}
- const groups=cfg.groupIds||[];if(!groups.length){logPostSkip(uid,mode,"no Auto Posting Groups selected");return;}
- const groupId=choose(groups);if(!groupId){logPostSkip(uid,mode,"no valid group selected");return;}
+ const groups=[...new Set((Array.isArray(cfg.groupIds)?cfg.groupIds:[]).filter(x=>typeof x==="string"&&x.endsWith("@g.us")))];
+ if(!groups.length){logPostSkip(uid,mode,"no Auto Posting Groups selected");return;}
  const photos=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
  if(!photos.length){stopPostingMode(uid,mode,"Photo Studio is empty. Add a photo and start this mode again from Dashboard.");return;}
  const manualItems=[...(data.shayari||[]).map(x=>({...x,type:"shayari"})),...(data.jokes||[]).map(x=>({...x,type:"jokes"}))];
  if(mode==="manual"&&!manualItems.length){stopPostingMode(uid,mode,"Manual queue is empty (no Shayari/Jokes). Add content and start Manual again from Dashboard.");return;}
  if(mode==="ai"&&!getGeminiKey(uid)){stopPostingMode(uid,mode,"Gemini API key is missing. Fix the key and start AI again from Dashboard.");return;}
- termLog("INFO",mode.toUpperCase()+" posting attempt · group "+groupId+" · photos "+photos.length+" · content "+manualItems.length+" · user "+uid);
+ termLog("INFO",mode.toUpperCase()+" posting cycle · selected groups "+groups.length+" · photos "+photos.length+" · content "+manualItems.length+" · user "+uid);
  let photo=null,buf=null,caption="",chosenItem=null;
  if(mode==="manual"){
-  if(!manualItems.length)return;
   chosenItem=choose(manualItems);if(!chosenItem)return;
   photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));caption=String(chosenItem.text||"");
  }else{
@@ -454,9 +453,33 @@ async function scheduledPost(uid,mode){
  if(postFormat)caption=applySelfChatFormat(caption,postFormat);
  const wm=data.settings?.watermarkEnabled===false?"":String(data.settings?.watermark||"Pradeep kmt");
  if(wm)caption=caption+"\n\n"+wm;
- await sock.sendMessage(groupId,{image:buf,caption});clearPostSkip(uid,mode);termLog("BOT",mode.toUpperCase()+" post sent successfully");
- removePostedPhoto(uid,photo);
- if(chosenItem)removePostedLibraryItem(uid,chosenItem.id);
+ let participating={};
+ try{participating=await sock.groupFetchAllParticipating();}
+ catch(e){termLog("ERROR",mode.toUpperCase()+" could not load WhatsApp groups · "+e.message);}
+ let sent=0,failed=0;
+ for(let i=0;i<groups.length;i++){
+  const groupId=groups[i];
+  if(!participating[groupId]){
+   failed++;termLog("ERROR",mode.toUpperCase()+" skipped selected group · not joined or unavailable · "+groupId);
+   continue;
+  }
+  try{
+   await sock.sendMessage(groupId,{image:buf,caption});
+   sent++;termLog("BOT",mode.toUpperCase()+" post accepted for group "+groupId+" ("+sent+"/"+groups.length+")");
+  }catch(e){
+   failed++;termLog("ERROR",mode.toUpperCase()+" group send failed · "+groupId+" · "+e.message);
+  }
+  if(i<groups.length-1)await sleep(1500);
+ }
+ if(sent>0){
+  clearPostSkip(uid,mode);
+  removePostedPhoto(uid,photo);
+  if(chosenItem)removePostedLibraryItem(uid,chosenItem.id);
+  termLog("OK",mode.toUpperCase()+" posting cycle finished · accepted "+sent+" groups · failed "+failed+" · user "+uid);
+ }else{
+  const e=new Error("Post could not be sent to any selected group. Check group membership, permissions and WhatsApp connection. Failed groups: "+failed);
+  e.httpStatus=502;throw e;
+ }
 }
 async function normalizeWhatsAppImage(input){
  let source=Buffer.isBuffer(input)?input:Buffer.from(input);
