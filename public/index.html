@@ -503,6 +503,125 @@ input:focus,textarea:focus,select:focus{outline:none!important;border-color:#6e9
 #importResultsSection h2{color:#fff!important}
 #importResultsSection #importResults{color:#e4eaf5!important}
 
+
+/* === CONTROL CENTER GLASS REDESIGN · 2026 === */
+:root{
+ color-scheme:dark;--bg:#080a12;--line:rgba(177,190,224,.16);--text:#f4f5fb;--muted:#9ba5bb;
+ --panel:rgba(17,21,34,.72);--panel-strong:rgba(21,25,41,.91);--accent:#a78bfa;--accent2:#68c9ff;
+ --good:#42d6a0;--danger:#fb7185;--shadow:0 24px 70px rgba(0,0,0,.42)
+}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{min-height:100vh;background:#080a12;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.01em}
+#dashboardBackdrop{background:radial-gradient(ellipse at 78% 18%,rgba(104,82,166,.2),transparent 38%),linear-gradient(135deg,#090c16,#111321 55%,#080a12)}
+#dashboardBackdrop:after{background:linear-gradient(90deg,rgba(5,7,14,.86),rgba(7,9,17,.66) 48%,rgba(5,7,14,.78)),linear-gradient(0deg,rgba(5,7,14,.58),transparent 48%)}
+#dashboardBackdrop img{opacity:.24;filter:brightness(.55) saturate(.68) blur(.2px)}
+#appView{min-height:100vh}
+#appView header{
+ position:sticky;top:0;z-index:100;padding:13px clamp(16px,4vw,54px);
+ background:rgba(9,12,22,.72);backdrop-filter:blur(24px) saturate(145%);
+ border-bottom:1px solid rgba(194,204,232,.12);box-shadow:0 8px 30px rgba(0,0,0,.18)
+}
+.brand{font-size:14px;letter-spacing:1.7px;font-weight:900}
+.brand i{display:inline-grid;place-items:center;width:34px;height:34px;margin-right:10px;border-radius:12px;background:linear-gradient(145deg,rgba(167,139,250,.28),rgba(104,201,255,.12));border:1px solid rgba(167,139,250,.38);color:#d6c7ff;font-size:19px}
+.brand b{color:#bca8ff}
+.topnav{gap:7px;scrollbar-width:none}
+.topnav a{padding:9px 12px;border:1px solid transparent;border-radius:12px;color:#aeb7ca;font-weight:650;transition:.2s}
+.topnav a:hover,.topnav a:focus-visible{color:#fff;background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.25)}
+.wrap{max-width:1440px;padding:30px clamp(14px,3.4vw,48px) 80px}
+h1{font-size:clamp(30px,4vw,46px);font-weight:850;letter-spacing:-1.6px}
+h2,h3{letter-spacing:-.45px}
+.eyebrow{color:#a99bdb;font-size:10px;letter-spacing:2.2px;font-weight:850}
+.muted,.small{color:var(--muted)}
+.card,#appView .card{
+ background:linear-gradient(145deg,rgba(25,30,47,.78),rgba(12,16,29,.78));
+ border:1px solid rgba(187,198,229,.15);border-radius:22px;padding:21px;
+ box-shadow:var(--shadow);backdrop-filter:blur(20px) saturate(135%);margin-top:16px
+}
+.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.stat{
+ position:relative;overflow:hidden;min-height:104px;padding:18px 19px;
+ background:linear-gradient(145deg,rgba(28,34,53,.88),rgba(15,19,32,.88));
+ border:1px solid rgba(181,193,226,.15);border-radius:19px;box-shadow:0 12px 34px rgba(0,0,0,.2)
+}
+.stat:after{content:"";position:absolute;width:100px;height:100px;right:-42px;top:-50px;border-radius:50%;background:rgba(167,139,250,.12);filter:blur(4px)}
+.stat small{font-size:9px;letter-spacing:1.6px;color:#a4aec4;font-weight:800}
+.stat strong{display:block;margin-top:6px;font-size:28px;line-height:1.15;font-weight:850;color:#f4f3ff}
+#accountStatusCard{display:flex;align-items:center;min-height:126px}
+.wa-profile-avatar{border:1px solid rgba(167,139,250,.4);box-shadow:0 0 28px rgba(167,139,250,.16)}
+.tag{border:1px solid rgba(167,139,250,.26);background:rgba(167,139,250,.1);color:#d5c8ff;border-radius:999px;padding:6px 11px}
+.btn,button{
+ border:1px solid rgba(181,193,226,.18);border-radius:13px;padding:10px 15px;
+ background:rgba(28,34,52,.88);color:#edf0fb;font-weight:750;
+ transition:transform .18s,border-color .18s,background .18s,box-shadow .18s
+}
+.btn:hover,button:hover{transform:translateY(-1px);border-color:rgba(167,139,250,.55);box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.btn.primary,.primary{background:linear-gradient(120deg,#8b70df,#6b8edb);border-color:rgba(202,184,255,.48);color:white;box-shadow:0 8px 28px rgba(139,112,223,.2)}
+input,textarea,select{
+ color:#f4f5fb!important;background:rgba(8,12,23,.72)!important;border:1px solid rgba(178,191,224,.2)!important;border-radius:13px!important
+}
+input:focus,textarea:focus,select:focus{outline:none!important;border-color:rgba(167,139,250,.72)!important;box-shadow:0 0 0 3px rgba(167,139,250,.12)!important}
+.quick-feature-section{margin-top:26px}
+.quick-feature-grid{gap:14px}
+.tool-photo-card,.quick-feature-card,.feature-card{
+ background:linear-gradient(145deg,rgba(26,31,49,.88),rgba(12,16,29,.9))!important;
+ border:1px solid rgba(184,196,228,.16)!important;border-radius:19px!important;
+ box-shadow:0 16px 42px rgba(0,0,0,.26)!important;overflow:hidden;transition:.22s
+}
+.tool-photo-card:hover,.quick-feature-card:hover,.feature-card:hover{transform:translateY(-3px);border-color:rgba(167,139,250,.48)!important}
+.tool-photo-cover{filter:saturate(.8)}
+.tool-photo-copy{padding:15px}
+.top-login-strip,.top-posting-controls{
+ background:linear-gradient(135deg,rgba(27,32,50,.9),rgba(12,16,29,.86))!important;
+ border:1px solid rgba(183,194,226,.16)!important;border-radius:19px!important;
+ box-shadow:0 18px 46px rgba(0,0,0,.28);backdrop-filter:blur(20px)
+}
+.top-posting-controls{padding:17px!important;margin:14px 0 24px!important}
+.top-posting-modes{gap:12px}
+.top-mode{background:rgba(8,12,23,.48);border:1px solid rgba(179,191,224,.14);border-radius:15px;padding:13px}
+.top-mode>strong,.top-posting-gap strong{color:#c7b9f6;letter-spacing:1.2px;font-size:10px}
+.top-mode-buttons{gap:8px}
+.top-mode-buttons button{min-width:108px}
+.feature-modal,.import-modal{background:rgba(4,7,15,.76)!important;backdrop-filter:blur(16px)}
+.feature-modal-card,.feature-modal-content,.import-modal-card{
+ background:linear-gradient(145deg,rgba(25,30,48,.97),rgba(10,14,26,.97))!important;
+ border:1px solid rgba(185,197,230,.2)!important;border-radius:24px!important;box-shadow:0 30px 100px rgba(0,0,0,.55)!important
+}
+.feature-body .card{background:rgba(11,16,29,.68)!important;box-shadow:none!important}
+hr,.divider{border-color:rgba(180,193,226,.14)!important}
+table{border-color:rgba(180,193,226,.14)!important}
+th{color:#c8bafa!important}
+td,th{border-color:rgba(180,193,226,.12)!important}
+.badge,.status-pill{border-radius:999px}
+#loginView{background:transparent}
+.login-card{
+ max-width:420px!important;margin:10vh auto!important;padding:30px!important;
+ background:linear-gradient(145deg,rgba(25,30,48,.9),rgba(10,14,26,.92))!important;
+ border:1px solid rgba(184,196,229,.2)!important;border-radius:25px!important;
+ box-shadow:0 28px 90px rgba(0,0,0,.52)!important;backdrop-filter:blur(24px)
+}
+.login-mark{background:linear-gradient(145deg,rgba(167,139,250,.28),rgba(104,201,255,.14));border:1px solid rgba(167,139,250,.36);border-radius:18px;color:#d8cbff}
+@media(max-width:900px){
+ #appView header{flex-wrap:wrap;gap:10px}
+ .topnav{order:3;width:100%;padding-top:5px}
+ .topnav a{font-size:11px;padding:8px 10px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .wrap{padding-top:20px}
+}
+@media(max-width:560px){
+ #appView header{padding:11px 13px}
+ #appView header>.row{margin-left:auto}
+ .topnav{gap:4px}
+ .topnav a{padding:7px 8px;font-size:10px}
+ .wrap{padding:18px 12px 60px}
+ .card,#appView .card{padding:16px;border-radius:18px}
+ .stat{min-height:88px;padding:14px}
+ .stat strong{font-size:24px}
+ .top-posting-controls{padding:12px!important}
+ .top-posting-modes{grid-template-columns:1fr!important}
+ .login-card{margin:8vh 14px!important}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
