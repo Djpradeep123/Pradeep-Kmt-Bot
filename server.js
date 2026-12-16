@@ -687,50 +687,48 @@ app.get("/api/groups",async(req,res)=>{
  try{const groups=await sock.groupFetchAllParticipating();res.json({ok:true,groups:Object.entries(groups).map(([id,g])=>({id,name:g.subject||"WhatsApp group",participants:g.participants?.length||0})).sort((a,b)=>a.name.localeCompare(b.name))});}
  catch(e){res.status(502).json({ok:false,error:e.message});}
 });
+const freePhotoSearchCache=new Map();
 app.get("/api/gallery/free/search",async(req,res)=>{
  const category=String(req.query.category||"");
- const terms={girls:["woman portrait","female portrait","woman smiling","female model portrait","portrait of a woman"],boys:["man portrait","male portrait","man smiling","male model portrait","portrait of a man"],couples:["couple portrait","romantic couple","couple together","wedding couple","people in love"],funny:["funny cartoon","comic illustration","humorous illustration","funny drawing","comic strip"]};
- if(!Object.prototype.hasOwnProperty.call(terms,category))return res.status(400).json({ok:false,error:"Choose a valid photo category."});
+ const queries={girls:"woman portrait OR female portrait OR woman smiling",boys:"man portrait OR male portrait OR man smiling",couples:"couple portrait OR romantic couple OR wedding couple",funny:"funny cartoon OR comic illustration OR humorous drawing"};
+ if(!Object.prototype.hasOwnProperty.call(queries,category))return res.status(400).json({ok:false,error:"Choose a valid photo category."});
  try{
-  const d=readData(req.controlUserId),credits=d.settings?.freePhotoCredits||{},seenPages=new Set(Object.values(credits).map(x=>String(x?.sourcePage||"")).filter(Boolean)),seenTitles=new Set(Object.values(credits).map(x=>String(x?.title||"").trim().toLowerCase()).filter(Boolean));
-  const photos=[],seenIds=new Set();let searched=0,licenseRejected=0,dimensionRejected=0,duplicateRejected=0;
-  const clean=x=>String(x||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&nbsp;/gi," ").replace(/\s+/g," ").trim().slice(0,300);
-  const headers={"User-Agent":"PradeepKmtBot/1.0 (free photo gallery; reusable image search)","Accept":"application/json"};
-  for(const term of terms[category]){
-   if(photos.length>=30)break;
-   const searchParams=new URLSearchParams({action:"query",list:"search",srsearch:term,srnamespace:"6",srlimit:"60",format:"json",formatversion:"2"});
-   const searchResponse=await fetch("https://commons.wikimedia.org/w/api.php?"+searchParams.toString(),{headers});
-   if(!searchResponse.ok)throw new Error("Wikimedia search returned HTTP "+searchResponse.status);
-   const searchData=await searchResponse.json();
-   if(searchData.error)throw new Error("Wikimedia search: "+(searchData.error.info||searchData.error.code));
-   const titles=(searchData.query?.search||[]).map(x=>x.title).filter(x=>x&&!seenIds.has(x));
-   titles.forEach(x=>seenIds.add(x));searched+=titles.length;
-   // Keep every metadata request short: long title lists trigger Wikimedia HTTP 414.
-   for(let offset=0;offset<titles.length&&photos.length<30;offset+=6){
-    const batch=titles.slice(offset,offset+6);
-    const infoParams=new URLSearchParams({action:"query",prop:"imageinfo",titles:batch.join("|"),iiprop:"url|extmetadata",iiurlwidth:"640",format:"json",formatversion:"2"});
-    const infoResponse=await fetch("https://commons.wikimedia.org/w/api.php?"+infoParams.toString(),{headers});
-    if(!infoResponse.ok)throw new Error("Wikimedia image details returned HTTP "+infoResponse.status);
-    const infoData=await infoResponse.json();
-    if(infoData.error)throw new Error("Wikimedia image details: "+(infoData.error.info||infoData.error.code));
-    for(const page of (infoData.query?.pages||[])){
-     if(photos.length>=30)break;
-     const info=page.imageinfo?.[0],meta=info?.extmetadata||{};
-     const license=clean(meta.LicenseShortName?.value||meta.UsageTerms?.value||"");
-     const permitted=/^(CC0|CC BY(?:-SA)?(?:\s|$)|CC-BY(?:-SA)?(?:\s|$)|Creative Commons Attribution(?:-ShareAlike)?|Attribution(?:-ShareAlike)?|Public domain|PD(?:\s|$))/i.test(license);
-     const width=Number(info?.width||0),height=Number(info?.height||0);
-     const sourcePage=String(info?.descriptionurl||"");
-     const title=clean(page.title?.replace(/^File:/,""));
-     if(!info?.thumburl||!info?.url||!sourcePage)continue;
-     if(!permitted){licenseRejected++;continue;}
-     if(Math.min(width,height)<200||width*height<90000){dimensionRejected++;continue;}
-     if(seenPages.has(sourcePage)||seenTitles.has(title.toLowerCase())){duplicateRejected++;continue;}
-     photos.push({title,thumbnail:info.thumburl,original:info.url,author:clean(meta.Artist?.value||meta.Credit?.value||"Author not listed"),license,sourcePage});
-     seenPages.add(sourcePage);seenTitles.add(title.toLowerCase());
+  const d=readData(req.controlUserId),credits=d.settings?.freePhotoCredits||{};
+  const seenPages=new Set(Object.values(credits).map(x=>String(x?.sourcePage||"")).filter(Boolean));
+  const seenTitles=new Set(Object.values(credits).map(x=>String(x?.title||"").trim().toLowerCase()).filter(Boolean));
+  const clean=x=>String(x||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&nbsp;/gi," ").replace(/\\s+/g," ").trim().slice(0,300);
+  let candidates=freePhotoSearchCache.get(category);
+  if(!candidates||Date.now()-candidates.savedAt>5*60*1000){
+   const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:queries[category],gsrnamespace:"6",gsrlimit:"40",prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"640",format:"json",formatversion:"2"});
+   const url="https://commons.wikimedia.org/w/api.php?"+params.toString();
+   const headers={"User-Agent":"PradeepKmtBot/1.0 (free photo gallery; contact: admin)","Accept":"application/json"};
+   let response,data;
+   for(let attempt=0;attempt<3;attempt++){
+    response=await fetch(url,{headers});
+    if(response.status===429){
+     if(attempt===2)throw new Error("Wikimedia is temporarily rate-limiting requests (HTTP 429). Wait 1-2 minutes and try again.");
+     const retry=Number(response.headers.get("retry-after")||0);
+     await new Promise(resolve=>setTimeout(resolve,Math.min(Math.max(retry*1000,2000*(attempt+1)),10000)));
+     continue;
     }
+    if(!response.ok)throw new Error("Wikimedia photo service returned HTTP "+response.status);
+    data=await response.json();
+    if(data.error)throw new Error("Wikimedia: "+(data.error.info||data.error.code));
+    break;
    }
-  }
-  res.json({ok:true,photos,diagnostics:photos.length?undefined:{searched,licenseRejected,dimensionRejected,duplicateRejected}});
+   candidates=(data?.query?.pages||[]).map(page=>{
+    const info=page.imageinfo?.[0],meta=info?.extmetadata||{};
+    if(!info?.thumburl||!info?.url||!info?.descriptionurl)return null;
+    const license=clean(meta.LicenseShortName?.value||meta.UsageTerms?.value||"");
+    const permitted=/^(CC0|CC BY(?:-SA)?(?:\\s|$)|CC-BY(?:-SA)?(?:\\s|$)|Creative Commons Attribution(?:-ShareAlike)?|Attribution(?:-ShareAlike)?|Public domain|PD(?:\\s|$))/i.test(license);
+    const width=Number(info.width||0),height=Number(info.height||0);
+    if(!permitted||Math.min(width,height)<200||width*height<90000)return null;
+    return {title:clean(page.title?.replace(/^File:/,"")),thumbnail:info.thumburl,original:info.url,author:clean(meta.Artist?.value||meta.Credit?.value||"Author not listed"),license,sourcePage:String(info.descriptionurl)};
+   }).filter(Boolean);
+   freePhotoSearchCache.set(category,{savedAt:Date.now(),photos:candidates});
+  }else candidates=candidates.photos;
+  const photos=candidates.filter(p=>!seenPages.has(p.sourcePage)&&!seenTitles.has(p.title.toLowerCase())).slice(0,30);
+  res.json({ok:true,photos,diagnostics:photos.length?undefined:{searched:candidates.length,duplicateRejected:candidates.length-photos.length}});
  }catch(e){res.status(502).json({ok:false,error:"Free photo search is temporarily unavailable. "+e.message});}
 });
 app.post("/api/gallery/free/import",async(req,res)=>{
