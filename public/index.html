@@ -691,6 +691,9 @@ td,th{border-color:rgba(180,193,226,.12)!important}
  #photos .photo-action-grid{grid-template-columns:1fr}
 }
 
+
+/* Keep import processing available, but remove its results panel from the dashboard view. */
+#importResultsSection{display:none!important}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
