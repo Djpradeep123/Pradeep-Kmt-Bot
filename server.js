@@ -752,9 +752,20 @@ app.post("/api/content/:type/clear",(req,res)=>{
  const d=readData(req.controlUserId);const count=d[type].length;d[type]=[];delete d.trash;writeData(req.controlUserId,d);res.json({ok:true,count});
 });
 app.get("/api/groups",async(req,res)=>{
- const sock=requireWA(req,res);if(!sock)return;
- try{const groups=await sock.groupFetchAllParticipating();res.json({ok:true,groups:Object.entries(groups).map(([id,g])=>({id,name:g.subject||"WhatsApp group",participants:g.participants?.length||0})).sort((a,b)=>a.name.localeCompare(b.name))});}
- catch(e){res.status(502).json({ok:false,error:e.message});}
+ const uid=req.controlUserId||req.user?.id,sock=requireWA(req,res);if(!sock)return;
+ try{
+  if(typeof sock.groupFetchAllParticipating!=="function")throw new Error("WhatsApp group-list method is unavailable in this session. Reconnect this WhatsApp account.");
+  let groups={},lastError=null;
+  for(let attempt=1;attempt<=3;attempt++){
+   try{groups=await sock.groupFetchAllParticipating();lastError=null;if(groups&&Object.keys(groups).length)break;}
+   catch(e){lastError=e;}
+   if(attempt<3)await new Promise(resolve=>setTimeout(resolve,1200));
+  }
+  if(lastError)throw lastError;
+  const list=Object.entries(groups||{}).map(([id,g])=>({id,name:g.subject||g.name||"WhatsApp group",participants:Array.isArray(g.participants)?g.participants.length:0})).sort((a,b)=>a.name.localeCompare(b.name));
+  termLog("INFO","Group list requested · user "+uid+" · groups="+list.length);
+  res.json({ok:true,connected:true,userId:uid,count:list.length,groups:list,message:list.length?"Groups loaded.":"WhatsApp is connected, but no participating groups were returned. Check that this number has joined groups and reconnect it if needed."});
+ }catch(e){termLog("ERROR","Group list failed · user "+uid+" · "+(e.message||String(e)));res.status(502).json({ok:false,connected:!!sock.user,userId:uid,error:e.message||"Unable to fetch WhatsApp groups."});}
 });
 const freePhotoSearchCache=new Map();
 app.get("/api/gallery/free/search",async(req,res)=>{
