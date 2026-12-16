@@ -511,7 +511,8 @@ function resetScheduler(uid){
  if(timers.has(uid)){clearTimeout(timers.get(uid));timers.delete(uid);}
  const data=readData(uid),cfg=data.settings?.autoPosting||{};
  if(cfg.enabled&&typeof cfg.manualEnabled!=="boolean"&&typeof cfg.aiEnabled!=="boolean"){cfg.manualEnabled=true;cfg.aiEnabled=true;writeData(uid,data);}
- if(!cfg.manualEnabled&&!cfg.aiEnabled)return;
+ if(!cfg.manualEnabled&&!cfg.aiEnabled){termLog("INFO","Posting scheduler idle · user "+uid);return;}
+ termLog("OK","Posting scheduler armed · user "+uid+" · manual="+!!cfg.manualEnabled+" · ai="+!!cfg.aiEnabled);
  const getIntervalMs=()=>{
   const latest=readData(uid).settings?.autoPosting||{};
   const value=Number(latest.intervalSeconds);
@@ -525,6 +526,7 @@ function resetScheduler(uid){
   const last=postingModeTurn.get(uid)||"ai";
   const mode=modes.length===1?modes[0]:(last==="manual"?"ai":"manual");
   postingModeTurn.set(uid,mode);
+  termLog("INFO","Posting cycle started · "+mode+" · user "+uid);
   let retryDelayMs=0;
   try{await scheduledPost(uid,mode);}catch(e){
    const currentSock=sockets.get(uid);
@@ -841,6 +843,7 @@ app.post("/api/post/send",async(req,res)=>{
 app.get("/api/settings",(req,res)=>res.json(readData(req.controlUserId).settings||{}));
 app.put("/api/settings",(req,res)=>{
  const d=readData(req.controlUserId),incoming=req.body||{};
+ if(incoming.autoPosting&&typeof incoming.autoPosting==="object")termLog("INFO","Posting settings request · user "+req.controlUserId+" · manual="+!!incoming.autoPosting.manualEnabled+" · ai="+!!incoming.autoPosting.aiEnabled+" · groups="+(Array.isArray(incoming.autoPosting.groupIds)?incoming.autoPosting.groupIds.length:0));
  if(incoming.watermark!==undefined)d.settings.watermark=String(incoming.watermark).slice(0,80);
  if(typeof incoming.watermarkEnabled==="boolean")d.settings.watermarkEnabled=incoming.watermarkEnabled;
  if(incoming.autoPosting&&typeof incoming.autoPosting==="object"){
