@@ -310,17 +310,17 @@ async function handleSelfChatPhotoImport(uid,ev,sock){
  }
 }
 async function handleIncoming(uid,ev){
- const sock=sockets.get(uid);
- await handleSelfChatPhotoImport(uid,ev,sock);
+ const waSocket=sockets.get(uid);
+ await handleSelfChatPhotoImport(uid,ev,waSocket);
   const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
  // Owner self-chat commands: "wm: text", "wm off", "wm on", "comment add: text".
  for(const m of ev.messages||[]){
   const key=m.key||{},body=m.message||{},jid=key.remoteJid||"";
   const normalizeJid=value=>String(value||"").replace(/:\d+(?=@)/,"");
-  const ownJids=[normalizeJid(sock?.user?.id),normalizeJid(sock?.user?.lid)].filter(Boolean);
+  const ownJids=[normalizeJid(waSocket?.user?.id),normalizeJid(waSocket?.user?.lid)].filter(Boolean);
   const incomingJids=[normalizeJid(jid),normalizeJid(key.remoteJidAlt)].filter(Boolean);
   if(readStore().users.find(x=>x.id===uid)?.role!=="admin")continue;
-  if(!key.fromMe||!sock?.user||!incomingJids.some(x=>ownJids.includes(x)))continue;
+  if(!key.fromMe||!waSocket?.user||!incomingJids.some(x=>ownJids.includes(x)))continue;
   const command=String(body.conversation||body.extendedTextMessage?.text||"").trim();
   if(!command)continue;
   if(/^(B|I|M|F|Q|H)$/i.test(command)){
@@ -347,7 +347,7 @@ async function handleIncoming(uid,ev){
     "🔒 यह फॉर्मेट आपके WhatsApp के AI + Manual Posts पर लागू है।",
     "👑 *PRADEEP KMT*"
    ].join("\n");
-   if(readStore().users.find(x=>x.id===uid)?.role==="admin"){try{await sock.sendMessage(jid,{text:ack},{quoted:m});}catch(e){termLog("ERROR","Self-chat format acknowledgement failed · "+e.message);}}
+   if(readStore().users.find(x=>x.id===uid)?.role==="admin"){try{await waSocket.sendMessage(jid,{text:ack},{quoted:m});}catch(e){termLog("ERROR","Self-chat format acknowledgement failed · "+e.message);}}
    termLog("OK","Shared group post format changed · "+mode+" · account "+uid);
    continue;
   }
@@ -362,12 +362,12 @@ async function handleIncoming(uid,ev){
    writeData(uid,data);
    const owner=readStore().users.find(x=>x.id===uid&&x.role==="admin");
    if(owner){
-    try{await sock.sendMessage(jid,{text:"Pradeep Kmt settings updated for your WhatsApp."},{quoted:m});}catch{}
+    try{await waSocket.sendMessage(jid,{text:"Pradeep Kmt settings updated for your WhatsApp."},{quoted:m});}catch{}
    }
   }
  }
  if(!cfg.enabled)return;
- if(!sock?.user)return;
+ if(!waSocket?.user)return;
  for(const m of ev.messages||[]){
   const key=m.key||{},jid=key.remoteJid||"";if(!jid.endsWith("@g.us")||key.fromMe)continue;
   if(!Array.isArray(cfg.groupIds)||!cfg.groupIds.includes(jid))continue;
@@ -386,7 +386,7 @@ async function handleIncoming(uid,ev){
   const savedCycle=settings.autoReply?.commentCycleKey||"";
   const commentIndex=savedCycle===cycleKey?Math.max(0,savedCursor)%comments.length:0;
   const comment=comments[commentIndex];
-  await sock.sendMessage(jid,{text:comment},{quoted:m});
+  await waSocket.sendMessage(jid,{text:comment},{quoted:m});
   data.settings=data.settings||{};
   data.settings.autoReply=data.settings.autoReply||{};
   data.settings.autoReply.commentCursor=(commentIndex+1)%comments.length;
