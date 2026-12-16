@@ -1542,6 +1542,67 @@ body{background-color:#050914!important;background-image:none!important}
  #dashboardBackdrop{height:100dvh!important;min-height:100dvh!important}
  #dashboardBackdrop img{height:100%!important}
 }
+
+/* Posting controls: separate compact action panel + full-width live gap panel */
+#topPostingControls.top-posting-controls{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ width:100%!important;box-sizing:border-box!important;gap:12px!important;
+ padding:12px!important;overflow:visible!important;
+ background:rgba(255,255,255,.14)!important;
+ border:1px solid rgba(255,255,255,.30)!important;border-radius:18px!important;
+ -webkit-backdrop-filter:blur(15px) saturate(125%)!important;
+ backdrop-filter:blur(15px) saturate(125%)!important;
+}
+#topPostingControls .top-posting-main{
+ display:grid!important;grid-template-columns:minmax(125px,.72fr) minmax(0,1.5fr)!important;
+ gap:10px!important;align-items:stretch!important;width:100%!important;min-width:0!important;
+}
+#topPostingControls .login-success-slot{min-width:0!important;display:flex!important}
+#topPostingControls .login-success{
+ width:100%!important;box-sizing:border-box!important;margin:0!important;
+ min-height:100%!important;padding:12px!important;display:flex!important;
+ flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;
+ background:rgba(255,255,255,.15)!important;border:1px solid rgba(255,255,255,.30)!important;
+}
+#topPostingControls .login-success-icon{font-size:26px!important}
+#topPostingControls .login-success strong{font-size:12px!important;line-height:1.25!important}
+#topPostingControls .login-success .small{font-size:10px!important}
+#topPostingControls .compact-posting-buttons{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ grid-template-rows:repeat(2,minmax(42px,1fr))!important;gap:8px!important;
+ min-width:0!important;align-content:stretch!important;
+}
+#topPostingControls .compact-posting-btn{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;min-width:0!important;min-height:42px!important;
+ box-sizing:border-box!important;margin:0!important;padding:8px 5px!important;
+ font-size:11px!important;line-height:1.2!important;white-space:normal!important;
+ border-radius:13px!important;
+}
+#topPostingControls .top-posting-gap{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ width:100%!important;min-width:0!important;box-sizing:border-box!important;
+ padding:10px 12px 12px!important;margin:0!important;
+ border:1px solid rgba(255,255,255,.26)!important;border-radius:14px!important;
+ border-top:1px solid rgba(255,255,255,.26)!important;
+ background:rgba(255,255,255,.12)!important;
+}
+#topPostingControls .top-posting-gap label{
+ display:flex!important;justify-content:space-between!important;align-items:center!important;
+ width:100%!important;gap:12px!important;white-space:nowrap!important;
+}
+#topPostingControls .top-posting-gap input[type=range]{
+ display:block!important;width:100%!important;max-width:none!important;
+ min-width:0!important;box-sizing:border-box!important;margin:12px 0 0!important;
+}
+@media(max-width:480px){
+ #topPostingControls.top-posting-controls{padding:10px!important;gap:10px!important}
+ #topPostingControls .top-posting-main{grid-template-columns:minmax(112px,.68fr) minmax(0,1.5fr)!important;gap:8px!important}
+ #topPostingControls .compact-posting-buttons{gap:7px!important;grid-template-rows:repeat(2,minmax(40px,1fr))!important}
+ #topPostingControls .compact-posting-btn{font-size:10px!important;min-height:40px!important;padding:7px 3px!important}
+ #topPostingControls .login-success{padding:9px!important}
+ #topPostingControls .login-success strong{font-size:11px!important}
+}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
@@ -1936,12 +1997,19 @@ function setupTopPostingControls(){
  const overview=document.querySelector("#overview");
  const automation=document.querySelector("#featureModal_automation .feature-body");
  if(!accountStrip||!automation||$("topPostingControls"))return;
- // Put the dashboard overview first, then keep login status and compact controls together.
  if(overview&&overview.previousElementSibling!==accountStrip)accountStrip.parentNode.insertBefore(overview,accountStrip);
- const bar=document.createElement("section");bar.id="topPostingControls";bar.className="top-posting-controls";
- bar.innerHTML='<div class="compact-posting-actions"><div class="compact-posting-buttons"></div></div><div class="top-posting-gap"><label for="postInterval"><strong>POSTING GAP</strong><span id="postIntervalValue">1 sec</span></label><input type="range" id="postInterval" min="0" max="20" step="1" value="1" oninput="updatePostIntervalLabel();schedulePostingGapSave()"></div>';
+
+ const bar=document.createElement("section");
+ bar.id="topPostingControls";
+ bar.className="top-posting-controls";
+ bar.innerHTML='<div class="top-posting-main"><div class="login-success-slot"></div><div class="compact-posting-buttons"></div></div><div class="top-posting-gap"><label for="postInterval"><strong>POSTING GAP</strong><span id="postIntervalValue">1 sec</span></label><input type="range" id="postInterval" min="0" max="20" step="1" value="1" oninput="updatePostIntervalLabel();schedulePostingGapSave()"></div>';
+
+ const login=accountStrip.querySelector(".login-success");
+ if(login)bar.querySelector(".login-success-slot").appendChild(login);
  const buttons=bar.querySelector(".compact-posting-buttons");
- for(const id of ["manualStartBtn","manualStopBtn","aiStartBtn","aiStopBtn"]){const el=$(id);if(el){el.classList.add("compact-posting-btn");buttons.appendChild(el);}}
+ for(const id of ["manualStartBtn","manualStopBtn","aiStartBtn","aiStopBtn"]){
+  const el=$(id);if(el){el.classList.add("compact-posting-btn");buttons.appendChild(el);}
+ }
  const interval=$("postInterval");
  if(interval){
   const oldCard=interval.closest(".card");
@@ -1966,6 +2034,7 @@ function setupTopPostingControls(){
   scheduleCard.querySelectorAll("p.small").forEach(p=>{if(p.textContent.includes("0 = start immediately")||p.textContent.trim()==="Posting Groups")p.remove();});
  }
 }
+
 setupTopPostingControls();
 
 
