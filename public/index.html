@@ -1603,6 +1603,126 @@ body{background-color:#050914!important;background-image:none!important}
  #topPostingControls .login-success{padding:9px!important}
  #topPostingControls .login-success strong{font-size:11px!important}
 }
+
+/* ===== VOTASHI-INSPIRED CREATOR STUDIO THEME
+   Visual-only layer: keep all existing IDs, handlers, APIs and workflows unchanged. */
+:root{
+ --bg:#090d25;--line:rgba(207,199,255,.25);--text:#f7f5ff;--muted:#c4c2df;
+ --violet:#9457ff;--violet2:#6338dc;--cyan:#55b9ff;--glass:rgba(116,117,205,.19);
+ --glass-strong:rgba(89,94,165,.30);--panel-border:rgba(221,216,255,.28);
+}
+html{scroll-behavior:smooth;background:#080d22}
+body{background:linear-gradient(135deg,#11183e 0%,#17143d 48%,#0a1734 100%)!important;color:var(--text)!important}
+#dashboardBackdrop{background:#080d22!important}
+#dashboardBackdrop:after{background:linear-gradient(125deg,rgba(8,12,39,.55),rgba(37,34,91,.34) 48%,rgba(8,15,39,.60))!important}
+#dashboardBackdrop img{filter:brightness(.58) saturate(.78)!important}
+#appView{min-height:100dvh}
+#appView header{
+ background:rgba(31,35,86,.48)!important;border:1px solid rgba(221,216,255,.22)!important;
+ border-radius:22px!important;margin:14px 16px 18px!important;padding:14px 18px!important;
+ box-shadow:0 14px 40px rgba(4,6,28,.20),inset 0 1px 0 rgba(255,255,255,.12)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(145%)!important;backdrop-filter:blur(24px) saturate(145%)!important;
+}
+#appView .brand{color:#f5f1ff!important;letter-spacing:2px!important}
+#appView .brand b{color:#8fc5ff!important}
+#appView .brand i{color:#c7a5ff!important}
+#appView .topnav{gap:7px!important;flex-wrap:wrap}
+#appView .topnav a{color:#e4e1ff!important;border:1px solid transparent;border-radius:12px;padding:9px 12px!important}
+#appView .topnav a:hover,#appView .topnav a:focus{background:rgba(151,105,255,.25)!important;border-color:rgba(198,174,255,.30)!important}
+#appView .wrap{max-width:1280px!important;padding-top:10px!important}
+#appView .card,#appView section.card,#appView .stat,#appView .tool-photo-card,
+#appView .feature-launch-card,#appView .top-posting-controls,#appView .login-success,
+#appView .photo-session-counter,#appView .tag,#appView .photo-import-workspace,
+#appView .photo-import-row,#appView .gallery-progress,#appView .modal-content,
+#appView .modal-card,#appView .feature-modal,#appView .popup-card,
+#appView .quick-tile-icon,#appView .wa-profile-avatar,#appView .btn:not(.danger),
+#appView input:not([type=file]),#appView textarea,#appView select{
+ color:var(--text)!important;
+}
+#appView .card,#appView section.card,#appView .stat,#appView .tool-photo-card,
+#appView .feature-launch-card,#appView .top-posting-controls,#appView .login-success,
+#appView .photo-session-counter,#appView .photo-import-workspace,
+#appView .photo-import-row,#appView .gallery-progress,#appView .modal-content,
+#appView .modal-card,#appView .feature-modal,#appView .popup-card,
+#appView .account-status-card{
+ background:linear-gradient(135deg,rgba(143,143,222,.23),rgba(69,92,163,.17) 55%,rgba(167,119,230,.17))!important;
+ border:1px solid var(--panel-border)!important;border-radius:22px!important;
+ box-shadow:0 12px 34px rgba(4,7,35,.20),inset 0 1px 0 rgba(255,255,255,.15)!important;
+ -webkit-backdrop-filter:blur(22px) saturate(150%)!important;backdrop-filter:blur(22px) saturate(150%)!important;
+}
+#appView .stat{min-height:108px!important;padding:18px!important}
+#appView .stat small,.eyebrow{color:#d6c4ff!important;letter-spacing:2.2px!important}
+#appView .stat strong{color:#fff!important;text-shadow:0 2px 12px rgba(0,0,0,.24)}
+#appView h1,#appView h2,#appView h3,#appView h4{color:#fff!important}
+#appView .muted,#appView .small.muted{color:#d2d0e9!important}
+#appView .tool-photo-card{min-height:112px!important;display:flex!important;align-items:center!important;gap:14px!important;padding:15px!important;overflow:hidden!important}
+#appView .quick-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}
+#appView .quick-tile-icon{width:54px!important;height:54px!important;flex:0 0 54px!important;border-radius:16px!important;
+ display:grid!important;place-items:center!important;background:rgba(155,119,255,.22)!important;
+ border:1px solid rgba(218,205,255,.30)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)!important}
+#appView .quick-tile-icon span{font-size:25px!important}
+#appView .tool-photo-copy{min-width:0!important;padding:0!important}
+#appView .tool-photo-copy strong{color:#fff!important;font-size:14px!important}
+#appView .tool-photo-copy small{color:#d0cdea!important;font-size:11px!important}
+#appView .btn,#appView button{
+ border-radius:14px!important;border:1px solid rgba(211,198,255,.35)!important;
+ background:linear-gradient(135deg,rgba(125,91,230,.46),rgba(69,107,190,.34))!important;
+ color:#fff!important;box-shadow:0 5px 16px rgba(6,8,35,.18),inset 0 1px 0 rgba(255,255,255,.15)!important;
+}
+#appView .btn.primary,#appView button.primary{background:linear-gradient(135deg,#9864ff,#586ee8)!important;border-color:rgba(224,211,255,.55)!important}
+#appView .btn.danger,#appView button.danger{background:linear-gradient(135deg,rgba(206,79,132,.65),rgba(142,55,113,.55))!important}
+#appView input:not([type=file]),#appView textarea,#appView select{
+ background:rgba(15,21,59,.46)!important;border:1px solid rgba(202,194,255,.28)!important;
+ border-radius:13px!important;color:#fff!important;outline:none!important;
+}
+#appView input:focus,#appView textarea:focus,#appView select:focus{border-color:#ad8bff!important;box-shadow:0 0 0 3px rgba(150,105,255,.18)!important}
+#appView .tag,#appView .photo-session-counter{background:rgba(115,104,198,.23)!important;border:1px solid rgba(196,184,255,.32)!important;border-radius:14px!important}
+#appView .top-posting-controls{padding:16px!important}
+#appView .top-posting-controls .login-success{background:rgba(36,42,93,.34)!important}
+#appView .photo-import-icon{background:rgba(147,112,255,.23)!important;border:1px solid rgba(217,203,255,.30)!important;border-radius:15px!important}
+#appView .photo-import-row{padding:16px!important}
+#appView .photo-import-divider{border-color:rgba(220,213,255,.18)!important}
+#appView .gallery-progress-track{background:rgba(15,20,57,.55)!important}
+#appView .gallery-progress-bar{background:linear-gradient(90deg,#9d63ff,#55b9ff)!important}
+#appView .divider{border-color:rgba(219,212,255,.20)!important}
+#appView .grid,#appView .two{gap:14px!important}
+#appView section{scroll-margin-top:18px}
+#appView .modal,#appView [role=dialog]{-webkit-backdrop-filter:blur(18px)!important;backdrop-filter:blur(18px)!important}
+#appView .modal>*,#appView [role=dialog]>*{border-color:rgba(221,216,255,.25)!important}
+#appView .login-success-icon{color:#a8c8ff!important}
+#appView .photo-session-counter small{color:#e2dcff!important}
+#appView .wa-profile-avatar{background:linear-gradient(135deg,#8e63ef,#426ac7)!important;border:1px solid rgba(228,217,255,.42)!important}
+#appView a{color:#c6b2ff}
+#appView footer{display:none!important}
+@media(min-width:900px){
+ #appView header{position:sticky!important;top:12px!important;z-index:30!important}
+ #appView .wrap{padding-left:22px!important;padding-right:22px!important}
+ #appView .quick-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:700px){
+ #appView header{margin:8px 9px 14px!important;padding:12px!important;border-radius:18px!important;gap:10px!important}
+ #appView header>.row{gap:7px!important;flex-wrap:wrap!important}
+ #appView .topnav{width:100%!important;overflow-x:auto!important;flex-wrap:nowrap!important;white-space:nowrap!important;scrollbar-width:none!important}
+ #appView .topnav::-webkit-scrollbar{display:none}
+ #appView .topnav a{padding:7px 9px!important;font-size:10px!important}
+ #appView .wrap{padding:8px 10px 34px!important}
+ #appView .card,#appView section.card,#appView .stat,#appView .tool-photo-card,
+ #appView .top-posting-controls,#appView .login-success{border-radius:18px!important}
+ #appView .stat{min-height:88px!important;padding:13px!important}
+ #appView .quick-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ #appView .tool-photo-card{min-height:92px!important;padding:11px!important;gap:9px!important}
+ #appView .quick-tile-icon{width:40px!important;height:40px!important;flex-basis:40px!important;border-radius:12px!important}
+ #appView .quick-tile-icon span{font-size:20px!important}
+ #appView .tool-photo-copy strong{font-size:11px!important}
+ #appView .tool-photo-copy small{font-size:9px!important}
+}
+@media(max-width:360px){
+ #appView .quick-feature-grid{gap:7px!important}
+ #appView .tool-photo-card{padding:8px!important;gap:7px!important}
+ #appView .quick-tile-icon{width:34px!important;height:34px!important;flex-basis:34px!important}
+ #appView .tool-photo-copy strong{font-size:10px!important}
+}
+
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
