@@ -5,6 +5,32 @@
 
 /* VIP WhatsApp profile-name editor */
 .vip-name-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(3,8,22,.78);backdrop-filter:blur(10px)}.vip-name-modal.open{display:flex}.vip-name-card{width:min(100%,420px);border:1px solid rgba(220,190,112,.55);border-radius:24px;padding:22px;background:linear-gradient(145deg,#101b35,#080e1e 72%);box-shadow:0 24px 80px #000a,0 0 32px #d4af3730;color:#f7f1df}.vip-name-head{display:flex;align-items:center;gap:13px;margin-bottom:16px}.vip-name-crown{width:48px;height:48px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#f8df91,#a97920);color:#211606;font-size:24px;box-shadow:0 5px 18px #d7ae4533}.vip-name-title{font-size:18px;font-weight:900;letter-spacing:.7px;color:#f6d987}.vip-name-sub{font-size:11px;color:#aab8d0;margin-top:3px}.vip-name-label{display:block;font-size:11px;font-weight:800;letter-spacing:1px;color:#d9c58c;margin:18px 0 8px}.vip-name-input{width:100%;box-sizing:border-box;border:1px solid #786538;border-radius:13px;background:#080f20;color:#fff;padding:14px;font-size:16px;outline:none}.vip-name-input:focus{border-color:#f0cf75;box-shadow:0 0 0 3px #e6bd5525}.vip-name-count{display:flex;justify-content:space-between;font-size:11px;color:#91a0b8;margin-top:7px}.vip-name-note{font-size:11px;line-height:1.6;color:#aab7ca;margin:13px 0 18px}.vip-name-actions{display:flex;gap:9px}.vip-name-actions button{flex:1;min-height:44px;border-radius:12px;font-weight:800}.vip-name-save{border:0;background:linear-gradient(120deg,#f5d989,#b8872e);color:#201706}.vip-name-cancel{border:1px solid #43516a;background:#15213a;color:#d9e2f3}.vip-name-error{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:#4b1b2a;color:#ffd5dc;font-size:12px;line-height:1.5}.vip-name-error.show{display:block}
+/* Premium feature launcher cards + separated automation panels */
+.feature-open{display:block!important;margin:0!important;padding:0!important}
+.feature-launch-card{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:112px;padding:18px!important;text-align:left!important;border:1px solid #d9e1ed!important;border-radius:18px!important;background:linear-gradient(135deg,#fff,#f3f6fb)!important;color:#182438!important;box-shadow:0 10px 26px #23395b12!important;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.feature-launch-card:active{transform:scale(.985)}
+.feature-launch-card:hover{border-color:#8ba7e9!important;box-shadow:0 14px 32px #315fce1c!important}
+.feature-launch-icon{display:grid;place-items:center;flex:0 0 54px;height:54px;border-radius:16px;background:linear-gradient(145deg,#eaf0ff,#dce6ff);font-size:27px}
+.feature-launch-copy{min-width:0;flex:1}
+.feature-launch-copy strong{display:block;color:#17253b;font-size:16px;font-weight:850;line-height:1.25}
+.feature-launch-copy small{display:block;color:#66758c;font-size:11px;margin-top:5px;line-height:1.4}
+.feature-launch-arrow{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border-radius:50%;background:#eaf0ff;color:#315fce;font-size:20px;font-weight:900}
+.feature-launch-hint{display:block;margin-top:5px;color:#315fce;font-size:10px;font-weight:800;letter-spacing:.4px}
+#automation .feature-body>.two>.card{border:1px solid #dce4ef!important;background:linear-gradient(145deg,#fff,#f7f9fc)!important;border-radius:16px!important;box-shadow:0 8px 24px #1b31500b!important}
+#automation .feature-body>.card{border:1px solid #dce4ef!important;background:#f9fbff!important;border-radius:16px!important}
+#automation .feature-body h3{color:#1c2b42}
+#automation .feature-body #postGroups,#automation .feature-body #replyGroups{background:#f2f5fa;border-color:#dce4ef}
+#automation .feature-body label{color:#33445d}
+#automation .feature-body .row>.btn{min-height:36px!important;padding:8px 14px!important;border-radius:10px!important;font-size:11px!important}
+#automation .feature-body .btn.primary{background:linear-gradient(120deg,#315fce,#6688e8)!important;color:#fff!important}
+#automation .feature-body .btn.danger{background:#fff1f1!important;color:#a42d3d!important;border-color:#f0c9ce!important}
+#automation .feature-body .card h3{margin-top:2px}
+#automation .feature-body .two>.card:first-child{border-top:3px solid #4775d5!important}
+#automation .feature-body .two>.card:nth-child(2){border-top:3px solid #8c65d6!important}
+#automation .feature-body .card:has(#autoReplyEnabled){border-top:3px solid #20a58b!important}
+.feature-autosave-status{font-size:10px;color:#62748d;margin-top:8px;min-height:16px}
+@media(max-width:480px){.feature-launch-card{min-height:100px;padding:14px!important}.feature-launch-icon{flex-basis:48px;height:48px}.feature-launch-copy strong{font-size:14px}}
+
 /* PRADEEP KMT — SIGNATURE VIP EXPERIENCE */
 :root{--bg:#070914;--line:rgba(174,148,88,.25);--text:#f7f3e9;--muted:#a9aec0;--gold:#e7c77e;--gold2:#a87932;--glass:rgba(17,22,39,.78)}
 html{scroll-behavior:smooth;background:#070914}
@@ -326,9 +352,9 @@ function setupFeaturePopups(){
   const section=$(id);if(!section)continue;
   const content=document.createElement("div");while(section.firstChild)content.appendChild(section.firstChild);
   const launcher=document.createElement("div");launcher.className="feature-open";
-  launcher.innerHTML='<div><div class="eyebrow">MANAGE FEATURE</div><h2>'+m.title+'</h2><p class="muted small">'+m.desc+'</p></div><button class="btn primary" type="button" onclick="openFeaturePopup(\''+id+'\')">'+m.button+' ↗</button>';
+  const icons={content:"✍️",photos:"🖼️",automation:"⚙️",settings:"⚡",admin:"👥"};
+  launcher.innerHTML='<div class="feature-launch-card" role="button" tabindex="0" onclick="openFeaturePopup(\''+id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openFeaturePopup(\''+id+'\')}"><span class="feature-launch-icon">'+(icons[id]||"✦")+'</span><span class="feature-launch-copy"><strong>'+m.title+'</strong><small>'+m.desc+'</small><span class="feature-launch-hint">TAP TO OPEN CONTROLS</span></span><span class="feature-launch-arrow">›</span></div>';
   section.appendChild(launcher);
-  if(id==="automation"){const quick=document.createElement("div");quick.className="quick-post-controls";quick.innerHTML='<button class="btn primary" id="manualStartQuickBtn" type="button" onclick="togglePostingMode(\'manual\',true)">Manual Start</button><button class="btn danger" id="manualStopQuickBtn" type="button" onclick="togglePostingMode(\'manual\',false)">Manual Stop</button><button class="btn primary" id="aiStartQuickBtn" type="button" onclick="togglePostingMode(\'ai\',true)">AI Start</button><button class="btn danger" id="aiStopQuickBtn" type="button" onclick="togglePostingMode(\'ai\',false)">AI Stop</button>';section.appendChild(quick);$("overview").before(quick);}
   const modal=document.createElement("div");modal.className="feature-modal";modal.id="featureModal_"+id;
   modal.addEventListener("click",e=>{if(e.target===modal)closeFeaturePopup(id)});
   const dialog=document.createElement("div");dialog.className="feature-dialog";
@@ -341,6 +367,36 @@ function openFeaturePopup(id){document.querySelectorAll(".feature-modal.open,.im
 function closeFeaturePopup(id){const m=$("featureModal_"+id);if(m)m.classList.remove("open");}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));});
 setupFeaturePopups();
+let automationSaveTimer=null,settingsSaveTimer=null,automationSaveBusy=false,automationSaveAgain=false;
+function setAutoSaveStatus(message,isError=false){
+ const el=$("automationAutoSaveStatus");if(el){el.textContent=message;el.style.color=isError?"#b42335":"#62748d";}
+ const se=$("settingsAutoSaveStatus");if(se){se.textContent=message;se.style.color=isError?"#b42335":"#62748d";}
+}
+async function runAutomationAutoSave(){
+ if(automationSaveBusy){automationSaveAgain=true;return;}
+ automationSaveBusy=true;setAutoSaveStatus("Saving changes…");
+ try{await saveAutomation();setAutoSaveStatus("✓ All changes saved automatically");}
+ catch(e){setAutoSaveStatus("Save failed: "+e.message,true);}
+ finally{automationSaveBusy=false;if(automationSaveAgain){automationSaveAgain=false;scheduleAutomationAutoSave(150);}}
+}
+function scheduleAutomationAutoSave(delay=650){clearTimeout(automationSaveTimer);automationSaveTimer=setTimeout(runAutomationAutoSave,delay);}
+async function runSettingsAutoSave(){
+ setAutoSaveStatus("Saving changes…");
+ try{await api("/settings",{method:"PUT",body:JSON.stringify({watermark:$("watermarkText").value,watermarkEnabled:$("watermarkEnabled").checked})});setAutoSaveStatus("✓ Settings saved automatically");}
+ catch(e){setAutoSaveStatus("Save failed: "+e.message,true);}
+}
+function scheduleSettingsAutoSave(delay=650){clearTimeout(settingsSaveTimer);settingsSaveTimer=setTimeout(runSettingsAutoSave,delay);}
+function setupAutomaticSaving(){
+ ["postInterval","autoReplyEnabled","commentsInput"].forEach(id=>{const el=$(id);if(!el)return;el.addEventListener(id==="commentsInput"?"input":"change",()=>{if(id==="postInterval")updatePostIntervalLabel();if(id==="commentsInput")previewCommentsImport();scheduleAutomationAutoSave();});});
+ ["postGroups","replyGroups"].forEach(id=>$(id)?.addEventListener("change",()=>scheduleAutomationAutoSave(250)));
+ $("watermarkText")?.addEventListener("input",()=>scheduleSettingsAutoSave());
+ $("watermarkEnabled")?.addEventListener("change",()=>scheduleSettingsAutoSave(200));
+ const automation=document.querySelector("#featureModal_automation .feature-body");
+ if(automation&&!$("automationAutoSaveStatus")){const p=document.createElement("p");p.id="automationAutoSaveStatus";p.className="feature-autosave-status";p.textContent="Changes are saved automatically.";automation.appendChild(p);}
+ const settings=document.querySelector("#featureModal_settings .feature-body");
+ if(settings&&!$("settingsAutoSaveStatus")){const p=document.createElement("p");p.id="settingsAutoSaveStatus";p.className="feature-autosave-status";p.textContent="Watermark changes are saved automatically.";settings.appendChild(p);}
+}
+setupAutomaticSaving();
 $("loginId").addEventListener("input",()=>{if($("loginId").value.length===3)$("loginPassword").focus();updateLoginButton();});
 ["input","change","paste","keyup"].forEach(evt=>$("loginPassword").addEventListener(evt,updateLoginButton));
 $("loginPassword").addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("loginButton").classList.contains("hidden"))login();});
