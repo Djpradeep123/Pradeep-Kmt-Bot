@@ -566,8 +566,8 @@ function enforceSingleUserMode(){
  const removed=store.users.filter(u=>u.id!==owner.id);
  store.users=[owner];
  if(removed.length)writeStore(store);
- if(fs.existsSync(USERS_DIR))for(const entry of fs.readdirSync(USERS_DIR,{withFileTypes:true}))if(entry.isDirectory()&&entry.name!==owner.id)fs.rmSync(path.join(USERS_DIR,entry.name),{recursive:true,force:true});
- if(removed.length)console.warn("Single-user mode: removed "+removed.length+" secondary account(s) and their WhatsApp sessions/content/photos.");
+ // Keep secondary account folders untouched as a safety backup; they are no longer active or accessible in single-user mode.
+ if(removed.length)console.warn("Single-user mode: disabled "+removed.length+" secondary account(s). Their local data folders were preserved.");
 }
 enforceSingleUserMode();
 
