@@ -94,7 +94,7 @@ function id(){return crypto.randomUUID();}
 function hashPassword(p,salt=crypto.randomBytes(16).toString("hex")){return {salt,hash:crypto.scryptSync(String(p),salt,64).toString("hex")};}
 function checkPassword(p,u){try{return crypto.timingSafeEqual(Buffer.from(hashPassword(p,u.salt).hash,"hex"),Buffer.from(u.passwordHash,"hex"));}catch{return false;}}
 function whatsappLinkedName(sock){const candidates=[sock?.user?.name,sock?.__waMe?.name,sock?.__waCreds?.me?.name];for(const value of candidates){const name=String(value||"").trim();if(name)return name;}return null;}
-function cleanUser(u){const sock=sockets.get(u.id);return {id:u.id,login:u.login,displayName:u.displayName,role:u.role,enabled:u.enabled,managedOwnerId:u.managedOwnerId||null,createdAt:u.createdAt,whatsapp:{connected:!!sock?.user,connecting:!!sock?.__connecting,phone:sock?.user?.id?.split(":")[0]||sock?.__waMe?.id?.split(":")[0]||null,name:whatsappLinkedName(sock),identitySource:whatsappLinkedName(sock)?"whatsapp-linked-profile":"unavailable",pairing:pairing.has(u.id)}};}
+function cleanUser(u){const sock=sockets.get(u.id);return {id:u.id,login:u.login,displayName:u.displayName,role:u.role,enabled:u.enabled,createdAt:u.createdAt,whatsapp:{connected:!!sock?.user,connecting:!!sock?.__connecting,phone:sock?.user?.id?.split(":")[0]||sock?.__waMe?.id?.split(":")[0]||null,name:whatsappLinkedName(sock),identitySource:whatsappLinkedName(sock)?"whatsapp-linked-profile":"unavailable",pairing:pairing.has(u.id)}};}
 function userDir(uid){return path.join(USERS_DIR,uid);}
 function userDataFile(uid){return path.join(userDir(uid),"data.json");}
 function galleryDir(uid){return path.join(userDir(uid),"uploads");}
@@ -103,11 +103,10 @@ function readData(uid){ensureUserFiles(uid);try{const d=JSON.parse(fs.readFileSy
 function writeData(uid,d){ensureUserFiles(uid);delete d.trash;const p=userDataFile(uid),t=p+".tmp";fs.writeFileSync(t,JSON.stringify(d,null,2));fs.renameSync(t,p);}
 function auth(req,res,next){
  const token=req.headers.authorization?.replace(/^Bearer\s+/i,"")||req.headers.cookie?.split(";").map(x=>x.trim()).find(x=>x.startsWith("pk_session="))?.slice(11);
- const uid=token?sessions.get(token):null;const u=uid?readStore().users.find(x=>x.id===uid&&x.enabled):null;
+ const uid=token?sessions.get(token):null;const u=uid?readStore().users.find(x=>x.id===uid&&x.enabled&&x.role==="admin"):null;
  if(!u)return res.status(401).json({ok:false,error:"Please log in again."});
- req.user=u;req.token=token;let controlUid=u.id;if(u.role==="admin"){const requested=String(req.headers["x-control-user"]||"");if(requested){const target=readStore().users.find(x=>x.id===requested&&x.enabled&&(x.id===u.id||x.managedOwnerId===u.id));if(target)controlUid=target.id;}}req.controlUserId=controlUid;next();
+ req.user=u;req.token=token;req.controlUserId=u.id;next();
 }
-function admin(req,res,next){if(req.user.role!=="admin")return res.status(403).json({ok:false,error:"Admin access required."});next();}
 // Enforce authentication for every API route by default. Only health, first-time setup, login and password recovery are public.
 app.use("/api",(req,res,next)=>{
  const publicPaths=new Set(["/health","/setup/status","/setup/admin","/auth/login","/auth/recovery/reset"]);
@@ -135,25 +134,7 @@ async function startWhatsApp(uid){
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
   if(u.connection==="open"){sock.__connecting=false;beginPhotoPostingSession(uid);cancelWhatsAppReconnect(uid);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
-   const connectedAccount=readStore().users.find(x=>x.id===uid);
-   if(connectedAccount?.role!=="admin"){
-    termLog("INFO","Secondary WhatsApp account connected · notifying owner Self Chat.");
-    const ownerId=connectedAccount?.managedOwnerId;
-    if(ownerId){setTimeout(async()=>{
-     const ownerSock=sockets.get(ownerId),ownerUser=ownerSock?.user;
-     const rawOwnerPn=String(ownerUser?.id||""),rawOwnerLid=String(ownerUser?.lid||"");
-     const ownerPn=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawOwnerPn):rawOwnerPn.replace(/:\\d+(?=@)/,"");
-     const ownerLid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawOwnerLid):rawOwnerLid.replace(/:\\d+(?=@)/,"");
-     if(!ownerSock?.user||(!ownerPn&&!ownerLid)){termLog("WARN","Friend connected, but owner WhatsApp is offline; connection notice not sent.");return;}
-     const friendNumber=String(sock.user?.id||"").split("@")[0].split(":")[0]||"Not available";
-     const friendName=whatsappLinkedName(sock)||"WhatsApp name unavailable";
-     const notice=["👑 *PRADEEP KMT  |  FRIEND BOT CONNECTED*","🟢 Your friend’s WhatsApp bot is now online.","👤 *Account:* "+friendName,"📱 *Number:* "+friendNumber,"✨ Friend account is linked to your Creator Studio."].join("\\n");
-     const target=ownerPn||ownerLid;
-     try{const sent=await ownerSock.sendMessage(target,{text:notice});if(sent?.key?.id)termLog("OK","Friend connection notice sent to owner Self Chat · delivery unconfirmed.");else termLog("ERROR","Friend connection notice returned no message ID.");}
-     catch(e){termLog("ERROR","Owner Self Chat notice failed · "+e.message);if(ownerLid&&target!==ownerLid){try{await ownerSock.sendMessage(ownerLid,{text:notice});termLog("OK","Friend connection notice fallback accepted via owner LID.");}catch(err){termLog("ERROR","Owner LID notice fallback failed · "+err.message);}}}
-    },2500);}
-   }
-   else if(suppressWelcomeForUid.has(uid)&&!state.creds.registered){termLog("INFO","New-number pairing is not complete yet · Self Chat welcome will wait.");}
+   if(suppressWelcomeForUid.has(uid)&&!state.creds.registered){termLog("INFO","New-number pairing is not complete yet · Self Chat welcome will wait.");}
     else{
    const welcomeBase=["👑 *PRADEEP KMT  |  BOT CONNECTED*","🟢 WhatsApp is online. Your Creator Studio is ready."].join("\n");
    const rawPnJid=String(sock.user?.id||"");
@@ -230,94 +211,9 @@ function applySelfChatFormat(text,mode){
  return value;
 }
 function isLikelyShayari(text){const t=String(text||"").trim();return t.length>=20&&(t.includes("\n")||t.split(/[.!?।]/).filter(x=>x.trim()).length>=2||/[❤️💔🌹🥀✨]/u.test(t));}
-const friendPhotoAckQueues = new Map();
-// Latest Self Chat import batch only; replaced by the next completed batch (not cumulative).
-const latestSelfChatPhotoBatch = new Map();
-function queueFriendPhotoAck(uid,sock,replyJid,{added=0,duplicates=0,failed=0}={}){
- let q=friendPhotoAckQueues.get(uid);
- if(!q)q={sock,replyJid,added:0,duplicates:0,failed:0,timer:null};
- q.sock=sock;q.replyJid=replyJid||q.replyJid;
- q.added+=added;q.duplicates+=duplicates;q.failed+=failed;
- if(q.timer)clearTimeout(q.timer);
- q.timer=setTimeout(async()=>{
-  friendPhotoAckQueues.delete(uid);
-  latestSelfChatPhotoBatch.set(uid,q.added);
-  try{
-   const total=fs.readdirSync(galleryDir(uid)).filter(n=>/\\.(png|jpe?g|webp)$/i.test(n)).length;
-   let message;
-   if(q.added){
-    message="✅ आपकी "+q.added+" नई फोटो एक साथ Dashboard के Photo Studio में ऐड हो गईं। 📸\\n📂 कुल फोटो: "+total;
-    if(q.duplicates)message+="\\n♻️ डुप्लीकेट स्किप: "+q.duplicates;
-   }else if(q.duplicates){
-    message="♻️ भेजी गई "+q.duplicates+" फोटो पहले से Photo Studio में मौजूद थीं। कोई डुप्लीकेट ऐड नहीं हुई।\\n📂 कुल फोटो: "+total;
-   }
-   if(q.failed)message=(message?message+"\\n":"")+"⚠️ "+q.failed+" फोटो ऐड नहीं हो पाईं। उन्हें दोबारा भेजें।";
-   if(message)await q.sock.sendMessage(q.replyJid,{text:message});
-  }catch(e){termLog("WARN","Friend Self Chat photo acknowledgement failed · "+e.message);}
- },4000);
- friendPhotoAckQueues.set(uid,q);
-}
 async function handleIncoming(uid,ev){
- const account=readStore().users.find(x=>x.id===uid);
- const sock=sockets.get(uid);
- if(account?.role==="user"&&account.managedOwnerId&&sock?.user){
-  let addedThisEvent=0,duplicatesThisEvent=0,failedThisEvent=0,replyJid="";
-  const baileys=await import("@whiskeysockets/baileys");
-  const normalizeJid=value=>{
-   const raw=String(value||"");
-   try{return baileys.jidNormalizedUser?baileys.jidNormalizedUser(raw):raw.replace(/:\\d+(?=@)/,"");}
-   catch{return raw.replace(/:\\d+(?=@)/,"");}
-  };
-  const ownJids=[normalizeJid(sock.user.id),normalizeJid(sock.user.lid)].filter(Boolean);
-  const unwrapMessage=message=>{
-   let current=message||{};
-   for(let i=0;i<5;i++){
-    const next=current.ephemeralMessage?.message||current.viewOnceMessage?.message||current.viewOnceMessageV2?.message||current.documentWithCaptionMessage?.message;
-    if(!next)break;
-    current=next;
-   }
-   return current;
-  };
-  for(const m of ev.messages||[]){
-   const key=m.key||{},jid=key.remoteJid||"";
-   const message=unwrapMessage(m.message);
-   const isPhoto=!!(message.imageMessage||message.viewOnceMessage?.message?.imageMessage);
-   const targets=[normalizeJid(jid),normalizeJid(key.remoteJidAlt)].filter(Boolean);
-   // Import only photos the friend sent to their own WhatsApp Self Chat.
-   if(!key.fromMe||!targets.some(x=>ownJids.includes(x))||!isPhoto)continue;
-   replyJid=jid||key.remoteJidAlt||ownJids[0];
-   try{
-    const media=await baileys.downloadMediaMessage(m,"buffer",{}, {logger:pino({level:"silent"}),reuploadRequest:sock.updateMediaMessage});
-    const normalized=await normalizeWhatsAppImage(media);
-    const digest=crypto.createHash("sha256").update(normalized).digest("hex");
-    const dir=galleryDir(uid);
-    const d=readData(uid);d.settings=d.settings||{};
-    d.settings.selfChatPhotoHashes=Array.isArray(d.settings.selfChatPhotoHashes)?d.settings.selfChatPhotoHashes:[];
-    let duplicate=d.settings.selfChatPhotoHashes.includes(digest);
-    if(!duplicate){
-     for(const existing of fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp)$/i.test(n))){
-      try{if(crypto.createHash("sha256").update(fs.readFileSync(path.join(dir,existing))).digest("hex")===digest){duplicate=true;break;}}catch{}
-     }
-    }
-    if(duplicate){duplicatesThisEvent++;continue;}
-    const name=crypto.randomUUID()+".jpg";
-    fs.writeFileSync(path.join(dir,name),normalized,{flag:"wx"});
-    d.settings.selfChatPhotoHashes.push(digest);
-    if(d.settings.selfChatPhotoHashes.length>3000)d.settings.selfChatPhotoHashes=d.settings.selfChatPhotoHashes.slice(-3000);
-    writeData(uid,d);
-    addedThisEvent++;
-    termLog("OK","Friend Self Chat photo imported · "+uid+" · "+name);
-   }catch(e){
-    termLog("WARN","Friend Self Chat photo import failed · "+e.message);
-    failedThisEvent++;
-   }
-  }
-  if(replyJid&&(addedThisEvent||duplicatesThisEvent||failedThisEvent)){
-   queueFriendPhotoAck(uid,sock,replyJid,{added:addedThisEvent,duplicates:duplicatesThisEvent,failed:failedThisEvent});
-  }
- }
-
- const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
+  const sock=sockets.get(uid);
+  const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
  // Owner self-chat commands: "wm: text", "wm off", "wm on", "comment add: text".
  for(const m of ev.messages||[]){
   const key=m.key||{},body=m.message||{},jid=key.remoteJid||"";
@@ -349,7 +245,7 @@ async function handleIncoming(uid,ev){
     "H = Highlight  → "+applySelfChatFormat(sample,"H"),
     "",
     "💬 Self Chat में सिर्फ B / I / M / F / Q / H भेजें।",
-    "🔒 यह फॉर्मेट आपके और FRIEND’S WHATSAPP के AI + Manual Posts पर लागू है।",
+    "🔒 यह फॉर्मेट आपके WhatsApp के AI + Manual Posts पर लागू है।",
     "👑 *PRADEEP KMT*"
    ].join("\n");
    if(readStore().users.find(x=>x.id===uid)?.role==="admin"){try{await sock.sendMessage(jid,{text:ack},{quoted:m});}catch(e){termLog("ERROR","Self-chat format acknowledgement failed · "+e.message);}}
@@ -367,7 +263,7 @@ async function handleIncoming(uid,ev){
    writeData(uid,data);
    const owner=readStore().users.find(x=>x.id===uid&&x.role==="admin");
    if(owner){
-    try{await sock.sendMessage(jid,{text:"Pradeep Kmt settings updated for MY WHATSAPP only. Friend settings are managed separately from the Friend Dashboard."},{quoted:m});}catch{}
+    try{await sock.sendMessage(jid,{text:"Pradeep Kmt settings updated for your WhatsApp."},{quoted:m});}catch{}
    }
   }
  }
@@ -385,7 +281,7 @@ async function handleIncoming(uid,ev){
   const comments=(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
   if(!comments.length)continue;
   // Use every saved comment in order, without repeating until the full list is exhausted.
-  // The cursor is stored per WhatsApp account, so owner and friend have separate cycles.
+  // The comment cursor is stored in this account's own settings.
   const cycleKey=crypto.createHash("sha1").update(comments.join("\\n")).digest("hex");
   const savedCursor=Number(settings.autoReply?.commentCursor)||0;
   const savedCycle=settings.autoReply?.commentCycleKey||"";
@@ -664,8 +560,18 @@ function initAdmin(){
  const p=hashPassword(password);store.users.push({id:id(),login,displayName:"Administrator",role:"admin",enabled:true,salt:p.salt,passwordHash:p.hash,createdAt:new Date().toISOString()});writeStore(store);console.log("Initial admin account created from .env.");
 }
 initAdmin();
+function enforceSingleUserMode(){
+ const store=readStore(),owner=store.users.find(u=>u.role==="admin");
+ if(!owner)return;
+ const removed=store.users.filter(u=>u.id!==owner.id);
+ store.users=[owner];
+ if(removed.length)writeStore(store);
+ if(fs.existsSync(USERS_DIR))for(const entry of fs.readdirSync(USERS_DIR,{withFileTypes:true}))if(entry.isDirectory()&&entry.name!==owner.id)fs.rmSync(path.join(USERS_DIR,entry.name),{recursive:true,force:true});
+ if(removed.length)console.warn("Single-user mode: removed "+removed.length+" secondary account(s) and their WhatsApp sessions/content/photos.");
+}
+enforceSingleUserMode();
 
-app.get("/api/health",(_req,res)=>res.json({ok:true,app:"Pradeep Kmt",status:"running",features:{multiUser:true,gemini:readStore().users.some(u=>!!getGeminiKey(u.id)),scheduler:true,autoReply:true}}));
+app.get("/api/health",(_req,res)=>res.json({ok:true,app:"Pradeep Kmt",status:"running",features:{multiUser:false,singleUser:true,gemini:readStore().users.some(u=>!!getGeminiKey(u.id)),scheduler:true,autoReply:true}}));
 app.get("/api/setup/status",(_req,res)=>{const store=readStore();res.json({setupRequired:!store.users.some(u=>u.role==="admin")});});
 app.post("/api/setup/admin",(req,res)=>{
  const store=readStore();if(store.users.some(u=>u.role==="admin"))return res.status(409).json({ok:false,error:"Initial setup has already been completed."});
@@ -687,59 +593,23 @@ app.post("/api/auth/recovery/set",auth,(req,res)=>{
  const current=String(req.body?.currentPassword||""),recoveryCode=String(req.body?.recoveryCode||"").trim();if(!checkPassword(current,req.user))return res.status(401).json({ok:false,error:"Current password is incorrect."});if(recoveryCode.length<10||recoveryCode.length>100)return res.status(400).json({ok:false,error:"Recovery code must be 10–100 characters."});const p=hashPassword(recoveryCode),store=readStore(),u=store.users.find(x=>x.id===req.user.id);u.recoverySalt=p.salt;u.recoveryHash=p.hash;writeStore(store);res.json({ok:true,message:"Recovery code saved. Keep it somewhere safe."});
 });
 app.post("/api/auth/recovery/reset",(req,res)=>{
- const login=String(req.body?.login||"").trim(),recoveryCode=String(req.body?.recoveryCode||""),newPassword=String(req.body?.newPassword||"");if(!/^\d{3}$/.test(newPassword))return res.status(400).json({ok:false,error:"New password must be exactly 3 digits."});const store=readStore(),u=store.users.find(x=>x.login.toLowerCase()===login.toLowerCase()&&x.enabled);if(!u?.recoveryHash||!checkPassword(recoveryCode,{salt:u.recoverySalt,passwordHash:u.recoveryHash}))return res.status(401).json({ok:false,error:"Login ID or recovery code is incorrect."});const p=hashPassword(newPassword);u.salt=p.salt;u.passwordHash=p.hash;writeStore(store);for(const [t,uid] of sessions)if(uid===u.id)sessions.delete(t);res.json({ok:true,message:"Password reset successful. Please sign in."});
+ const login=String(req.body?.login||"").trim(),recoveryCode=String(req.body?.recoveryCode||""),newPassword=String(req.body?.newPassword||"");if(!/^\d{3}$/.test(newPassword))return res.status(400).json({ok:false,error:"New password must be exactly 3 digits."});const store=readStore(),u=store.users.find(x=>x.login.toLowerCase()===login.toLowerCase()&&x.enabled&&x.role==="admin");if(!u?.recoveryHash||!checkPassword(recoveryCode,{salt:u.recoverySalt,passwordHash:u.recoveryHash}))return res.status(401).json({ok:false,error:"Login ID or recovery code is incorrect."});const p=hashPassword(newPassword);u.salt=p.salt;u.passwordHash=p.hash;writeStore(store);for(const [t,uid] of sessions)if(uid===u.id)sessions.delete(t);res.json({ok:true,message:"Password reset successful. Please sign in."});
 });
 app.post("/api/auth/login",(req,res)=>{
  const login=String(req.body?.login||"").trim(),password=String(req.body?.password||"");
- const u=readStore().users.find(x=>x.login.toLowerCase()===login.toLowerCase()&&x.enabled);
+ const u=readStore().users.find(x=>x.login.toLowerCase()===login.toLowerCase()&&x.enabled&&x.role==="admin");
  if(!u||!checkPassword(password,u))return res.status(401).json({ok:false,error:"Login ID or password is incorrect."});
  const token=crypto.randomBytes(32).toString("hex");sessions.set(token,u.id);res.json({ok:true,token,user:cleanUser(u)});
 });
 app.post("/api/auth/logout",auth,(req,res)=>{sessions.delete(req.token);res.json({ok:true});});
 app.get("/api/auth/me",auth,(req,res)=>res.json({ok:true,user:cleanUser(req.user)}));
 
-app.get("/api/admin/users",auth,admin,(_req,res)=>res.json({ok:true,users:readStore().users.map(cleanUser)}));
 app.get("/api/gemini/key",(req,res)=>{const uid=req.controlUserId,keys=getGeminiKeys(uid),st=geminiStatus(uid);res.json({configured:keys.length>0,keyCount:keys.length,keys:publicGeminiKeys(uid),activated:keys.some(k=>k.status==="active"),lastError:st.lastError||"",lastHttpStatus:st.lastHttpStatus||null});});
 app.post("/api/gemini/key",async(req,res)=>{const uid=req.controlUserId,raw=String(req.body?.key||"").trim(),label=String(req.body?.label||"").trim().slice(0,40);if(!raw)return res.status(400).json({ok:false,error:"एक Gemini API Key डालें।"});if(/[\r\n,;]/.test(raw)||raw.length<20)return res.status(400).json({ok:false,error:"Gemini API Key अधूरी या गलत लग रही है।"});const d=readData(uid);d.settings=d.settings||{};const list=Array.isArray(d.settings.geminiApiKeys)?d.settings.geminiApiKeys:[];if(d.settings.geminiApiKey&&!list.some(x=>x.id==="legacy"))list.unshift({id:"legacy",label:"Existing saved key",key:d.settings.geminiApiKey,status:"unknown",quotaUntil:null,lastError:""});if(list.some(x=>x.key===raw))return res.status(409).json({ok:false,error:"यह API Key पहले से जोड़ी गई है।"});if(list.length>=10)return res.status(400).json({ok:false,error:"इस Dashboard slot में अधिकतम 10 Gemini API Keys ही जोड़ी जा सकती हैं। पहले कोई Key हटाएँ।"});const newId=crypto.randomUUID();list.push({id:newId,label:label||("Gemini Key "+(list.length+1)),key:raw,status:"checking",quotaUntil:null,lastError:""});d.settings.geminiApiKeys=list;delete d.settings.geminiApiKey;writeData(uid,d);try{await geminiText(uid,"Reply with exactly: GEMINI_OK",null,null,raw);const fresh=readData(uid),arr=fresh.settings?.geminiApiKeys||[],ix=arr.findIndex(x=>x.id===newId);if(ix>=0){arr[ix].status="active";arr[ix].lastError="";fresh.settings.geminiApiKeys=arr;writeData(uid,fresh);}res.json({ok:true,message:"This exact Gemini API Key is verified.",keys:publicGeminiKeys(uid)});}catch(e){const fresh=readData(uid),arr=fresh.settings?.geminiApiKeys||[],ix=arr.findIndex(x=>x.id===newId);if(ix>=0){arr[ix].status=e.httpStatus===429?"quota":"error";arr[ix].lastError=String(e.message||"Verification failed");if(e.httpStatus===429)arr[ix].quotaUntil=new Date(Date.now()+geminiRetryDelay(e.message,429)).toISOString();fresh.settings.geminiApiKeys=arr;writeData(uid,fresh);}res.status(502).json({ok:false,error:e.message,keys:publicGeminiKeys(uid)});}});
 app.post("/api/gemini/key/add", (req,res)=>{const uid=req.controlUserId,raw=String(req.body?.key||"").trim();if(!raw)return res.status(400).json({ok:false,error:"एक Gemini API Key डालें।"});if(/[\r\n,;]/.test(raw)||raw.length<20)return res.status(400).json({ok:false,error:"Gemini API Key अधूरी या गलत लग रही है।"});const d=readData(uid);d.settings=d.settings||{};const list=Array.isArray(d.settings.geminiApiKeys)?d.settings.geminiApiKeys:[];if(d.settings.geminiApiKey&&!list.some(x=>x.id==="legacy"))list.unshift({id:"legacy",label:"Existing saved key",key:d.settings.geminiApiKey,status:"unknown",quotaUntil:null,lastError:""});if(list.some(x=>x.key===raw))return res.status(409).json({ok:false,error:"यह API Key पहले से जोड़ी गई है।"});if(list.length>=10)return res.status(400).json({ok:false,error:"अधिकतम 10 API Keys जोड़ी जा सकती हैं।"});list.push({id:crypto.randomUUID(),label:"",key:raw,status:"pending",quotaUntil:null,lastError:""});d.settings.geminiApiKeys=list;delete d.settings.geminiApiKey;writeData(uid,d);res.json({ok:true,keys:publicGeminiKeys(uid),message:"Key saved. Verify All दबाकर सभी Keys जाँचें।"});});
 app.post("/api/gemini/key/verify-all",async(req,res)=>{const uid=req.controlUserId,d=readData(uid);d.settings=d.settings||{};const list=Array.isArray(d.settings.geminiApiKeys)?d.settings.geminiApiKeys:[];if(!list.length)return res.status(400).json({ok:false,error:"पहले API Keys जोड़ें।",keys:publicGeminiKeys(uid)});const model=process.env.GEMINI_MODEL||"gemini-3.5-flash-lite",results=[];for(const entry of list){try{await waitForGeminiSlot(uid);const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":entry.key},body:JSON.stringify({contents:[{parts:[{text:"Reply with exactly: GEMINI_OK"}]}],generationConfig:{maxOutputTokens:8}})});let body={};try{body=await response.json();}catch{}if(!response.ok){const message=body.error?.message||"HTTP "+response.status,apiStatus=String(body.error?.status||""),quota=response.status===429||apiStatus==="RESOURCE_EXHAUSTED"||/quota|rate.?limit|resource exhausted/i.test(message),invalid=response.status===401||response.status===403||/api key not valid|invalid api key|permission denied/i.test(message);entry.status=quota?"quota":"error";entry.lastError=(quota?"QUOTA / LIMIT · ":invalid?"INVALID KEY / PERMISSION · ":"API / MODEL ERROR · ")+"HTTP "+response.status+" · "+message;if(quota)entry.quotaUntil=new Date(Date.now()+geminiRetryDelay(message,429)).toISOString();else entry.quotaUntil=null;results.push({id:entry.id,status:entry.status,error:entry.lastError});}else{entry.status="active";entry.lastError="";entry.quotaUntil=null;results.push({id:entry.id,status:"active",error:""});}}catch(e){entry.status="error";entry.lastError="NETWORK / SERVER ERROR · "+String(e.message||"Verification failed");entry.quotaUntil=null;results.push({id:entry.id,status:"error",error:entry.lastError});}d.settings.geminiApiKeys=list;writeData(uid,d);}const good=results.filter(x=>x.status==="active").length;res.json({ok:good>0,verified:good,total:results.length,results,keys:publicGeminiKeys(uid),message:good+" / "+results.length+" keys verified"});});app.delete("/api/gemini/key/:id",(req,res)=>{const uid=req.controlUserId,id=String(req.params.id||""),d=readData(uid);d.settings=d.settings||{};const list=Array.isArray(d.settings.geminiApiKeys)?d.settings.geminiApiKeys:[],next=list.filter(x=>x.id!==id);if(next.length===list.length)return res.status(404).json({ok:false,error:"Gemini API Key not found."});d.settings.geminiApiKeys=next;if(d.settings.geminiActiveKeyId===id)delete d.settings.geminiActiveKeyId;writeData(uid,d);res.json({ok:true,keys:publicGeminiKeys(uid)});});
 app.post("/api/gemini/key/test",async(req,res)=>{const uid=req.controlUserId;try{await geminiText(uid,"Reply with exactly: GEMINI_OK",null,null);res.json({ok:true,activated:true,message:"Gemini connection successful.",keys:publicGeminiKeys(uid)});}catch(e){res.status(502).json({ok:false,error:e.message,activated:false,status:geminiStatus(uid),keys:publicGeminiKeys(uid)});}});
-app.post("/api/admin/users",auth,admin,(req,res)=>{
- const login=String(req.body?.login||"").trim(),password=String(req.body?.password||""),displayName=String(req.body?.displayName||login).trim();
- if(!/^\d{3}$/.test(login))return res.status(400).json({ok:false,error:"Login ID must be exactly 3 digits."});
- if(!/^\d{3}$/.test(password))return res.status(400).json({ok:false,error:"Password must be exactly 3 digits."});
- const store=readStore();if(store.users.some(u=>u.login.toLowerCase()===login.toLowerCase()))return res.status(409).json({ok:false,error:"This Login ID already exists."});
- const p=hashPassword(password),u={id:id(),login,displayName,role:"user",enabled:true,salt:p.salt,passwordHash:p.hash,createdAt:new Date().toISOString()};
- store.users.push(u);writeStore(store);ensureUserFiles(u.id);res.status(201).json({ok:true,user:cleanUser(u)});
-});
-app.patch("/api/admin/users/:id",auth,admin,(req,res)=>{
- const store=readStore(),u=store.users.find(x=>x.id===req.params.id);if(!u||u.role==="admin")return res.status(404).json({ok:false,error:"User not found."});
- if(typeof req.body?.enabled==="boolean")u.enabled=req.body.enabled;
- if(typeof req.body?.displayName==="string")u.displayName=req.body.displayName.trim().slice(0,60);
- if(typeof req.body?.password==="string"&&/^\d{3}$/.test(req.body.password)){const p=hashPassword(req.body.password);u.salt=p.salt;u.passwordHash=p.hash;}
- writeStore(store);if(!u.enabled){for(const [token,uid] of sessions)if(uid===u.id)sessions.delete(token);const s=sockets.get(u.id);if(s)s.end(undefined);sockets.delete(u.id);}
- res.json({ok:true,user:cleanUser(u)});
-});
-app.delete("/api/admin/users/:id",auth,admin,(req,res)=>{
- const store=readStore(),u=store.users.find(x=>x.id===req.params.id);if(!u||u.role==="admin")return res.status(404).json({ok:false,error:"User not found."});
- store.users=store.users.filter(x=>x.id!==u.id);writeStore(store);
- for(const [token,uid] of sessions)if(uid===u.id)sessions.delete(token);
- const s=sockets.get(u.id);if(s)s.end(undefined);sockets.delete(u.id);if(timers.has(u.id))clearTimeout(timers.get(u.id));
- fs.rmSync(userDir(u.id),{recursive:true,force:true});res.json({ok:true});
-});
-
-app.post("/api/friend-account",auth,(req,res)=>{
- if(req.user.role!=="admin")return res.status(403).json({ok:false,error:"Owner dashboard access required."});
- const store=readStore();let u=store.users.find(x=>x.role==="user"&&x.managedOwnerId===req.user.id);
- if(!u){
-  let login;do{login=String(crypto.randomInt(100,1000));}while(store.users.some(x=>x.login===login));
-  const p=hashPassword(String(crypto.randomInt(100,1000)));
-  u={id:id(),login,displayName:"Friend’s WhatsApp",role:"user",enabled:true,salt:p.salt,passwordHash:p.hash,managedOwnerId:req.user.id,createdAt:new Date().toISOString()};
-  store.users.push(u);
- }
- u.enabled=true;writeStore(store);ensureUserFiles(u.id);res.json({ok:true,user:cleanUser(u)});
-});
-app.get("/api/whatsapp/status",async(req,res)=>{const status=await getStatus(req.controlUserId);status.photoPosting=getPhotoPostingSession(req.controlUserId);status.currentGalleryPhotos=fs.readdirSync(galleryDir(req.controlUserId)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)).length;status.latestSelfChatPhotoBatch=latestSelfChatPhotoBatch.get(req.controlUserId)||0;res.json(status);});
+app.get("/api/whatsapp/status",async(req,res)=>{const status=await getStatus(req.controlUserId);status.photoPosting=getPhotoPostingSession(req.controlUserId);status.currentGalleryPhotos=fs.readdirSync(galleryDir(req.controlUserId)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)).length;res.json(status);});
 app.post("/api/whatsapp/profile-name",async(req,res)=>{
  const sock=requireWA(req,res);if(!sock)return;
  const name=String(req.body?.name||"").trim();
