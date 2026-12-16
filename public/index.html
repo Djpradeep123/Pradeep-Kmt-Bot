@@ -781,6 +781,43 @@ td,th{border-color:rgba(180,193,226,.12)!important}
 }
 #dashboardBackdrop:after{background:rgba(5,9,16,.06)!important}
 #dashboardBackdrop img{filter:brightness(.92) saturate(1.05) blur(1.4px)!important}
+
+/* LAST PASS: make the actual overview and its direct children see-through */
+#appView #overview,
+#appView section#overview,
+#appView #overview > .card,
+#appView #overview #accountStatusCard,
+#appView #overview .stat,
+#appView .quick-feature-section,
+#appView .top-login-strip,
+#appView #topPostingControls,
+#appView #topPostingControls .top-mode,
+#appView #topPostingControls .top-posting-gap,
+#appView .top-account-chooser .account-choice,
+#appView .card,
+#appView .stat,
+#appView .tool-photo-card,
+#appView .quick-feature-card,
+#appView .feature-card,
+#appView [class*="section"],
+#appView [class*="panel"]{
+  background:rgba(8,12,20,.055)!important;
+  background-color:rgba(8,12,20,.055)!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:blur(2px)!important;
+  backdrop-filter:blur(2px)!important;
+  border-color:rgba(255,255,255,.20)!important;
+  box-shadow:0 2px 12px rgba(0,0,0,.045)!important;
+}
+#appView #overview .grid{background:transparent!important}
+#appView #overview .stat{background:rgba(8,12,20,.035)!important}
+#appView #overview #accountStatusCard{background:rgba(8,12,20,.045)!important}
+#appView #overview:before,#appView #overview:after,
+#appView .stat:before,#appView .stat:after{content:none!important;display:none!important}
+#appView #topPostingControls .top-mode,
+#appView #topPostingControls .top-posting-gap{background:rgba(8,12,20,.045)!important}
+#dashboardBackdrop:after{background:rgba(5,8,14,.025)!important}
+#dashboardBackdrop img{filter:brightness(1) saturate(1.05) blur(1.8px)!important}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
