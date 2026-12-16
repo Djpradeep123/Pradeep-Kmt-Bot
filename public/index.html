@@ -1093,6 +1093,37 @@ td,th{border-color:rgba(180,193,226,.12)!important}
  color:inherit;
  text-shadow:0 1px 3px rgba(0,0,0,.72),0 0 1px rgba(0,0,0,.45)!important;
 }
+
+/* DEFINITIVE REMOVAL: disable every legacy border/glow animation in Manual + AI posting */
+#featureModal_automation #topPostingControls,
+#featureModal_automation #topPostingControls *,
+#featureModal_automation #topPostingControls *::before,
+#featureModal_automation #topPostingControls *::after,
+#appView #topPostingControls,
+#appView #topPostingControls *,
+#appView #topPostingControls *::before,
+#appView #topPostingControls *::after{
+ animation:none!important;
+ transition:none!important;
+}
+#featureModal_automation #topPostingControls .top-mode::before,
+#featureModal_automation #topPostingControls .top-mode::after,
+#featureModal_automation #topPostingControls button::before,
+#featureModal_automation #topPostingControls button::after,
+#appView #topPostingControls .top-mode::before,
+#appView #topPostingControls .top-mode::after,
+#appView #topPostingControls button::before,
+#appView #topPostingControls button::after{
+ content:none!important;
+ display:none!important;
+ opacity:0!important;
+ background:none!important;
+ box-shadow:none!important;
+}
+#featureModal_automation #topPostingControls button,
+#appView #topPostingControls button{
+ box-shadow:none!important;
+}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="on" onsubmit="event.preventDefault();login()"><input id="loginId" name="username" type="text" inputmode="numeric" maxlength="3" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Login ID" aria-label="Login ID"><input id="loginPassword" name="password" type="password" inputmode="numeric" maxlength="3" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginButton" class="btn primary login-submit" type="submit">🔐 LOGIN</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
