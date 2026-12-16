@@ -689,23 +689,39 @@ app.get("/api/groups",async(req,res)=>{
 });
 app.get("/api/gallery/free/search",async(req,res)=>{
  const category=String(req.query.category||"");
- const terms={girls:'portrait woman photograph',boys:'portrait man photograph',couples:'couple portrait photograph',funny:'funny cartoon comic illustration'}; 
+ const terms={girls:["woman portrait","female portrait","woman smiling portrait"],boys:["man portrait","male portrait","man smiling portrait"],couples:["couple portrait","romantic couple","couple together"],funny:["funny cartoon","comic illustration","humorous illustration"]};
  if(!Object.prototype.hasOwnProperty.call(terms,category))return res.status(400).json({ok:false,error:"Choose a valid photo category."});
  try{
-  const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:terms[category],gsrnamespace:"6",gsrlimit:"24",prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"640",format:"json",formatversion:"2"});
-  const response=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString(),{headers:{"User-Agent":"PradeepKmtBot/1.0 (free photo gallery; contact repository owner)"}});
-  if(!response.ok)throw new Error("Free photo source returned HTTP "+response.status);
-  const data=await response.json(),pages=data.query?.pages||[];
-  const photos=pages.map(page=>{
-   const info=page.imageinfo?.[0],meta=info?.extmetadata||{};
-   const rawLicense=String(meta.LicenseShortName?.value||"").replace(/<[^>]*>/g,"").trim();
-   const license=rawLicense.replace(/&amp;/g,"&");
-   const allowed=/^(CC0|CC BY(?:-SA)?|CC-BY(?:-SA)?|Public domain)/i.test(license)&&!/(?:NC|ND)/i.test(license);
-   const width=Number(info?.width||0),height=Number(info?.height||0);
-   if(!info?.thumburl||!info?.url||!allowed||width<500||height<350)return null;
-   const clean=x=>String(x||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g," ").trim().slice(0,300);
-   return {title:clean(page.title?.replace(/^File:/,"")),thumbnail:info.thumburl,original:info.url,author:clean(meta.Artist?.value||meta.Credit?.value||"Author not listed"),license,sourcePage:info.descriptionurl||("https://commons.wikimedia.org/wiki/"+encodeURIComponent(page.title||""))};
-  }).filter(Boolean);
+  const d=readData(req.controlUserId),credits=d.settings?.freePhotoCredits||{},seenPages=new Set(Object.values(credits).map(x=>String(x?.sourcePage||"")).filter(Boolean)),seenTitles=new Set(Object.values(credits).map(x=>String(x?.title||"").trim().toLowerCase()).filter(Boolean));
+  const photos=[],seenIds=new Set();
+  for(const term of terms[category]){
+   if(photos.length>=24)break;
+   const searchParams=new URLSearchParams({action:"query",list:"search",srsearch:term,srnamespace:"6",srlimit:"50",format:"json",formatversion:"2"});
+   const searchResponse=await fetch("https://commons.wikimedia.org/w/api.php?"+searchParams.toString(),{headers:{"User-Agent":"PradeepKmtBot/1.0 (free photo gallery)"}});
+   if(!searchResponse.ok)throw new Error("Wikimedia search returned HTTP "+searchResponse.status);
+   const searchData=await searchResponse.json(),matches=searchData.query?.search||[];
+   const titles=matches.map(x=>x.title).filter(x=>x&&!seenIds.has(x));
+   titles.forEach(x=>seenIds.add(x));
+   if(!titles.length)continue;
+   const infoParams=new URLSearchParams({action:"query",prop:"imageinfo",titles:titles.join("|"),iiprop:"url|extmetadata",iiurlwidth:"640",format:"json",formatversion:"2"});
+   const infoResponse=await fetch("https://commons.wikimedia.org/w/api.php?"+infoParams.toString(),{headers:{"User-Agent":"PradeepKmtBot/1.0 (free photo gallery)"}});
+   if(!infoResponse.ok)throw new Error("Wikimedia image details returned HTTP "+infoResponse.status);
+   const infoData=await infoResponse.json();
+   for(const page of (infoData.query?.pages||[])){
+    if(photos.length>=24)break;
+    const info=page.imageinfo?.[0],meta=info?.extmetadata||{};
+    const clean=x=>String(x||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g," ").trim().slice(0,300);
+    const license=clean(meta.LicenseShortName?.value||"");
+    const permitted=/^(CC0|CC BY(?:-SA)?(?:\s|$)|CC-BY(?:-SA)?(?:\s|$)|Public domain)/i.test(license);
+    const width=Number(info?.width||0),height=Number(info?.height||0);
+    const sourcePage=String(info?.descriptionurl||"");
+    const title=clean(page.title?.replace(/^File:/,""));
+    if(!info?.thumburl||!info?.url||!sourcePage||!permitted||width<300||height<250)continue;
+    if(seenPages.has(sourcePage)||seenTitles.has(title.toLowerCase()))continue;
+    photos.push({title,thumbnail:info.thumburl,original:info.url,author:clean(meta.Artist?.value||meta.Credit?.value||"Author not listed"),license,sourcePage});
+    seenPages.add(sourcePage);seenTitles.add(title.toLowerCase());
+   }
+  }
   res.json({ok:true,photos});
  }catch(e){res.status(502).json({ok:false,error:"Free photo search is temporarily unavailable. "+e.message});}
 });
@@ -721,10 +737,10 @@ app.post("/api/gallery/free/import",async(req,res)=>{
   const declared=Number(response.headers.get("content-length")||0);if(declared>8*1024*1024)return res.status(413).json({ok:false,error:"This photo is larger than 8 MB."});
   const raw=Buffer.from(await response.arrayBuffer());if(!raw.length||raw.length>8*1024*1024)return res.status(413).json({ok:false,error:"This photo is empty or larger than 8 MB."});
   const normalized=await normalizeWhatsAppImage(raw),digest=crypto.createHash("sha256").update(normalized).digest("hex"),dir=galleryDir(req.controlUserId);
+  const d=readData(req.controlUserId);d.settings=d.settings||{};d.settings.freePhotoCredits=d.settings.freePhotoCredits||{};const sourcePage=String(req.body?.sourcePage||"").slice(0,1000),title=String(req.body?.title||"").slice(0,300);if(sourcePage&&Object.values(d.settings.freePhotoCredits).some(x=>x?.sourcePage===sourcePage))return res.json({ok:true,duplicate:true,reason:"source"});
   for(const name of fs.readdirSync(dir)){try{if(crypto.createHash("sha256").update(fs.readFileSync(path.join(dir,name))).digest("hex")===digest)return res.json({ok:true,duplicate:true,name});}catch{}}
   const name=crypto.randomUUID()+".jpg";fs.writeFileSync(path.join(dir,name),normalized,{flag:"wx"});
-  const d=readData(req.controlUserId);d.settings=d.settings||{};d.settings.freePhotoCredits=d.settings.freePhotoCredits||{};
-  d.settings.freePhotoCredits[name]={title:String(req.body?.title||"").slice(0,300),author:String(req.body?.author||"").slice(0,300),license:String(req.body?.license||"").slice(0,100),sourcePage:String(req.body?.sourcePage||"").slice(0,1000)};
+  d.settings.freePhotoCredits[name]={title,author:String(req.body?.author||"").slice(0,300),license:String(req.body?.license||"").slice(0,100),sourcePage};
   writeData(req.controlUserId,d);res.status(201).json({ok:true,name});
  }catch(e){res.status(502).json({ok:false,error:"Could not prepare this photo for WhatsApp. "+e.message});}
 });
