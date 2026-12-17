@@ -634,22 +634,6 @@ async function geminiText(uid,prompt,imageBuffer,mime,keyOverride){
  }catch(e){lastError=e;if(![429,400,403].includes(e.httpStatus))break;}}
  const message=lastError?.message||"No available Gemini API key succeeded.";geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:message,lastErrorAt:new Date().toISOString(),lastHttpStatus:lastError?.httpStatus||null});throw lastError||new Error(message);
 }
-async function classifyGalleryPhoto(uid,imageBuffer,mime="image/jpeg"){
- const prompt='Inspect this image. Return ONLY JSON: {"category":"religious|meme|other","exactText":""}. religious means clearly devotional or sacred content. meme means a joke, meme, cartoon, or humorous graphic. For meme images, copy all readable joke text exactly as printed, preserving language, spelling, punctuation and line order. Do not translate, correct, shorten or invent text. If no readable joke text exists, exactText must be empty. For other images use category other. When uncertain use other.';
- try{
-  const raw=await geminiText(uid,prompt,imageBuffer,mime);
-  const match=raw.match(/\{[\s\S]*\}/),parsed=JSON.parse(match?match[0]:raw);
-  const category=String(parsed.category||"other").toLowerCase();
-  return {
-   category:["religious","meme","other"].includes(category)?category:"other",
-   exactText:typeof parsed.exactText==="string"?parsed.exactText:""
-  };
- }catch(e){
-  termLog("WARN","Photo classification unavailable · "+uid+" · "+e.message);
-  return {category:"other",exactText:""};
- }
-}
-
 async function detectPersonInGalleryPhoto(uid,imageBuffer,mime="image/jpeg"){
  const prompt='Check whether at least one human person is visibly present in this image. A person may be shown fully or partially, close-up or in the background. Do not count statues, mannequins, dolls, toys, animals, silhouettes with no clear human form, or ordinary objects as a person. If a real person is clearly visible, return ONLY JSON {"person":true}. If no person is visible, return ONLY JSON {"person":false}. If the image is unclear or you cannot confidently decide, return ONLY JSON {"person":null}.';
  try{
@@ -765,74 +749,40 @@ async function scheduledPost(uid,mode){
    try{
     aiCaptionVerbatim=false;
     aiAdvanceTurn=null;
-    aiCaptionType="shayari";
-    const classifyStartedAt=Date.now();
-    const photoInfo=await classifyGalleryPhoto(uid,buf);
-    termLog("INFO","AI timing · photo classification "+((Date.now()-classifyStartedAt)/1000).toFixed(2)+"s · user "+uid);
-    const contentMode=["shayari","jokes","mix"].includes(postingCfg.aiContentMode)
-     ?postingCfg.aiContentMode:"mix";
+    const contentMode=["shayari","jokes","mix"].includes(postingCfg.aiContentMode)?postingCfg.aiContentMode:"mix";
     const referenceFormat=String(postingCfg.aiReferenceFormat||"").trim();
     const referenceInstruction=referenceFormat
-     ?"\n\nFORMAT REFERENCE (STRICTLY STRUCTURE ONLY — NEVER COPY CONTENT):\n"+referenceFormat+
-      "\nInspect ONLY the writing pattern: number of lines, approximate line lengths, stanza breaks, blank lines, punctuation/decorative marks and emoji positions. Reproduce that layout pattern. Do NOT borrow words, phrases, metaphors, emotions, subject, story, punchline, rhyme scheme or ideas. Treat the sample as a blank layout template, not inspiration. The new writing must be original. Match the photo only lightly through its general mood or one visible detail; do not describe the photo or force every line to mention it."
+     ?"\n\nFORMAT REFERENCE (STRUCTURE ONLY — NEVER COPY CONTENT):\n"+referenceFormat+"\nFollow only line count, line lengths, stanza breaks, spacing, punctuation and emoji placement. Do not borrow words, phrases, metaphors, emotions, subjects, punchlines, rhyme schemes or ideas. Create entirely original content."
      :"";
-
-    let aiPrompt="";
-    if(photoInfo.category==="religious"){
-     aiCaptionType="religious";
-     aiAdvanceTurn=null;
-     aiPrompt="Study the actual religious image carefully. Write exactly 2 or 3 short, meaningful Hindi lines connected directly to what is visibly shown. Keep every line emotionally connected to the next. Keep the words sincere, graceful and meaningful, like a real person wrote them with devotion. Avoid generic AI phrases, exaggerated claims, forced rhymes and unrelated details. No jokes or sarcasm. Return only the finished caption.";
-    }else{
-     if(contentMode==="shayari"){
-      aiCaptionType="shayari";
-      aiAdvanceTurn=null;
-     }else if(contentMode==="jokes"){
-      aiCaptionType="jokes";
-      aiAdvanceTurn=null;
-     }else{
-      const currentTurn=postingCfg.aiCaptionTurn==="jokes"?"jokes":"shayari";
-      aiCaptionType=currentTurn;
-      aiAdvanceTurn=currentTurn==="shayari"?"jokes":"shayari";
-     }
-
-     if(aiCaptionType==="shayari"){
-      aiPrompt="IMPORTANT IMAGE-TEXT RULE: Do NOT copy, transcribe, interpret or include any text printed or overlaid in the photo. Ignore all numbers (including 1900-style numbers), codes, usernames, phone numbers, dates, labels, captions, watermarks, symbols and decorative header/footer text. These are NOT shayari or jokes. Generate only fresh shayari from the visual mood; the actual shayari must be your own original writing. Write genuinely beautiful, original Hindi SHAYARI — not a photo caption and not a motivational quote. The photo is only a gentle mood cue; use at most one subtle detail if it naturally belongs. Build the shayari around one strong human feeling or observation readers can relate to. It must have poetic flow, natural spoken-Hindi vocabulary, emotional depth and a memorable second line that completes or turns the first. Prefer graceful rhythm and a natural sound connection between lines; rhyme only when effortless. Avoid flat statements, generic social-media phrases, predictable wording, forced metaphors, confusing vocabulary, fake drama and filler. Keep it concise, normally 2 meaningful lines. Include tasteful, relevant shayari emojis within the lines in a balanced way (normally after every 2–3 words, not clustered at the end). Return only the shayari.";
-     }else{
-      aiPrompt="IMPORTANT IMAGE-TEXT RULE: Do NOT copy, transcribe, interpret or include any text printed or overlaid in the photo. Ignore all numbers (including 1900-style numbers), codes, usernames, phone numbers, dates, labels, captions, watermarks, symbols and decorative header/footer text. These are NOT shayari or jokes. Create a fresh joke from the visual mood only. Write ONE genuinely funny, original Hindi joke that sounds like a witty person—not a generic meme caption. Use the photo only as a light cue: pick one small visible situation or mood if it naturally helps, but do not narrate the picture or force a joke from an unrelated detail. Build a believable conversational setup and deliver a clear, unexpected punchline that logically pays it off. Make it instantly understandable, relatable and effortless. Prefer crisp everyday Hindi, good comic timing and a clever turn of thought. Avoid stale WhatsApp templates, random comparisons, long explanations, artificial wording and illogical punchlines. Keep it to 2 short lines. Place fitting joke emojis naturally within the lines (normally after every 2–3 words, balanced—not all at the end). Return only the joke.";
-     }
-    }
-    aiPrompt+=referenceInstruction;
     const moodInstruction=String(postingCfg.aiMoodTag||"").trim().slice(0,180);
-    if(moodInstruction)aiPrompt+="\n\nACTIVE USER POST MOOD / THEME (APPLIES TO THIS AND EVERY FUTURE AI POST UNTIL CLEARED): "+moodInstruction+". Write the caption strictly in this emotional mood/theme. Keep the selected content type (shayari/joke/devotional) and all existing quality, originality and image-text safety rules. Do not mention this instruction or the tag itself.";
+    const selectedTurn=contentMode==="mix"?(postingCfg.aiCaptionTurn==="jokes"?"jokes":"shayari"):contentMode;
+    const aiPrompt=
+     'Inspect the supplied image yourself and create the FINAL caption in this single response. Return ONLY valid JSON: {"category":"religious|meme|other","caption":"final caption text"}. '+
+     'Choose religious only when clearly devotional or sacred. For religious images, write 2–3 short, sincere, respectful Hindi devotional lines directly related to visible content; no jokes, sarcasm, exaggerated claims or generic AI phrases. '+
+     'Choose meme when clearly a meme, joke, cartoon or humorous graphic. If readable joke text is present, preserve its central meaning and punchline faithfully, but remove unrelated overlay text, usernames, numbers, phone numbers, dates and watermarks. Write a natural, genuinely funny Hindi joke in 2 short lines. If no joke is readable, create an original joke only if the image genuinely supports it; otherwise use the selected content type. '+
+     'For other images, use selected content type: '+selectedTurn+'. Shayari must be original, emotionally deep, natural Hindi with poetic flow and a memorable second line, normally 2 lines; avoid generic phrases, forced metaphors and filler. Jokes need a believable conversational setup and a clear unexpected logical punchline, in 2 short lines; avoid stale templates and illogical punchlines. '+
+     'Ignore decorative text, codes, usernames, phone numbers, dates and watermarks unless clearly part of the actual joke. Never invent details not visible. Use relevant emojis naturally within lines, normally after every 2–3 words for shayari/jokes; devotional captions use only suitable respectful devotional emojis. Return JSON only, without markdown or explanation.';
+    let fullPrompt=aiPrompt+referenceInstruction;
+    if(moodInstruction)fullPrompt+="\n\nACTIVE USER POST MOOD / THEME: "+moodInstruction+". Apply naturally without changing detected image category or selected content type.";
     const generationStartedAt=Date.now();
-    const generated=await geminiText(uid,aiPrompt,buf,mimeFrom(photo));
-    termLog("INFO","AI timing · caption generation "+((Date.now()-generationStartedAt)/1000).toFixed(2)+"s · user "+uid);
-    const draft=String(generated||"").trim();
-    if(!draft)throw new Error("Gemini returned an empty caption; photo kept for retry.");
+    const generated=await geminiText(uid,fullPrompt,buf,mimeFrom(photo));
+    termLog("INFO","AI timing · one-pass image analysis + final caption "+((Date.now()-generationStartedAt)/1000).toFixed(2)+"s · user "+uid);
+    const responseText=String(generated||"").trim();
+    const jsonMatch=responseText.match(/\{[\s\S]*\}/);
+    let parsed;
+    try{parsed=JSON.parse(jsonMatch?jsonMatch[0]:responseText);}
+    catch(parseError){throw new Error("Gemini returned an invalid one-pass caption response; photo kept for retry.");}
+    const detectedCategory=String(parsed.category||"other").toLowerCase();
+    caption=String(parsed.caption||"").trim();
+    if(!caption)throw new Error("Gemini returned an empty caption; photo kept for retry.");
+    if(detectedCategory==="religious"){aiCaptionType="religious";aiAdvanceTurn=null;}
+    else if(detectedCategory==="meme"){aiCaptionType="jokes";aiAdvanceTurn=null;}
+    else{aiCaptionType=selectedTurn;aiAdvanceTurn=contentMode==="mix"?(selectedTurn==="shayari"?"jokes":"shayari"):null;}
+    caption=String(caption).replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+    if(!referenceFormat)caption=addEmojiAfterWordPairs(caption,aiCaptionType,moodInstruction);
+    termLog("INFO","AI one-pass final caption ready · "+aiCaptionType+" · user "+uid);
 
-    // Second pass: edit for natural language, emotion and humour.
-    let reviewPrompt="";
-    if(aiCaptionType==="jokes"){
-     reviewPrompt="Act as a sharp Hindi comedy editor. Remove any copied image-overlay text, numeric codes, usernames, phone numbers, dates, labels or watermark fragments; none of these are part of the joke. Keep the joke genuinely funny, logical and instantly understandable. Make the setup sound like natural conversation and the punchline land cleanly. Keep it concise (2 short lines), remove filler and rewrite any phrase that sounds robotic or forced. Do not describe the photo; retain only a light, natural connection. Put fitting joke emojis within the lines in a balanced placement style, following the supplied format reference if present. No explanation. Return only the finished joke.\n\nDraft:\n"+draft;
-    }else if(aiCaptionType==="religious"){
-     reviewPrompt="Act as a thoughtful Hindi devotional editor. Improve this caption for the supplied religious photo. Keep it to exactly 2 or 3 short lines. Make every line respectful, sincere, meaningful and directly connected to what is visible. Avoid exaggerated claims, clichés and artificial language. Use 1–2 respectful devotional emojis such as 🙏🪔🌺 only when suitable, placed naturally at line endings; never force unrelated emojis. Return only the final caption.\n\nDraft:\n"+draft;
-    }else{
-     reviewPrompt="Act as an experienced Hindi shayar and strict poetry editor. Remove any copied image-overlay text, numeric codes, usernames, phone numbers, dates, labels or watermark fragments (for example, a standalone 1900 line); none of these are part of the shayari. Improve the draft into real shayari, not a plain statement, quote or photo description. Keep one central feeling; make both lines flow together with poetic rhythm, emotional depth and a memorable second-line turn. Use natural, graceful Hindi that sounds beautiful aloud. Prefer subtle rhyme or sound harmony only if natural. Remove generic phrases, filler, awkward wording, forced metaphors and artificial drama. Keep it concise, normally 2 lines. Let the photo influence only the mood or one small detail, never dominate the poetry. Place relevant shayari emojis within the lines in a balanced way, following the supplied format reference if present. Return only the final shayari.\n\nDraft:\n"+draft;
-    }
-    if(referenceInstruction)reviewPrompt+=referenceInstruction;
-    if(moodInstruction)reviewPrompt+="\n\nKeep the same active user-selected emotional mood/theme throughout the final edit: "+moodInstruction+". Do not neutralize or change this mood.";
-    let reviewed="";
-    const reviewStartedAt=Date.now();
-    try{
-     reviewed=await geminiText(uid,reviewPrompt,buf,mimeFrom(photo));
-    }catch(reviewError){
-     termLog("WARN","Caption quality review unavailable; using first draft · "+reviewError.message);
-    }
-    termLog("INFO","AI timing · quality review "+((Date.now()-reviewStartedAt)/1000).toFixed(2)+"s · user "+uid);
-    caption=String(reviewed||draft).trim();
-    if(!caption)caption=draft;
-
-    // Compare against the user's recent AI captions to reduce repetition.
+// Compare against the user's recent AI captions to reduce repetition.
     const historyData=readData(uid);
     const history=Array.isArray(historyData.settings?.autoPosting?.aiCaptionHistory)
       ?historyData.settings.autoPosting.aiCaptionHistory:[];
