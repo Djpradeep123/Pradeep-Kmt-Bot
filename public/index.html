@@ -2122,14 +2122,14 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
 <div class="photo-import-workspace">
  <div class="photo-import-row">
   <div class="photo-import-icon">▧</div><div class="photo-import-copy"><strong>Choose Photos</strong><span>Select multiple JPG, PNG or WEBP images at once.</span><small id="photoPickLabel">No photos selected</small></div>
-  <input id="galleryFiles" class="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="updatePhotoPickLabel('photos')">
+  <input id="galleryFiles" class="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="updatePhotoPickLabel('photos');uploadGallery('photos')">
   <button class="btn primary photo-select-btn" type="button" onclick="$('galleryFiles').click()">Choose Photos</button>
   <button class="btn photo-upload-btn" id="importPhotosBtn" type="button" onclick="uploadGallery('photos')">Upload</button>
  </div>
  <div class="photo-import-divider"></div>
  <div class="photo-import-row">
   <div class="photo-import-icon folder">▱</div><div class="photo-import-copy"><strong>Import Photos from Folder</strong><span>Open your folder in the phone’s Files picker and select multiple photos together.</span><small id="folderPickLabel">No folder photos selected</small></div>
-  <input id="folderFiles" class="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple webkitdirectory directory onchange="updatePhotoPickLabel('folder')">
+  <input id="folderFiles" class="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple webkitdirectory directory onchange="updatePhotoPickLabel('folder');uploadGallery('folderFallback')">
   <button class="btn primary photo-select-btn" type="button" onclick="chooseFolderPhotos()">Browse Folder</button>
   <button class="btn photo-upload-btn" id="importFolderBtn" type="button" onclick="uploadGallery('folderFallback')">Import</button>
  </div>
