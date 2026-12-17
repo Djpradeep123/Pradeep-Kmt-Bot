@@ -2129,7 +2129,7 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
  <div class="photo-import-divider"></div>
  <div class="photo-import-row">
   <div class="photo-import-icon folder">▱</div><div class="photo-import-copy"><strong>Import Photos from Folder</strong><span>Open a folder in Files, select its photos (multiple selection), and they will import automatically.</span><small id="folderPickLabel">No folder photos selected</small></div>
-  <input id="folderFiles" class="photo-file-input" type="file" accept="image/*,.jpg,.jpeg,.png,.webp" multiple onchange="updatePhotoPickLabel('folder');uploadGallery('folderFallback')">
+  <input id="folderFiles" class="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple webkitdirectory directory onchange="updatePhotoPickLabel('folder');uploadGallery('folderFallback')">
   <button class="btn primary photo-select-btn" type="button" onclick="chooseFolderPhotos()">Browse Folder</button>
   <button class="btn photo-upload-btn" id="importFolderBtn" type="button" onclick="uploadGallery('folderFallback')">Import</button>
  </div>
@@ -2247,8 +2247,8 @@ async function importBulk(){
 function chooseFolderPhotos(){
  const input=$("folderFiles");
  if(!input){$("galleryMessage").textContent="File picker is unavailable in this browser.";return;}
- // Android Files does not consistently support webkitdirectory; use its native multi-photo picker.
- input.removeAttribute("webkitdirectory");input.removeAttribute("directory");input.multiple=true;
+ // Request an actual folder selection; browsers supporting webkitdirectory return every supported image inside it.
+ input.multiple=true;input.setAttribute("webkitdirectory","");input.setAttribute("directory","");
  input.click();
 }
 function updatePhotoPickLabel(source){
