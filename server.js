@@ -593,6 +593,18 @@ async function classifyGalleryPhoto(uid,imageBuffer){
   return {category:"other",exactText:""};
  }
 }
+
+async function detectPersonInGalleryPhoto(uid,imageBuffer){
+ const prompt='Check whether at least one human person is visibly present in this image. A person may be shown fully or partially, close-up or in the background. Do not count statues, mannequins, dolls, toys, animals, silhouettes with no clear human form, or ordinary objects as a person. If a real person is clearly visible, return ONLY JSON {"person":true}. If no person is visible, return ONLY JSON {"person":false}. If the image is unclear or you cannot confidently decide, return ONLY JSON {"person":null}.';
+ try{
+  const raw=await geminiText(uid,prompt,imageBuffer,"image/jpeg");
+  const match=raw.match(/\{[\s\S]*\}/),parsed=JSON.parse(match?match[0]:raw);
+  return parsed.person===true?true:parsed.person===false?false:null;
+ }catch(e){
+  termLog("WARN","Person detection unavailable · "+uid+" · "+e.message);
+  return null;
+ }
+}
 function choose(arr){return arr.length?arr[Math.floor(Math.random()*arr.length)]:null;}
 function removePostedLibraryItem(uid,itemId){
  if(!itemId)return false;
@@ -1313,7 +1325,7 @@ app.post("/api/gallery/batch",express.json({limit:"72mb"}),async(req,res)=>{
  data.settings=data.settings||{};
  data.settings.photoCategories=data.settings.photoCategories||{};
  const results=new Array(items.length);
- let added=0,changed=false;
+ let added=0,noPerson=0,unchecked=0,changed=false;
  const prepared=new Array(items.length);
  // Decode and normalize up to four images at a time to keep the pipeline moving
  // without overwhelming mobile devices or the server.
@@ -1335,7 +1347,7 @@ app.post("/api/gallery/batch",express.json({limit:"72mb"}),async(req,res)=>{
     }
     const normalized=await normalizeWhatsAppImage(raw);
     const digest=crypto.createHash("sha256").update(normalized).digest("hex");
-    prepared[index]={normalized,digest};
+    const person=await detectPersonInGalleryPhoto(uid,normalized);\n    prepared[index]={normalized,digest,person};
    }catch(e){prepared[index]={error:"This photo could not be processed."};}
   }
  }
@@ -1356,7 +1368,7 @@ app.post("/api/gallery/batch",express.json({limit:"72mb"}),async(req,res)=>{
  // Save gallery metadata once, not once per photo.
  if(changed)writeData(uid,data);
 
- res.status(200).json({ok:true,results,added});
+ res.status(200).json({ok:true,results,added,noPerson,unchecked});
  });
 });
 app.post("/api/gallery",async(req,res)=>{
