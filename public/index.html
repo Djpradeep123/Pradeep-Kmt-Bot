@@ -709,6 +709,32 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
 
 
 
+
+/* Automation controls: dashboard-level bar and consistent navy glass panels */
+#appView #topPostingControls{display:grid!important;gap:10px!important;margin:16px 0!important;padding:13px!important;border:1px solid rgba(196,216,243,.22)!important;border-radius:17px!important;background:linear-gradient(145deg,rgba(38,59,91,.82),rgba(14,29,51,.94))!important;color:#edf4ff!important;box-shadow:inset 0 1px rgba(255,255,255,.07),0 12px 30px rgba(0,0,0,.2)!important}
+#appView .posting-control-heading{font-size:10px!important;font-weight:900!important;letter-spacing:1.8px!important;color:#c7d6ec!important}
+#appView .posting-control-buttons{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important}
+#appView .posting-control-buttons .compact-posting-btn{width:100%!important;min-width:0!important;min-height:38px!important;padding:7px 4px!important;border-radius:10px!important;font-size:10px!important;line-height:1.15!important;white-space:normal!important;overflow-wrap:anywhere!important;background:rgba(190,211,239,.14)!important;color:#f1f6ff!important;border:1px solid rgba(205,222,245,.27)!important}
+#appView .posting-control-buttons .compact-posting-btn.danger{background:rgba(151,169,197,.12)!important;color:#e4ebf5!important;border-color:rgba(190,207,231,.22)!important}
+#appView .top-posting-gap{border-top:1px solid rgba(196,216,243,.16)!important;padding-top:9px!important}
+#appView .top-posting-gap label{display:flex!important;justify-content:space-between!important;color:#e7effb!important;font-size:11px!important}
+#appView .top-posting-gap label span{color:#c6d8f4!important;font-weight:800!important}
+#appView .top-posting-gap input[type=range]{accent-color:#b7ccef!important;margin:7px 0 0!important}
+#appView #automation .posting-groups-card,#appView #automation .reply-groups-card{background:linear-gradient(145deg,rgba(39,60,91,.72),rgba(17,34,58,.86))!important;border:1px solid rgba(194,214,241,.2)!important;color:#edf4ff!important;border-radius:15px!important}
+#appView #automation .posting-groups-card h3,#appView #automation .reply-groups-card h3{color:#f2f6fd!important;font-size:13px!important;letter-spacing:.6px!important}
+#appView #automation .checks{display:grid!important;gap:6px!important;max-height:190px!important;overflow:auto!important;padding:8px!important;background:rgba(6,17,33,.32)!important;border:1px solid rgba(190,210,237,.16)!important;border-radius:12px!important}
+#appView #automation .checks label{display:flex!important;align-items:center!important;gap:9px!important;min-width:0!important;padding:8px 10px!important;margin:0!important;border:1px solid rgba(194,214,240,.15)!important;border-radius:8px!important;background:rgba(181,203,233,.09)!important;color:#e6eef9!important;font-size:11px!important;overflow-wrap:anywhere!important}
+#appView #automation .checks input[type=checkbox]{flex:0 0 auto!important;accent-color:#b7ccef!important}
+#appView #automation #commentsInput{min-height:76px!important;background:rgba(5,17,33,.62)!important;color:#f1f5fc!important;border:1px solid rgba(194,214,240,.22)!important}
+#appView #automation .muted{color:#bdcce0!important}
+#appView #automation .visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+#appView .import-dialog,#appView .import-dialog .card{background:linear-gradient(145deg,rgba(39,59,91,.98),rgba(15,30,53,.99))!important;color:#edf4ff!important;border-color:rgba(194,214,240,.22)!important}
+#appView .import-dialog .import-modal-head{background:rgba(10,24,44,.8)!important;border-bottom:1px solid rgba(194,214,240,.15)!important}
+#appView .import-dialog h2,#appView .import-dialog h3,#appView .import-dialog label,#appView .import-dialog strong{color:#f2f6fd!important}
+#appView .import-dialog p,#appView .import-dialog .muted,#appView .import-dialog .mini-actions span{color:#c0cee1!important}
+#appView .import-dialog textarea,#appView .import-dialog input[type=file]{background:rgba(5,17,33,.66)!important;color:#f2f6fd!important;border:1px solid rgba(194,214,240,.24)!important}
+@media(max-width:480px){#appView .posting-control-buttons{gap:5px!important}#appView .posting-control-buttons .compact-posting-btn{font-size:9px!important;min-height:36px!important;padding:6px 2px!important}#appView #automation .checks{max-height:160px!important}}
+
 </style><style>
 /* Photo Studio refresh — isolated layout, clean cards and readable upload stats */
 #featureModal_photos .feature-dialog{background:#f5f7fb!important;color:#17243a!important;border:1px solid #dce3ee!important;padding:18px!important}
@@ -1214,15 +1240,12 @@ body{background:radial-gradient(ellipse at 12% 8%,rgba(255,255,255,.88) 0%,trans
 </div>
 </section>
 
-<section id="automation" class="card"><div class="eyebrow">AUTOMATION WORKSPACE</div><h2>Auto Posting & Auto Reply</h2><p class="muted small">Separate group selection for posting and replies.</p><div class="two"><div class="card"><h3>Manual Posting</h3><p class="small muted">Uses your imported Shayari/Jokes with gallery photos. After a successful post, the used text is removed; photos stay in your gallery for reuse.</p><div class="row"><button class="btn primary" id="manualStartBtn" onclick="togglePostingMode('manual',true)">Start Manual</button><button class="btn danger" id="manualStopBtn" onclick="togglePostingMode('manual',false)">Stop Manual</button></div><p id="manualPostStatus" class="small muted">Stopped</p></div><div class="card"><h3>AI Posting</h3><p class="small muted">AI checks each photo and creates a matching Hindi Shayari or Joke. Photos stay in your gallery for reuse after successful posts.</p><div class="row"><button class="btn primary" id="aiStartBtn" onclick="togglePostingMode('ai',true)">Start AI</button><button class="btn danger" id="aiStopBtn" onclick="togglePostingMode('ai',false)">Stop AI</button></div><p id="aiPostStatus" class="small muted">Stopped</p></div></div><div class="card"><h3>Live Posting Controls</h3><label class="small" for="postInterval">Real-time gap between posting cycles: <strong><output id="postIntervalValue">1 second</output></strong></label><input type="range" id="postInterval" min="0" max="20" step="1" value="0" oninput="updatePostIntervalLabel()"><p class="small muted">0 = no extra wait; next cycle starts immediately after the current cycle finishes. 1–20 = exact seconds of wait after the current cycle finishes. If Manual and AI both run, they take turns.</p><p class="small muted">Live Posting Groups · changes apply from the next post</p><div id="postGroups" class="checks"></div></div><div class="card"><h3>Auto Reply / Comments</h3><label><input type="checkbox" id="autoReplyEnabled"> Enable Auto Reply</label><p class="small muted">Replies to Shayari-like posts in selected groups, 3 of every 10 eligible posts.</p><div id="replyGroups" class="checks"></div><label class="small">Comments (one per line)</label><textarea id="commentsInput" rows="5" oninput="previewCommentsImport()">Wow
-Super
-Nyc</textarea><div class="row"><button class="btn danger" id="clearCommentsBtn" type="button" onclick="clearOldComments()">♲ Clear Old Comments</button></div><p id="commentImportStats" class="muted small">Detected: 3 · Ready: 3 · Duplicates: 0 · Rejected: 0</p></div></div><p id="automationMessage" class="muted small" aria-live="polite"></p>
-</section>
+<section id="automation" class="card"><div class="eyebrow">AUTOMATION WORKSPACE</div><h2>Auto Posting & Auto Reply</h2><p class="muted small">Posting and reply groups are controlled separately.</p><div class="card posting-groups-card"><h3>LIVE POSTING GROUPS</h3><p class="small muted">Selected groups receive the next manual or AI post.</p><div id="postGroups" class="checks"></div></div><div class="card reply-groups-card"><h3>AUTO REPLY / COMMENTS</h3><label><input type="checkbox" id="autoReplyEnabled"> Enable Auto Reply</label><p class="small muted">Replies to eligible posts in selected groups.</p><div id="replyGroups" class="checks"></div><label class="small">COMMENTS (ONE PER LINE)</label><textarea id="commentsInput" rows="4" oninput="previewCommentsImport()">Wow&#10;Super&#10;Nyc</textarea><div class="row"><button class="btn danger" id="clearCommentsBtn" type="button" onclick="clearOldComments()">Clear Old Comments</button></div><p id="commentImportStats" class="muted small">Detected: 3 · Ready: 3 · Duplicates: 0 · Rejected: 0</p></div><div id="postingStatusCompat" class="visually-hidden" aria-hidden="true"><span id="manualPostStatus">Stopped</span><span id="aiPostStatus">Stopped</span></div><p id="automationMessage" class="muted small" aria-live="polite"></p></section>
 <section id="settings" class="card"><div class="eyebrow">PERSONAL SETTINGS</div><div class="card"><h3>Recovery</h3><p class="muted small">Set or change your private Recovery Code. You will need your current password. Keep the code safe; it cannot be shown again.</p><input id="recoveryCurrentPassword" type="password" placeholder="Current password"><input id="recoveryNewCode" type="password" placeholder="New Recovery Code (10+ characters)"><button class="btn primary" onclick="saveRecoveryCode()">Save Recovery Code</button><p id="recoverySettingsMessage" class="muted small"></p></div><h2>Watermark</h2><label class="small">Watermark text</label><input id="watermarkText" maxlength="80" placeholder="अपना अलग watermark लिखें"><label><input type="checkbox" id="watermarkEnabled" checked> Add watermark below caption</label><p class="muted small">Watermark is appended as a separate caption line. Change watermark in WhatsApp self-chat: wm: Your Text, wm on, wm off. Comments: comment add: text, comment remove: text, comment clear.</p><div id="geminiAdminBox" class="card"><h3>Gemini AI · 10 Key Rotation</h3><p class="muted small">एक ही बॉक्स में API Key डालें और Add Key दबाएँ। हर बार नई Key नीचे जुड़ती जाएगी। सभी Keys जोड़ने के बाद Verify All दबाएँ। Quota खत्म होने पर अगली Verified Key चलेगी और आखिरी के बाद फिर पहली Key पर लौटेगी।</p><div class="card gemini-slot" style="transform:perspective(900px) rotateX(1deg);border:1px solid #65738a66;box-shadow:0 12px 26px #0007,inset 0 1px 0 #ffffff18;border-radius:18px"><input id="geminiKeyInput" type="password" autocomplete="off" placeholder="Paste Gemini API Key"><button class="btn primary" id="addGeminiKeyBtn" onclick="saveGeminiKey()">＋ Add Key</button><p class="muted small" id="geminiKeyAddError"></p></div><div class="row"><button class="btn primary" onclick="verifyAllGeminiKeys(this)">✓ Verify All Keys</button><button class="btn" onclick="loadGeminiKeyStatus()">Refresh Status</button><button class="btn danger" id="removeAllGeminiKeysBtn" onclick="removeAllGeminiKeys(this)">Remove All Keys</button></div><p id="geminiKeyStatus" class="muted small">Gemini AI status checking…</p><p id="geminiKeyError" class="muted small"></p><div id="geminiKeyList" class="stack-list"></div></div><p id="settingsMessage" class="muted small"></p></section>
 <div class="notice" hidden>Unofficial WhatsApp Web automation may violate WhatsApp terms and may lead to account restrictions. Termux/Android may stop background processes; 24/7 uptime is not guaranteed.</div><section id="importResultsSection" class="card" hidden><div class="eyebrow">IMPORT RESULTS</div><h2>Added Shayari & Jokes</h2><div id="importResults" class="muted small">Import results</div></section></main>
 
 
-<div id="importModal" class="import-modal" onclick="if(event.target===this)closeImportModal()"><div class="import-dialog"><div class="import-modal-head"><div><div class="eyebrow">CONTENT IMPORT</div><h2>Text Import</h2></div><button class="btn" onclick="closeImportModal()">Close ×</button></div><p class="muted small">एक ही बॉक्स में numbered Shayari और Jokes paste करें। सिस्टम उन्हें पहचानकर अलग-अलग सेव करेगा।</p><textarea id="mixedPaste" rows="9" placeholder="यहाँ Shayari और Jokes paste करें..."></textarea><div class="row"><button class="btn primary" onclick="importPastedContent()">Import pasted content</button><button class="btn" onclick="clearMixedPaste()">Clear box</button></div><div class="card"><h3>Import from file</h3><p class="muted small">TXT / CSV / DOCX / XLSX</p><input id="bulkFile" type="file" accept=".txt,.csv,.docx,.xlsx,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button class="btn primary" onclick="importBulk()">Import file</button></div><div class="mini-actions"><span>Shayari</span><button class="btn" onclick="deleteLast('shayari')">Delete last</button><button class="btn danger" onclick="clearContent('shayari')">Clear all</button><span>Jokes</span><button class="btn" onclick="deleteLast('jokes')">Delete last</button><button class="btn danger" onclick="clearContent('jokes')">Clear all</button></div><p class="muted small">Import का पूरा रिजल्ट डैशबोर्ड के सबसे नीचे दिखाई देगा।</p></div></div><div id="waPanel" class="wa-panel"><div class="wa-head"><div><div class="eyebrow">ACCOUNT CONNECTION</div><h2 id="pairingTitle">MY WHATSAPP · PAIRING</h2></div><button class="btn" onclick="closeWA()">×</button></div><p id="waStatus" class="tag">Disconnected</p><p id="waAccount" class="muted small">Connect your own number.</p><form id="pairForm" onsubmit="pairWhatsApp(event)"><label class="small" id="pairPhoneLabel">Your WhatsApp number with country code</label><input id="pairPhone" type="tel" inputmode="numeric" placeholder="91XXXXXXXXXX" minlength="7" maxlength="15" required><button class="btn primary" style="width:100%">Get Pairing Code</button></form><div id="pairCodeBox" class="card hidden"><div class="eyebrow">PAIRING CODE</div><h1 id="pairCode" style="letter-spacing:7px;text-align:center"></h1><button class="btn" onclick="copyPairCode()">Copy code</button><p class="muted small">WhatsApp → Linked devices → Link a device → Link with phone number instead.</p></div><p id="pairMessage" class="muted small"></p><div class="row"><button class="btn danger" onclick="changeWhatsAppNumber()">Change WhatsApp Number</button><button class="btn" onclick="disconnectWA()">Log out</button></div></div></div>
+<div id="importModal" class="import-modal" onclick="if(event.target===this)closeImportModal()"><div class="import-dialog"><div class="import-modal-head"><div><div class="eyebrow">CONTENT IMPORT</div><h2>Text Import</h2></div><button class="btn" onclick="closeImportModal()">Close ×</button></div><p class="muted small">Paste numbered Shayari and Jokes in one box. They will be sorted automatically.</p><textarea id="mixedPaste" rows="9" placeholder="Paste Shayari and Jokes here..."></textarea><div class="row"><button class="btn primary" onclick="importPastedContent()">Import pasted content</button><button class="btn" onclick="clearMixedPaste()">Clear box</button></div><div class="card"><h3>Import from file</h3><p class="muted small">TXT / CSV / DOCX / XLSX</p><input id="bulkFile" type="file" accept=".txt,.csv,.docx,.xlsx,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button class="btn primary" onclick="importBulk()">Import file</button></div><div class="mini-actions"><span>Shayari</span><button class="btn" onclick="deleteLast('shayari')">Delete last</button><button class="btn danger" onclick="clearContent('shayari')">Clear all</button><span>Jokes</span><button class="btn" onclick="deleteLast('jokes')">Delete last</button><button class="btn danger" onclick="clearContent('jokes')">Clear all</button></div><p class="muted small">Import results appear at the bottom of the dashboard.</p></div></div><div id="waPanel" class="wa-panel"><div class="wa-head"><div><div class="eyebrow">ACCOUNT CONNECTION</div><h2 id="pairingTitle">MY WHATSAPP · PAIRING</h2></div><button class="btn" onclick="closeWA()">×</button></div><p id="waStatus" class="tag">Disconnected</p><p id="waAccount" class="muted small">Connect your own number.</p><form id="pairForm" onsubmit="pairWhatsApp(event)"><label class="small" id="pairPhoneLabel">Your WhatsApp number with country code</label><input id="pairPhone" type="tel" inputmode="numeric" placeholder="91XXXXXXXXXX" minlength="7" maxlength="15" required><button class="btn primary" style="width:100%">Get Pairing Code</button></form><div id="pairCodeBox" class="card hidden"><div class="eyebrow">PAIRING CODE</div><h1 id="pairCode" style="letter-spacing:7px;text-align:center"></h1><button class="btn" onclick="copyPairCode()">Copy code</button><p class="muted small">WhatsApp → Linked devices → Link a device → Link with phone number instead.</p></div><p id="pairMessage" class="muted small"></p><div class="row"><button class="btn danger" onclick="changeWhatsAppNumber()">Change WhatsApp Number</button><button class="btn" onclick="disconnectWA()">Log out</button></div></div></div>
 <script>
 let token=sessionStorage.getItem("pk_token")||"",me=null,groups=[],photos=[],contentCache={},bulkClass=null,manualPostRunning=false,aiPostRunning=false,manualPreviewObjectUrl=null,loginInProgress=false,galleryPreviewUrls=[];const $=id=>document.getElementById(id);
 function api(p,o={}){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);return fetch("/api"+p,{...o,signal:controller.signal,cache:"no-store",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(o.headers||{})}}).then(async r=>{let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||("Request failed ("+r.status+")"));return d;}).catch(e=>{if(e.name==="AbortError")throw Error("Server से जवाब नहीं मिला (15 सेकंड)। Termux में Bot restart करके फिर Login करें.");throw e;}).finally(()=>clearTimeout(timeout));}
@@ -1581,47 +1604,30 @@ function openToolCard(id){
 }
 setupFeaturePopups();
 function setupTopPostingControls(){
- const accountStrip=document.querySelector(".top-login-strip");
+ const main=document.querySelector("#appView main.wrap");
  const overview=document.querySelector("#overview");
- const automation=document.querySelector("#featureModal_automation .feature-body");
- if(!accountStrip||!automation||$("topPostingControls"))return;
- if(overview&&overview.previousElementSibling!==accountStrip)accountStrip.parentNode.insertBefore(overview,accountStrip);
-
+ if(!main||!overview||$("topPostingControls"))return;
  const bar=document.createElement("section");
  bar.id="topPostingControls";
  bar.className="top-posting-controls";
- bar.innerHTML='<div class="top-posting-main"><div class="login-success-slot"></div><div class="compact-posting-buttons"></div></div><div class="top-posting-gap"><label for="postInterval"><strong>POSTING GAP</strong><span id="postIntervalValue">0 sec</span></label><input type="range" id="postInterval" min="0" max="20" step="1" value="0" oninput="updatePostIntervalLabel();schedulePostingGapSave()"></div>';
-
- const login=accountStrip.querySelector(".login-success");
- if(login)bar.querySelector(".login-success-slot").appendChild(login);
- const buttons=bar.querySelector(".compact-posting-buttons");
- for(const id of ["manualStartBtn","manualStopBtn","aiStartBtn","aiStopBtn"]){
-  const el=$(id);if(el){el.classList.add("compact-posting-btn");buttons.appendChild(el);}
+ bar.innerHTML='<div class="posting-control-heading">POSTING CONTROLS</div><div class="posting-control-buttons"></div><div class="top-posting-gap"><label for="postInterval"><strong>POSTING GAP</strong><span id="postIntervalValue">0 SEC</span></label><input type="range" id="postInterval" min="0" max="20" step="1" value="0" oninput="updatePostIntervalLabel();schedulePostingGapSave()"></div>';
+ const buttons=bar.querySelector(".posting-control-buttons");
+ const labels={manualStartBtn:"START MANUAL",manualStopBtn:"STOP MANUAL",aiStartBtn:"START AI",aiStopBtn:"STOP AI"};
+ for(const id of Object.keys(labels)){
+  let el=$(id);
+  if(!el){el=document.createElement("button");el.type="button";el.id=id;el.onclick=()=>togglePostingMode(id.startsWith("manual")?"manual":"ai",id.endsWith("StartBtn"));}
+  el.classList.add("compact-posting-btn","btn");
+  el.classList.toggle("danger",id.includes("Stop"));
+  el.classList.toggle("primary",id.includes("Start"));
+  el.textContent=labels[id];
+  buttons.appendChild(el);
  }
- const interval=$("postInterval");
- if(interval){
-  const oldCard=interval.closest(".card");
-  const oldLabel=oldCard?.querySelector('label[for="postInterval"]');
-  const oldHelp=oldLabel?.nextElementSibling?.nextElementSibling;
-  const gap=bar.querySelector(".top-posting-gap");
-  gap.querySelector("label").appendChild($("postIntervalValue"));
-  gap.querySelector("input").replaceWith(interval);
-  if(oldHelp&&oldHelp.tagName==="P")oldHelp.remove();
-  oldLabel?.remove();
- }
- const popupBody=document.querySelector("#featureModal_automation .feature-body");
- if(popupBody)popupBody.prepend(bar);else accountStrip.appendChild(bar);
- const gapSlider=$("postInterval");
- if(gapSlider){gapSlider.min="0";gapSlider.max="20";gapSlider.step="1";gapSlider.setAttribute("aria-label","Posting gap from 0 to 20 seconds");gapSlider.setAttribute("oninput","updatePostIntervalLabel();schedulePostingGapSave()");}
-
- const scheduleTitle=[...automation.querySelectorAll("h3")].find(x=>x.textContent.trim()==="Scheduler");
- const scheduleCard=scheduleTitle?.closest(".card");
- if(scheduleCard){
-  scheduleCard.querySelector('label[for="postInterval"]')?.remove();
-  scheduleCard.querySelector("#postInterval")?.remove();
-  scheduleCard.querySelector("#postIntervalValue")?.remove();
-  scheduleCard.querySelectorAll("p.small").forEach(p=>{if(p.textContent.includes("0 = start immediately")||p.textContent.trim()==="Posting Groups")p.remove();});
- }
+ const slider=$("postInterval");if(slider)slider.remove();
+ const output=$("postIntervalValue");if(output)output.remove();
+ const quick=main.querySelector(".quick-feature-section");
+ if(quick)main.insertBefore(bar,quick);else overview.insertAdjacentElement("afterend",bar);
+ const gap=bar.querySelector("#postInterval");
+ if(gap){gap.min="0";gap.max="20";gap.step="1";gap.setAttribute("aria-label","Posting gap from 0 to 20 seconds");}
 }
 
 setupTopPostingControls();
