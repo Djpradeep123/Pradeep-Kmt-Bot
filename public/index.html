@@ -2169,7 +2169,7 @@ async function loadGroups(){
   const d=await api("/groups");groups=Array.isArray(d.groups)?d.groups:[];
   const s=await api("/settings");
   const render=(id,selected)=>{const host=$(id);if(!host)return;host.innerHTML=groups.map(g=>'<label class="group-option"><input type="checkbox" value="'+esc(g.id)+'" '+(selected.includes(g.id)?"checked":"")+'><span>'+esc(g.name)+'</span></label>').join("")||'<span class="muted">No WhatsApp groups found in this account.</span>';};
-  render("postGroups",s.autoPosting?.groupIds||[]);updatePostingGroupCount();
+  render("postGroups",s.autoPosting?.groupIds||[]);updatePostingGroupCount();const postHost=$("postGroups");if(postHost)postHost.onchange=event=>{if(event.target?.matches?.('input[type="checkbox"]'))savePostingGroupsLive();};
   render("replyGroups",s.autoReply?.groupIds||[]);const replyHost=$("replyGroups");if(replyHost)replyHost.onchange=event=>{if(event.target?.matches?.('input[type="checkbox"]'))saveReplyGroupsLive();};
   if(msg)msg.textContent="";
   return groups.length;
@@ -2181,6 +2181,19 @@ async function loadGroups(){
   return 0; }
 }
 function checked(id){return [...$(id).querySelectorAll("input:checked")].map(x=>x.value);}
+let postingGroupSaveQueue=Promise.resolve();
+function savePostingGroupsLive(){
+ const groupIds=checked("postGroups"),msg=$("automationMessage");
+ updatePostingGroupCount();
+ if(msg)msg.textContent="Saving Auto Posting group selection…";
+ postingGroupSaveQueue=postingGroupSaveQueue.catch(()=>{}).then(async()=>{
+  const current=await api("/settings");
+  const cfg=current.autoPosting||{};
+  await api("/settings",{method:"PUT",body:JSON.stringify({autoPosting:{manualEnabled:!!cfg.manualEnabled,aiEnabled:!!cfg.aiEnabled,intervalSeconds:Number(cfg.intervalSeconds)||0,groupIds}})});
+  if(msg)msg.textContent="✓ Auto Posting groups updated live · "+groupIds.length+" selected.";
+ });
+ postingGroupSaveQueue.catch(e=>{if(msg)msg.textContent="Auto Posting group save failed: "+(e.message||e);});
+}
 let replyGroupSaveQueue=Promise.resolve();
 function saveReplyGroupsLive(){
  const groupIds=checked("replyGroups"),comments=parseCommentLines($("commentsInput").value).comments,enabled=$("autoReplyEnabled").checked;
