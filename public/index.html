@@ -827,6 +827,56 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
  color:#f5f7ff!important;margin:0!important;
 }
 #featureModal_photos .feature-body{padding-top:0!important}
+</style><style>
+/* Compact Photo Studio for mobile: keep all import actions in one viewport */
+@media(max-width:600px){
+ #featureModal_photos .feature-dialog{padding:10px!important;max-height:calc(100dvh - 18px)!important;overflow-y:auto!important}
+ #featureModal_photos .feature-head{padding:2px 2px 7px!important;margin:0 0 7px!important}
+ #featureModal_photos .feature-head h2{font-size:19px!important}
+ #featureModal_photos .feature-body{padding:0!important}
+ #featureModal_photos #photos{padding:0!important;margin:0!important}
+ #featureModal_photos #photos>.eyebrow,
+ #featureModal_photos #photos>h2{display:none!important}
+ #featureModal_photos #photos>p{font-size:11px!important;line-height:1.25!important;margin:0 0 7px!important}
+ #featureModal_photos #selfChatPhotoImportCard{
+  margin:0 0 8px!important;padding:9px 11px!important;border-radius:12px!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:5px 8px!important;align-items:center!important;
+ }
+ #featureModal_photos #selfChatPhotoImportCard h3{font-size:13px!important;margin:0!important;line-height:1.2!important}
+ #featureModal_photos #selfChatPhotoImportCard p{display:none!important}
+ #featureModal_photos #selfChatPhotoImportCard button{grid-column:2;grid-row:1/3!important;min-height:34px!important;padding:6px 10px!important;font-size:11px!important;white-space:normal!important;max-width:150px!important}
+ #featureModal_photos .photo-import-workspace{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;
+  margin:0 0 8px!important;padding:0!important;
+ }
+ #featureModal_photos .photo-import-row{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;
+  min-width:0!important;padding:9px!important;border-radius:12px!important;
+ }
+ #featureModal_photos .photo-import-icon{display:none!important}
+ #featureModal_photos .photo-import-copy{min-width:0!important}
+ #featureModal_photos .photo-import-copy strong{font-size:12px!important;line-height:1.2!important}
+ #featureModal_photos .photo-import-copy span{display:none!important}
+ #featureModal_photos .photo-import-copy small{font-size:10px!important;line-height:1.2!important;min-height:12px!important}
+ #featureModal_photos .photo-select-btn,
+ #featureModal_photos .photo-upload-btn{
+  width:100%!important;min-height:34px!important;padding:5px 6px!important;
+  font-size:11px!important;border-radius:9px!important;white-space:normal!important;
+ }
+ #featureModal_photos .photo-library-footer{
+  grid-column:1/-1!important;padding:7px 9px!important;min-height:42px!important;border-radius:10px!important;
+ }
+ #featureModal_photos .photo-library-footer span{font-size:10px!important}
+ #featureModal_photos .photo-library-footer strong{font-size:16px!important}
+ #featureModal_photos .photo-library-footer button{min-height:30px!important;padding:4px 9px!important;font-size:10px!important}
+ #featureModal_photos #galleryProgress{padding:9px!important;margin:7px 0!important}
+ #featureModal_photos #galleryProgress .stat{padding:7px!important}
+ #featureModal_photos #galleryProgress .stat strong{font-size:17px!important}
+ #featureModal_photos #galleryProgress .grid{gap:6px!important}
+ #featureModal_photos #galleryProgressStatus{font-size:10px!important;margin-top:6px!important}
+ #featureModal_photos #galleryMessage{font-size:10px!important;padding:5px 7px!important;margin:4px 0!important}
+ #featureModal_photos #galleryCountOnly{font-size:10px!important;padding:4px 0!important}
+}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="pin" type="password" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" minlength="3" autocomplete="one-time-code" placeholder="3-Digit Login Code" aria-label="3-Digit Login Code" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
