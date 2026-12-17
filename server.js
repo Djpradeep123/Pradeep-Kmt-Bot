@@ -709,9 +709,9 @@ function buildReferenceTemplate(sample){
 }
 async function analyzeTextReference(uid,sample){
  const source=String(sample||"");
- const prompt="Analyze this exact reference text as a FORMAT TEMPLATE. Identify only meaningful natural-language content words that should be replaced by new shayari words. Do NOT classify decorative Unicode characters, ornamental alphabets, emojis, emoji modifiers, variation selectors, combining marks used as decoration, symbols, separators, punctuation, or layout characters as replaceable words. Preserve the source exactly. Return ONLY JSON in this schema: {\\"words\\":[{\\"start\\":0,\\"end\\":4,\\"style\\":\\"plain\\"}]}. start and end are zero-based JavaScript UTF-16 string offsets into the supplied text; end is exclusive. Each span must cover exactly one complete replaceable word and nothing else. style must be plain, bold, or italic based on the original word's Unicode lettering. Include all meaningful content words in reading order. Never return rewritten text. If uncertain whether a letter-like sequence is decoration or language, treat it as decoration. TEXT:\\n"+source;
+ const prompt="Analyze this exact reference text as a FORMAT TEMPLATE. Identify only meaningful natural-language content words that should be replaced by new shayari words. Do NOT classify decorative Unicode characters, ornamental alphabets, emojis, emoji modifiers, variation selectors, combining marks used as decoration, symbols, separators, punctuation, or layout characters as replaceable words. Preserve the source exactly. Return ONLY JSON in this schema: {\"words\":[{\"start\":0,\"end\":4,\"style\":\"plain\"}]}. start and end are zero-based JavaScript UTF-16 string offsets into the supplied text; end is exclusive. Each span must cover exactly one complete replaceable word and nothing else. style must be plain, bold, or italic based on the original word's Unicode lettering. Include all meaningful content words in reading order. Never return rewritten text. If uncertain whether a letter-like sequence is decoration or language, treat it as decoration. TEXT:\n"+source;
  const raw=await geminiText(uid,prompt,null,null,null,4000);
- const match=raw.match(/\\{[\\s\\S]*\\}/);
+ const match=raw.match(/\{[\s\S]*\}/);
  if(!match)throw new Error("Gemini could not analyze the new reference. Please try saving it again.");
  const parsed=JSON.parse(match[0]),items=Array.isArray(parsed.words)?parsed.words:[];
  const spans=[];
@@ -719,7 +719,7 @@ async function analyzeTextReference(uid,sample){
   const start=Number(item.start),end=Number(item.end),style=["plain","bold","italic"].includes(item.style)?item.style:"plain";
   if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<=start||end>source.length)continue;
   const word=source.slice(start,end);
-  if(!/[\\p{L}\\p{N}]/u.test(word)||/[\\s\\p{P}]/u.test(word))continue;
+  if(!/[\p{L}\p{N}]/u.test(word)||/[\s\p{P}]/u.test(word))continue;
   spans.push({start,end,style});
  }
  spans.sort((a,b)=>a.start-b.start);
