@@ -633,7 +633,7 @@ async function geminiText(uid,prompt,imageBuffer,mime,keyOverride){
  }catch(e){lastError=e;if(![429,400,403].includes(e.httpStatus))break;}}
  const message=lastError?.message||"No available Gemini API key succeeded.";geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:message,lastErrorAt:new Date().toISOString(),lastHttpStatus:lastError?.httpStatus||null});throw lastError||new Error(message);
 }
-async function classifyGalleryPhoto(uid,imageBuffer){
+async function classifyGalleryPhoto(uid,imageBuffer,mime="image/jpeg"){
  const prompt='Inspect this image. Return ONLY JSON: {"category":"religious|meme|other","exactText":""}. religious means clearly devotional or sacred content. meme means a joke, meme, cartoon, or humorous graphic. For meme images, copy all readable joke text exactly as printed, preserving language, spelling, punctuation and line order. Do not translate, correct, shorten or invent text. If no readable joke text exists, exactText must be empty. For other images use category other. When uncertain use other.';
  try{
   const raw=await geminiText(uid,prompt,imageBuffer,mime);
