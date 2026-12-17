@@ -373,7 +373,7 @@ function splitImportedText(text){
    for(const p of paragraphs)if(p.length>=8)entries.push(p);
   }else entries.push(cleaned);
  }
- return entries.slice(0,1000);
+ return entries.slice(0,5000);
 }
 function classifyImportedText(value){
  const t=String(value||"").trim(),low=t.toLocaleLowerCase("hi-IN");
