@@ -2062,6 +2062,21 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
   min-width:clamp(54px,18vw,72px)!important;min-height:clamp(54px,18vw,72px)!important;
  }
 }
+
+/* Clean profile styling: no green halo around DP and no vertical divider. */
+#appView #accountStatusCard .wa-profile-details .wa-profile-avatar{
+ border:0!important;
+ box-shadow:none!important;
+ outline:0!important;
+}
+#appView #accountStatusCard .wa-profile-details .wa-profile-main{
+ border-left:0!important;
+}
+#appView #accountStatusCard .wa-profile-details .wa-profile-avatar img{
+ border:0!important;
+ box-shadow:none!important;
+ outline:0!important;
+}
 </style>
 </head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
