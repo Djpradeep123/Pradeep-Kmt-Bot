@@ -725,9 +725,9 @@ async function scheduledPost(uid,mode){
   // Generate the writing independently; the selected photo is attachment-only and is never sent to Gemini.
   photo=choose(photos);
   buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));
-  const contentMode=["shayari","jokes","mix"].includes(postingCfg.aiContentMode)?postingCfg.aiContentMode:"mix";
-  const moodInstruction=String(postingCfg.aiMoodTag||"").trim().slice(0,180);
-  const selectedTurn=contentMode==="mix"?(postingCfg.aiCaptionTurn==="jokes"?"jokes":"shayari"):contentMode;
+  const contentMode=["shayari","jokes","mix"].includes(cfg.aiContentMode)?cfg.aiContentMode:"mix";
+  const moodInstruction=String(cfg.aiMoodTag||"").trim().slice(0,180);
+  const selectedTurn=contentMode==="mix"?(cfg.aiCaptionTurn==="jokes"?"jokes":"shayari"):contentMode;
   aiCaptionType=selectedTurn;
   aiAdvanceTurn=contentMode==="mix"?(selectedTurn==="shayari"?"jokes":"shayari"):null;
   const writingBrief=selectedTurn==="jokes"?"Write one genuinely funny, original Hindi joke with a natural conversational setup and a clever, logical punchline. Avoid forced humour, random nonsense, stale forwards and predictable templates.":"Write original, high-quality Hindi shayari with emotional depth, natural flow, meaningful imagery and a memorable thought. Avoid generic AI phrases, forced rhymes, empty heavy words and recycled clichés.";
