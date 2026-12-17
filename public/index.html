@@ -1126,7 +1126,7 @@ body{background:radial-gradient(ellipse at 12% 8%,rgba(255,255,255,.88) 0%,trans
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="pin" type="password" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" minlength="3" autocomplete="one-time-code" placeholder="3-Digit Login Code" aria-label="3-Digit Login Code" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
-<div id="appView" class="hidden"><header><div class="brand"><i>♛</i>PRADEEP <b>KMT</b></div><nav class="topnav app-bottom-nav" aria-label="Main app navigation"><button type="button" class="app-nav-btn active" data-screen="home" onclick="appNavigate('home')"><span>⌂</span><small>Home</small></button><button type="button" class="app-nav-btn" data-screen="stats" onclick="appNavigate('stats')"><span>▥</span><small>Stats</small></button><button type="button" class="app-nav-btn" data-screen="studio" onclick="openFeaturePopup('photos')"><span>▧</span><small>Studio</small></button><button type="button" class="app-nav-btn" data-screen="profile" onclick="appNavigate('profile')"><span>●</span><small>Profile</small></button></nav><div class="row"><span class="tag" id="whoami">Account</span><span class="photo-session-counter" id="photoSessionCounter"><b>📸 0 / 0</b><small>Posted · Left 0</small></span><button class="btn" onclick="logout()">Log out</button></div></header>
+<div id="appView" class="hidden"><header><div class="brand"><i>♛</i>PRADEEP <b>KMT</b></div><div class="row"><span class="tag" id="whoami">Account</span><span class="photo-session-counter" id="photoSessionCounter"><b>📸 0 / 0</b><small>Posted · Left 0</small></span><button class="btn" onclick="logout()">Log out</button></div></header>
 <main class="wrap">
 <div class="top-login-strip"><div class="login-success"><span class="login-success-icon">✓</span><div><strong>LOGIN SUCCESS</strong><span class="small muted">Dashboard unlocked</span></div></div></div>
 
@@ -1226,6 +1226,8 @@ Nyc</textarea><div class="row"><button class="btn danger" id="clearCommentsBtn" 
 </section>
 <section id="settings" class="card"><div class="eyebrow">PERSONAL SETTINGS</div><div class="card"><h3>Recovery</h3><p class="muted small">Set or change your private Recovery Code. You will need your current password. Keep the code safe; it cannot be shown again.</p><input id="recoveryCurrentPassword" type="password" placeholder="Current password"><input id="recoveryNewCode" type="password" placeholder="New Recovery Code (10+ characters)"><button class="btn primary" onclick="saveRecoveryCode()">Save Recovery Code</button><p id="recoverySettingsMessage" class="muted small"></p></div><h2>Watermark</h2><label class="small">Watermark text</label><input id="watermarkText" maxlength="80" placeholder="अपना अलग watermark लिखें"><label><input type="checkbox" id="watermarkEnabled" checked> Add watermark below caption</label><button class="btn primary" onclick="saveSettings()">Save Settings</button><p class="muted small">Watermark is appended as a separate caption line. Change watermark in WhatsApp self-chat: wm: Your Text, wm on, wm off. Comments: comment add: text, comment remove: text, comment clear.</p><div id="geminiAdminBox" class="card"><h3>Gemini AI · 10 Key Rotation</h3><p class="muted small">एक ही बॉक्स में API Key डालें और Add Key दबाएँ। हर बार नई Key नीचे जुड़ती जाएगी। सभी Keys जोड़ने के बाद Verify All दबाएँ। Quota खत्म होने पर अगली Verified Key चलेगी और आखिरी के बाद फिर पहली Key पर लौटेगी।</p><div class="card gemini-slot" style="transform:perspective(900px) rotateX(1deg);border:1px solid #65738a66;box-shadow:0 12px 26px #0007,inset 0 1px 0 #ffffff18;border-radius:18px"><input id="geminiKeyInput" type="password" autocomplete="off" placeholder="Paste Gemini API Key"><button class="btn primary" id="addGeminiKeyBtn" onclick="saveGeminiKey()">＋ Add Key</button><p class="muted small" id="geminiKeyAddError"></p></div><div class="row"><button class="btn primary" onclick="verifyAllGeminiKeys(this)">✓ Verify All Keys</button><button class="btn" onclick="loadGeminiKeyStatus()">Refresh Status</button><button class="btn danger" id="removeAllGeminiKeysBtn" onclick="removeAllGeminiKeys(this)">Remove All Keys</button></div><p id="geminiKeyStatus" class="muted small">Gemini AI status checking…</p><p id="geminiKeyError" class="muted small"></p><div id="geminiKeyList" class="stack-list"></div></div><p id="settingsMessage" class="muted small"></p></section>
 <div class="notice">Unofficial WhatsApp Web automation may violate WhatsApp terms and may lead to account restrictions. Termux/Android may stop background processes; 24/7 uptime is not guaranteed.</div><section id="importResultsSection" class="card"><div class="eyebrow">IMPORT RESULTS</div><h2>Added Shayari & Jokes</h2><div id="importResults" class="muted small">Import की गई सामग्री यहाँ नीचे दिखाई देगी।</div></section></main>
+<nav class="topnav app-bottom-nav" aria-label="Main app navigation"><button type="button" class="app-nav-btn active" data-screen="home" onclick="appNavigate('home')"><span>⌂</span><small>Home</small></button><button type="button" class="app-nav-btn" data-screen="stats" onclick="appNavigate('stats')"><span>▥</span><small>Stats</small></button><button type="button" class="app-nav-btn" data-screen="studio" onclick="openFeaturePopup('photos')"><span>▧</span><small>Studio</small></button><button type="button" class="app-nav-btn" data-screen="profile" onclick="appNavigate('profile')"><span>●</span><small>Profile</small></button></nav>
+
 <div id="importModal" class="import-modal" onclick="if(event.target===this)closeImportModal()"><div class="import-dialog"><div class="import-modal-head"><div><div class="eyebrow">CONTENT IMPORT</div><h2>Text Import</h2></div><button class="btn" onclick="closeImportModal()">Close ×</button></div><p class="muted small">एक ही बॉक्स में numbered Shayari और Jokes paste करें। सिस्टम उन्हें पहचानकर अलग-अलग सेव करेगा।</p><textarea id="mixedPaste" rows="9" placeholder="यहाँ Shayari और Jokes paste करें..."></textarea><div class="row"><button class="btn primary" onclick="importPastedContent()">Import pasted content</button><button class="btn" onclick="clearMixedPaste()">Clear box</button></div><div class="card"><h3>Import from file</h3><p class="muted small">TXT / CSV / DOCX / XLSX</p><input id="bulkFile" type="file" accept=".txt,.csv,.docx,.xlsx,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button class="btn primary" onclick="importBulk()">Import file</button></div><div class="mini-actions"><span>Shayari</span><button class="btn" onclick="deleteLast('shayari')">Delete last</button><button class="btn danger" onclick="clearContent('shayari')">Clear all</button><span>Jokes</span><button class="btn" onclick="deleteLast('jokes')">Delete last</button><button class="btn danger" onclick="clearContent('jokes')">Clear all</button></div><p class="muted small">Import का पूरा रिजल्ट डैशबोर्ड के सबसे नीचे दिखाई देगा।</p></div></div><div id="waPanel" class="wa-panel"><div class="wa-head"><div><div class="eyebrow">ACCOUNT CONNECTION</div><h2 id="pairingTitle">MY WHATSAPP · PAIRING</h2></div><button class="btn" onclick="closeWA()">×</button></div><p id="waStatus" class="tag">Disconnected</p><p id="waAccount" class="muted small">Connect your own number.</p><form id="pairForm" onsubmit="pairWhatsApp(event)"><label class="small" id="pairPhoneLabel">Your WhatsApp number with country code</label><input id="pairPhone" type="tel" inputmode="numeric" placeholder="91XXXXXXXXXX" minlength="7" maxlength="15" required><button class="btn primary" style="width:100%">Get Pairing Code</button></form><div id="pairCodeBox" class="card hidden"><div class="eyebrow">PAIRING CODE</div><h1 id="pairCode" style="letter-spacing:7px;text-align:center"></h1><button class="btn" onclick="copyPairCode()">Copy code</button><p class="muted small">WhatsApp → Linked devices → Link a device → Link with phone number instead.</p></div><p id="pairMessage" class="muted small"></p><div class="row"><button class="btn danger" onclick="changeWhatsAppNumber()">Change WhatsApp Number</button><button class="btn" onclick="disconnectWA()">Log out</button></div></div></div><footer id="appFooter" class="hidden">♛ PRADEEP KMT · CREATOR STUDIO</footer>
 <script>
 let token=sessionStorage.getItem("pk_token")||"",me=null,groups=[],photos=[],contentCache={},bulkClass=null,manualPostRunning=false,aiPostRunning=false,manualPreviewObjectUrl=null,loginInProgress=false,galleryPreviewUrls=[];const $=id=>document.getElementById(id);
@@ -1661,22 +1663,108 @@ if(token)initApp();else{showLogin();checkFirstSetup();updateLoginButton();}
 function appNavigate(screen){
  const main=document.querySelector("#appView main.wrap");
  if(!main)return;
- const homeVisible=new Set(["overview"]);
- for(const el of Array.from(main.children)){
-  if(el.id==="appStatsScreen"||el.id==="appProfileScreen"){
-   el.hidden=true;el.style.removeProperty("display");continue;
-  }
-  const isHome=homeVisible.has(el.id)||el.classList.contains("quick-feature-section");
-  const isStatus=el.id==="importResultsSection";
-  el.style.display=(screen==="home"&&isHome)||isStatus?"":"none";
- }
+ const visibleHome=new Set(["overview","topPostingControls"]);
+ Array.from(main.children).forEach(el=>{
+  if(el.id==="appStatsScreen"||el.id==="appProfileScreen"){el.hidden=true;return;}
+  const show=screen==="home"&&(visibleHome.has(el.id)||el.classList.contains("quick-feature-section"));
+  el.hidden=!show;
+  el.style.display=show?"":"none";
+ });
  const stats=$("appStatsScreen"),profile=$("appProfileScreen");
  if(stats)stats.hidden=screen!=="stats";
  if(profile)profile.hidden=screen!=="profile";
- document.querySelectorAll(".app-nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.screen===screen));
- const copy=(from,to)=>{const a=$(from),b=$(to);if(a&&b)b.textContent=a.textContent;};
- copy("shayariCount","appStatShayari");copy("jokeCount","appStatJokes");copy("clearPhotoCount","appStatPhotos");copy("botQueueRemaining","appStatQueue");
+ document.querySelectorAll("#appView .app-nav-btn").forEach(btn=>{
+  btn.classList.toggle("active",btn.dataset.screen===screen);
+ });
+ const copy=(from,to)=>{const src=$(from),dst=$(to);if(src&&dst)dst.textContent=src.textContent;};
+ copy("shayariCount","appStatShayari");copy("jokeCount","appStatJokes");
+ copy("clearPhotoCount","appStatPhotos");copy("botQueueRemaining","appStatQueue");
  copy("accountTitle","appStatWaStatus");copy("accountInfo","appStatWaInfo");
  window.scrollTo({top:0,behavior:"smooth"});
 }
 </script><div class="vip-name-modal" id="vipNameModal" onclick="if(event.target===this)closeVipNameModal()"><div class="vip-name-card"><div class="vip-name-head"><div class="vip-name-crown">♛</div><div><div class="vip-name-title">VIP PROFILE NAME</div><div class="vip-name-sub">PRADEEP KMT • WHATSAPP CONTROL</div></div></div><div class="small muted">Selected WhatsApp account ka profile name yahin se update karein.</div><label class="vip-name-label" for="vipNameInput">NEW WHATSAPP NAME</label><input class="vip-name-input" id="vipNameInput" maxlength="25" autocomplete="off" placeholder="Enter profile name" oninput="updateVipNameCount()"><div class="vip-name-count"><span>Maximum 25 characters</span><span id="vipNameCount">0 / 25</span></div><div class="vip-name-note">WhatsApp ki official profile-name limit 25 characters hai. Is limit se bada naam WhatsApp accept nahi karega.</div><div class="vip-name-error" id="vipNameError"></div><div class="vip-name-actions"><button class="vip-name-cancel" onclick="closeVipNameModal()">CANCEL</button><button class="vip-name-save" id="vipNameSave" onclick="saveVipWhatsAppName()">♛ SAVE NAME</button></div></div></div></body></html>
+<style>
+
+/* Unified midnight navy + pale frosted glass app system */
+:root{color-scheme:dark!important}
+html,body{min-height:100%!important;background:#0b1730!important}
+body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#09152b 100%)!important;background-attachment:fixed!important;color:#edf3ff!important}
+#dashboardBackdrop{background:#0b1730!important;opacity:1!important}
+#dashboardBackdrop:after{background:radial-gradient(ellipse at 20% 0%,rgba(150,181,225,.12),transparent 48%),linear-gradient(145deg,rgba(8,19,40,.88),rgba(12,27,52,.94))!important}
+#dashboardBackdrop img{display:none!important;opacity:0!important}
+#appView{min-height:100dvh!important;background:transparent!important;color:#edf3ff!important}
+#appView>header{position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin:0 auto!important;width:min(100%,760px)!important;padding:12px 16px!important;border:0!important;border-bottom:1px solid rgba(222,236,255,.12)!important;border-radius:0!important;background:rgba(11,24,47,.68)!important;box-shadow:none!important;backdrop-filter:blur(22px)!important;-webkit-backdrop-filter:blur(22px)!important}
+#appView .brand{color:#f0f5ff!important;font-size:13px!important;letter-spacing:1.5px!important}
+#appView .brand i{background:rgba(214,230,255,.13)!important;border:1px solid rgba(231,241,255,.2)!important;color:#e9f2ff!important;box-shadow:none!important}
+#appView .brand b{color:#b9cbe4!important;-webkit-text-fill-color:#b9cbe4!important}
+#appView>header>.row{gap:5px!important}
+#appView>header .tag,#appView>header .photo-session-counter{font-size:9px!important}
+#appView>header .btn{padding:6px 9px!important;font-size:10px!important}
+#appView .wrap{width:min(100% - 28px,720px)!important;max-width:720px!important;margin:0 auto!important;padding:16px 0 112px!important}
+#appView #overview{padding:4px 0 0!important}
+#appView #dashboardEyebrow{font-size:8px!important;letter-spacing:1.6px!important;color:#a9bdd8!important}
+#appView #dashboardTitle{font-size:24px!important;line-height:1.15!important;color:#f2f6ff!important;margin:3px 0 5px!important}
+#appView #dashboardTitle span{color:#c2d2e8!important}
+#appView #dashboardDescription{font-size:10px!important;color:#a9bad1!important;margin:0 0 12px!important}
+#appView #overview>.grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;margin:10px 0!important}
+#appView #overview>.grid .stat{min-width:0!important;padding:10px 8px!important;border-radius:15px!important;background:rgba(225,237,255,.10)!important;border:1px solid rgba(232,242,255,.22)!important;color:#f1f6ff!important;box-shadow:inset 0 1px rgba(255,255,255,.08)!important;backdrop-filter:blur(18px)!important}
+#appView #overview>.grid .stat small{font-size:8px!important;letter-spacing:.8px!important;color:#b8c9df!important}
+#appView #overview>.grid .stat strong{font-size:16px!important;color:#f2f6ff!important}
+#appView #accountStatusCard{margin:9px 0 14px!important;padding:12px!important;border-radius:17px!important;background:rgba(225,237,255,.09)!important;border:1px solid rgba(232,242,255,.22)!important;color:#eef4ff!important;box-shadow:inset 0 1px rgba(255,255,255,.07)!important;backdrop-filter:blur(18px)!important}
+#appView #accountStatusCard .eyebrow{font-size:8px!important;color:#b8c9df!important}
+#appView #accountStatusCard h2,#appView #accountStatusCard .wa-profile-number{color:#f0f5ff!important}
+#appView #accountStatusCard .wa-profile-meta{color:#bfcee2!important}
+#appView .quick-feature-section{margin:14px 0 20px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#appView .quick-feature-section>.eyebrow{font-size:8px!important;color:#a9bdd8!important;letter-spacing:1.5px!important}
+#appView .quick-feature-section>h2{font-size:15px!important;color:#f1f6ff!important;margin:2px 0 9px!important}
+#appView .quick-feature-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+#appView .tool-photo-card{min-width:0!important;min-height:76px!important;height:76px!important;padding:8px 4px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;border-radius:15px!important;background:rgba(222,235,255,.105)!important;border:1px solid rgba(231,242,255,.23)!important;color:#edf4ff!important;box-shadow:inset 0 1px rgba(255,255,255,.09),0 5px 16px rgba(0,0,0,.12)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;overflow:hidden!important}
+#appView .tool-photo-card:active{transform:scale(.97)!important;background:rgba(225,238,255,.17)!important}
+#appView .quick-tile-icon{width:30px!important;height:30px!important;min-width:30px!important;flex:0 0 30px!important;border-radius:10px!important;display:grid!important;place-items:center!important;background:rgba(235,244,255,.13)!important;border:1px solid rgba(235,244,255,.18)!important;color:#edf4ff!important;box-shadow:none!important}
+#appView .quick-tile-icon span{font-size:15px!important;line-height:1!important;filter:grayscale(1)!important}
+#appView .tool-photo-copy{width:100%!important;min-width:0!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#appView .tool-photo-copy strong{display:block!important;width:100%!important;font-size:9px!important;line-height:1.15!important;font-weight:700!important;text-align:center!important;color:#edf4ff!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important}
+#appView .tool-photo-copy small{display:none!important}
+#appView .app-bottom-nav{position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:max(10px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;z-index:9999!important;width:min(440px,calc(100vw - 24px))!important;min-height:62px!important;display:flex!important;align-items:center!important;justify-content:space-around!important;gap:4px!important;padding:7px!important;margin:0!important;border:1px solid rgba(230,241,255,.25)!important;border-radius:24px!important;background:rgba(14,31,58,.82)!important;box-shadow:0 10px 30px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.1)!important;backdrop-filter:blur(26px) saturate(120%)!important;-webkit-backdrop-filter:blur(26px) saturate(120%)!important}
+#appView .app-nav-btn{flex:1!important;min-width:0!important;min-height:46px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;padding:4px 2px!important;border:0!important;border-radius:16px!important;background:transparent!important;color:#c1d0e4!important;box-shadow:none!important;opacity:1!important}
+#appView .app-nav-btn span{font-size:18px!important;line-height:20px!important;color:inherit!important}
+#appView .app-nav-btn small{display:block!important;font-size:9px!important;line-height:1.1!important;color:inherit!important;opacity:1!important;font-weight:650!important}
+#appView .app-nav-btn.active{background:rgba(223,237,255,.16)!important;color:#fff!important}
+#appView #appStatsScreen,#appView #appProfileScreen{color:#eef4ff!important}
+#appView .app-greeting h1,#appView .app-soft-card h2{color:#f2f6ff!important}
+#appView .app-kicker,#appView .app-section-label{color:#b6c8df!important}
+#appView .app-greeting p{color:#c0cee1!important}
+#appView .app-stat-card,#appView .app-soft-card,#appView .app-profile-card,#appView .app-setting-row{background:rgba(225,237,255,.10)!important;border:1px solid rgba(232,242,255,.2)!important;color:#eef4ff!important;box-shadow:inset 0 1px rgba(255,255,255,.07)!important;backdrop-filter:blur(18px)!important}
+#appView .app-stat-card small,#appView .app-stat-card strong,#appView .app-setting-row span{color:#eef4ff!important}
+#appView #topPostingControls{background:rgba(225,237,255,.09)!important;border:1px solid rgba(232,242,255,.2)!important;color:#eef4ff!important;border-radius:17px!important}
+#appView #topPostingControls *{color:#eaf2ff!important}
+#appView .notice{background:rgba(225,237,255,.08)!important;border:1px solid rgba(232,242,255,.18)!important;color:#c6d4e7!important}
+#appView #content,#appView #photos,#appView #automation,#appView #settings,#appView #importResultsSection,
+#appView .card:not(#accountStatusCard){background:rgba(222,235,255,.085)!important;border:1px solid rgba(231,242,255,.19)!important;color:#eef4ff!important;box-shadow:inset 0 1px rgba(255,255,255,.07)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important}
+#appView #content h2,#appView #photos h2,#appView #automation h2,#appView #settings h2,#appView #importResultsSection h2,
+#appView .card h3,#appView .card strong,#appView .card label{color:#f0f5ff!important}
+#appView #content .muted,#appView #photos .muted,#appView #automation .muted,#appView #settings .muted,#appView #importResultsSection .muted,
+#appView .card .muted{color:#c0cee1!important}
+#appView input:not([type=checkbox]):not([type=radio]):not([type=range]),#appView textarea,#appView select{background:rgba(232,241,255,.12)!important;border:1px solid rgba(230,241,255,.22)!important;color:#f2f6ff!important;border-radius:12px!important}
+#appView input::placeholder,#appView textarea::placeholder{color:#b1c1d7!important}
+#appView .btn.primary{background:rgba(205,222,245,.2)!important;border:1px solid rgba(231,241,255,.3)!important;color:#fff!important}
+#appView .btn:not(.primary):not(.danger){background:rgba(225,237,255,.1)!important;border:1px solid rgba(231,241,255,.22)!important;color:#edf4ff!important}
+#appView .btn.danger{background:rgba(170,190,218,.13)!important;border:1px solid rgba(231,241,255,.2)!important;color:#f1f5fc!important}
+#appView #importResultsSection{display:none!important}
+@media(max-width:480px){
+ #appView .wrap{width:calc(100% - 24px)!important;padding:13px 0 116px!important}
+ #appView>header{padding:10px 12px!important}
+ #appView .brand{font-size:11px!important}
+ #appView .brand i{width:34px!important;height:34px!important}
+ #appView #overview>.grid{gap:6px!important}
+ #appView #overview>.grid .stat{padding:8px 5px!important}
+ #appView #overview>.grid .stat strong{font-size:14px!important}
+ #appView .quick-feature-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}
+ #appView .tool-photo-card{height:72px!important;min-height:72px!important;padding:6px 2px!important;border-radius:13px!important}
+ #appView .quick-tile-icon{width:26px!important;height:26px!important;min-width:26px!important;flex-basis:26px!important}
+ #appView .quick-tile-icon span{font-size:13px!important}
+ #appView .tool-photo-copy strong{font-size:8px!important;line-height:1.12!important}
+}
+@media(prefers-reduced-motion:reduce){#appView .tool-photo-card{transition:none!important}}
+
+</style>
