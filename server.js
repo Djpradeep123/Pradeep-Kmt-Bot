@@ -699,12 +699,12 @@ async function getParticipatingGroups(uid,sock){
  try{return await task;}finally{groupListFetches.delete(uid);}
 }
 function buildReferenceTemplate(sample){
- return String(sample||"").replace(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu,"{W}");
+ return String(sample||"").replace(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu,"{W}");
 }
 function applyReferenceTemplate(content,template){
  const source=String(content||"").trim(),pattern=String(template||"").trim();
  if(!source||!pattern||!pattern.includes("{W}"))return source;
- const words=source.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)||[];
+ const words=source.match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu)||[];
  if(!words.length)return source;
  const parts=pattern.split("{W}"),slots=parts.length-1;
  const assigned=Array.from({length:slots},()=>[]);
