@@ -1833,6 +1833,16 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
 }
 </style>
 
+
+<style id="live-posting-settings-layout">
+#appView .top-posting-controls .posting-control-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important}
+#appView .live-posting-settings-btn{border:1px solid rgba(179,204,244,.30)!important;border-radius:8px!important;padding:5px 8px!important;background:rgba(194,214,245,.08)!important;color:#dbe8ff!important;font-size:8px!important;font-weight:800!important;letter-spacing:.4px!important;white-space:nowrap!important}
+#appView .posting-group-tools{display:flex!important;gap:6px!important;flex-wrap:wrap!important;margin:8px 0!important}
+#appView .posting-group-tools .btn{min-height:29px!important;padding:5px 9px!important;border-radius:8px!important;font-size:9px!important}
+#appView #featureModal_automation .feature-head h2{font-size:17px!important;letter-spacing:.8px!important}
+#appView #featureModal_automation .feature-body{overflow-y:auto!important;max-height:min(74vh,780px)!important}
+</style>
+
 </head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="pin" type="password" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" minlength="3" autocomplete="one-time-code" placeholder="3-Digit Login Code" aria-label="3-Digit Login Code" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
@@ -2220,7 +2230,7 @@ function schedulePostingGapSave(){
 function updatePostingButtons(){$("manualPostStatus").textContent=manualPostRunning?"Running":"Stopped";$("aiPostStatus").textContent=aiPostRunning?"Running":"Stopped";if($("manualQuickStatus"))$("manualQuickStatus").textContent=manualPostRunning?"RUNNING":"STOPPED";if($("aiQuickStatus"))$("aiQuickStatus").textContent=aiPostRunning?"RUNNING":"STOPPED";for(const id of ["manualStartBtn","manualStartQuickBtn"])if($(id))$(id).disabled=manualPostRunning;for(const id of ["manualStopBtn","manualStopQuickBtn"])if($(id))$(id).disabled=!manualPostRunning;for(const id of ["aiStartBtn","aiStartQuickBtn"])if($(id))$(id).disabled=aiPostRunning;for(const id of ["aiStopBtn","aiStopQuickBtn"])if($(id))$(id).disabled=!aiPostRunning;}
 async function togglePostingMode(mode,enabled){const oldManual=manualPostRunning,oldAI=aiPostRunning;const status=$(mode==="manual"?"manualPostStatus":"aiPostStatus");if(mode==="manual")manualPostRunning=enabled;else aiPostRunning=enabled;updatePostingButtons();if(status)status.textContent=enabled?"Starting…":"Stopping…";$("automationMessage").textContent=(mode==="manual"?"Manual":"AI")+" posting request sent to server…";try{const d=await api("/settings",{method:"PUT",body:JSON.stringify({autoPosting:{manualEnabled:manualPostRunning,aiEnabled:aiPostRunning,intervalSeconds:+$("postInterval").value,groupIds:checked("postGroups")}})});const saved=d.settings?.autoPosting||{};manualPostRunning=!!saved.manualEnabled;aiPostRunning=!!saved.aiEnabled;updatePostingButtons();if(status)status.textContent=enabled?(saved[mode==="manual"?"manualEnabled":"aiEnabled"]?"Start accepted · scheduler active":"Start was not saved"):"Stopped";$("automationMessage").textContent=(mode==="manual"?"Manual":"AI")+" setting saved by server. "+(enabled?"Scheduler is armed; check Termux for the first cycle.":"Posting stopped.");}catch(e){manualPostRunning=oldManual;aiPostRunning=oldAI;updatePostingButtons();if(status)status.textContent="Start failed: "+(e.message||"Server error");$("automationMessage").textContent="POSTING START ERROR: "+(e.message||"Server error");}}
 function updatePairingAccountLabels(){$("pairingTitle").textContent="MY WHATSAPP · CONNECTION";$("pairPhoneLabel").textContent="Enter your own WhatsApp number with country code";$("waAccount").textContent="Manage your own WhatsApp connection.";}
-const featureMeta={content:{title:"Shayari & Jokes Manager",desc:"Import and manage your content.",button:"Open Content Manager"},photos:{title:"Photo Studio",desc:"Manage your photo library and imports.",button:"Open Photo Studio"},aiPhotoContentSection:{title:"AI Photo Content",desc:"Manage AI-generated photo captions and format references.",button:"Open AI Photo Content"},automation:{title:"Automation & Publishing",desc:"Manage posting, groups and auto replies.",button:"Open Automation"},settings:{title:"Settings & Watermark",desc:"Manage watermark and Gemini configuration.",button:"Open Settings"}};
+const featureMeta={content:{title:"Shayari & Jokes Manager",desc:"Import and manage your content.",button:"Open Content Manager"},photos:{title:"Photo Studio",desc:"Manage your photo library and imports.",button:"Open Photo Studio"},aiPhotoContentSection:{title:"AI Photo Content",desc:"Manage AI-generated photo captions and format references.",button:"Open AI Photo Content"},automation:{title:"Live Posting Settings",desc:"Choose publishing groups, comment groups and posting comments.",button:"Open Live Posting Settings"},settings:{title:"Settings & Watermark",desc:"Manage watermark and Gemini configuration.",button:"Open Settings"}};
 function setupFeaturePopups(){
  const automationSection=$("automation");const manualStart=$("manualStartBtn"),manualStop=$("manualStopBtn"),aiStart=$("aiStartBtn"),aiStop=$("aiStopBtn");
  if(automationSection&&manualStart&&manualStop&&aiStart&&aiStop&&!$("dashboardPostingBar")){const bar=document.createElement("section");bar.id="dashboardPostingBar";bar.className="dashboard-posting-bar";bar.innerHTML='<div class="posting-bar-title">LIVE POSTING</div><div class="posting-bar-row"><span>MANUAL</span><div class="posting-bar-actions"></div><small id="manualQuickStatus">STOPPED</small></div><div class="posting-bar-row"><span>AI</span><div class="posting-bar-actions"></div><small id="aiQuickStatus">STOPPED</small></div>';const rows=bar.querySelectorAll(".posting-bar-row .posting-bar-actions");rows[0].append(manualStart,manualStop);rows[1].append(aiStart,aiStop);const quick=document.querySelector(".quick-feature-section");if(quick)quick.parentNode.insertBefore(bar,quick);else automationSection.parentNode.insertBefore(bar,automationSection);}
@@ -2292,7 +2302,50 @@ function openToolCard(id){
   if(el){const panel=el.closest(".card")||el;panel.scrollIntoView({behavior:"smooth",block:"start"});}
  });
 }
+
+function addPostingGroupTools(){
+ const specs=[["postGroups","posting"],["replyGroups","reply"]];
+ for(const [id,type] of specs){
+  const host=$(id);if(!host||$(" "+id+"Tools"))continue;
+  const row=document.createElement("div");row.id=id+"Tools";row.className="posting-group-tools";
+  row.innerHTML='<button type="button" class="btn" onclick="selectPostingGroups(\''+id+'\',true)">Select All</button><button type="button" class="btn" onclick="selectPostingGroups(\''+id+'\',false)">Clear</button><button type="button" class="btn" onclick="refreshPostingGroups()">Refresh</button>';
+  host.insertAdjacentElement("beforebegin",row);
+ }
+}
+function selectPostingGroups(id,selected){
+ const host=$(id);if(!host)return;
+ host.querySelectorAll('input[type="checkbox"]').forEach(box=>box.checked=selected);
+ if(id==="postGroups")updatePostingGroupCount();
+ if(id==="replyGroups")saveReplyGroupsLive();
+ scheduleAutomationAutoSave(180);
+}
+async function refreshPostingGroups(){
+ const msg=$("automationMessage");if(msg)msg.textContent="Refreshing WhatsApp groups…";
+ await loadGroups();
+ addPostingGroupTools();
+ if(msg)msg.textContent="WhatsApp groups refreshed.";
+}
+function connectLivePostingSettings(){
+ const top=$("topPostingControls"),modal=$("featureModal_automation");
+ const body=modal?.querySelector(".feature-body");
+ if(top){
+  const heading=top.querySelector(".posting-control-heading");
+  if(heading&&!heading.querySelector(".live-posting-settings-btn")){
+   const b=document.createElement("button");b.type="button";b.className="live-posting-settings-btn";b.textContent="GROUPS & COMMENTS ⚙";b.onclick=()=>openFeaturePopup("automation");heading.appendChild(b);
+  }
+ }
+ const title=modal?.querySelector(".feature-head h2");if(title)title.textContent="LIVE POSTING SETTINGS";
+ const subtitle=body?.querySelector(".muted.small");
+ if(subtitle)subtitle.textContent="All publishing groups, comment groups and posting comments are managed here. Changes save automatically.";
+ const automationCard=body?.querySelector(".posting-groups-card");
+ if(automationCard){const h=automationCard.querySelector("h3");if(h)h.textContent="MANUAL + AI POSTING GROUPS";}
+ const replyCard=body?.querySelector(".reply-groups-card");
+ if(replyCard){const h=replyCard.querySelector("h3");if(h)h.textContent="GROUP COMMENTS / AUTO REPLY";}
+ addPostingGroupTools();
+}
+
 setupFeaturePopups();
+connectLivePostingSettings();
 function setupTopPostingControls(){
  const main=document.querySelector("#appView main.wrap");
  const overview=document.querySelector("#overview");
@@ -2300,7 +2353,7 @@ function setupTopPostingControls(){
  const bar=document.createElement("section");
  bar.id="topPostingControls";
  bar.className="top-posting-controls";
- bar.innerHTML='<div class="posting-control-heading">POSTING CONTROLS</div><div class="posting-control-buttons"></div><div class="top-posting-gap"><label for="postInterval"><strong>POSTING GAP</strong><span id="postIntervalValue">0 SEC</span></label><input type="range" id="postInterval" min="0" max="20" step="1" value="0" oninput="updatePostIntervalLabel();schedulePostingGapSave()"></div>';
+ bar.innerHTML='<div class="posting-control-heading">LIVE POSTING <button type="button" class="live-posting-settings-btn" onclick="openFeaturePopup(\'automation\')">GROUPS &amp; COMMENTS ⚙</button></div><div class="posting-control-buttons"></div><div class="top-posting-gap"><label for="postInterval"><strong>POSTING GAP</strong><span id="postIntervalValue">0 SEC</span></label><input type="range" id="postInterval" min="0" max="20" step="1" value="0" oninput="updatePostIntervalLabel();schedulePostingGapSave()"></div>';
  const buttons=bar.querySelector(".posting-control-buttons");
  const labels={manualStartBtn:"START",manualStopBtn:"STOP",aiStartBtn:"AI START",aiStopBtn:"AI STOP"};
  for(const id of Object.keys(labels)){
