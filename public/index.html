@@ -1941,12 +1941,14 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
   <p class="muted small">Paste an example. AI learns only its line structure, spacing and emoji placement—not its words or ideas.</p>
   <textarea id="aiPhotoTextReference" rows="4" maxlength="12000" placeholder="Paste a sample Shayari or Joke…"></textarea>
   <button class="btn primary" type="button" onclick="saveAiPhotoTextReference()">Save Text Reference</button>
+  <button class="btn danger" type="button" onclick="clearAiPhotoTextReference()">Clear Text Reference</button>
  </div>
  <div class="card">
   <h4>Screenshot / Image Reference</h4>
   <p class="muted small">Choose a screenshot so AI can learn its writing format only.</p>
   <input id="aiPhotoImageReference" type="file" accept="image/jpeg,image/png,image/webp">
   <button class="btn primary" type="button" onclick="saveAiPhotoImageReference()">Save Image Reference</button>
+  <button class="btn danger" type="button" onclick="clearAiPhotoImageReference()">Clear Image Reference</button>
  </div>
  <div class="row">
   <button class="btn danger" type="button" onclick="clearAiPhotoReference()">Clear Reference</button>
@@ -2216,9 +2218,19 @@ async function saveAiPhotoImageReference(){
   $("aiPhotoImageReference").value="";$("aiPhotoReferenceStatus").textContent=d.message||"Image reference saved ✓";
  }catch(e){$("aiPhotoReferenceStatus").textContent=e.message;}
 }
+async function clearAiPhotoTextReference(){
+ if(!confirm("Clear only the saved Text Format Reference?"))return;
+ try{await api("/ai/photo-content",{method:"POST",body:JSON.stringify({action:"clear-text-reference"})});$("aiPhotoTextReference").value="";$("aiPhotoReferenceStatus").textContent="Text reference cleared.";}
+ catch(e){$("aiPhotoReferenceStatus").textContent=e.message;}
+}
+async function clearAiPhotoImageReference(){
+ if(!confirm("Clear only the saved Screenshot / Image Reference?"))return;
+ try{await api("/ai/photo-content",{method:"POST",body:JSON.stringify({action:"clear-image-reference"})});$("aiPhotoImageReference").value="";$("aiPhotoReferenceStatus").textContent="Image reference cleared.";}
+ catch(e){$("aiPhotoReferenceStatus").textContent=e.message;}
+}
 async function clearAiPhotoReference(){
- if(!confirm("Clear the saved AI Photo Content reference?"))return;
- try{await api("/ai/photo-content",{method:"POST",body:JSON.stringify({action:"clear-reference"})});$("aiPhotoTextReference").value="";$("aiPhotoReferenceStatus").textContent="Reference cleared.";}
+ if(!confirm("Clear ALL saved AI Photo Content references?"))return;
+ try{await api("/ai/photo-content",{method:"POST",body:JSON.stringify({action:"clear-reference"})});$("aiPhotoTextReference").value="";$("aiPhotoImageReference").value="";$("aiPhotoReferenceStatus").textContent="All references cleared.";}
  catch(e){$("aiPhotoReferenceStatus").textContent=e.message;}
 }
 async function loadSettings(){let s=await api("/settings");loadAiPhotoContentSettings();$("watermarkText").value=s.watermark||"Pradeep kmt";$("watermarkEnabled").checked=s.watermarkEnabled!==false;manualPostRunning=!!s.autoPosting?.manualEnabled;aiPostRunning=!!s.autoPosting?.aiEnabled;$("postInterval").value=s.autoPosting?.intervalSeconds??0;updatePostIntervalLabel();updatePostingButtons();$("autoReplyEnabled").checked=!!s.autoReply?.enabled;$("commentsInput").value=(s.autoReply?.comments||["Wow","Super","Nyc"]).join("\n");previewCommentsImport();}
