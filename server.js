@@ -735,9 +735,9 @@ async function scheduledPost(uid,mode){
      }
 
      if(aiCaptionType==="shayari"){
-      aiPrompt="Study the actual Gallery photo carefully. Write ORIGINAL Hindi shayari inspired by this exact photo. STRICT LENGTH: exactly 2 lines, each line 5–9 words maximum. Both lines must complete ONE clear thought: line 1 sets the feeling, line 2 gives it a meaningful emotional turn. Use simple, graceful, everyday Hindi—not difficult vocabulary. Make it specific to a visible detail or genuine mood in the photo. Natural rhythm is more important than rhyme; rhyme only if it happens effortlessly. No generic quote, filler, repeated idea, dramatic exaggeration, awkward word order or unrelated romance. Do not explain. Return only the two-line shayari.";
+      aiPrompt="Study the actual Gallery photo carefully. Write ORIGINAL Hindi shayari inspired by this exact photo. STRICT LENGTH: exactly 2 lines, each line 5–9 words maximum. Both lines must complete ONE clear thought: line 1 sets the feeling, line 2 gives it a meaningful emotional turn. Use simple, graceful, everyday Hindi—not difficult vocabulary. Make it specific to a visible detail or genuine mood in the photo. Natural rhythm is more important than rhyme; rhyme only if it happens effortlessly. No generic quote, filler, repeated idea, dramatic exaggeration, awkward word order or unrelated romance. Add 1–2 suitable shayari emojis such as 🥀❤️🌙✨ only where they naturally strengthen the feeling, preferably at a line ending. Do not scatter emojis after every few words or use joke emojis. Do not explain. Return only the two-line shayari.";
      }else{
-      aiPrompt="Study the actual Gallery photo carefully. Find the genuinely funny detail in this exact photo and write ONE original Hindi joke. STRICT LENGTH: exactly 2 short lines, 5–9 words per line maximum. Line 1 is a natural, believable setup; line 2 is a sharp, surprising punchline that clearly connects to the setup and photo. Use conversational Hindi that people actually say. The joke must make sense immediately and feel effortless. No random comparison, lecture, explanation, generic WhatsApp template, forced punchline or extra third line. If the photo is not actually funny, make a light witty observation rather than inventing a situation. Return only the two-line joke.";
+      aiPrompt="Study the actual Gallery photo carefully. Find the genuinely funny detail in this exact photo and write ONE original Hindi joke. STRICT LENGTH: exactly 2 short lines, 5–9 words per line maximum. Line 1 is a natural, believable setup; line 2 is a sharp, surprising punchline that clearly connects to the setup and photo. Use conversational Hindi that people actually say. The joke must make sense immediately and feel effortless. No random comparison, lecture, explanation, generic WhatsApp template, forced punchline or extra third line. If the photo is not actually funny, make a light witty observation rather than inventing a situation. Add 1–2 joke-appropriate emojis such as 😂🤣😜 only where the punchline naturally calls for them, preferably at a line ending. Do not scatter emojis after every few words or use romantic emojis. Return only the two-line joke.";
      }
     }
     aiPrompt+=referenceInstruction;
@@ -748,11 +748,11 @@ async function scheduledPost(uid,mode){
     // Second pass: edit for natural language, emotion and humour.
     let reviewPrompt="";
     if(aiCaptionType==="jokes"){
-     reviewPrompt="Edit like a sharp, natural Hindi comedy writer. Keep exactly 2 short lines, 5–9 words each. Make line 1 a clear setup and line 2 a genuinely funny, logical punchline tied to the photo. Read it as spoken Hindi: if it sounds written by a bot, awkward, confusing or not funny, rewrite it completely. Remove every unnecessary word. No explanation, no extra line, no generic meme phrase. Return only the final joke.\n\nDraft:\n"+draft;
+     reviewPrompt="Edit like a sharp, natural Hindi comedy writer. Keep exactly 2 short lines, 5–9 words each. Make line 1 a clear setup and line 2 a genuinely funny, logical punchline tied to the photo. Read it as spoken Hindi: if it sounds written by a bot, awkward, confusing or not funny, rewrite it completely. Remove every unnecessary word. No explanation, no extra line, no generic meme phrase. Preserve or add 1–2 natural joke-appropriate emojis (😂🤣😜) only where they improve the punchline; never force them after every few words. Return only the final joke.\n\nDraft:\n"+draft;
     }else if(aiCaptionType==="religious"){
-     reviewPrompt="Act as a thoughtful Hindi devotional editor. Improve this caption for the supplied religious photo. Keep it to exactly 2 or 3 short lines. Make every line respectful, sincere, meaningful and directly connected to what is visible. Avoid exaggerated claims, clichés and artificial language. Emojis are optional and should be used sparingly only if appropriate. Return only the final caption.\n\nDraft:\n"+draft;
+     reviewPrompt="Act as a thoughtful Hindi devotional editor. Improve this caption for the supplied religious photo. Keep it to exactly 2 or 3 short lines. Make every line respectful, sincere, meaningful and directly connected to what is visible. Avoid exaggerated claims, clichés and artificial language. Use 1–2 respectful devotional emojis such as 🙏🪔🌺 only when suitable, placed naturally at line endings; never force unrelated emojis. Return only the final caption.\n\nDraft:\n"+draft;
     }else{
-     reviewPrompt="Edit like a thoughtful Hindi poet, not a quote generator. Rewrite into exactly 2 short lines, 5–9 words each. Both lines must flow as one clear, emotionally honest thought connected to the photo. Use natural spoken Hindi with graceful wording and a fresh, memorable expression. Keep only words that add meaning. No clichés, forced rhyme, repeated sentiment, overdramatic language, confusing metaphor or invented relationship. If it does not sound natural when read aloud, rewrite it. Return only the two lines.\n\nDraft:\n"+draft;
+     reviewPrompt="Edit like a thoughtful Hindi poet, not a quote generator. Rewrite into exactly 2 short lines, 5–9 words each. Both lines must flow as one clear, emotionally honest thought connected to the photo. Use natural spoken Hindi with graceful wording and a fresh, memorable expression. Keep only words that add meaning. Include 1–2 fitting shayari emojis (🥀❤️🌙✨) at natural line endings, not after every few words. No clichés, forced rhyme, repeated sentiment, overdramatic language, confusing metaphor or invented relationship. If it does not sound natural when read aloud, rewrite it. Return only the two lines.\n\nDraft:\n"+draft;
     }
     if(referenceInstruction)reviewPrompt+=referenceInstruction;
     let reviewed="";
@@ -784,7 +784,7 @@ async function scheduledPost(uid,mode){
 
     if(isRepeated){
       termLog("WARN","Similar recent AI caption detected; requesting a fresh version · "+aiCaptionType);
-      const uniquePrompt="Write a completely different version for this exact photo. Do not reuse the wording, opening, emotional idea, joke setup or punchline from the recent captions below. Focus on a different visible detail or a genuinely different angle. Keep exactly 2 or 3 short lines, the same content type and natural Hindi quality. Make every word relevant to the photo. Return only the new caption.\\n\\nRecent captions to avoid:\\n"+history.slice(-12).join("\\n---\\n")+"\\n\\nCaption to replace:\\n"+caption;
+      const uniquePrompt="Write a completely different version for this exact photo. Do not reuse the wording, opening, emotional idea, joke setup or punchline from the recent captions below. Focus on a different visible detail or a genuinely different angle. Keep exactly 2 short lines, the same content type and natural Hindi quality. Make every word relevant to the photo. Include 1–2 fitting emojis for that content type at natural line endings; do not scatter them between words. Return only the new caption.\\n\\nRecent captions to avoid:\\n"+history.slice(-12).join("\\n---\\n")+"\\n\\nCaption to replace:\\n"+caption;
       try{
         const alternate=String(await geminiText(uid,uniquePrompt,buf,mimeFrom(photo))||"").trim();
         if(alternate)caption=alternate;
@@ -795,7 +795,7 @@ async function scheduledPost(uid,mode){
 
     // Apply the requested category-specific emoji after every two words.
     if(!referenceFormat){caption=String(caption).replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();}
-    termLog("INFO","AI caption quality-reviewed, checked for repetition and emoji-formatted · "+aiCaptionType+" · user "+uid);
+    termLog("INFO","AI caption quality-reviewed, checked for repetition and natural category-matched emojis · "+aiCaptionType+" · user "+uid);
     break;
    }catch(e){
     const blockedReasons=["PROHIBITED_CONTENT","SAFETY","BLOCKLIST","RECITATION","SPII"];
