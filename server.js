@@ -901,8 +901,7 @@ ${caption}`;
   termLog("ERROR",mode.toUpperCase()+" skipped selected group · bot not joined or group unavailable · "+groupId);
   return false;
  });
- // Mark this photo as processed BEFORE sending. A restart will not retry it.
- markAutoQueuePhotoProcessed(uid,photo);
+ // Keep photos available until delivery succeeds; successful posts are deleted below.
  let sent=0,failed=groups.length-eligible.length;
  for(const groupId of eligible){
   try{
@@ -915,6 +914,8 @@ ${caption}`;
   }
  }
  if(sent>0){
+  const photoDeleted=removePostedPhoto(uid,photo);
+  if(photoDeleted)termLog("INFO","Used photo permanently deleted from Photo Studio after successful posting · "+photo+" · user "+uid);
   if(mode==="ai"&&!aiCaptionVerbatim){
    const historySaved=readData(uid);
    historySaved.settings=historySaved.settings||{};
@@ -948,9 +949,9 @@ ${caption}`;
    }
   }
  }else{
-  logPostSkip(uid,mode,"This photo failed for all selected groups and was removed from Auto Posting Queue. It remains in Gallery; no retry will occur.");
+  logPostSkip(uid,mode,"Photo delivery failed for all selected groups. The photo was not used and remains available for retry.");
  }
- termLog("OK",mode.toUpperCase()+" posting cycle finished · accepted "+sent+" groups · failed "+failed+" · photo kept in Gallery and removed from Auto Posting Queue · user "+uid);
+ termLog("OK",mode.toUpperCase()+" posting cycle finished · accepted "+sent+" groups · failed "+failed+" · used photo deleted after successful delivery · user "+uid);
 }
 async function normalizeWhatsAppImage(input){
  let source=Buffer.isBuffer(input)?input:Buffer.from(input);
@@ -1425,10 +1426,10 @@ app.post("/api/post/send",async(req,res)=>{
  try{const groups=await getParticipatingGroups(req.controlUserId,sock);if(!groups[groupId])return res.status(403).json({ok:false,error:"Not a member of this group."});
  const d=readData(req.controlUserId),postFormat=getSharedPostFormat(),formattedText=postFormat?applySelfChatFormat(text,postFormat):text,wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");const caption=[formattedText,wm].filter(Boolean).join("\n\n");
  let deleted=false,deletedContent=false;
- if(imageName){const file=path.join(galleryDir(req.controlUserId),imageName);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});await sock.sendMessage(groupId,{image:await normalizeWhatsAppImage(fs.readFileSync(file)),caption});
-  const matched=(d.shayari||[]).find(x=>x.text===text)||(d.jokes||[]).find(x=>x.text===text);
-  deleted=removePostedPhoto(req.controlUserId,imageName);if(matched)deletedContent=removePostedLibraryItem(req.controlUserId,matched.id);
- }else await sock.sendMessage(groupId,{text:caption});
+ const matched=[...(d.shayari||[]),...(d.jokes||[])].find(x=>(typeof x==="string"?x:x?.text)===text);
+ if(imageName){const file=path.join(galleryDir(req.controlUserId),imageName);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});await sock.sendMessage(groupId,{image:await normalizeWhatsAppImage(fs.readFileSync(file)),caption});deleted=removePostedPhoto(req.controlUserId,imageName);}
+ else await sock.sendMessage(groupId,{text:caption});
+ if(matched){if(typeof matched==="object"&&matched.id)deletedContent=removePostedLibraryItem(req.controlUserId,matched.id);else{const latest=readData(req.controlUserId);for(const type of ["shayari","jokes"]){const list=latest[type]||[];const idx=list.findIndex(x=>(typeof x==="string"?x:x?.text)===text);if(idx>=0){list.splice(idx,1);deletedContent=true;break;}}if(deletedContent)writeData(req.controlUserId,latest);}}
  res.json({ok:true,message:"Message sent.",deleted,deletedContent});}catch(e){res.status(502).json({ok:false,error:e.message});}
 });
 app.get("/api/settings",(req,res)=>res.json(readData(req.controlUserId).settings||{}));
