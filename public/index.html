@@ -1919,4 +1919,62 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
 #appView #featureModal_photos .feature-dialog .photo-import-copy strong{color:#f3f7ff!important}
 #appView #featureModal_photos .feature-dialog .photo-import-copy span,#appView #featureModal_photos .feature-dialog .photo-import-copy small{color:#c4d2e6!important}
 #appView #featureModal_photos .feature-dialog .photo-library-footer{background:rgba(190,211,240,.105)!important;color:#f3f7ff!important}
+
+/* Universal compact popup layout v2 — mobile-first, preserve access to every control */
+@media(max-width:600px){
+ #appView .feature-modal,#appView .import-modal{padding:7px!important;align-items:center!important;justify-content:center!important}
+ #appView .feature-dialog,#appView .import-dialog{
+  width:100%!important;max-width:100%!important;max-height:calc(100dvh - 24px)!important;
+  padding:9px!important;border-radius:16px!important;overflow-x:hidden!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+ }
+ #appView .feature-head,#appView .import-modal-head{
+  position:sticky!important;top:-9px!important;z-index:20!important;
+  padding:3px 2px 7px!important;margin:0 0 7px!important;gap:7px!important;
+ }
+ #appView .feature-head h2,#appView .import-modal-head h2{font-size:16px!important;line-height:1.15!important;margin:0!important}
+ #appView .feature-head button,#appView .import-modal-head button{min-height:32px!important;padding:5px 9px!important;font-size:11px!important}
+ #appView .feature-body{padding:0!important}
+ #appView .feature-body>.card,#appView .feature-dialog .card,#appView .import-dialog .card{
+  padding:9px!important;margin:0 0 7px!important;border-radius:12px!important;min-width:0!important
+ }
+ #appView .feature-dialog h3,#appView .feature-dialog h4,#appView .import-dialog h3,#appView .import-dialog h4{
+  font-size:13px!important;line-height:1.2!important;margin:3px 0 6px!important
+ }
+ #appView .feature-dialog p,#appView .import-dialog p{
+  font-size:10.5px!important;line-height:1.3!important;margin:3px 0 6px!important
+ }
+ #appView .feature-dialog label,#appView .import-dialog label{font-size:11px!important;margin-bottom:3px!important}
+ #appView .feature-dialog input:not([type=checkbox]):not([type=file]),
+ #appView .feature-dialog select,#appView .feature-dialog textarea,
+ #appView .import-dialog input:not([type=checkbox]):not([type=file]),
+ #appView .import-dialog select,#appView .import-dialog textarea{
+  min-height:34px!important;padding:7px 9px!important;font-size:12px!important;border-radius:9px!important
+ }
+ #appView .feature-dialog textarea,#appView .import-dialog textarea{min-height:72px!important;max-height:110px!important}
+ #appView .feature-dialog button,#appView .import-dialog button{
+  min-height:32px!important;padding:6px 10px!important;font-size:11px!important;border-radius:9px!important
+ }
+ #appView .feature-dialog .two,#appView .import-dialog .two{gap:7px!important}
+ #appView .feature-dialog .grid,#appView .import-dialog .grid{gap:7px!important}
+ #appView .feature-dialog .eyebrow,#appView .import-dialog .eyebrow{font-size:8px!important;letter-spacing:1.4px!important}
+ #appView .feature-dialog .muted,#appView .import-dialog .muted{font-size:10px!important}
+ #appView .feature-dialog .checks{max-height:145px!important;padding:6px!important;gap:5px!important}
+ #appView .feature-dialog .checks label{font-size:10px!important}
+ #appView .feature-dialog .feature-body>*:last-child,#appView .import-dialog>*:last-child{margin-bottom:0!important}
+ #appView .feature-dialog .photo-import-workspace{gap:6px!important}
+ #appView .feature-dialog .photo-import-row{padding:7px!important;gap:4px!important}
+ #appView .feature-dialog #aiPhotoContentCard{padding:9px!important;margin-top:6px!important}
+ #appView .feature-dialog #aiPhotoContentCard .card{padding:8px!important;margin-bottom:6px!important}
+ #appView .feature-dialog #aiPhotoContentCard h4{font-size:13px!important}
+ #appView .feature-dialog #aiPhotoContentCard p{font-size:10px!important;line-height:1.28!important}
+ #appView .feature-dialog #aiPhotoContentCard textarea{min-height:58px!important}
+ #appView .feature-dialog .photo-library-footer{padding:6px 8px!important;min-height:36px!important}
+}
+/* Compact desktop/tablet popups too */
+@media(min-width:601px){
+ #appView .feature-dialog,#appView .import-dialog{max-height:88vh!important;padding:12px!important}
+ #appView .feature-dialog .card,#appView .import-dialog .card{padding:11px!important;margin-bottom:8px!important}
+ #appView .feature-dialog h3,#appView .feature-dialog h4,#appView .import-dialog h3,#appView .import-dialog h4{font-size:14px!important}
+}
 </style>
