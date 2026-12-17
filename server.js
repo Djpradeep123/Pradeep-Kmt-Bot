@@ -236,19 +236,15 @@ function addEmojiAfterWordPairs(text,kind="shayari",mood=""){
   religious:["🙏","🪔","🌺","✨","🌼","🕉️","🌸","💐","🛕"]
  };
  const m=String(mood||"").toLowerCase();
- let moodPalette=null;
- if(/love|romance|romantic|मोहब्बत|प्यार|प्रेम/.test(m)){
-  moodPalette=kind==="jokes"?["😂","🥰","😉","🤣","❤️","😜","💘","🤭"]:["❤️","🥰","🌹","💞","🫶","✨","💖","😉","💕","🌷"];
- }else if(/sad| दुख|दर्द|उदास|गम|विरह|breakup|heart.?break/.test(m)){
-  moodPalette=kind==="jokes"?["😅","🙃","🤭","😂"]:["🥀","💔","😔","🌧️","🖤","✨","🌙","🤍"];
- }else if(/attitude|swag|royal|bold|dabangg/.test(m)){
-  moodPalette=kind==="jokes"?["😎","😂","😏","🤣"]:["😎","🔥","👑","✨","⚡","🖤"];
- }else if(/motivat|inspir|success|मेहनत|हौसला|जीत/.test(m)){
-  moodPalette=kind==="jokes"?["😄","😂","💪","😜"]:["💪","🔥","🌟","✨","🚀","🏆"];
- }else if(/fun|comedy|funny|मस्ती|हंसी|खुशी|happy|joy/.test(m)){
-  moodPalette=kind==="jokes"?["😂","🤣","😜","🤭","😆","🙈"]:["😄","😉","✨","🌸","💛","🦋","🥰"];
- }
- const palette=kind==="religious"?base.religious:(moodPalette||base[kind]||base.shayari);
+ const moodPalettes=[];
+ const isJoke=kind==="jokes";
+ if(/love|romance|romantic|मोहब्बत|प्यार|प्रेम/.test(m))moodPalettes.push(...(isJoke?["🥰","😉","❤️","💘"]:["❤️","🥰","🌹","💞","🫶","💖","💕"]));
+ if(/sad|दुख|दर्द|उदास|गम|विरह|breakup|heart.?break/.test(m))moodPalettes.push(...(isJoke?["😅","🙃","🤭"]:["🥀","💔","😔","🌧️","🖤","🌙"]));
+ if(/attitude|swag|royal|bold|dabangg/.test(m))moodPalettes.push(...(isJoke?["😎","😏","😂"]:["😎","🔥","👑","⚡","🖤"]));
+ if(/motivat|inspir|success|मेहनत|हौसला|जीत/.test(m))moodPalettes.push(...(isJoke?["😄","💪","😜"]:["💪","🔥","🌟","🚀","🏆"]));
+ if(/fun|comedy|funny|मस्ती|हंसी|खुशी|happy|joy/.test(m))moodPalettes.push(...(isJoke?["😂","🤣","😜","🤭","😆","🙈"]:["😄","😉","✨","💛","🦋","🥰"]));
+ const moodPalette=[...new Set(moodPalettes)];
+ const palette=kind==="religious"?base.religious:(moodPalette.length?moodPalette:(base[kind]||base.shayari));
  let pair=0;
  return String(text||"").split("\n").map(line=>{
   const words=line.trim().split(/\s+/).filter(Boolean);
