@@ -877,6 +877,12 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
  #featureModal_photos #galleryMessage{font-size:10px!important;padding:5px 7px!important;margin:4px 0!important}
  #featureModal_photos #galleryCountOnly{font-size:10px!important;padding:4px 0!important}
 }
+</style><style>
+#aiPhotoContentCard{margin-top:14px;border:1px solid rgba(145,174,226,.25);background:linear-gradient(145deg,rgba(30,49,83,.82),rgba(15,28,52,.9))}
+#aiPhotoContentCard textarea,#aiPhotoContentCard select,#aiPhotoContentCard input[type=file]{width:100%;margin:8px 0 12px}
+#aiPhotoContentCard .card{margin:10px 0;padding:13px;background:rgba(6,15,31,.28)}
+#aiPhotoContentCard h4{margin:0 0 6px;color:#eef4ff}
+#aiPhotoContentCard .row{align-items:center;flex-wrap:wrap}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="pin" type="password" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" minlength="3" autocomplete="one-time-code" placeholder="3-Digit Login Code" aria-label="3-Digit Login Code" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
@@ -918,7 +924,35 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
  </div>
  <div class="photo-library-footer"><span>LIBRARY <strong id="clearPhotoCount">0</strong> PHOTOS</span><button class="btn danger" id="clearGalleryBtn" type="button" onclick="clearGallery()">Clear Library</button></div>
 </div>
-<div id="galleryProgress" class="card hidden"><div class="row" style="justify-content:space-between"><strong>Upload progress</strong><strong id="galleryPercent">0%</strong></div><div class="gallery-progress-track"><div id="galleryProgressBar" class="gallery-progress-bar"></div></div><div class="grid" style="margin-top:10px"><div class="stat"><small>TOTAL</small><strong id="galleryTotal">0</strong></div><div class="stat"><small>SAVED</small><strong id="galleryUploaded">0</strong></div><div class="stat"><small>REJECTED</small><strong id="galleryRejected">0</strong></div><div class="stat"><small>DUPLICATES</small><strong id="galleryDuplicates">0</strong></div></div><p id="galleryProgressStatus" class="muted small">Preparing photos…</p></div><p id="galleryMessage" class="muted small"></p><div id="galleryCountOnly" class="muted small">Photo previews are hidden. Only the total library count is shown.</div></section>
+<div id="galleryProgress" class="card hidden"><div class="row" style="justify-content:space-between"><strong>Upload progress</strong><strong id="galleryPercent">0%</strong></div><div class="gallery-progress-track"><div id="galleryProgressBar" class="gallery-progress-bar"></div></div><div class="grid" style="margin-top:10px"><div class="stat"><small>TOTAL</small><strong id="galleryTotal">0</strong></div><div class="stat"><small>SAVED</small><strong id="galleryUploaded">0</strong></div><div class="stat"><small>REJECTED</small><strong id="galleryRejected">0</strong></div><div class="stat"><small>DUPLICATES</small><strong id="galleryDuplicates">0</strong></div></div><p id="galleryProgressStatus" class="muted small">Preparing photos…</p></div><p id="galleryMessage" class="muted small"></p>
+<div class="card" id="aiPhotoContentCard">
+ <h3>🎨 AI Photo Content</h3>
+ <p class="muted small">Choose what AI creates for photos used in AI Posting. The selected gallery photo remains the main inspiration.</p>
+ <label class="small" for="aiPhotoContentMode">Content mode</label>
+ <select id="aiPhotoContentMode" class="input">
+  <option value="shayari">🌹 Only Shayari</option>
+  <option value="jokes">😂 Only Jokes</option>
+  <option value="mix">🌹😂 Mix Mode</option>
+ </select>
+ <button class="btn primary" type="button" onclick="saveAiPhotoContentMode()">Save Content Mode</button>
+ <div class="card">
+  <h4>Text Format Reference</h4>
+  <p class="muted small">Paste an example. AI learns only its line structure, spacing and emoji placement—not its words or ideas.</p>
+  <textarea id="aiPhotoTextReference" rows="4" maxlength="12000" placeholder="Paste a sample Shayari or Joke…"></textarea>
+  <button class="btn primary" type="button" onclick="saveAiPhotoTextReference()">Save Text Reference</button>
+ </div>
+ <div class="card">
+  <h4>Screenshot / Image Reference</h4>
+  <p class="muted small">Choose a screenshot so AI can learn its writing format only.</p>
+  <input id="aiPhotoImageReference" type="file" accept="image/jpeg,image/png,image/webp">
+  <button class="btn primary" type="button" onclick="saveAiPhotoImageReference()">Save Image Reference</button>
+ </div>
+ <div class="row">
+  <button class="btn danger" type="button" onclick="clearAiPhotoReference()">Clear Reference</button>
+  <span id="aiPhotoReferenceStatus" class="muted small">Loading settings…</span>
+ </div>
+</div>
+<div id="galleryCountOnly" class="muted small">Photo previews are hidden. Only the total library count is shown.</div></section>
 <section id="automation" class="card"><div class="eyebrow">AUTOMATION WORKSPACE</div><h2>Auto Posting & Auto Reply</h2><p class="muted small">Separate group selection for posting and replies.</p><div class="two"><div class="card"><h3>Manual Posting</h3><p class="small muted">Uses your imported Shayari/Jokes with gallery photos. After a successful post, the used text is removed; photos stay in your gallery for reuse.</p><div class="row"><button class="btn primary" id="manualStartBtn" onclick="togglePostingMode('manual',true)">Start Manual</button><button class="btn danger" id="manualStopBtn" onclick="togglePostingMode('manual',false)">Stop Manual</button></div><p id="manualPostStatus" class="small muted">Stopped</p></div><div class="card"><h3>AI Posting</h3><p class="small muted">AI checks each photo and creates a matching Hindi Shayari or Joke. Photos stay in your gallery for reuse after successful posts.</p><div class="row"><button class="btn primary" id="aiStartBtn" onclick="togglePostingMode('ai',true)">Start AI</button><button class="btn danger" id="aiStopBtn" onclick="togglePostingMode('ai',false)">Stop AI</button></div><p id="aiPostStatus" class="small muted">Stopped</p></div></div><div class="card"><h3>Live Posting Controls</h3><label class="small" for="postInterval">Real-time gap between posting cycles: <strong><output id="postIntervalValue">1 second</output></strong></label><input type="range" id="postInterval" min="0" max="20" step="1" value="0" oninput="updatePostIntervalLabel()"><p class="small muted">0 = no extra wait; next cycle starts immediately after the current cycle finishes. 1–20 = exact seconds of wait after the current cycle finishes. If Manual and AI both run, they take turns.</p><p class="small muted">Live Posting Groups · changes apply from the next post</p><div id="postGroups" class="checks"></div><button class="btn primary" type="button" onclick="saveAutomation()">Apply Live Posting Changes</button></div><div class="card"><h3>Auto Reply / Comments</h3><label><input type="checkbox" id="autoReplyEnabled"> Enable Auto Reply</label><p class="small muted">Replies to Shayari-like posts in selected groups, 3 of every 10 eligible posts.</p><div id="replyGroups" class="checks"></div><label class="small">Comments (one per line)</label><textarea id="commentsInput" rows="5" oninput="previewCommentsImport()">Wow
 Super
 Nyc</textarea><div class="row"><button class="btn danger" id="clearCommentsBtn" type="button" onclick="clearOldComments()">♲ Clear Old Comments</button></div><p id="commentImportStats" class="muted small">Detected: 3 · Ready: 3 · Duplicates: 0 · Rejected: 0</p></div></div><div class="row"><button class="btn primary" onclick="saveAutomation()">Save Automation Settings</button><button class="btn" onclick="loadGroups()">Refresh Groups</button></div><p id="automationMessage" class="muted small"></p>
@@ -1149,7 +1183,39 @@ function saveReplyGroupsLive(){
  });
  replyGroupSaveQueue.catch(e=>{if(msg)msg.textContent="Auto Reply group save failed: "+(e.message||e);});
 }
-async function loadSettings(){let s=await api("/settings");$("watermarkText").value=s.watermark||"Pradeep kmt";$("watermarkEnabled").checked=s.watermarkEnabled!==false;manualPostRunning=!!s.autoPosting?.manualEnabled;aiPostRunning=!!s.autoPosting?.aiEnabled;$("postInterval").value=s.autoPosting?.intervalSeconds??0;updatePostIntervalLabel();updatePostingButtons();$("autoReplyEnabled").checked=!!s.autoReply?.enabled;$("commentsInput").value=(s.autoReply?.comments||["Wow","Super","Nyc"]).join("\n");previewCommentsImport();}
+
+async function loadAiPhotoContentSettings(){
+ try{
+  const d=await api("/settings"),cfg=d.autoPosting||{};
+  $("aiPhotoContentMode").value=["shayari","jokes","mix"].includes(cfg.aiContentMode)?cfg.aiContentMode:"mix";
+  $("aiPhotoReferenceStatus").textContent=cfg.aiReferenceFormat?"Reference saved ✓":"No reference saved";
+ }catch(e){$("aiPhotoReferenceStatus").textContent=e.message;}
+}
+async function saveAiPhotoContentMode(){
+ const mode=$("aiPhotoContentMode").value;
+ try{await api("/ai/photo-content",{method:"POST",body:JSON.stringify({action:"mode",mode})});$("aiPhotoReferenceStatus").textContent="Content mode saved ✓";}
+ catch(e){$("aiPhotoReferenceStatus").textContent=e.message;}
+}
+async function saveAiPhotoTextReference(){
+ const sample=$("aiPhotoTextReference").value.trim();if(!sample){$("aiPhotoReferenceStatus").textContent="Paste a text example first.";return;}
+ try{const d=await api("/ai/photo-content",{method:"POST",body:JSON.stringify({action:"text-reference",sample})});$("aiPhotoTextReference").value="";$("aiPhotoReferenceStatus").textContent=d.message||"Text reference saved ✓";}
+ catch(e){$("aiPhotoReferenceStatus").textContent=e.message;}
+}
+async function saveAiPhotoImageReference(){
+ const file=$("aiPhotoImageReference").files?.[0];if(!file){$("aiPhotoReferenceStatus").textContent="Choose an image first.";return;}
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>8*1024*1024){$("aiPhotoReferenceStatus").textContent="Use JPG, PNG or WEBP up to 8 MB.";return;}
+ try{
+  const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error("Could not read image."));r.readAsDataURL(file);});
+  const d=await api("/ai/photo-content",{method:"POST",body:JSON.stringify({action:"image-reference",data})});
+  $("aiPhotoImageReference").value="";$("aiPhotoReferenceStatus").textContent=d.message||"Image reference saved ✓";
+ }catch(e){$("aiPhotoReferenceStatus").textContent=e.message;}
+}
+async function clearAiPhotoReference(){
+ if(!confirm("Clear the saved AI Photo Content reference?"))return;
+ try{await api("/ai/photo-content",{method:"POST",body:JSON.stringify({action:"clear-reference"})});$("aiPhotoTextReference").value="";$("aiPhotoReferenceStatus").textContent="Reference cleared.";}
+ catch(e){$("aiPhotoReferenceStatus").textContent=e.message;}
+}
+async function loadSettings(){let s=await api("/settings");loadAiPhotoContentSettings();$("watermarkText").value=s.watermark||"Pradeep kmt";$("watermarkEnabled").checked=s.watermarkEnabled!==false;manualPostRunning=!!s.autoPosting?.manualEnabled;aiPostRunning=!!s.autoPosting?.aiEnabled;$("postInterval").value=s.autoPosting?.intervalSeconds??0;updatePostIntervalLabel();updatePostingButtons();$("autoReplyEnabled").checked=!!s.autoReply?.enabled;$("commentsInput").value=(s.autoReply?.comments||["Wow","Super","Nyc"]).join("\n");previewCommentsImport();}
 let geminiKeyListRevision=0;
 async function loadGeminiKeyStatus(){const revision=geminiKeyListRevision;try{const d=await api("/gemini/key");if(revision!==geminiKeyListRevision)return;$("geminiKeyStatus").textContent=d.keyCount+" / 10 API Keys saved · "+(d.activated?"Verified key available":d.configured?"Verify the saved keys":"No key configured");$("geminiKeyError").textContent=d.lastError?"Last API error ("+(d.lastHttpStatus||"runtime")+"): "+d.lastError:"";renderGeminiKeyList(d.keys||[]);}catch(e){if(revision===geminiKeyListRevision)$("geminiKeyStatus").textContent=e.message;}}
 function renderGeminiKeyList(keys){const el=$("geminiKeyList");if(!el)return;if(!keys.length){el.textContent="No Gemini API Keys added yet.";return;}el.innerHTML=keys.map((k,i)=>{const st=k.status==="quota"?"QUOTA / LIMIT":k.status==="error"?"ERROR":k.status==="active"?"VERIFIED":"ADDED · VERIFY";const detail=k.quotaUntil?"Retry after "+new Date(k.quotaUntil).toLocaleString():k.lastError||"";return "<div class='card gemini-slot' style='border:1px solid #65738a66;border-radius:18px;box-shadow:0 10px 22px #0006'><div class='row'><strong>GEMINI API KEY "+(i+1)+"</strong><span class='tag'>"+st+"</span></div><small class='muted'>"+esc(k.masked||"••••")+"</small><p class='muted small'>"+esc(detail)+"</p><button class='btn danger' onclick='removeGeminiKey("+JSON.stringify(k.id)+")'>Remove Key</button></div>";}).join("");}
