@@ -102,7 +102,20 @@ function userDir(uid){return path.join(USERS_DIR,uid);}
 function userDataFile(uid){return path.join(userDir(uid),"data.json");}
 function galleryDir(uid){return path.join(userDir(uid),"uploads");}
 function ensureUserFiles(uid){fs.mkdirSync(galleryDir(uid),{recursive:true});if(!fs.existsSync(userDataFile(uid)))fs.writeFileSync(userDataFile(uid),JSON.stringify({shayari:[],jokes:[],settings:{watermark:"Pradeep kmt",watermarkEnabled:true,autoPosting:{enabled:false,manualEnabled:false,aiEnabled:false,intervalSeconds:0,groupIds:[]},autoReply:{enabled:false,groupIds:[],comments:["Wow","Super","Nyc"]},commentGroups:[]}},null,2));}
-function readData(uid){ensureUserFiles(uid);try{const d=JSON.parse(fs.readFileSync(userDataFile(uid),"utf8"));delete d.trash;return d;}catch{return {shayari:[],jokes:[],settings:{}};}}
+function readData(uid){
+ ensureUserFiles(uid);
+ try{
+  const d=JSON.parse(fs.readFileSync(userDataFile(uid),"utf8"));delete d.trash;
+  d.shayari=Array.isArray(d.shayari)?d.shayari:[];
+  const legacyJokes=Array.isArray(d.jokes)?d.jokes:[];
+  if(legacyJokes.length){
+   const seen=new Set(d.shayari.map(x=>normalizeImportedText(typeof x==="string"?x:x?.text||x?.content||"")).filter(Boolean));
+   for(const item of legacyJokes){const value=typeof item==="string"?item:item?.text||item?.content||"";const key=normalizeImportedText(value);if(value.trim()&&(!key||!seen.has(key))){d.shayari.push(typeof item==="string"?{id:id(),text:item,createdAt:new Date().toISOString()}:item);if(key)seen.add(key);}}
+   d.jokes=[];fs.writeFileSync(userDataFile(uid),JSON.stringify(d,null,2));
+  }
+  d.jokes=[];return d;
+ }catch{return {shayari:[],jokes:[],settings:{}};}
+}
 function writeData(uid,d){ensureUserFiles(uid);delete d.trash;const p=userDataFile(uid),t=p+".tmp";fs.writeFileSync(t,JSON.stringify(d,null,2));fs.renameSync(t,p);}
 function auth(req,res,next){
  const token=req.headers.authorization?.replace(/^Bearer\s+/i,"")||req.headers.cookie?.split(";").map(x=>x.trim()).find(x=>x.startsWith("pk_session="))?.slice(11);
@@ -431,8 +444,7 @@ function importTextContent(uid,entries){
   if(duplicate){result.duplicates++;continue;}
   const type=classifyImportedText(item);
   if(type==="unclassified"){result.unclassified++;continue;}
-  if(type==="shayari")d.shayari.push(item);
-  else if(type==="jokes")d.jokes.push(item);
+  if(type==="shayari"||type==="jokes")d.shayari.push(item);
   else if(type==="comments"){
    if(item.length>180){result.unclassified++;continue;}
    if(comments.length>=1000){result.failed++;continue;}
@@ -455,7 +467,7 @@ async function handleSelfChatTextDocumentImport(uid,m,sock){
   if(!Buffer.isBuffer(raw)||!raw.length||raw.length>selfChatTextImportMaxBytes)throw new Error("TXT file is empty or exceeds 3 MB.");
   const entries=splitImportedText(raw.toString("utf8"));
   const counts=importTextContent(uid,entries);
-  const lines=["📄 *TXT CONTENT IMPORT REPORT*","🌹 Shayari added: *"+counts.shayari+"*","😂 Jokes added: *"+counts.jokes+"*","💬 Comments added: *"+counts.comments+"*","♻️ Exact / close duplicates skipped: *"+counts.duplicates+"*","❔ Unclassified (not added): *"+counts.unclassified+"*"];
+  const lines=["📄 *TXT CONTENT IMPORT REPORT*","✍️ Shayari + Jokes added: *"+(counts.shayari+counts.jokes)+"*","💬 Comments added: *"+counts.comments+"*","♻️ Exact / close duplicates skipped: *"+counts.duplicates+"*","❔ Unclassified (not added): *"+counts.unclassified+"*"];
   if(counts.failed)lines.push("⚠️ Failed: *"+counts.failed+"*");
   lines.push("📚 Total entries checked: *"+entries.length+"*","🛡️ पुराना content सुरक्षित रखा गया; केवल नए entries जोड़े गए।");
   const report=lines.join("\n");
@@ -704,18 +716,11 @@ async function scheduledPost(uid,mode){
  const processedPhotos=Array.isArray(cfg.autoQueueProcessedPhotos)?cfg.autoQueueProcessedPhotos:[];
  const photos=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)&&!processedPhotos.includes(n));
  if(!photos.length){stopPostingMode(uid,mode,"Auto Posting Queue is empty. Previously processed photos remain safely in Gallery. Add new photos to continue.");return;}
- const manualItems=[
- ...(data.shayari||[]).map((x,index)=>({
+ const manualItems=(data.shayari||[]).map((x,index)=>({
   id:x&&typeof x==="object"?x.id:null,
   text:typeof x==="string"?x:(x&&typeof x.text==="string"?x.text:""),
   type:"shayari",sourceIndex:index
- })),
- ...(data.jokes||[]).map((x,index)=>({
-  id:x&&typeof x==="object"?x.id:null,
-  text:typeof x==="string"?x:(x&&typeof x.text==="string"?x.text:""),
-  type:"jokes",sourceIndex:index
- }))
-].filter(x=>x.text.trim());
+ })).filter(x=>x.text.trim());
  if(mode==="manual"&&!manualItems.length){stopPostingMode(uid,mode,"Manual queue is empty (no Shayari/Jokes). Add content and start Manual again from Dashboard.");return;}
  if(mode==="ai"&&!getGeminiKey(uid)){stopPostingMode(uid,mode,"Gemini API key is missing. Fix the key and start AI again from Dashboard.");return;}
  termLog("INFO",mode.toUpperCase()+" posting cycle · selected groups "+groups.length+" · photos "+photos.length+" · content "+manualItems.length+" · user "+uid);
@@ -1210,12 +1215,8 @@ function splitContentEntries(raw){
  return lines.join("\n").split(/\n\s*\n+/).map(x=>x.trim()).filter(Boolean);
 }
 function classifyPastedContent(raw){
- const blocks=splitContentEntries(raw),jokes=[],shayari=[];
- const jokeHints=/(चुटकुला|चुटकुले|चुटकुलों|जोक्स?|मजेदार\s+जोक|funny\s+joke|😂|🤣|😜|😆|हाहाहा|हा\s*हा\s*हा|संता\s*[-:：]|बंता\s*[-:：]|पप्पू\s*[-:：]|गप्पू\s*[-:：]|टीचर\s*[-:：]|डॉक्टर\s*[-:：]|पति\s*[-–]\s*पत्नी|पत्नी\s*[-–]\s*पति|प्रश्न\s*[:：-].*उत्तर\s*[:：-])/i;
- for(const block of blocks){
-  if(jokeHints.test(block))jokes.push(block);else shayari.push(block);
- }
- return {shayari,jokes,total:blocks.length};
+ const blocks=splitContentEntries(raw);
+ return {shayari:blocks,jokes:[],total:blocks.length};
 }
 app.post("/api/content/detect-paste",(req,res)=>{
  const raw=String(req.body?.text||"");
@@ -1243,7 +1244,7 @@ app.post("/api/content/import-file",async(req,res)=>{
  res.json({ok:true,...result});
 });
 app.post("/api/content/bulk",(req,res)=>{
- const type=req.body?.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Choose Shayari or Jokes."});
+ const type="shayari";
  const entries=Array.isArray(req.body?.entries)?req.body.entries:[];if(!entries.length||entries.length>1000)return res.status(400).json({ok:false,error:"Import 1–1000 entries at a time."});
  const d=readData(req.controlUserId),existing=new Set(d[type].map(x=>x.text.trim()));let added=0,duplicates=0;const addedEntries=[];
  for(const raw of entries){const text=String(raw||"");if(!text.trim())continue;if(existing.has(text.trim())){duplicates++;continue;}d[type].push({id:id(),text,createdAt:new Date().toISOString()});existing.add(text.trim());added++;addedEntries.push({text});}
@@ -1487,7 +1488,7 @@ app.post("/api/ai/shayari",async(req,res)=>{
 app.post("/api/post/preview",(req,res)=>{
  const d=readData(req.controlUserId),cfg=d.settings?.autoPosting||{};
  const photos=fs.readdirSync(galleryDir(req.controlUserId)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
- const items=[...(d.shayari||[]),...(d.jokes||[])];
+ const items=[...(d.shayari||[])];
  if(!photos.length)return res.status(400).json({ok:false,error:"Photo Studio में कोई फोटो नहीं है।"});
  if(!items.length)return res.status(400).json({ok:false,error:"Manual Posting के लिए कोई Shayari/Joke सेव नहीं है।"});
  const photo=choose(photos),item=choose(items),postFormat=getSharedPostFormat(),formattedText=postFormat?applySelfChatFormat(String(item.text||""),postFormat):String(item.text||""),wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");
