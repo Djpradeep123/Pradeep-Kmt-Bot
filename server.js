@@ -794,7 +794,7 @@ async function scheduledPost(uid,mode){
     }
 
     // Apply the requested category-specific emoji after every two words.
-    if(!referenceFormat){caption=String(caption).replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();}
+    if(!referenceFormat){caption=String(caption).replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();caption=addEmojiAfterWordPairs(caption,aiCaptionType);}
     termLog("INFO","AI caption quality-reviewed, checked for repetition and natural category-matched emojis · "+aiCaptionType+" · user "+uid);
     break;
    }catch(e){
