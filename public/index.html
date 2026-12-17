@@ -2128,7 +2128,7 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
  </div>
  <div class="photo-import-divider"></div>
  <div class="photo-import-row">
-  <div class="photo-import-icon folder">▱</div><div class="photo-import-copy"><strong>Import Photos from Folder</strong><span>Open a folder in Files, select its photos (multiple selection), and they will import automatically.</span><small id="folderPickLabel">No folder photos selected</small></div>
+  <div class="photo-import-icon folder">▱</div><div class="photo-import-copy"><strong>Import Photos from Folder</strong><span>Select one folder; JPG, PNG and WEBP photos inside it import automatically in mobile-friendly batches.</span><small id="folderPickLabel">No folder photos selected</small></div>
   <input id="folderFiles" class="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple webkitdirectory directory onchange="updatePhotoPickLabel('folder');uploadGallery('folderFallback')">
   <button class="btn primary photo-select-btn" type="button" onclick="chooseFolderPhotos()">Browse Folder</button>
   <button class="btn photo-upload-btn" id="importFolderBtn" type="button" onclick="uploadGallery('folderFallback')">Import</button>
@@ -2283,8 +2283,11 @@ async function uploadGallery(source){
  const update=(done,status)=>{const pct=Math.round(done/valid.length*100);if($("galleryPercent"))$("galleryPercent").textContent=pct+"%";if($("galleryProgressBar"))$("galleryProgressBar").style.width=pct+"%";if($("galleryTotal"))$("galleryTotal").textContent=valid.length;if($("galleryUploaded"))$("galleryUploaded").textContent=done;if($("galleryProgressStatus"))$("galleryProgressStatus").textContent=status;};
  let added=0,duplicates=0,rejected=tooLarge,processed=0;update(0,"फोटो ऑप्टिमाइज़ हो रही हैं…");
  try{
-  for(let start=0;start<valid.length;start+=8){
-   const batch=valid.slice(start,start+8);
+  // Larger batches reduce repeated server-side gallery scans and HTTP round trips.
+  // Keep image conversion concurrency bounded for mobile Chrome memory.
+  const batchSize=16;
+  for(let start=0;start<valid.length;start+=batchSize){
+   const batch=valid.slice(start,start+batchSize);
    const prepared=await Promise.all(batch.map(async file=>{try{return await prepareFastPhoto(file);}catch{return null;}}));
    const ready=prepared.filter(Boolean);rejected+=prepared.length-ready.length;
    if(ready.length){const d=await api("/gallery/batch",{method:"POST",body:JSON.stringify({photos:ready}),timeoutMs:120000});added+=Number(d.added||0);duplicates+=Number(d.duplicates||0);rejected+=(d.results||[]).filter(x=>!x.ok).length;}
