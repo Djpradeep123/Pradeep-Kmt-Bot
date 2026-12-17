@@ -1289,10 +1289,10 @@ async function withGalleryImportLock(uid,task){
  try{return await task();}
  finally{release();if(galleryImportQueues.get(uid)===current)galleryImportQueues.delete(uid);}
 }
-app.post("/api/gallery/batch",express.json({limit:"36mb"}),async(req,res)=>{
+app.post("/api/gallery/batch",express.json({limit:"72mb"}),async(req,res)=>{
  const items=req.body?.photos;
- if(!Array.isArray(items)||!items.length||items.length>3)
-  return res.status(400).json({ok:false,error:"Send between 1 and 3 photos per batch."});
+ if(!Array.isArray(items)||!items.length||items.length>8)
+  return res.status(400).json({ok:false,error:"Send between 1 and 8 photos per batch."});
 
  const allowed={"image/jpeg":true,"image/png":true,"image/webp":true};
  const uid=req.controlUserId;
@@ -1312,44 +1312,45 @@ app.post("/api/gallery/batch",express.json({limit:"36mb"}),async(req,res)=>{
  const data=readData(uid);
  data.settings=data.settings||{};
  data.settings.photoCategories=data.settings.photoCategories||{};
- const results=[];
+ const results=new Array(items.length);
  let added=0,changed=false;
-
- for(const item of items){
-  try{
-   const mime=String(item?.mime||"");
-   const dataUrl=String(item?.data||"");
-   const prefix="data:"+mime+";base64,";
-
-   if(!allowed[mime]||!dataUrl.startsWith(prefix)){
-    results.push({ok:false,error:"Unsupported image format."});
-    continue;
-   }
-
-   const raw=Buffer.from(dataUrl.slice(prefix.length),"base64");
-   if(!raw.length||raw.length>8*1024*1024){
-    results.push({ok:false,error:"Photo must be under 8 MB."});
-    continue;
-   }
-
-   const normalized=await normalizeWhatsAppImage(raw);
-   const digest=crypto.createHash("sha256").update(normalized).digest("hex");
-
-   if(knownHashes.has(digest)){
-    results.push({ok:true,duplicate:true});
-    continue;
-   }
-
-   const name=crypto.randomUUID()+".jpg";
-   fs.writeFileSync(path.join(dir,name),normalized,{flag:"wx"});
-   knownHashes.add(digest);
-   data.settings.photoCategories[name]="other";
-   results.push({ok:true,name,category:"other"});
-   added++;
-   changed=true;
-  }catch(e){
-   results.push({ok:false,error:"This photo could not be processed."});
+ const prepared=new Array(items.length);
+ // Decode and normalize up to four images at a time to keep the pipeline moving
+ // without overwhelming mobile devices or the server.
+ let cursor=0;
+ async function normalizeWorker(){
+  while(true){
+   const index=cursor++;if(index>=items.length)return;
+   const item=items[index];
+   try{
+    const mime=String(item?.mime||"");
+    const dataUrl=String(item?.data||"");
+    const prefix="data:"+mime+";base64,";
+    if(!allowed[mime]||!dataUrl.startsWith(prefix)){
+     prepared[index]={error:"Unsupported image format."};continue;
+    }
+    const raw=Buffer.from(dataUrl.slice(prefix.length),"base64");
+    if(!raw.length||raw.length>8*1024*1024){
+     prepared[index]={error:"Photo must be under 8 MB."};continue;
+    }
+    const normalized=await normalizeWhatsAppImage(raw);
+    const digest=crypto.createHash("sha256").update(normalized).digest("hex");
+    prepared[index]={normalized,digest};
+   }catch(e){prepared[index]={error:"This photo could not be processed."};}
   }
+ }
+ await Promise.all(Array.from({length:Math.min(4,items.length)},()=>normalizeWorker()));
+ // Preserve input order while deduplicating and writing.
+ for(let index=0;index<prepared.length;index++){
+  const item=prepared[index];
+  if(!item||item.error){results[index]={ok:false,error:item?.error||"This photo could not be processed."};continue;}
+  if(knownHashes.has(item.digest)){results[index]={ok:true,duplicate:true};continue;}
+  const name=crypto.randomUUID()+".jpg";
+  fs.writeFileSync(path.join(dir,name),item.normalized,{flag:"wx"});
+  knownHashes.add(item.digest);
+  data.settings.photoCategories[name]="other";
+  results[index]={ok:true,name,category:"other"};
+  added++;changed=true;
  }
 
  // Save gallery metadata once, not once per photo.
