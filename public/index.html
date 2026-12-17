@@ -761,14 +761,14 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
 <div class="tool-photo-card" role="button" tabindex="0" onclick="openToolCard('watermark')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openToolCard('watermark')}"><div class="quick-tile-icon"><span>©️</span></div><div class="tool-photo-copy"><strong>Watermark Settings</strong><small>फोटो पर अपना नाम जोड़ें</small></div></div>
 <div class="tool-photo-card" role="button" tabindex="0" onclick="openToolCard('gemini')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openToolCard('gemini')}"><div class="quick-tile-icon"><span>🔑</span></div><div class="tool-photo-copy"><strong>Gemini API Key</strong><small>API Key Verify और Test करें</small></div></div>
 <div class="tool-photo-card" role="button" tabindex="0" onclick="openToolCard('recovery')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openToolCard('recovery')}"><div class="quick-tile-icon"><span>🔐</span></div><div class="tool-photo-copy"><strong>Account Recovery</strong><small>रिकवरी कोड बदलें</small></div></div>
-<div class="tool-photo-card" role="button" tabindex="0" onclick="openToolCard('whatsapp')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openToolCard('whatsapp')}"><div class="quick-tile-icon"><span>📱</span></div><div class="tool-photo-copy"><strong>WhatsApp Connection</strong><small>अपना WhatsApp कनेक्ट करें</small></div></div></section>
+<div class="tool-photo-card" role="button" tabindex="0" onclick="openToolCard('whatsapp')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openToolCard('whatsapp')}"><div class="quick-tile-icon"><span>📱</span></div><div class="tool-photo-copy"><strong>WhatsApp Connection</strong><small>Connect your WhatsApp</small></div></div></section>
 <section id="content" class="card"><div class="eyebrow">YOUR WORDS, UNCHANGED</div><h2>Shayari & Jokes Manager</h2><p class="muted small">Manual content is never rewritten by AI.</p><div class="card"><h3>Content Import</h3><p class="muted small">Tap the button to open the import panel. Paste Shayari and Jokes or choose a file.</p><button class="btn primary" onclick="openImportModal()">♛ Shayari Import</button></div></section>
 <section id="photos" class="card"><div class="eyebrow">VISUAL LIBRARY</div><h2>Photo Studio</h2><p class="muted small">Import photos or add free images to your library.</p>
 <div class="card" id="selfChatPhotoImportCard">
  <h3>📥 Self Chat से Photos जोड़ें</h3>
- <p class="muted small">पहले Dashboard से import चालू करें, फिर अपने WhatsApp Self Chat में एक साथ photos भेजें। Duplicate photos अपने आप skip होंगी।</p>
+ <p class="muted small">Enable import here, then send multiple photos to your WhatsApp Self Chat. Duplicates are skipped automatically.</p>
  <button class="btn primary" id="armSelfChatPhotoImportBtn" type="button" onclick="armSelfChatPhotoImportFromDashboard()">ADD — Enable Self Chat Photo Import</button>
- <p class="muted small" id="selfChatPhotoImportMessage">Import बंद है। फोटो जोड़ने के लिए पहले ADD दबाएँ। पूरा होने पर Self Chat में DONE भेजें।</p>
+ <p class="muted small" id="selfChatPhotoImportMessage">Import is off. Select ADD to begin, then send DONE in your Self Chat when finished.</p>
 </div>
 <div class="photo-import-workspace">
  <div class="photo-import-row">
@@ -941,7 +941,7 @@ function renderGallery(){
 }
 async function armSelfChatPhotoImportFromDashboard(){
  const btn=$("armSelfChatPhotoImportBtn"),msg=$("selfChatPhotoImportMessage");
- if(btn)btn.disabled=true;if(msg)msg.textContent="Self Chat photo import चालू किया जा रहा है…";
+ if(btn)btn.disabled=true;if(msg)msg.textContent="Enabling Self Chat photo import…";
  try{const d=await api("/gallery/selfchat/arm",{method:"POST",body:JSON.stringify({})});if(msg)msg.textContent="✅ "+(d.message||"अब अपने WhatsApp Self Chat में photos भेजें।");}
  catch(e){if(msg)msg.textContent="Import चालू नहीं हुआ: "+(e.message||"Server error");}
  finally{if(btn)btn.disabled=false;}
