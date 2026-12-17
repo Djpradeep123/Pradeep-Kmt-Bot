@@ -732,19 +732,25 @@ async function analyzeTextReference(uid,sample){
  return template;
 }
 function styleReferenceWord(word,style){
- if(style!=="bold"&&style!=="italic")return word;
- const upper=style==="bold"?0x1D400:0x1D434;
- const lower=style==="bold"?0x1D41A:0x1D44E;
- return [...String(word)].map(ch=>{
-  const cp=ch.codePointAt(0);
-  if(cp>=65&&cp<=90)return String.fromCodePoint(upper+cp-65);
-  if(cp>=97&&cp<=122)return String.fromCodePoint(lower+cp-97);
-  return ch;
- }).join("");
+ const value=String(word||"");
+ if(style==="strike")return "~"+value+"~";
+ if(style==="bold"||style==="italic"){
+  const upper=style==="bold"?0x1D400:0x1D434;
+  const lower=style==="bold"?0x1D41A:0x1D44E;
+  const latin=[...value].map(ch=>{
+   const cp=ch.codePointAt(0);
+   if(cp>=65&&cp<=90)return String.fromCodePoint(upper+cp-65);
+   if(cp>=97&&cp<=122)return String.fromCodePoint(lower+cp-97);
+   return ch;
+  }).join("");
+  if(latin!==value)return latin;
+  return (style==="bold"?"*":"_")+value+(style==="bold"?"*":"_");
+ }
+ return value;
 }
 function applyReferenceTemplate(content,template){
  const source=String(content||"").trim(),pattern=String(template||"");
- if(!source||!pattern||!/\{W(?::(?:bold|italic|plain))?\}/.test(pattern))return source;
+ if(!source||!pattern||!/\{W(?::(?:bold|italic|plain|strike))?\}/.test(pattern))return source;
  const words=source.match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu)||[];
  if(!words.length)return source;
  const slots=[...pattern.matchAll(/\{W(?::(bold|italic|plain|strike))?\}/g)];
