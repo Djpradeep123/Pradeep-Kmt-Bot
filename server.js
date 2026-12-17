@@ -366,25 +366,29 @@ function splitImportedText(text){
  const chunks=normalized.split(/\n\s*(?:[-_=]{3,}|[•·]{3,})\s*\n|\n{2,}/).map(x=>x.trim()).filter(Boolean);
  const entries=[];
  for(const chunk of chunks){
-  const cleaned=chunk.replace(/^\s*(?:\d{1,4}[.)、:-]\s*|[•●▪]\s*)/gm,"").trim();
+  const lines=chunk.split("\n").map(x=>x.trim()).filter(Boolean);
+  const cleaned=lines.filter(line=>!/^\s*(?:\d{1,6}|#?\d{1,6})\s*[_—-]*\s*$/.test(line))
+   .map(line=>line.replace(/^\s*(?:\d{1,4}[.)、:-]\s*|[•●▪]\s*)/,"").trim()).filter(Boolean).join("\n").trim();
   if(!cleaned)continue;
   if(cleaned.length>1800){
-   const paragraphs=cleaned.split(/\n+/).map(x=>x.trim()).filter(Boolean);
-   for(const p of paragraphs)if(p.length>=8)entries.push(p);
+   const paragraphs=cleaned.split(/\n+/).map(x=>x.trim()).filter(x=>x.length>=8);
+   for(let i=0;i<paragraphs.length;i+=2)entries.push(paragraphs.slice(i,i+2).join("\n"));
   }else entries.push(cleaned);
  }
  return entries.slice(0,5000);
 }
 function classifyImportedText(value){
- const t=String(value||"").trim(),low=t.toLocaleLowerCase("hi-IN");
+ const t=String(value||"").trim();
  if(!t||t.length<8||t.length>1800)return "unclassified";
- const jokeSignals=/(चुटकुल|जोक|जोक्स|हंस|हँस|😂|🤣|😜|😆|funny|joke|punchline|पति.?पत्नी|टीचर.?स्टूडेंट)/iu.test(t);
+ const jokeSignals=/(चुटकुल|जोक|जोक्स|हंस|हँस|😂|🤣|😜|😆|😅|🤭|funny|joke|punchline|पति.?पत्नी|पत्नी.?पति|टीचर.?स्टूडेंट|डॉक्टर.?मरीज|संता|बंता|पप्पू|गप्पू|सवाल|जवाब|प्रश्न|उत्तर|क्यों\?|किसने|बोला|कहा कि|एक आदमी|एक बार|दोस्तों?\s*के बीच|😂)/iu.test(t);
  if(jokeSignals)return "jokes";
- const commentSignals=/(वाह|बहुत खूब|शानदार|कमाल|सुंदर|बेहतरीन|लाजवाब|सही कहा|सुपर|nice|wow|awesome|beautiful|great|amazing)/iu.test(t);
  const lines=t.split("\n").map(x=>x.trim()).filter(Boolean);
+ const dialogueSignals=/(?:^|\n)\s*(?:पति|पत्नी|टीचर|स्टूडेंट|डॉक्टर|मरीज|पप्पू|संता|बंता|दोस्त|बॉस|कर्मचारी|माँ|पिता|बेटा|बेटी)\s*[:：-]/iu.test(t);
+ const questionAnswer=/(?:सवाल|प्रश्न)\s*[:：]?.{0,100}(?:जवाब|उत्तर)\s*[:：]?/iu.test(t);
+ if(dialogueSignals||questionAnswer||(/[?？].{0,100}(?:😂|🤣|😜|😆)/u.test(t)))return "jokes";
  const poeticSignals=/(मोहब्बत|इश्क|दिल|ख़्वाब|ख्वाब|यादें|वफ़ा|बेवफ़ा|चाँद|चांद|तुम_हो|❤️|💔|🌹|🥀|✨)/iu.test(t);
- if((lines.length>=2&&t.length>=24)||poeticSignals&&t.length>=24)return "shayari";
- if(commentSignals||t.length<=180&&lines.length<=2)return "comments";
+ if(lines.length>=2&&t.length>=24||poeticSignals&&t.length>=24)return "shayari";
+ if(t.length<=180&&lines.length<=2)return "comments";
  return "unclassified";
 }
 function normalizeImportedText(value){
@@ -401,17 +405,13 @@ function importedTextSimilarity(a,b){
 function importTextContent(uid,entries){
  const d=readData(uid);d.shayari=Array.isArray(d.shayari)?d.shayari:[];d.jokes=Array.isArray(d.jokes)?d.jokes:[];
  d.settings=d.settings||{};d.settings.autoReply=d.settings.autoReply||{};const comments=Array.isArray(d.settings.autoReply.comments)?d.settings.autoReply.comments:[];
- const existing=[...d.shayari.map(x=>({type:"shayari",text:typeof x==="string"?x:x?.text||x?.content||""})),...d.jokes.map(x=>({type:"jokes",text:typeof x==="string"?x:x?.text||x?.content||""})),...comments.map(x=>({type:"comments",text:String(x)}))];
  const result={shayari:0,jokes:0,comments:0,duplicates:0,unclassified:0,failed:0};
- const seen=new Set(existing.map(x=>normalizeImportedText(x.text)).filter(Boolean));
- const candidates=existing.map(x=>x.text).filter(Boolean);
+ const seen=new Set([...d.shayari,...d.jokes,...comments].map(x=>normalizeImportedText(typeof x==="string"?x:x?.text||x?.content||"")).filter(Boolean));
  for(const raw of entries){
   const item=String(raw||"").trim();if(!item){result.failed++;continue;}
   const key=normalizeImportedText(item);
   if(!key){result.unclassified++;continue;}
-  let duplicate=seen.has(key);
-  if(!duplicate&&item.length>=40)duplicate=candidates.some(old=>importedTextSimilarity(item,old)>=0.91);
-  if(duplicate){result.duplicates++;continue;}
+  if(seen.has(key)){result.duplicates++;continue;}
   const type=classifyImportedText(item);
   if(type==="unclassified"){result.unclassified++;continue;}
   if(type==="shayari")d.shayari.push(item);
@@ -421,7 +421,7 @@ function importTextContent(uid,entries){
    if(comments.length>=1000){result.failed++;continue;}
    comments.push(item);d.settings.autoReply.comments=comments;
   }
-  result[type]++;seen.add(key);candidates.push(item);
+  result[type]++;seen.add(key);
  }
  writeData(uid,d);return result;
 }
@@ -486,7 +486,9 @@ async function handleIncoming(uid,ev){
   if(readStore().users.find(x=>x.id===uid)?.role!=="admin")continue;
   if(!key.fromMe||!waSocket?.user||!incomingJids.some(x=>ownJids.includes(x)))continue;
   const command=String(body.conversation||body.extendedTextMessage?.text||"").trim();
-  if(!command){if(await handleSelfChatTextDocumentImport(uid,m,waSocket))continue;}
+  if(body.documentMessage||body.documentWithCaptionMessage||(!command&&unwrapWhatsAppMessage(body).documentMessage)){
+   if(await handleSelfChatTextDocumentImport(uid,m,waSocket))continue;
+  }
   if(!command)continue;
   if(await handleSelfChatPostingCommand(uid,command,waSocket,jid,m))continue;
   if(/^(B|I|M|F|Q|H|N)$/i.test(command)){
