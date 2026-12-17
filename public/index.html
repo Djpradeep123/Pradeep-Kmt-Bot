@@ -2128,8 +2128,8 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
  </div>
  <div class="photo-import-divider"></div>
  <div class="photo-import-row">
-  <div class="photo-import-icon folder">▱</div><div class="photo-import-copy"><strong>Import Photos from Folder</strong><span>Open your folder in the phone’s Files picker and select multiple photos together.</span><small id="folderPickLabel">No folder photos selected</small></div>
-  <input id="folderFiles" class="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple webkitdirectory directory onchange="updatePhotoPickLabel('folder');uploadGallery('folderFallback')">
+  <div class="photo-import-icon folder">▱</div><div class="photo-import-copy"><strong>Import Photos from Folder</strong><span>Open a folder in Files, select its photos (multiple selection), and they will import automatically.</span><small id="folderPickLabel">No folder photos selected</small></div>
+  <input id="folderFiles" class="photo-file-input" type="file" accept="image/*,.jpg,.jpeg,.png,.webp" multiple onchange="updatePhotoPickLabel('folder');uploadGallery('folderFallback')">
   <button class="btn primary photo-select-btn" type="button" onclick="chooseFolderPhotos()">Browse Folder</button>
   <button class="btn photo-upload-btn" id="importFolderBtn" type="button" onclick="uploadGallery('folderFallback')">Import</button>
  </div>
@@ -2170,7 +2170,7 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
 <div id="importModal" class="import-modal" onclick="if(event.target===this)closeImportModal()"><div class="import-dialog"><div class="import-modal-head"><div><div class="eyebrow">CONTENT IMPORT</div><h2>Text Import</h2></div><button class="btn" onclick="closeImportModal()">Close ×</button></div><p class="muted small">Shayari और Jokes एक ही Content Library में Import होंगे। Numbering, Duplicate Detection और बाकी Import नियम लागू रहेंगे।</p><textarea id="mixedPaste" rows="9" placeholder="Paste Shayari and Jokes here..."></textarea><div class="row"><button class="btn primary" onclick="importPastedContent()">Import pasted content</button><button class="btn" onclick="clearMixedPaste()">Clear box</button></div><div class="card"><h3>Import from file</h3><p class="muted small">TXT / CSV / DOCX / XLSX</p><input id="bulkFile" type="file" accept=".txt,.csv,.docx,.xlsx,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button class="btn primary" onclick="importBulk()">Import file</button></div><div class="mini-actions"><span>Manage Saved Content</span><button class="btn" onclick="deleteLast('shayari')">Delete last Shayari</button><button class="btn danger" onclick="clearContent('shayari')">Clear All Shayari</button><button class="btn danger" onclick="clearContent('jokes')">Clear All Jokes</button></div><p class="muted small">Import results appear at the bottom of the dashboard.</p></div></div><div id="waPanel" class="wa-panel"><div class="wa-head"><div><div class="eyebrow">ACCOUNT CONNECTION</div><h2 id="pairingTitle">MY WHATSAPP · PAIRING</h2></div><button class="btn" onclick="closeWA()">×</button></div><p id="waStatus" class="tag">Disconnected</p><p id="waAccount" class="muted small">Connect your own number.</p><form id="pairForm" onsubmit="pairWhatsApp(event)"><label class="small" id="pairPhoneLabel">Your WhatsApp number with country code</label><input id="pairPhone" type="tel" inputmode="numeric" placeholder="91XXXXXXXXXX" minlength="7" maxlength="15" required><button class="btn primary" style="width:100%">Get Pairing Code</button></form><div id="pairCodeBox" class="card hidden"><div class="eyebrow">PAIRING CODE</div><h1 id="pairCode" style="letter-spacing:7px;text-align:center"></h1><button class="btn" onclick="copyPairCode()">Copy code</button><p class="muted small">WhatsApp → Linked devices → Link a device → Link with phone number instead.</p></div><p id="pairMessage" class="muted small"></p><div class="row"><button class="btn danger" onclick="changeWhatsAppNumber()">Change WhatsApp Number</button><button class="btn" onclick="disconnectWA()">Log out</button></div></div></div>
 <script>
 let token=sessionStorage.getItem("pk_token")||"",me=null,groups=[],photos=[],contentCache={},bulkClass=null,manualPostRunning=false,aiPostRunning=false,manualPreviewObjectUrl=null,loginInProgress=false,galleryPreviewUrls=[];const $=id=>document.getElementById(id);
-function api(p,o={}){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);return fetch("/api"+p,{...o,signal:controller.signal,cache:"no-store",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(o.headers||{})}}).then(async r=>{let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||("Request failed ("+r.status+")"));return d;}).catch(e=>{if(e.name==="AbortError")throw Error("Server से जवाब नहीं मिला (15 सेकंड)। Termux में Bot restart करके फिर Login करें.");throw e;}).finally(()=>clearTimeout(timeout));}
+function api(p,o={}){const {timeoutMs=15000,...options}=o;const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),timeoutMs);return fetch("/api"+p,{...options,signal:controller.signal,cache:"no-store",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(options.headers||{})}}).then(async r=>{let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||("Request failed ("+r.status+")"));return d;}).catch(e=>{if(e.name==="AbortError")throw Error("Server से जवाब नहीं मिला ("+Math.round(timeoutMs/1000)+" सेकंड)। Termux में Bot restart करके फिर Login करें.");throw e;}).finally(()=>clearTimeout(timeout));}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function showLogin(){const lv=$("loginView"),av=$("appView"),ft=$("appFooter");document.body.classList.add("login-locked");av.classList.add("hidden");av.setAttribute("inert","");av.style.display="none";av.style.visibility="hidden";av.style.pointerEvents="none";if(ft){ft.classList.add("hidden");ft.style.display="none";}lv.classList.remove("hidden");lv.style.removeProperty("display");lv.style.removeProperty("visibility");lv.style.removeProperty("pointer-events");lv.style.display="grid";lv.style.visibility="visible";lv.style.pointerEvents="auto";}
 function updateLoginButton(){$("loginButton").classList.remove("hidden");}
@@ -2247,7 +2247,8 @@ async function importBulk(){
 function chooseFolderPhotos(){
  const input=$("folderFiles");
  if(!input){$("galleryMessage").textContent="File picker is unavailable in this browser.";return;}
- input.setAttribute("webkitdirectory","");input.setAttribute("directory","");input.setAttribute("multiple","");
+ // Android Files does not consistently support webkitdirectory; use its native multi-photo picker.
+ input.removeAttribute("webkitdirectory");input.removeAttribute("directory");input.multiple=true;
  input.click();
 }
 function updatePhotoPickLabel(source){
@@ -2282,11 +2283,11 @@ async function uploadGallery(source){
  const update=(done,status)=>{const pct=Math.round(done/valid.length*100);if($("galleryPercent"))$("galleryPercent").textContent=pct+"%";if($("galleryProgressBar"))$("galleryProgressBar").style.width=pct+"%";if($("galleryTotal"))$("galleryTotal").textContent=valid.length;if($("galleryUploaded"))$("galleryUploaded").textContent=done;if($("galleryProgressStatus"))$("galleryProgressStatus").textContent=status;};
  let added=0,duplicates=0,rejected=tooLarge,processed=0;update(0,"फोटो ऑप्टिमाइज़ हो रही हैं…");
  try{
-  for(let start=0;start<valid.length;start+=32){
-   const batch=valid.slice(start,start+32);
+  for(let start=0;start<valid.length;start+=8){
+   const batch=valid.slice(start,start+8);
    const prepared=await Promise.all(batch.map(async file=>{try{return await prepareFastPhoto(file);}catch{return null;}}));
    const ready=prepared.filter(Boolean);rejected+=prepared.length-ready.length;
-   if(ready.length){const d=await api("/gallery/batch",{method:"POST",body:JSON.stringify({photos:ready})});added+=Number(d.added||0);duplicates+=Number(d.duplicates||0);rejected+=(d.results||[]).filter(x=>!x.ok).length;}
+   if(ready.length){const d=await api("/gallery/batch",{method:"POST",body:JSON.stringify({photos:ready}),timeoutMs:120000});added+=Number(d.added||0);duplicates+=Number(d.duplicates||0);rejected+=(d.results||[]).filter(x=>!x.ok).length;}
    processed+=batch.length;update(processed,processed+" / "+valid.length+" फोटो ऑप्टिमाइज़ और इम्पोर्ट हुईं…");
   }
   await loadGallery();input.value="";updatePhotoPickLabel(isFolder?"folder":"photos");
