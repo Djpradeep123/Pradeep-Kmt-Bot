@@ -931,7 +931,7 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
  </div>
  <div class="photo-library-footer"><span>LIBRARY <strong id="clearPhotoCount">0</strong> PHOTOS</span><button class="btn danger" id="clearGalleryBtn" type="button" onclick="clearGallery()">Clear Library</button></div>
 </div>
-<div id="galleryProgress" class="card hidden"><div class="row" style="justify-content:space-between"><strong>Upload progress</strong><strong id="galleryPercent">0%</strong></div><div class="gallery-progress-track"><div id="galleryProgressBar" class="gallery-progress-bar"></div></div><div class="grid" style="margin-top:10px"><div class="stat"><small>TOTAL</small><strong id="galleryTotal">0</strong></div><div class="stat"><small>SAVED</small><strong id="galleryUploaded">0</strong></div><div class="stat"><small>REJECTED</small><strong id="galleryRejected">0</strong></div><div class="stat"><small>DUPLICATES</small><strong id="galleryDuplicates">0</strong></div></div><p id="galleryProgressStatus" class="muted small">Preparing photos…</p></div><p id="galleryMessage" class="muted small"></p>
+<div id="galleryProgress" class="card hidden"><div class="row" style="justify-content:space-between"><strong>Upload progress</strong><strong id="galleryPercent">0%</strong></div><div class="gallery-progress-track"><div id="galleryProgressBar" class="gallery-progress-bar"></div></div><div class="grid" style="margin-top:10px"><div class="stat"><small>TOTAL</small><strong id="galleryTotal">0</strong></div><div class="stat"><small>SAVED</small><strong id="galleryUploaded">0</strong></div><div class="stat"><small>REJECTED</small><strong id="galleryRejected">0</strong></div><div class="stat"><small>DUPLICATES</small><strong id="galleryDuplicates">0</strong></div><div class="stat"><small>NO PERSON</small><strong id="galleryNoPerson">0</strong></div><div class="stat"><small>CHECK UNCLEAR</small><strong id="galleryPersonUnchecked">0</strong></div></div><p id="galleryProgressStatus" class="muted small">Preparing photos…</p></div><p id="galleryMessage" class="muted small"></p>
 <div id="galleryCountOnly" class="muted small">Photo previews are hidden. Only the total library count is shown.</div></section>
 <section id="aiPhotoContentSection" class="card">
  <div class="eyebrow">AI CREATION WORKSPACE</div>
@@ -1048,21 +1048,21 @@ async function uploadGallery(source){
  const input=$(source==="folder"?"folderFiles":"galleryFiles");
  const files=[...(input?.files||[])];
  if(!files.length){$("galleryMessage").textContent=source==="folder"?"Choose a folder first.":"Choose photos first.";return;}
- let added=0,rejected=0,dups=0,done=0;
+ let added=0,rejected=0,dups=0,noPerson=0,unchecked=0,done=0;
  const total=files.length,batchSize=8,workerCount=1;
  const btn=$(source==="folder"?"importFolderBtn":"importPhotosBtn");
  const pickLabel=$(source==="folder"?"folderPickLabel":"photoPickLabel");
  $("galleryProgress").classList.remove("hidden");btn.disabled=true;
  $("galleryTotal").textContent=total;$("galleryUploaded").textContent="0";
- $("galleryRejected").textContent="0";$("galleryDuplicates").textContent="0";
+ $("galleryRejected").textContent="0";$("galleryDuplicates").textContent="0";$("galleryNoPerson").textContent="0";$("galleryPersonUnchecked").textContent="0";
  $("galleryPercent").textContent="0%";$("galleryProgressBar").style.width="0%";
  $("galleryProgressStatus").textContent="Preparing continuous upload…";$("galleryMessage").textContent="";
  const batches=[];for(let i=0;i<total;i+=batchSize)batches.push(files.slice(i,i+batchSize));
  const paint=()=>{
   const pct=Math.round(done/total*100);
   $("galleryPercent").textContent=pct+"%";$("galleryProgressBar").style.width=pct+"%";
-  $("galleryUploaded").textContent=added;$("galleryRejected").textContent=rejected;$("galleryDuplicates").textContent=dups;
-  $("galleryProgressStatus").textContent="Processed "+done+" / "+total+" · Saved "+added+" · Duplicates "+dups+" · Rejected "+rejected+" · Remaining "+(total-done);
+  $("galleryUploaded").textContent=added;$("galleryRejected").textContent=rejected;$("galleryDuplicates").textContent=dups;$("galleryNoPerson").textContent=noPerson;$("galleryPersonUnchecked").textContent=unchecked;
+  $("galleryProgressStatus").textContent="Processed "+done+" / "+total+" · Saved "+added+" · No person "+noPerson+" · Duplicates "+dups+" · Rejected "+rejected+" · Check unclear "+unchecked+" · Remaining "+(total-done);
   pickLabel.textContent="Selected "+total+" · Processed "+done+"/"+total+" · Saved "+added;
  };
  let next=0;
@@ -1079,7 +1079,7 @@ async function uploadGallery(source){
      })));
      const response=await api("/gallery/batch",{method:"POST",body:JSON.stringify({photos:payload})});
      if(Array.isArray(response.results)){
-      for(const result of response.results){if(!result.ok)localRejected++;else if(result.duplicate)localDups++;else localAdded++;}
+      for(const result of response.results){if(result.noPerson){noPerson++;localRejected++;}else if(!result.ok)localRejected++;else if(result.duplicate)localDups++;else localAdded++;}unchecked+=Number(response.unchecked||0);
      }else localRejected+=valid.length;
     }
    }catch(e){localRejected+=valid.length;}
@@ -1090,9 +1090,9 @@ async function uploadGallery(source){
   await worker();
  }finally{
   input.value="";updatePhotoPickLabel(source);
-  $("galleryProgressStatus").textContent="Complete · "+added+" saved · "+dups+" duplicates · "+rejected+" rejected";
+  $("galleryProgressStatus").textContent="Complete · "+added+" saved · "+noPerson+" no person · "+dups+" duplicates · "+rejected+" rejected · "+unchecked+" unclear checks";
   pickLabel.textContent="Total "+total+" · Processed "+done+"/"+total+" · Saved "+added;
-  $("galleryMessage").textContent="Complete: "+added+" saved, "+rejected+" rejected, "+dups+" duplicates skipped.";
+  $("galleryMessage").textContent="Complete: "+added+" saved, "+noPerson+" without a person skipped, "+rejected+" rejected, "+dups+" duplicates skipped, "+unchecked+" unclear person checks.";
   btn.disabled=false;await loadGallery();
  }
 }
