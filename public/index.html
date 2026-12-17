@@ -811,6 +811,22 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
 #featureModal_photos .feature-head{min-height:76px!important;padding:18px 20px!important;align-items:center!important}
 #featureModal_photos .feature-head h2{margin:0!important;font-size:24px!important;line-height:1.2!important}
 #featureModal_photos .feature-body{padding-top:16px!important}
+</style><style>
+/* Photo Studio header must scroll with content and share one continuous surface */
+#featureModal_photos .feature-dialog{
+ background:linear-gradient(145deg,#263e68 0%,#1b3158 52%,#172b50 100%)!important;
+}
+#featureModal_photos .feature-head{
+ position:static!important;top:auto!important;z-index:auto!important;
+ background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ border:0!important;border-bottom:0!important;border-radius:0!important;
+ box-shadow:none!important;margin:0 0 14px!important;
+ padding:4px 2px 14px!important;min-height:0!important;
+}
+#featureModal_photos .feature-head h2{
+ color:#f5f7ff!important;margin:0!important;
+}
+#featureModal_photos .feature-body{padding-top:0!important}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="pin" type="password" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" minlength="3" autocomplete="one-time-code" placeholder="3-Digit Login Code" aria-label="3-Digit Login Code" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
