@@ -2657,8 +2657,9 @@ function setupTopPostingControls(){
  }
  const slider=$("postInterval");if(slider)slider.remove();
  const output=$("postIntervalValue");if(output)output.remove();
- const quick=main.querySelector(".quick-feature-section");
- if(quick)main.insertBefore(bar,quick);else overview.insertAdjacentElement("afterend",bar);
+ const overviewCard=overview.querySelector(".dashboard-count-card");
+ if(overviewCard)overviewCard.insertAdjacentElement("afterend",bar);
+ else overview.insertAdjacentElement("beforeend",bar);
  const gap=bar.querySelector("#postInterval");
  if(gap){gap.min="0";gap.max="20";gap.step="1";gap.setAttribute("aria-label","Posting gap from 0 to 20 seconds");}
 }
