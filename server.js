@@ -19,6 +19,7 @@ const GEMINI_KEY_FILE = path.join(ROOT, "data", "gemini-key.json");
 const SESSION_SECRET = process.env.SESSION_SECRET || "";
 const sessions = new Map();
 const sockets = new Map();
+const pendingSelfChatReports = new Map();
 const pairing = new Set();
 const waReconnectTimers = new Map();
 const waReconnectSuppressed = new Set();
@@ -137,7 +138,7 @@ sock.pairingReady.catch(()=>{}); // Prevent unhandled rejection when WhatsApp di
  sock.ev.on("creds.update",saveCreds);
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
-  if(u.connection==="open"){sock.__connecting=false;beginPhotoPostingSession(uid);cancelWhatsAppReconnect(uid);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
+  if(u.connection==="open"){sock.__connecting=false;beginPhotoPostingSession(uid);cancelWhatsAppReconnect(uid);setTimeout(()=>{void flushPendingSelfChatReports(uid);},6500);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
    if(suppressWelcomeForUid.has(uid)&&!state.creds.registered){termLog("INFO","New-number pairing is not complete yet · Self Chat welcome will wait.");}
     else{
    const welcomeBase=["👑 *PRADEEP KMT  |  BOT CONNECTED*","🟢 WhatsApp is online. Your Creator Studio is ready."].join("\n");
@@ -253,6 +254,21 @@ async function sendSelfChatNotice(uid,text){
   catch(e){termLog("WARN","Self Chat notice send failed · "+e.message);}
  }
  return false;
+}
+async function flushPendingSelfChatReports(uid){
+ const queued=pendingSelfChatReports.get(uid);if(!queued?.length)return;
+ const sock=sockets.get(uid);if(!sock?.user)return;
+ while(queued.length){
+  const report=queued[0];let sent=false;
+  for(const target of selfChatJids(sock)){
+   try{const result=await sock.sendMessage(target,{text:report});if(result?.key?.id){sent=true;break;}}
+   catch(e){termLog("WARN","Queued TXT report send failed · "+e.message);}
+  }
+  if(!sent){setTimeout(()=>{void flushPendingSelfChatReports(uid);},10000);return;}
+  queued.shift();
+ }
+ pendingSelfChatReports.delete(uid);
+ termLog("OK","Queued Self Chat TXT import report delivered · user "+uid);
 }
 function clearSelfChatPhotoTimers(uid){
  for(const map of [selfChatPhotoFlushTimers,selfChatPhotoIdleTimers]){
@@ -425,7 +441,9 @@ async function handleSelfChatTextDocumentImport(uid,m,sock){
   const lines=["📄 *TXT CONTENT IMPORT REPORT*","🌹 Shayari added: *"+counts.shayari+"*","😂 Jokes added: *"+counts.jokes+"*","💬 Comments added: *"+counts.comments+"*","♻️ Exact / close duplicates skipped: *"+counts.duplicates+"*","❔ Unclassified (not added): *"+counts.unclassified+"*"];
   if(counts.failed)lines.push("⚠️ Failed: *"+counts.failed+"*");
   lines.push("📚 Total entries checked: *"+entries.length+"*","🛡️ पुराना content सुरक्षित रखा गया; केवल नए entries जोड़े गए।");
-  await sendSelfChatNotice(uid,lines.join("\n"));
+  const report=lines.join("\n");
+  const delivered=await sendSelfChatNotice(uid,report);
+  if(!delivered){const queue=pendingSelfChatReports.get(uid)||[];queue.push(report);pendingSelfChatReports.set(uid,queue);termLog("WARN","Self Chat TXT report queued until WhatsApp reconnect · user "+uid);}
   termLog("OK","Self Chat TXT import · "+JSON.stringify(counts)+" · user "+uid);
  }catch(e){termLog("WARN","Self Chat TXT import failed · "+e.message);await sendSelfChatNotice(uid,"⚠️ TXT import नहीं हो पाया: "+String(e.message||e).slice(0,180));}
  return true;
