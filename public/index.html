@@ -866,7 +866,7 @@ async function importBulk(){
 }
 function updatePhotoPickLabel(source){const input=$(source==="folder"?"folderFiles":"galleryFiles"),label=$(source==="folder"?"folderPickLabel":"photoPickLabel"),files=[...(input?.files||[])];label.textContent=files.length?"चुनी: "+files.length+" · अपलोड: 0/"+files.length+" · सफल: 0":"0 फोटो चुनी";}
 async function uploadGallery(source){
- const input=$("source"===source?"folderFiles":"galleryFiles");
+ const input=$(source==="folder"?"folderFiles":"galleryFiles");
  const files=[...(input?.files||[])];
  if(!files.length){$("galleryMessage").textContent=source==="folder"?"Choose a folder first.":"Choose photos first.";return;}
  let added=0,rejected=0,dups=0,done=0;
