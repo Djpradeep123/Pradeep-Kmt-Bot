@@ -997,8 +997,7 @@ async function loadGroups(){
   if(post)post.innerHTML='<span class="muted">Groups unavailable: '+esc(error)+'</span>';
   if(reply)reply.innerHTML='<span class="muted">Groups unavailable: '+esc(error)+'</span>';
   if(msg)msg.textContent="Group loading failed: "+error;
-  return 0;
- }
+  return 0; }
 }
 function checked(id){return [...$(id).querySelectorAll("input:checked")].map(x=>x.value);}
 let replyGroupSaveQueue=Promise.resolve();
