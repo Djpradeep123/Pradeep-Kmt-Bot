@@ -750,9 +750,10 @@ async function scheduledPost(uid,mode){
     aiCaptionVerbatim=false;
     aiAdvanceTurn=null;
     const contentMode=["shayari","jokes","mix"].includes(postingCfg.aiContentMode)?postingCfg.aiContentMode:"mix";
+    const referenceSample=String(postingCfg.aiReferenceTextSample||"").trim();
     const referenceFormat=String(postingCfg.aiReferenceFormat||"").trim();
     const referenceInstruction=referenceFormat
-     ?"\n\nFORMAT REFERENCE (STRUCTURE ONLY — NEVER COPY CONTENT):\n"+referenceFormat+"\nFollow only line count, line lengths, stanza breaks, spacing, punctuation and emoji placement. Do not borrow words, phrases, metaphors, emotions, subjects, punchlines, rhyme schemes or ideas. Create entirely original content."
+     ?"\\n\\nSTRICT USER FORMAT TEMPLATE — HIGHEST PRIORITY:\\n"+(referenceSample||referenceFormat)+"\\nWrite completely NEW shayari/joke words and meaning. Treat reference words as replaceable content only. Preserve decorative Unicode symbols, emoji identities and exact positions, bold/stylized Unicode lettering, punctuation, separators, opening/closing markers, line breaks, blank lines, spacing and visual arrangement. Replace only natural-language content with fresh original content. Apply same stylized lettering to new words. Do NOT copy original words, sentence, meaning or idea. Do NOT add, remove, relocate or invent decorations, emojis or formatting. Output only the finished caption."
      :"";
     const moodInstruction=String(postingCfg.aiMoodTag||"").trim().slice(0,180);
     const selectedTurn=contentMode==="mix"?(postingCfg.aiCaptionTurn==="jokes"?"jokes":"shayari"):contentMode;
@@ -1433,8 +1434,8 @@ app.post("/api/ai/photo-content",async(req,res)=>{
   }
   if(action==="text-reference"||action==="image-reference"){
    const prompt=action==="text-reference"
-    ?"नीचे दिए उदाहरण से केवल लिखने का FORMAT समझो: पंक्तियों की संख्या, line breaks, खाली जगह, emoji की जगह, punctuation और formatting. उदाहरण के शब्द, विचार, विषय, शायरी या जोक कॉपी या summarize मत करना. केवल संक्षिप्त हिंदी format instructions दो.\n\nREFERENCE SAMPLE:\n"+String(req.body?.sample||"").trim().slice(0,12000)
-    :"इस screenshot/image में लिखे उदाहरण से केवल FORMAT سمجھो: line structure, line breaks, spacing, emoji placement, punctuation और decorative formatting. दिखाई दे रहे शब्द, विचार या विषय कॉपी मत करना. केवल संक्षिप्त हिंदी format instructions दो.";
+    ?"इस उदाहरण को FORMAT TEMPLATE की तरह पढ़ो। Decorative Unicode symbols, emoji की exact positions, bold Unicode style, punctuation, line breaks, spaces, separators और opening/closing markers पहचानो। मूल शायरी के शब्द या विचार कॉपी मत करो। नई शायरी के शब्द नए हों लेकिन सजावट और संरचना बिल्कुल समान रहे।\\n\\nREFERENCE SAMPLE:\\n"+String(req.body?.sample||"").trim().slice(0,12000)
+    :"इस screenshot/image से FORMAT TEMPLATE समझो। Decorative Unicode symbols, emojis की exact positions, bold Unicode style, punctuation, line breaks, spaces, separators और opening/closing markers पहचानो। मूल शब्द कॉपी मत करो। नई शायरी के शब्द नए हों लेकिन सजावट और संरचना बिल्कुल समान रहे।";
    let imageBuffer=null,mime="image/jpeg";
    if(action==="text-reference"&&!String(req.body?.sample||"").trim())return res.status(400).json({ok:false,error:"Paste a text example first."});
    if(action==="image-reference"){
@@ -1445,7 +1446,7 @@ app.post("/api/ai/photo-content",async(req,res)=>{
    }
    const format=String(await geminiText(req.controlUserId,prompt,imageBuffer,mime)||"").trim().slice(0,3000);
    if(!format)throw new Error("Gemini could not read a usable format reference.");
-   if(action==="text-reference")cfg.aiReferenceTextFormat=format;else cfg.aiReferenceImageFormat=format;cfg.aiReferenceFormat=[cfg.aiReferenceTextFormat,cfg.aiReferenceImageFormat].map(x=>String(x||"").trim()).filter(Boolean).join("\n\n");writeData(req.controlUserId,d);
+   if(action==="text-reference"){cfg.aiReferenceTextSample=String(req.body?.sample||"").trim().slice(0,12000);cfg.aiReferenceTextFormat=format;}else{cfg.aiReferenceImageFormat=format;}cfg.aiReferenceFormat=[cfg.aiReferenceTextSample,cfg.aiReferenceImageFormat].map(x=>String(x||"").trim()).filter(Boolean).join("\n\n");writeData(req.controlUserId,d);
    return res.json({ok:true,message:"New reference saved. The previous reference was replaced."});
   }
   if(action==="clear-text-reference"){delete cfg.aiReferenceTextFormat;cfg.aiReferenceFormat=[cfg.aiReferenceTextFormat,cfg.aiReferenceImageFormat].filter(Boolean).join("\n\n");writeData(req.controlUserId,d);return res.json({ok:true,message:"Text reference cleared."});}
