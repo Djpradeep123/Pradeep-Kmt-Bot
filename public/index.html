@@ -2128,8 +2128,9 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
  </div>
  <div class="photo-import-divider"></div>
  <div class="photo-import-row">
-  <div class="photo-import-icon folder">▱</div><div class="photo-import-copy"><strong>Import Photos from Folder</strong><span>Android Chrome may not support selecting a whole folder. Open the folder and select its photos together, then import.</span><small id="folderPickLabel">No folder photos selected</small></div>
-  <button class="btn primary photo-select-btn" type="button" onclick="chooseFolderPhotos()">Select Folder Photos</button>
+  <div class="photo-import-icon folder">▱</div><div class="photo-import-copy"><strong>Import Photos from Folder</strong><span>Open your folder in the phone’s Files picker and select multiple photos together.</span><small id="folderPickLabel">No folder photos selected</small></div>
+  <input id="folderFiles" class="photo-file-input" type="file" accept="*/*" multiple onchange="updatePhotoPickLabel('folder')">
+  <button class="btn primary photo-select-btn" type="button" onclick="chooseFolderPhotos()">Browse Folder</button>
   <button class="btn photo-upload-btn" id="importFolderBtn" type="button" onclick="uploadGallery('folderFallback')">Import</button>
  </div>
  <div class="photo-library-footer"><span>QUEUE <strong id="clearPhotoCount">0</strong> PHOTOS WAITING</span><button class="btn danger" id="clearGalleryBtn" type="button" onclick="clearGallery()">Clear All Photos</button></div>
@@ -2244,20 +2245,20 @@ async function importBulk(){
  }catch(e){$("importResults").textContent=e.message;}
 }
 function chooseFolderPhotos(){
- const input=$("galleryFiles");
- if(!input){$("galleryMessage").textContent="Photo picker is unavailable in this browser.";return;}
+ const input=$("folderFiles");
+ if(!input){$("galleryMessage").textContent="File picker is unavailable in this browser.";return;}
  input.click();
 }
 function updatePhotoPickLabel(source){
- const files=[...($("galleryFiles")?.files||[])],count=files.length;
+ const isFolder=source==="folder";
+ const files=[...($(isFolder?"folderFiles":"galleryFiles")?.files||[])],count=files.length;
  const text=count?"चुनी: "+count+" · अपलोड: 0/"+count+" · सफल: 0":"0 फोटो चुनी";
- const label=$(source==="folder"?"folderPickLabel":"photoPickLabel");
+ const label=$(isFolder?"folderPickLabel":"photoPickLabel");
  if(label)label.textContent=text;
- if(source==="photos"&&$("folderPickLabel"))$("folderPickLabel").textContent=count?"चुनी गई फोटो: "+count+" · Import दबाएँ":"No folder photos selected";
 }
 async function uploadGallery(source){
  const isFolder=source==="folderFallback";
- const input=$("galleryFiles");
+ const input=$(isFolder?"folderFiles":"galleryFiles");
  const files=[...(input?.files||[])];
  if(!files.length){$("galleryMessage").textContent=isFolder?"पहले फोल्डर खोलकर उसकी फोटो एक साथ चुनें।":"Choose photos first.";return;}
  let added=0,rejected=0,dups=0,done=0;
