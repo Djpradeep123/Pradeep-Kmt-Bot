@@ -1914,7 +1914,76 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
  #appView #accountStatusCard .wa-profile-number{font-size:8px!important}
  #appView #accountStatusCard .wa-profile-meta{font-size:7px!important}
 }
-</style></head><body>
+</style>
+<style id="whatsapp-account-balanced-layout">
+/* WhatsApp account: left identity panel + evenly spaced right-side actions. */
+#appView #accountStatusCard{
+ box-sizing:border-box!important;height:228px!important;min-height:228px!important;max-height:228px!important;
+ padding:12px 16px!important;overflow:hidden!important;
+}
+#appView #accountStatusCard>.eyebrow{display:block!important;margin:0 0 7px!important;font-size:10px!important;line-height:12px!important}
+#appView #accountStatusCard .wa-profile-row{
+ display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)!important;
+ align-items:stretch!important;gap:12px!important;width:100%!important;height:160px!important;min-height:160px!important;
+}
+#appView #accountStatusCard .wa-profile-details{
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ min-width:0!important;height:100%!important;padding:8px 7px!important;gap:5px!important;
+ border:1px solid rgba(190,205,235,.23)!important;border-radius:15px!important;
+ background:rgba(8,19,39,.24)!important;overflow:hidden!important;
+}
+#appView #accountStatusCard .wa-profile-avatar{
+ width:68px!important;height:68px!important;min-width:68px!important;flex:0 0 68px!important;
+ border-radius:50%!important;border:2px solid #34e58a!important;box-shadow:0 0 0 3px rgba(52,229,138,.12)!important;
+}
+#appView #accountStatusCard .wa-profile-main{
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ gap:3px!important;min-width:0!important;width:100%!important;text-align:center!important;
+}
+#appView #accountStatusCard .wa-profile-main h2{
+ display:block!important;max-width:100%!important;margin:0!important;font-size:13px!important;line-height:1.2!important;
+ white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+#appView #accountStatusCard .wa-profile-number{font-size:10px!important;line-height:1.2!important;overflow-wrap:anywhere!important;color:#e4eaff!important}
+#appView #accountStatusCard .wa-profile-meta{
+ display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;
+ max-width:100%!important;font-size:8px!important;line-height:1.2!important;color:#aebed9!important;
+}
+#appView #accountStatusCard .wa-profile-meta strong{font-size:8px!important;font-weight:700!important;color:#e0e8f8!important}
+#appView #accountStatusCard #statusText{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;margin:2px 0 0!important;
+ padding:4px 9px!important;border-radius:20px!important;font-size:8px!important;line-height:1!important;
+}
+#appView #accountStatusCard .wa-account-tool-stack{
+ display:grid!important;grid-template-rows:repeat(4,minmax(0,1fr))!important;
+ align-self:stretch!important;box-sizing:border-box!important;min-width:0!important;width:100%!important;
+ height:160px!important;min-height:160px!important;max-height:160px!important;
+ padding:6px 0!important;gap:5px!important;
+}
+#appView #accountStatusCard .wa-gemini-manage{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ box-sizing:border-box!important;width:100%!important;min-width:0!important;height:100%!important;
+ min-height:0!important;max-height:none!important;margin:0!important;padding:0 10px!important;
+ border-radius:11px!important;font-size:9px!important;line-height:1!important;white-space:nowrap!important;
+ overflow:hidden!important;
+}
+#appView #accountStatusCard .wa-gemini-manage span{flex:0 0 15px!important;min-width:15px!important;text-align:center!important}
+@media(max-width:390px){
+ #appView #accountStatusCard{height:218px!important;min-height:218px!important;max-height:218px!important;padding:11px 12px!important}
+ #appView #accountStatusCard .wa-profile-row{height:154px!important;min-height:154px!important;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;gap:7px!important}
+ #appView #accountStatusCard .wa-profile-details{padding:6px 4px!important;gap:4px!important}
+ #appView #accountStatusCard .wa-profile-avatar{width:58px!important;height:58px!important;min-width:58px!important;flex-basis:58px!important}
+ #appView #accountStatusCard .wa-account-tool-stack{height:154px!important;min-height:154px!important;max-height:154px!important;padding:6px 0!important;gap:4px!important}
+ #appView #accountStatusCard .wa-gemini-manage{padding:0 7px!important;font-size:8px!important}
+ #appView #accountStatusCard .wa-profile-number{font-size:9px!important}
+}
+@media(max-width:340px){
+ #appView #accountStatusCard .wa-profile-row{grid-template-columns:minmax(0,1fr) minmax(0,.95fr)!important;gap:5px!important}
+ #appView #accountStatusCard .wa-profile-avatar{width:50px!important;height:50px!important;min-width:50px!important;flex-basis:50px!important}
+ #appView #accountStatusCard .wa-gemini-manage{font-size:7px!important;padding:0 5px!important}
+}
+</style>
+</head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="pin" type="password" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" minlength="3" autocomplete="one-time-code" placeholder="3-Digit Login Code" aria-label="3-Digit Login Code" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
 <div id="appView" class="hidden"><header class="app-header"><div class="header-glass-card"><div class="brand"><i>♛</i><span>PRADEEP <b>KMT</b></span></div><div class="header-actions"><span class="tag" id="whoami">Account</span><span class="photo-session-counter" id="photoSessionCounter"><b>📸 0 / 0</b><small>Posted · Left 0</small></span><button class="btn header-logout" onclick="logout()">LOG OUT</button></div></div></header>
@@ -1925,7 +1994,7 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
  <button class="stat overview-action-tile" type="button" onclick="openImportModal()" aria-label="Open Shayari and Jokes import"><small>SHAYARI + JOKES</small><strong id="shayariCount">0</strong><span>Tap to Import ↗</span></button>
  <button class="stat overview-action-tile" type="button" onclick="openFeaturePopup('photos')" aria-label="Open Photos import"><small>PHOTOS</small><strong id="clearPhotoCountOverview">0</strong><span>Tap to Import ↗</span></button>
  <button class="stat overview-action-tile mood-overview-tile" type="button" onclick="openAiMoodModal()" aria-label="Open AI Post Mood Control"><small>AI POST</small><strong>MOOD</strong><span>Tap to Control ↗</span></button>
- </div></div><div class="card" id="accountStatusCard"><span id="waMetric" class="visually-hidden" aria-hidden="true">Offline</span><div class="eyebrow">WHATSAPP ACCOUNT</div><div class="wa-profile-row"><div class="wa-profile-avatar"><img id="waProfilePic" alt="WhatsApp profile photo" style="display:none"><span id="waProfileFallback">WA</span></div><div class="wa-profile-main"><h2 id="accountTitle">WhatsApp not connected</h2><div class="wa-profile-number" id="waProfileNumber">Number unavailable</div><div class="wa-profile-meta" id="accountInfo">Connect WhatsApp to view account details.</div><div class="wa-account-actions"><span id="statusText" class="wa-inline-status">OFFLINE</span><div class="wa-account-tool-stack"><button class="wa-gemini-manage" type="button" onclick="openToolCard('aiPhoto')" aria-label="Open AI Photo"><span>✦</span> AI PHOTO</button><button class="wa-gemini-manage" type="button" onclick="openToolCard('reply')" aria-label="Open Auto Reply"><span>•••</span> AUTO REPLY</button><button class="wa-gemini-manage" type="button" onclick="openToolCard('schedule')" aria-label="Open Group Post scheduler"><span>▦</span> GROUP POST</button><button class="wa-gemini-manage" type="button" onclick="openToolCard('gemini')" aria-label="Manage Gemini AI API"><span>✦</span> GEMINI AI</button></div></div></div></div></div></section>
+ </div></div><div class="card" id="accountStatusCard"><span id="waMetric" class="visually-hidden" aria-hidden="true">Offline</span><div class="eyebrow">WHATSAPP ACCOUNT</div><div class="wa-profile-row"><div class="wa-profile-details"><div class="wa-profile-avatar"><img id="waProfilePic" alt="WhatsApp profile photo" style="display:none"><span id="waProfileFallback">WA</span></div><div class="wa-profile-main"><h2 id="accountTitle">WhatsApp not connected</h2><div class="wa-profile-number" id="waProfileNumber">Number unavailable</div><div class="wa-profile-meta"><span>ACCOUNT TYPE</span><strong id="accountInfo">Connect WhatsApp to view account details.</strong></div><span id="statusText" class="wa-inline-status">OFFLINE</span></div></div><div class="wa-account-tool-stack"><button class="wa-gemini-manage" type="button" onclick="openToolCard('aiPhoto')" aria-label="Open AI Photo"><span>✦</span> AI PHOTO</button><button class="wa-gemini-manage" type="button" onclick="openToolCard('reply')" aria-label="Open Auto Reply"><span>•••</span> AUTO REPLY</button><button class="wa-gemini-manage" type="button" onclick="openToolCard('schedule')" aria-label="Open Group Post scheduler"><span>▦</span> GROUP POST</button><button class="wa-gemini-manage" type="button" onclick="openToolCard('gemini')" aria-label="Manage Gemini AI API"><span>✦</span> GEMINI AI</button></div></div></div></section>
 <section id="appStatsScreen" class="app-screen app-secondary-screen" hidden>
  <div class="app-greeting"><span class="app-kicker">YOUR ACTIVITY</span><h1>Statistics</h1><p>आपके bot और content की एक जगह summary.</p></div>
  <div class="app-stat-grid">
