@@ -794,6 +794,8 @@ async function scheduledPost(uid,mode){
      }
     }
     aiPrompt+=referenceInstruction;
+    const moodInstruction=String(postingCfg.aiMoodTag||"").trim().slice(0,180);
+    if(moodInstruction)aiPrompt+="\n\nACTIVE USER POST MOOD / THEME (APPLIES TO THIS AND EVERY FUTURE AI POST UNTIL CLEARED): "+moodInstruction+". Write the caption strictly in this emotional mood/theme. Keep the selected content type (shayari/joke/devotional) and all existing quality, originality and image-text safety rules. Do not mention this instruction or the tag itself.";
     const generated=await geminiText(uid,aiPrompt,buf,mimeFrom(photo));
     const draft=String(generated||"").trim();
     if(!draft)throw new Error("Gemini returned an empty caption; photo kept for retry.");
@@ -1478,6 +1480,15 @@ app.post("/api/ai/photo-content",async(req,res)=>{
   if(action==="clear-reference"){delete cfg.aiReferenceTextFormat;delete cfg.aiReferenceImageFormat;delete cfg.aiReferenceFormat;writeData(req.controlUserId,d);return res.json({ok:true});}
   return res.status(400).json({ok:false,error:"Unknown AI Photo Content action."});
  }catch(e){return res.status(503).json({ok:false,error:e.message||"AI Photo Content request failed."});}
+});
+app.post("/api/ai/mood",(req,res)=>{
+ const d=readData(req.controlUserId);d.settings=d.settings||{};d.settings.autoPosting=d.settings.autoPosting||{};
+ const action=String(req.body?.action||"set");
+ if(action==="clear"){delete d.settings.autoPosting.aiMoodTag;writeData(req.controlUserId,d);return res.json({ok:true,mood:"",message:"AI post mood cleared. Normal AI posting will continue."});}
+ const mood=String(req.body?.mood||"").replace(/[<>\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,180);
+ if(!mood)return res.status(400).json({ok:false,error:"Enter a mood or theme first."});
+ d.settings.autoPosting.aiMoodTag=mood;writeData(req.controlUserId,d);
+ return res.json({ok:true,mood,message:"AI post mood saved. Future AI posts will follow this mood until cleared."});
 });
 app.post("/api/ai/analyze",(req,res)=>{res.status(400).json({ok:false,error:"Use /api/ai/shayari with a selected gallery photo."});});
 app.post("/api/ai/shayari",async(req,res)=>{
