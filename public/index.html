@@ -708,6 +708,43 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
 }
 
 
+</style><style>
+/* Photo Studio refresh — isolated layout, clean cards and readable upload stats */
+#featureModal_photos .feature-dialog{background:#f5f7fb!important;color:#17243a!important;border:1px solid #dce3ee!important;padding:18px!important}
+#featureModal_photos .feature-head{background:#f5f7fb!important;border-bottom:1px solid #dce3ee!important}
+#featureModal_photos .feature-head h2,#featureModal_photos .feature-dialog h2,#featureModal_photos .feature-dialog h3,
+#featureModal_photos .feature-dialog strong{color:#17243a!important}
+#featureModal_photos .feature-dialog .muted,#featureModal_photos .feature-dialog p{color:#64748b!important}
+#featureModal_photos #photos{display:block!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
+#featureModal_photos #photos>.eyebrow{color:#5575bd!important;letter-spacing:1.8px}
+#featureModal_photos #photos>h2{font-size:25px!important;margin:5px 0 4px!important}
+#featureModal_photos .photo-import-workspace{display:grid!important;grid-template-columns:1fr!important;gap:12px!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:14px 0!important}
+#featureModal_photos .photo-import-row{display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;gap:12px!important;align-items:center!important;padding:15px!important;background:#fff!important;border:1px solid #e2e8f0!important;border-radius:16px!important;box-shadow:0 5px 18px rgba(25,45,80,.06)!important}
+#featureModal_photos .photo-import-icon{grid-row:1;grid-column:1;background:#edf2ff!important;color:#4568b7!important;width:46px;height:46px;display:grid;place-items:center;font-size:22px}
+#featureModal_photos .photo-import-copy{grid-row:1;grid-column:2;min-width:0}
+#featureModal_photos .photo-import-copy strong{display:block;color:#17243a!important;font-size:15px}
+#featureModal_photos .photo-import-copy span,#featureModal_photos .photo-import-copy small{display:block;color:#64748b!important;line-height:1.45}
+#featureModal_photos .photo-file-input{display:none!important}
+#featureModal_photos .photo-select-btn{grid-column:1/-1!important;grid-row:2!important;width:100%!important;min-height:44px!important;border-radius:11px!important;background:#edf2ff!important;color:#3157a4!important;border:1px solid #d4def5!important}
+#featureModal_photos .photo-upload-btn{grid-column:1/-1!important;grid-row:3!important;width:100%!important;min-height:46px!important;border-radius:11px!important;background:linear-gradient(110deg,#315fce,#6688e8)!important;color:white!important}
+#featureModal_photos .photo-import-divider{display:none!important}
+#featureModal_photos .photo-library-footer{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:14px 16px!important;background:#fff!important;border:1px solid #e2e8f0!important;border-radius:14px!important;color:#34445d!important}
+#featureModal_photos .photo-library-footer span{font-size:12px;font-weight:800;letter-spacing:.5px}
+#featureModal_photos .photo-library-footer strong{font-size:21px;color:#1d3158!important;margin:0 4px}
+#featureModal_photos #galleryProgress{display:block!important;background:#fff!important;border:1px solid #dce4ef!important;border-radius:18px!important;padding:18px!important;margin:14px 0!important;box-shadow:0 8px 24px rgba(25,45,80,.06)!important;color:#17243a!important}
+#featureModal_photos #galleryProgress.hidden{display:none!important}
+#featureModal_photos #galleryProgress .row{align-items:center!important}
+#featureModal_photos #galleryPercent{font-size:24px!important;color:#315fce!important;font-variant-numeric:tabular-nums}
+#featureModal_photos .gallery-progress-track{height:13px!important;margin:14px 0!important;background:#e9eef6!important;border:0!important;border-radius:30px!important}
+#featureModal_photos .gallery-progress-bar{background:linear-gradient(90deg,#416fe0,#8ea9ff)!important;transition:width .22s ease!important}
+#featureModal_photos #galleryProgress .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin-top:14px!important}
+#featureModal_photos #galleryProgress .stat{background:#f5f7fc!important;border:1px solid #e5eaf2!important;border-radius:13px!important;padding:13px!important}
+#featureModal_photos #galleryProgress .stat small{color:#64748b!important;font-size:10px!important;letter-spacing:1px}
+#featureModal_photos #galleryProgress .stat strong{color:#1e3155!important;font-size:25px!important;font-variant-numeric:tabular-nums}
+#featureModal_photos #galleryProgressStatus{color:#64748b!important;line-height:1.6;margin:12px 0 0!important;overflow-wrap:anywhere}
+#featureModal_photos #galleryMessage{padding:10px 12px;background:#edf3ff;border-radius:10px;color:#31528f!important}
+#featureModal_photos #galleryCountOnly{padding:12px 2px;color:#64748b!important}
+@media(max-width:420px){#featureModal_photos .feature-dialog{padding:12px!important}#featureModal_photos .photo-import-row{padding:12px!important}#featureModal_photos #galleryProgress .stat strong{font-size:22px!important}}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="pin" type="password" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" minlength="3" autocomplete="one-time-code" placeholder="3-Digit Login Code" aria-label="3-Digit Login Code" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
@@ -726,7 +763,7 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
 <div class="tool-photo-card" role="button" tabindex="0" onclick="openToolCard('recovery')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openToolCard('recovery')}"><div class="quick-tile-icon"><span>🔐</span></div><div class="tool-photo-copy"><strong>Account Recovery</strong><small>रिकवरी कोड बदलें</small></div></div>
 <div class="tool-photo-card" role="button" tabindex="0" onclick="openToolCard('whatsapp')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openToolCard('whatsapp')}"><div class="quick-tile-icon"><span>📱</span></div><div class="tool-photo-copy"><strong>WhatsApp Connection</strong><small>अपना WhatsApp कनेक्ट करें</small></div></div></section>
 <section id="content" class="card"><div class="eyebrow">YOUR WORDS, UNCHANGED</div><h2>Shayari & Jokes Manager</h2><p class="muted small">Manual content is never rewritten by AI.</p><div class="card"><h3>Content Import</h3><p class="muted small">Tap the button to open the import panel. Paste Shayari and Jokes or choose a file.</p><button class="btn primary" onclick="openImportModal()">♛ Shayari Import</button></div></section>
-<section id="photos" class="card"><div class="eyebrow">VISUAL LIBRARY</div><h2>Photo Studio</h2><p class="muted small">अपनी फोटो इम्पोर्ट करें या फ्री फोटो खोजकर अपनी लाइब्रेरी में जोड़ें।</p>
+<section id="photos" class="card"><div class="eyebrow">VISUAL LIBRARY</div><h2>Photo Studio</h2><p class="muted small">Import photos or add free images to your library.</p>
 <div class="card" id="selfChatPhotoImportCard">
  <h3>📥 Self Chat से Photos जोड़ें</h3>
  <p class="muted small">पहले Dashboard से import चालू करें, फिर अपने WhatsApp Self Chat में एक साथ photos भेजें। Duplicate photos अपने आप skip होंगी।</p>
@@ -735,21 +772,21 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
 </div>
 <div class="photo-import-workspace">
  <div class="photo-import-row">
-  <div class="photo-import-icon">▧</div><div class="photo-import-copy"><strong>फोटो चुनें</strong><span>एक साथ कई JPG, PNG या WEBP फोटो जोड़ें</span><small id="photoPickLabel">अभी कोई फोटो नहीं चुनी</small></div>
+  <div class="photo-import-icon">▧</div><div class="photo-import-copy"><strong>फोटो चुनें</strong><span>एक साथ कई JPG, PNG या WEBP फोटो जोड़ें</span><small id="photoPickLabel">No photos selected</small></div>
   <input id="galleryFiles" class="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="updatePhotoPickLabel('photos')">
   <button class="btn primary photo-select-btn" type="button" onclick="$('galleryFiles').click()">Choose Photos</button>
-  <button class="btn photo-upload-btn" id="importPhotosBtn" type="button" onclick="uploadGallery('photos')">Import</button>
+  <button class="btn photo-upload-btn" id="importPhotosBtn" type="button" onclick="uploadGallery('photos')">Upload</button>
  </div>
  <div class="photo-import-divider"></div>
  <div class="photo-import-row">
-  <div class="photo-import-icon folder">▱</div><div class="photo-import-copy"><strong>पूरा फोल्डर चुनें</strong><span>फोल्डर के अंदर की सभी समर्थित फोटो जोड़ें</span><small id="folderPickLabel">अभी कोई फोल्डर नहीं चुना</small></div>
+  <div class="photo-import-icon folder">▱</div><div class="photo-import-copy"><strong>पूरा फोल्डर चुनें</strong><span>फोल्डर के अंदर की सभी समर्थित फोटो जोड़ें</span><small id="folderPickLabel">No folder selected</small></div>
   <input id="folderFiles" class="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp" webkitdirectory directory multiple onchange="updatePhotoPickLabel('folder')">
   <button class="btn primary photo-select-btn" type="button" onclick="$('folderFiles').click()">Choose Folder</button>
   <button class="btn photo-upload-btn" id="importFolderBtn" type="button" onclick="uploadGallery('folder')">Import</button>
  </div>
- <div class="photo-library-footer"><span>LIBRARY <strong id="clearPhotoCount">0</strong> photos</span><button class="btn danger" id="clearGalleryBtn" type="button" onclick="clearGallery()">Clear library</button></div>
+ <div class="photo-library-footer"><span>LIBRARY <strong id="clearPhotoCount">0</strong> PHOTOS</span><button class="btn danger" id="clearGalleryBtn" type="button" onclick="clearGallery()">Clear Library</button></div>
 </div>
-<div id="galleryProgress" class="card hidden"><div class="row" style="justify-content:space-between"><strong>Import progress</strong><strong id="galleryPercent">0%</strong></div><div class="gallery-progress-track"><div id="galleryProgressBar" class="gallery-progress-bar"></div></div><div class="grid" style="margin-top:10px"><div class="stat"><small>TOTAL</small><strong id="galleryTotal">0</strong></div><div class="stat"><small>UPLOADED</small><strong id="galleryUploaded">0</strong></div><div class="stat"><small>REJECTED</small><strong id="galleryRejected">0</strong></div><div class="stat"><small>DUPLICATES</small><strong id="galleryDuplicates">0</strong></div></div><p id="galleryProgressStatus" class="muted small">Preparing photos…</p></div><p id="galleryMessage" class="muted small"></p><div id="galleryCountOnly" class="muted small">फोटो की सूची छिपी हुई है। केवल कुल संख्या दिखाई जाएगी।</div></section>
+<div id="galleryProgress" class="card hidden"><div class="row" style="justify-content:space-between"><strong>Upload progress</strong><strong id="galleryPercent">0%</strong></div><div class="gallery-progress-track"><div id="galleryProgressBar" class="gallery-progress-bar"></div></div><div class="grid" style="margin-top:10px"><div class="stat"><small>TOTAL</small><strong id="galleryTotal">0</strong></div><div class="stat"><small>SAVED</small><strong id="galleryUploaded">0</strong></div><div class="stat"><small>REJECTED</small><strong id="galleryRejected">0</strong></div><div class="stat"><small>DUPLICATES</small><strong id="galleryDuplicates">0</strong></div></div><p id="galleryProgressStatus" class="muted small">Preparing photos…</p></div><p id="galleryMessage" class="muted small"></p><div id="galleryCountOnly" class="muted small">Photo previews are hidden. Only the total library count is shown.</div></section>
 <section id="automation" class="card"><div class="eyebrow">AUTOMATION WORKSPACE</div><h2>Auto Posting & Auto Reply</h2><p class="muted small">Separate group selection for posting and replies.</p><div class="two"><div class="card"><h3>Manual Posting</h3><p class="small muted">Uses your imported Shayari/Jokes with gallery photos. After a successful post, the used text is removed; photos stay in your gallery for reuse.</p><div class="row"><button class="btn primary" id="manualStartBtn" onclick="togglePostingMode('manual',true)">Start Manual</button><button class="btn danger" id="manualStopBtn" onclick="togglePostingMode('manual',false)">Stop Manual</button></div><p id="manualPostStatus" class="small muted">Stopped</p></div><div class="card"><h3>AI Posting</h3><p class="small muted">AI checks each photo and creates a matching Hindi Shayari or Joke. Photos stay in your gallery for reuse after successful posts.</p><div class="row"><button class="btn primary" id="aiStartBtn" onclick="togglePostingMode('ai',true)">Start AI</button><button class="btn danger" id="aiStopBtn" onclick="togglePostingMode('ai',false)">Stop AI</button></div><p id="aiPostStatus" class="small muted">Stopped</p></div></div><div class="card"><h3>Live Posting Controls</h3><label class="small" for="postInterval">Real-time gap between posting cycles: <strong><output id="postIntervalValue">1 second</output></strong></label><input type="range" id="postInterval" min="0" max="20" step="1" value="0" oninput="updatePostIntervalLabel()"><p class="small muted">0 = no extra wait; next cycle starts immediately after the current cycle finishes. 1–20 = exact seconds of wait after the current cycle finishes. If Manual and AI both run, they take turns.</p><p class="small muted">Live Posting Groups · changes apply from the next post</p><div id="postGroups" class="checks"></div><button class="btn primary" type="button" onclick="saveAutomation()">Apply Live Posting Changes</button></div><div class="card"><h3>Auto Reply / Comments</h3><label><input type="checkbox" id="autoReplyEnabled"> Enable Auto Reply</label><p class="small muted">Replies to Shayari-like posts in selected groups, 3 of every 10 eligible posts.</p><div id="replyGroups" class="checks"></div><label class="small">Comments (one per line)</label><textarea id="commentsInput" rows="5" oninput="previewCommentsImport()">Wow
 Super
 Nyc</textarea><div class="row"><button class="btn danger" id="clearCommentsBtn" type="button" onclick="clearOldComments()">♲ Clear Old Comments</button></div><p id="commentImportStats" class="muted small">Detected: 3 · Ready: 3 · Duplicates: 0 · Rejected: 0</p></div></div><div class="row"><button class="btn primary" onclick="saveAutomation()">Save Automation Settings</button><button class="btn" onclick="loadGroups()">Refresh Groups</button></div><p id="automationMessage" class="muted small"></p>
@@ -829,85 +866,55 @@ async function importBulk(){
 }
 function updatePhotoPickLabel(source){const input=$(source==="folder"?"folderFiles":"galleryFiles"),label=$(source==="folder"?"folderPickLabel":"photoPickLabel"),files=[...(input?.files||[])];label.textContent=files.length?"चुनी: "+files.length+" · अपलोड: 0/"+files.length+" · सफल: 0":"0 फोटो चुनी";}
 async function uploadGallery(source){
- const input=$(source==="folder"?"folderFiles":"galleryFiles");
+ const input=$("source"===source?"folderFiles":"galleryFiles");
  const files=[...(input?.files||[])];
- if(!files.length){
-  $("galleryMessage").textContent=source==="folder"?"पहले कोई फोल्डर चुनें।":"पहले फोटो चुनें।";
-  return;
- }
-
+ if(!files.length){$("galleryMessage").textContent=source==="folder"?"Choose a folder first.":"Choose photos first.";return;}
  let added=0,rejected=0,dups=0,done=0;
- const total=files.length,batchSize=3;
+ const total=files.length,batchSize=3,workerCount=2;
  const btn=$(source==="folder"?"importFolderBtn":"importPhotosBtn");
  const pickLabel=$(source==="folder"?"folderPickLabel":"photoPickLabel");
-
- $("galleryProgress").classList.remove("hidden");
- btn.disabled=true;
- $("galleryTotal").textContent=total;
- $("galleryUploaded").textContent="0";
- $("galleryRejected").textContent="0";
- $("galleryDuplicates").textContent="0";
- $("galleryPercent").textContent="0%";
- $("galleryProgressBar").style.width="0%";
- $("galleryProgressStatus").textContent="Fast batch import starting…";
- $("galleryMessage").textContent="";
-
+ $("galleryProgress").classList.remove("hidden");btn.disabled=true;
+ $("galleryTotal").textContent=total;$("galleryUploaded").textContent="0";
+ $("galleryRejected").textContent="0";$("galleryDuplicates").textContent="0";
+ $("galleryPercent").textContent="0%";$("galleryProgressBar").style.width="0%";
+ $("galleryProgressStatus").textContent="Preparing parallel upload…";$("galleryMessage").textContent="";
+ const batches=[];for(let i=0;i<total;i+=batchSize)batches.push(files.slice(i,i+batchSize));
  const paint=()=>{
   const pct=Math.round(done/total*100);
-  $("galleryPercent").textContent=pct+"%";
-  $("galleryProgressBar").style.width=pct+"%";
-  $("galleryUploaded").textContent=added;
-  $("galleryRejected").textContent=rejected;
-  $("galleryDuplicates").textContent=dups;
-  $("galleryProgressStatus").textContent=
-   "अपलोड "+done+"/"+total+" · सफल "+added+" · डुप्लीकेट "+dups+" · बाकी "+(total-done);
-  pickLabel.textContent="चुनी: "+total+" · अपलोड: "+done+"/"+total+" · सफल: "+added;
+  $("galleryPercent").textContent=pct+"%";$("galleryProgressBar").style.width=pct+"%";
+  $("galleryUploaded").textContent=added;$("galleryRejected").textContent=rejected;$("galleryDuplicates").textContent=dups;
+  $("galleryProgressStatus").textContent="Processed "+done+" / "+total+" · Saved "+added+" · Duplicates "+dups+" · Rejected "+rejected+" · Remaining "+(total-done);
+  pickLabel.textContent="Selected "+total+" · Processed "+done+"/"+total+" · Saved "+added;
  };
-
- try{
-  for(let start=0;start<total;start+=batchSize){
-   const batch=files.slice(start,start+batchSize);
-   const valid=batch.filter(f=>/^image\/(jpeg|png|webp)$/.test(f.type));
-   rejected+=batch.length-valid.length;
-
+ let next=0;
+ async function worker(){
+  while(true){
+   const index=next++;if(index>=batches.length)return;
+   const batch=batches[index],valid=batch.filter(f=>/^image\/(jpeg|png|webp)$/.test(f.type));
+   let localRejected=batch.length-valid.length,localAdded=0,localDups=0;
    try{
     if(valid.length){
      const payload=await Promise.all(valid.map(f=>new Promise((resolve,reject)=>{
-      const reader=new FileReader();
-      reader.onload=()=>resolve({mime:f.type,data:reader.result});
-      reader.onerror=()=>reject(new Error("Could not read photo."));
-      reader.readAsDataURL(f);
+      const reader=new FileReader();reader.onload=()=>resolve({mime:f.type,data:reader.result});
+      reader.onerror=()=>reject(new Error("Could not read photo."));reader.readAsDataURL(f);
      })));
-
-     const response=await api("/gallery/batch",{
-      method:"POST",
-      body:JSON.stringify({photos:payload})
-     });
-
-     for(const result of response.results||[]){
-      if(!result.ok)rejected++;
-      else if(result.duplicate)dups++;
-      else added++;
-     }
-
-     if(!Array.isArray(response.results))rejected+=valid.length;
+     const response=await api("/gallery/batch",{method:"POST",body:JSON.stringify({photos:payload})});
+     if(Array.isArray(response.results)){
+      for(const result of response.results){if(!result.ok)localRejected++;else if(result.duplicate)localDups++;else localAdded++;}
+     }else localRejected+=valid.length;
     }
-   }catch(e){
-    rejected+=valid.length;
-   }
-
-   done+=batch.length;
-   paint();
+   }catch(e){localRejected+=valid.length;}
+   added+=localAdded;dups+=localDups;rejected+=localRejected;done+=batch.length;paint();
   }
+ }
+ try{
+  await Promise.all(Array.from({length:Math.min(workerCount,batches.length)},()=>worker()));
  }finally{
-  input.value="";
-  updatePhotoPickLabel(source);
-  $("galleryProgressStatus").textContent="पूरा · "+added+" सफल / "+total+" फोटो";
-  pickLabel.textContent="कुल: "+total+" · अपलोड: "+done+"/"+total+" · सफल: "+added;
-  $("galleryMessage").textContent=
-   "Complete · "+added+" uploaded · "+rejected+" rejected · "+dups+" duplicates skipped.";
-  btn.disabled=false;
-  await loadGallery();
+  input.value="";updatePhotoPickLabel(source);
+  $("galleryProgressStatus").textContent="Complete · "+added+" saved · "+dups+" duplicates · "+rejected+" rejected";
+  pickLabel.textContent="Total "+total+" · Processed "+done+"/"+total+" · Saved "+added;
+  $("galleryMessage").textContent="Complete: "+added+" saved, "+rejected+" rejected, "+dups+" duplicates skipped.";
+  btn.disabled=false;await loadGallery();
  }
 }
 let freePhotoResults=[];
@@ -930,7 +937,7 @@ async function addFreePhoto(index){
 }
 function renderGallery(){
  const count=$("galleryCountOnly");
- if(count)count.textContent="Photo Studio में कुल "+photos.length+" फोटो सेव हैं। फोटो की सूची/नाम/प्रीव्यू नहीं दिखाए जाते।";
+ if(count)count.textContent="Photo Studio में कुल "+photos.length+" फोटो सेव हैं। Photo list and previews are hidden.";
 }
 async function armSelfChatPhotoImportFromDashboard(){
  const btn=$("armSelfChatPhotoImportBtn"),msg=$("selfChatPhotoImportMessage");
