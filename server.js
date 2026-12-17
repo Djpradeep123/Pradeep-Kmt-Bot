@@ -735,9 +735,9 @@ async function scheduledPost(uid,mode){
      }
 
      if(aiCaptionType==="shayari"){
-      aiPrompt="Study the actual Gallery photo carefully. Write beautiful, original Hindi LOVE SHAYARI in exactly 2 or 3 short, memorable lines. Let the actual photo inspire the central feeling. Express genuine love, closeness, longing, care or the beauty of a relationship only when it suits the image. Every word must feel natural and every line must deepen the same thought. Make it emotionally touching, graceful and meaningful, like a talented human poet wrote it. Avoid generic romantic quotes, overused phrases, childish wording, forced rhymes and disconnected lines. Never add romance unrelated to the photo. Do not write a joke. Return only the shayari.";
+      aiPrompt="Study the actual Gallery photo carefully. Write ORIGINAL Hindi shayari inspired by this exact photo. STRICT LENGTH: exactly 2 lines, each line 5–9 words maximum. Both lines must complete ONE clear thought: line 1 sets the feeling, line 2 gives it a meaningful emotional turn. Use simple, graceful, everyday Hindi—not difficult vocabulary. Make it specific to a visible detail or genuine mood in the photo. Natural rhythm is more important than rhyme; rhyme only if it happens effortlessly. No generic quote, filler, repeated idea, dramatic exaggeration, awkward word order or unrelated romance. Do not explain. Return only the two-line shayari.";
      }else{
-      aiPrompt="Study the actual Gallery photo carefully. Find its funniest visible situation, expression, object or contrast. Create a completely original Hindi joke in exactly 2 or 3 short lines. Build a natural setup and finish with a genuinely funny, clever and unexpected punchline. The humour must come specifically from this photo, not from a generic joke pasted onto it. Use conversational Hindi, sharp timing and witty wordplay where appropriate. Avoid predictable punchlines, stale WhatsApp jokes, random comparisons, forced humour and AI-style explanations. Do not write shayari. Return only the joke.";
+      aiPrompt="Study the actual Gallery photo carefully. Find the genuinely funny detail in this exact photo and write ONE original Hindi joke. STRICT LENGTH: exactly 2 short lines, 5–9 words per line maximum. Line 1 is a natural, believable setup; line 2 is a sharp, surprising punchline that clearly connects to the setup and photo. Use conversational Hindi that people actually say. The joke must make sense immediately and feel effortless. No random comparison, lecture, explanation, generic WhatsApp template, forced punchline or extra third line. If the photo is not actually funny, make a light witty observation rather than inventing a situation. Return only the two-line joke.";
      }
     }
     aiPrompt+=referenceInstruction;
@@ -748,11 +748,11 @@ async function scheduledPost(uid,mode){
     // Second pass: edit for natural language, emotion and humour.
     let reviewPrompt="";
     if(aiCaptionType==="jokes"){
-     reviewPrompt="Act as a top-quality Hindi comedy writer and strict joke editor. Study the supplied photo and rewrite this draft if needed. Produce exactly 2 or 3 short lines. The setup must feel natural and lead smoothly to the final line, which must deliver a clever, genuinely funny and unexpected punchline. Every word must support the joke and the humour must match the actual photo. If the draft is merely an observation or is not funny, completely rethink it. Avoid stale templates, predictable endings, unnecessary explanations and artificial language. Return only the final joke.\n\nDraft:\n"+draft;
+     reviewPrompt="Edit like a sharp, natural Hindi comedy writer. Keep exactly 2 short lines, 5–9 words each. Make line 1 a clear setup and line 2 a genuinely funny, logical punchline tied to the photo. Read it as spoken Hindi: if it sounds written by a bot, awkward, confusing or not funny, rewrite it completely. Remove every unnecessary word. No explanation, no extra line, no generic meme phrase. Return only the final joke.\n\nDraft:\n"+draft;
     }else if(aiCaptionType==="religious"){
      reviewPrompt="Act as a thoughtful Hindi devotional editor. Improve this caption for the supplied religious photo. Keep it to exactly 2 or 3 short lines. Make every line respectful, sincere, meaningful and directly connected to what is visible. Avoid exaggerated claims, clichés and artificial language. Emojis are optional and should be used sparingly only if appropriate. Return only the final caption.\n\nDraft:\n"+draft;
     }else{
-     reviewPrompt="Act as an exceptional Hindi LOVE SHAYARI editor. Rewrite this draft into exactly 2 or 3 short, beautiful lines that feel deeply personal and emotionally genuine. Study the supplied photo and make the love-related feeling fit what is actually visible. All lines must flow as one complete thought; every word must have a purpose. Use natural, elegant Hindi with emotional depth and a memorable final expression. Avoid ordinary social-media quotes, clichés, repetitive words, artificial drama, forced rhymes and AI-sounding language. Do not invent a relationship or situation that the photo does not support. Return only the final love shayari.\n\nDraft:\n"+draft;
+     reviewPrompt="Edit like a thoughtful Hindi poet, not a quote generator. Rewrite into exactly 2 short lines, 5–9 words each. Both lines must flow as one clear, emotionally honest thought connected to the photo. Use natural spoken Hindi with graceful wording and a fresh, memorable expression. Keep only words that add meaning. No clichés, forced rhyme, repeated sentiment, overdramatic language, confusing metaphor or invented relationship. If it does not sound natural when read aloud, rewrite it. Return only the two lines.\n\nDraft:\n"+draft;
     }
     if(referenceInstruction)reviewPrompt+=referenceInstruction;
     let reviewed="";
@@ -794,7 +794,7 @@ async function scheduledPost(uid,mode){
     }
 
     // Apply the requested category-specific emoji after every two words.
-    if(!referenceFormat)caption=addEmojiAfterWordPairs(caption,aiCaptionType);
+    if(!referenceFormat){caption=String(caption).replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();}
     termLog("INFO","AI caption quality-reviewed, checked for repetition and emoji-formatted · "+aiCaptionType+" · user "+uid);
     break;
    }catch(e){
