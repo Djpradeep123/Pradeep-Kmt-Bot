@@ -611,7 +611,7 @@ function getGeminiKey(uid){const now=Date.now(),keys=getGeminiKeys(uid),d=readDa
 function publicGeminiKeys(uid){return getGeminiKeys(uid).map((x,i)=>({id:x.id||String(i),label:x.label||("Gemini Key "+(i+1)),masked:"••••••••"+String(x.key).slice(-4),status:x.status||"unknown",lastError:x.lastError||"",quotaUntil:x.quotaUntil||null}));}
 function geminiStatus(uid){return geminiRuntimeStatus.get(uid)||{lastError:"",lastErrorAt:null,lastSuccessAt:null,lastHttpStatus:null,lastFinishReason:null,lastBlockReason:null};}
 function geminiRetryDelay(message,status){const m=String(message||"");const sec=m.match(/retry in ([0-9.]+)s/i),hh=m.match(/(\\d+)h/i),mm=m.match(/(\\d+)m/i);if(sec)return Math.max(5000,Math.ceil(Number(sec[1])*1000)+1000);if(hh||mm)return Math.max(5000,((+(hh?.[1]||0)*3600)+(+(mm?.[1]||0)*60))*1000+1000);return status===429?60000:15000;}
-async function geminiText(uid,prompt,imageBuffer,mime,keyOverride){
+async function geminiText(uid,prompt,imageBuffer,mime,keyOverride,maxOutputTokens=700){
  const keys=keyOverride?[{id:"test",key:String(keyOverride).trim()}]:getGeminiKeys(uid);
  if(!keys.length)throw new Error("Gemini API key is not configured. Add a key in Dashboard Settings.");
  const model=process.env.GEMINI_MODEL||"gemini-3.5-flash-lite",parts=[{text:prompt}];if(imageBuffer)parts.push({inline_data:{mime_type:mime||"image/jpeg",data:imageBuffer.toString("base64")}});
@@ -621,7 +621,7 @@ async function geminiText(uid,prompt,imageBuffer,mime,keyOverride){
  const allKeys=keys,preferredIndex=allKeys.findIndex(x=>x.id===preferred),startIndex=preferredIndex>=0?(preferredIndex+1)%allKeys.length:0,ordered=[];for(let step=0;step<allKeys.length;step++){const candidate=allKeys[(startIndex+step)%allKeys.length];if(available.some(x=>x.id===candidate.id))ordered.push(candidate);}let lastError=null;
  for(const entry of ordered){try{
   await waitForGeminiSlot(uid);
-  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(entry.key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:0.85,maxOutputTokens:700}})});
+  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(entry.key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:0.2,maxOutputTokens}})});
   let result={};try{result=await response.json();}catch{}
   if(!response.ok){const message=result.error?.message||"Gemini request failed.",e=new Error("HTTP "+response.status+" · "+message);e.httpStatus=response.status;lastError=e;
    if(!keyOverride){const ix=saved.findIndex(x=>x.id===entry.id);if(ix>=0){if(response.status===429){saved[ix].status="quota";saved[ix].quotaUntil=new Date(Date.now()+geminiRetryDelay(message,429)).toISOString();saved[ix].lastError=message;}else if(response.status===400||response.status===403){saved[ix].status="error";saved[ix].lastError=message;}settings.geminiApiKeys=saved;d.settings=settings;writeData(uid,d);}}
@@ -707,6 +707,30 @@ function getUnicodeWordStyle(word){
 function buildReferenceTemplate(sample){
  return String(sample||"").replace(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu,word=>"{W:"+getUnicodeWordStyle(word)+"}");
 }
+async function analyzeTextReference(uid,sample){
+ const source=String(sample||"");
+ const prompt="Analyze this exact reference text as a FORMAT TEMPLATE. Identify only meaningful natural-language content words that should be replaced by new shayari words. Do NOT classify decorative Unicode characters, ornamental alphabets, emojis, emoji modifiers, variation selectors, combining marks used as decoration, symbols, separators, punctuation, or layout characters as replaceable words. Preserve the source exactly. Return ONLY JSON in this schema: {\\"words\\":[{\\"start\\":0,\\"end\\":4,\\"style\\":\\"plain\\"}]}. start and end are zero-based JavaScript UTF-16 string offsets into the supplied text; end is exclusive. Each span must cover exactly one complete replaceable word and nothing else. style must be plain, bold, or italic based on the original word's Unicode lettering. Include all meaningful content words in reading order. Never return rewritten text. If uncertain whether a letter-like sequence is decoration or language, treat it as decoration. TEXT:\\n"+source;
+ const raw=await geminiText(uid,prompt,null,null,null,4000);
+ const match=raw.match(/\\{[\\s\\S]*\\}/);
+ if(!match)throw new Error("Gemini could not analyze the new reference. Please try saving it again.");
+ const parsed=JSON.parse(match[0]),items=Array.isArray(parsed.words)?parsed.words:[];
+ const spans=[];
+ for(const item of items){
+  const start=Number(item.start),end=Number(item.end),style=["plain","bold","italic"].includes(item.style)?item.style:"plain";
+  if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<=start||end>source.length)continue;
+  const word=source.slice(start,end);
+  if(!/[\\p{L}\\p{N}]/u.test(word)||/[\\s\\p{P}]/u.test(word))continue;
+  spans.push({start,end,style});
+ }
+ spans.sort((a,b)=>a.start-b.start);
+ const clean=[];let last=0;
+ for(const span of spans){if(span.start<last)continue;clean.push(span);last=span.end;}
+ if(!clean.length)throw new Error("No replaceable content words were detected in this reference.");
+ let template="",cursor=0;
+ for(const span of clean){template+=source.slice(cursor,span.start)+"{W:"+span.style+"}";cursor=span.end;}
+ template+=source.slice(cursor);
+ return template;
+}
 function styleReferenceWord(word,style){
  if(style!=="bold"&&style!=="italic")return word;
  const upper=style==="bold"?0x1D400:0x1D434;
@@ -719,7 +743,7 @@ function styleReferenceWord(word,style){
  }).join("");
 }
 function applyReferenceTemplate(content,template){
- const source=String(content||"").trim(),pattern=String(template||"").trim();
+ const source=String(content||"").trim(),pattern=String(template||"");
  if(!source||!pattern||!/\{W(?::(?:bold|italic|plain))?\}/.test(pattern))return source;
  const words=source.match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu)||[];
  if(!words.length)return source;
@@ -732,7 +756,7 @@ function applyReferenceTemplate(content,template){
   out+=pattern.slice(cursor,token.index)+assigned[i].map(w=>styleReferenceWord(w,style)).join(" ");
   cursor=token.index+token[0].length;
  }
- return (out+pattern.slice(cursor)).trim();
+ return out+pattern.slice(cursor);
 }
 function getActiveReferenceTemplate(cfg){return String(cfg?.aiReferenceTextTemplate||buildReferenceTemplate(cfg?.aiReferenceTextSample)||cfg?.aiReferenceImageTemplate||"").trim();}
 async function scheduledPost(uid,mode){
@@ -1467,9 +1491,9 @@ app.post("/api/ai/photo-content",async(req,res)=>{
     if(!imageBuffer.length||imageBuffer.length>8*1024*1024)return res.status(413).json({ok:false,error:"Image must be under 8 MB."});
    }
    let template="";
-   if(action==="text-reference")template=buildReferenceTemplate(sample);
+   if(action==="text-reference")template=await analyzeTextReference(req.controlUserId,sample);
    else{
-    const prompt="Read this reference image only as a visual FORMAT TEMPLATE. Return a skeleton replacing each readable content word with {W:bold}, {W:italic}, or {W:plain}, matching the original Unicode lettering style where applicable. Preserve every decorative Unicode symbol, emoji, combining mark, punctuation, separator, opening/closing marker, space, and line break exactly in its original position. Do not copy any original content words. Do not remove or normalize decorative characters. Return only the skeleton.";
+    const prompt="Analyze this image as a format template. Replace ONLY meaningful natural-language content words with {W:plain}, {W:bold}, or {W:italic} placeholders. Treat decorative Unicode alphabets, ornamental letter-like glyphs, emoji, combining marks, variation selectors, symbols, separators, punctuation and layout as decoration, not content. Preserve their exact order, spacing and line breaks. Do not copy the original words. Return only the template.";
     template=String(await geminiText(req.controlUserId,prompt,imageBuffer,mime)||"").trim().slice(0,12000);
    }
    if(!template||!/\{W(?::(?:bold|italic|plain))?\}/.test(template))throw new Error("Usable reference layout could not be extracted. Please choose a clearer reference.");
@@ -2135,7 +2159,7 @@ if(pendingReference) {
    if(pendingReference.type==="text") {
     if(typeof msg.text!=="string"||!msg.text.trim())throw new Error("कृपया उदाहरण वाला Text भेजें।");
     sample=msg.text.trim().slice(0,12000);
-    template=buildReferenceTemplate(sample);
+    template=await analyzeTextReference(owner.id,sample);
    } else {
     let fileId="",mime="image/jpeg";
     if(Array.isArray(msg.photo)&&msg.photo.length)fileId=msg.photo[msg.photo.length-1].file_id;
@@ -2143,7 +2167,7 @@ if(pendingReference) {
     if(!fileId)throw new Error("कृपया Screenshot या Image भेजें।");
     const raw=await telegramDownloadFile(fileId);
     template=String(await geminiText(owner.id,
-     "Read this reference image only as a visual FORMAT TEMPLATE. Return a template skeleton with every natural-language word replaced by the exact token {W}. Preserve all decorative Unicode symbols, emojis, punctuation, separators, opening/closing markers, spaces, and line breaks in their exact positions. Do not include, transcribe, translate, paraphrase, or invent any original words. Return only the skeleton text using {W} placeholders.",
+     "Analyze this image as a format template. Replace ONLY meaningful natural-language content words with {W} placeholders. Treat decorative Unicode alphabets, ornamental letter-like glyphs, emoji, combining marks, variation selectors, symbols, separators, punctuation and layout as decoration, not content. Preserve their exact order, spacing and line breaks. Do not copy original words. Return only the template.",
      raw,mime)||"").trim().slice(0,12000);
     imageTemplate=true;
    }
