@@ -2257,6 +2257,38 @@ function updatePhotoPickLabel(source){
  if(label)label.textContent=count?"चुनी: "+count+" फाइलें":"0 फोटो चुनी";
 }
 
+
+async function uploadGallery(source){
+ const isFolder=source==="folderFallback"||source==="folder",input=$(isFolder?"folderFiles":"galleryFiles");
+ const files=[...(input?.files||[])],msg=$("galleryMessage"),btn=$(isFolder?"importFolderBtn":"importPhotosBtn");
+ const progress=$("galleryProgress");
+ const mimeFor=f=>{const ext=(f.name.split(".").pop()||"").toLowerCase();return ({jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp"})[ext]||f.type||"";};
+ const supported=files.filter(f=>["image/jpeg","image/png","image/webp"].includes(mimeFor(f)));
+ if(!files.length){if(msg)msg.textContent="पहले Browse Folder से फोटो चुनें।";return;}
+ if(!supported.length){if(msg)msg.textContent="JPG, PNG या WEBP फोटो नहीं मिलीं।";return;}
+ const valid=supported.filter(f=>f.size>0&&f.size<=8*1024*1024),tooLarge=supported.length-valid.length;
+ if(!valid.length){if(msg)msg.textContent="हर फोटो 8 MB से छोटी होनी चाहिए।";return;}
+ if(btn){btn.disabled=true;btn.textContent="Importing…";}if(progress)progress.classList.remove("hidden");
+ const update=(done,status)=>{const pct=Math.round(done/valid.length*100);if($("galleryPercent"))$("galleryPercent").textContent=pct+"%";if($("galleryProgressBar"))$("galleryProgressBar").style.width=pct+"%";if($("galleryTotal"))$("galleryTotal").textContent=valid.length;if($("galleryUploaded"))$("galleryUploaded").textContent=done;if($("galleryProgressStatus"))$("galleryProgressStatus").textContent=status;};
+ let added=0,duplicates=0,rejected=tooLarge,processed=0;
+ update(0,"फोटो तैयार हो रही हैं…");
+ try{
+  for(let start=0;start<valid.length;start+=8){
+   const batch=valid.slice(start,start+8);
+   const photos=await Promise.all(batch.map(file=>new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve({mime:mimeFor(file),data:String(reader.result||"")});reader.onerror=()=>resolve(null);reader.readAsDataURL(file);})));
+   const ready=photos.filter(p=>p&&["image/jpeg","image/png","image/webp"].includes(p.mime)&&p.data.startsWith("data:"+p.mime+";base64,"));
+   rejected+=photos.length-ready.length;
+   if(ready.length){const d=await api("/gallery/batch",{method:"POST",body:JSON.stringify({photos:ready})});added+=Number(d.added||0);duplicates+=Number(d.duplicates||0);rejected+=(d.results||[]).filter(x=>!x.ok).length;}
+   processed+=batch.length;update(processed,processed+" / "+valid.length+" फाइलें प्रोसेस हुईं…");
+  }
+  await loadGallery();input.value="";updatePhotoPickLabel(isFolder?"folder":"photos");
+  if($("galleryRejected"))$("galleryRejected").textContent=rejected;if($("galleryDuplicates"))$("galleryDuplicates").textContent=duplicates;
+  const summary="इम्पोर्ट पूरा: "+added+" नई फोटो जोड़ी गईं, "+duplicates+" डुप्लीकेट छोड़ी गईं, "+rejected+" फाइलें अस्वीकार हुईं।";
+  if(msg)msg.textContent=summary;update(valid.length,summary);
+ }catch(e){if(msg)msg.textContent="इम्पोर्ट रुक गया: "+(e.message||"Server error")+"। दोबारा Import दबाएँ।";if($("galleryProgressStatus"))$("galleryProgressStatus").textContent=msg?.textContent||"Upload failed";}
+ finally{if(btn){btn.disabled=false;btn.textContent=isFolder?"Import":"Upload";}}
+}
+
 let freePhotoResults=[];
 async function searchFreePhotos(category){
  const box=$("freePhotoResults"),msg=$("freePhotoMessage");
