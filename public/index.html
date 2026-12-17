@@ -770,11 +770,18 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
 @media(max-width:420px){.overview-action-grid{gap:7px!important}.overview-action-tile{padding:12px 9px!important}.overview-action-tile small{font-size:9px!important;letter-spacing:.5px}.overview-action-tile span{font-size:9px!important}}
 .wa-account-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
 .wa-account-actions #statusText{margin:0}
-.wa-account-tool-stack{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:150px}
-.wa-gemini-manage{display:inline-flex;align-items:center;justify-content:flex-start;gap:9px;min-height:42px;width:100%;padding:0 14px;border-radius:13px;border:1px solid rgba(191,174,255,.5);background:linear-gradient(135deg,rgba(104,91,194,.36),rgba(59,93,145,.48));color:#f3f1ff;font-size:11px;font-weight:900;letter-spacing:.7px;box-shadow:0 5px 16px #080f2560;cursor:pointer}
-.wa-gemini-manage span{font-size:16px;min-width:18px;text-align:center}
+.wa-account-tool-stack{display:flex;flex-direction:column;align-items:stretch;gap:5px;min-width:116px;width:116px;flex:0 0 116px}
+.wa-gemini-manage{display:inline-flex;align-items:center;justify-content:flex-start;gap:6px;min-height:32px;width:100%;padding:0 8px;border-radius:10px;border:1px solid rgba(191,174,255,.5);background:linear-gradient(135deg,rgba(104,91,194,.36),rgba(59,93,145,.48));color:#f3f1ff;font-size:9px;font-weight:900;letter-spacing:.45px;box-shadow:0 4px 12px #080f2545;cursor:pointer;white-space:nowrap}
+.wa-gemini-manage span{font-size:13px;min-width:15px;text-align:center}
 .wa-gemini-manage:active{transform:scale(.97)}
-@media(max-width:390px){.wa-account-tool-stack{min-width:138px}.wa-gemini-manage{min-height:39px;padding:0 10px;font-size:10px}}
+.wa-profile-main{grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:2px}
+.wa-profile-main h2{grid-column:1;grid-row:1}
+.wa-profile-number{grid-column:1;grid-row:2;overflow-wrap:anywhere}
+.wa-profile-meta{grid-column:1;grid-row:3}
+.wa-account-actions{grid-column:2;grid-row:1/4;display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin:0}
+.wa-account-actions #statusText{font-size:8px;padding:3px 6px;white-space:nowrap}
+@media(max-width:390px){.wa-account-tool-stack{min-width:108px;width:108px;flex-basis:108px}.wa-gemini-manage{min-height:30px;padding:0 6px;font-size:8px;gap:4px}.wa-account-actions{gap:4px}.wa-account-actions #statusText{font-size:7px;padding:3px 5px}}
+
 </style><style>
 /* Photo Studio refresh — isolated layout, clean cards and readable upload stats */
 #featureModal_photos .feature-dialog{background:#f5f7fb!important;color:#17243a!important;border:1px solid #dce3ee!important;padding:18px!important}
