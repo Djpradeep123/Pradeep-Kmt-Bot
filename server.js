@@ -698,6 +698,22 @@ async function getParticipatingGroups(uid,sock){
  groupListFetches.set(uid,task);
  try{return await task;}finally{groupListFetches.delete(uid);}
 }
+function buildReferenceTemplate(sample){
+ return String(sample||"").replace(/[\\p{L}\\p{N}]+(?:['’][\\p{L}\\p{N}]+)*/gu,"{W}");
+}
+function applyReferenceTemplate(content,template){
+ const source=String(content||"").trim(),pattern=String(template||"").trim();
+ if(!source||!pattern||!pattern.includes("{W}"))return source;
+ const words=source.match(/[\\p{L}\\p{N}]+(?:['’][\\p{L}\\p{N}]+)*/gu)||[];
+ if(!words.length)return source;
+ const parts=pattern.split("{W}"),slots=parts.length-1;
+ const assigned=Array.from({length:slots},()=>[]);
+ for(let i=0;i<words.length;i++)assigned[Math.min(slots-1,Math.floor(i*slots/words.length))].push(words[i]);
+ let out=parts[0];
+ for(let i=0;i<slots;i++)out+=assigned[i].join(" ")+parts[i+1];
+ return out.trim();
+}
+function getActiveReferenceTemplate(cfg){return String(cfg?.aiReferenceTextTemplate||cfg?.aiReferenceImageTemplate||"").trim();}
 async function scheduledPost(uid,mode){
  const data=readData(uid),cfg=data.settings?.autoPosting||{};
  if(!isPostingModeEnabled(uid,mode)){logPostSkip(uid,mode,"posting is disabled");return;}
@@ -718,17 +734,9 @@ async function scheduledPost(uid,mode){
  if(mode==="manual"){
   chosenItem=choose(manualItems);if(!chosenItem)return;
   photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));caption=String(chosenItem.text||"").trim();
-  // Apply the saved reference layout to Manual content without rewriting its words.
-  const manualReference=String(readData(uid).settings?.autoPosting?.aiReferenceFormat||"").trim();
-  if(manualReference&&caption){
-   const formatPrompt="Format the supplied MANUAL Hindi content to match the reference layout rules below. This is formatting-only, NOT rewriting. Preserve every original word, spelling, word order and punctuation exactly. Do not paraphrase, correct, shorten, expand, or copy any words or ideas from the reference. You may change only line breaks, blank-line spacing, and placement of existing emojis; if the reference clearly uses emojis but the manual text has none, add only a few relevant category-matched emojis in the same positions/style. Keep the original content meaning intact. Return only the formatted original content.\n\nREFERENCE FORMAT:\n"+manualReference+"\n\nMANUAL CONTENT:\n"+caption;
-   try{
-    const formatted=String(await geminiText(uid,formatPrompt,null,null)||"").trim();
-    if(formatted)caption=formatted;
-   }catch(formatError){
-    termLog("WARN","Manual reference formatting unavailable; original text preserved · "+formatError.message);
-   }
-  }
+  // Apply saved reference decorations locally; manual words are never sent to Gemini for formatting.
+  const manualTemplate=getActiveReferenceTemplate(readData(uid).settings?.autoPosting||{});
+  if(manualTemplate)caption=applyReferenceTemplate(caption,manualTemplate);
  }else{
   // Gemini-blocked photos are skipped only by AI and remain in the gallery for Manual Posting.
   const latestData=readData(uid);latestData.settings=latestData.settings||{};latestData.settings.autoPosting=latestData.settings.autoPosting||{};
@@ -750,11 +758,7 @@ async function scheduledPost(uid,mode){
     aiCaptionVerbatim=false;
     aiAdvanceTurn=null;
     const contentMode=["shayari","jokes","mix"].includes(postingCfg.aiContentMode)?postingCfg.aiContentMode:"mix";
-    const referenceSample=String(postingCfg.aiReferenceTextSample||"").trim();
-    const referenceFormat=String(postingCfg.aiReferenceFormat||"").trim();
-    const referenceInstruction=referenceFormat
-     ?"\\n\\nSTRICT USER FORMAT TEMPLATE — HIGHEST PRIORITY:\\n"+(referenceSample||referenceFormat)+"\\nWrite completely NEW shayari/joke words and meaning. Treat reference words as replaceable content only. Preserve decorative Unicode symbols, emoji identities and exact positions, bold/stylized Unicode lettering, punctuation, separators, opening/closing markers, line breaks, blank lines, spacing and visual arrangement. Replace only natural-language content with fresh original content. Apply same stylized lettering to new words. Do NOT copy original words, sentence, meaning or idea. Do NOT add, remove, relocate or invent decorations, emojis or formatting. Output only the finished caption."
-     :"";
+    const referenceFormat=getActiveReferenceTemplate(postingCfg);
     const moodInstruction=String(postingCfg.aiMoodTag||"").trim().slice(0,180);
     const selectedTurn=contentMode==="mix"?(postingCfg.aiCaptionTurn==="jokes"?"jokes":"shayari"):contentMode;
     const aiPrompt=
@@ -763,7 +767,7 @@ async function scheduledPost(uid,mode){
      'Choose meme when clearly a meme, joke, cartoon or humorous graphic. If readable joke text is present, preserve its central meaning and punchline faithfully, but remove unrelated overlay text, usernames, numbers, phone numbers, dates and watermarks. Write a natural, genuinely funny Hindi joke in 2 short lines. If no joke is readable, create an original joke only if the image genuinely supports it; otherwise use the selected content type. '+
      'For other images, use selected content type: '+selectedTurn+'. Shayari must be original, emotionally deep, natural Hindi with poetic flow and a memorable second line, normally 2 lines; avoid generic phrases, forced metaphors and filler. Jokes need a believable conversational setup and a clear unexpected logical punchline, in 2 short lines; avoid stale templates and illogical punchlines. '+
      'Ignore decorative text, codes, usernames, phone numbers, dates and watermarks unless clearly part of the actual joke. Never invent details not visible. Use relevant emojis naturally within lines, normally after every 2–3 words for shayari/jokes; devotional captions use only suitable respectful devotional emojis. Return JSON only, without markdown or explanation.';
-    let fullPrompt=aiPrompt+referenceInstruction;
+    let fullPrompt=aiPrompt;
     if(moodInstruction)fullPrompt+="\n\nACTIVE USER POST MOOD / THEME: "+moodInstruction+". Apply naturally without changing detected image category or selected content type.";
     const generationStartedAt=Date.now();
     const generated=await geminiText(uid,fullPrompt,buf,mimeFrom(photo));
@@ -820,12 +824,10 @@ ${caption}`;
       termLog("INFO","AI timing · duplicate-caption retry "+((Date.now()-duplicateRetryStartedAt)/1000).toFixed(2)+"s · user "+uid);
     }
 
-    // Reference layout is already included in generation and review prompts.
-    // Skip the extra Gemini formatting request to reduce latency.
-    // The reference controls layout only; the actual generated shayari/joke remains the content.
     caption=String(caption).replace(/[ \\t]+\\n/g,"\\n").replace(/\\n{3,}/g,"\\n\\n").trim();
-    if(!referenceFormat)caption=addEmojiAfterWordPairs(caption,aiCaptionType,moodInstruction);
-    termLog("INFO","AI caption quality-reviewed; reference layout handled in generation/review · "+aiCaptionType+" · user "+uid);
+    if(referenceFormat)caption=applyReferenceTemplate(caption,referenceFormat);
+    else caption=addEmojiAfterWordPairs(caption,aiCaptionType,moodInstruction);
+    termLog("INFO","AI caption ready; saved reference layout applied locally · "+aiCaptionType+" · user "+uid);
     break;
    }catch(e){
     const blockedReasons=["PROHIBITED_CONTENT","SAFETY","BLOCKLIST","RECITATION","SPII"];
@@ -1433,25 +1435,32 @@ app.post("/api/ai/photo-content",async(req,res)=>{
    writeData(req.controlUserId,d);return res.json({ok:true,mode});
   }
   if(action==="text-reference"||action==="image-reference"){
-   const prompt=action==="text-reference"
-    ?"इस उदाहरण को FORMAT TEMPLATE की तरह पढ़ो। Decorative Unicode symbols, emoji की exact positions, bold Unicode style, punctuation, line breaks, spaces, separators और opening/closing markers पहचानो। मूल शायरी के शब्द या विचार कॉपी मत करो। नई शायरी के शब्द नए हों लेकिन सजावट और संरचना बिल्कुल समान रहे।\\n\\nREFERENCE SAMPLE:\\n"+String(req.body?.sample||"").trim().slice(0,12000)
-    :"इस screenshot/image से FORMAT TEMPLATE समझो। Decorative Unicode symbols, emojis की exact positions, bold Unicode style, punctuation, line breaks, spaces, separators और opening/closing markers पहचानो। मूल शब्द कॉपी मत करो। नई शायरी के शब्द नए हों लेकिन सजावट और संरचना बिल्कुल समान रहे।";
-   let imageBuffer=null,mime="image/jpeg";
-   if(action==="text-reference"&&!String(req.body?.sample||"").trim())return res.status(400).json({ok:false,error:"Paste a text example first."});
-   if(action==="image-reference"){
-    const match=String(req.body?.data||"").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+   let imageBuffer=null,mime="image/jpeg",sample="";
+   if(action==="text-reference"){
+    sample=String(req.body?.sample||"").trim().slice(0,12000);
+    if(!sample)return res.status(400).json({ok:false,error:"Paste a text example first."});
+   }else{
+    const match=String(req.body?.data||"").match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
     if(!match)return res.status(400).json({ok:false,error:"Choose a valid JPG, PNG or WEBP image."});
     imageBuffer=Buffer.from(match[2],"base64");mime=match[1];
     if(!imageBuffer.length||imageBuffer.length>8*1024*1024)return res.status(413).json({ok:false,error:"Image must be under 8 MB."});
    }
-   const format=String(await geminiText(req.controlUserId,prompt,imageBuffer,mime)||"").trim().slice(0,3000);
-   if(!format)throw new Error("Gemini could not read a usable format reference.");
-   if(action==="text-reference"){cfg.aiReferenceTextSample=String(req.body?.sample||"").trim().slice(0,12000);cfg.aiReferenceTextFormat=format;}else{cfg.aiReferenceImageFormat=format;}cfg.aiReferenceFormat=[cfg.aiReferenceTextSample,cfg.aiReferenceImageFormat].map(x=>String(x||"").trim()).filter(Boolean).join("\n\n");writeData(req.controlUserId,d);
-   return res.json({ok:true,message:"New reference saved. The previous reference was replaced."});
+   let template="";
+   if(action==="text-reference")template=buildReferenceTemplate(sample);
+   else{
+    const prompt="Read this reference image only as a visual FORMAT TEMPLATE. Return a template skeleton with every natural-language word replaced by the exact token {W}. Preserve all decorative Unicode symbols, emojis, punctuation, separators, opening/closing markers, spaces, and line breaks in their exact positions. Do not include, transcribe, translate, paraphrase, or invent any original words. Do not explain the format. Return only the skeleton text using {W} placeholders.";
+    template=String(await geminiText(req.controlUserId,prompt,imageBuffer,mime)||"").trim().slice(0,12000);
+   }
+   if(!template||!template.includes("{W}"))throw new Error("Usable reference layout could not be extracted. Please choose a clearer reference.");
+   if(action==="text-reference"){cfg.aiReferenceTextSample=sample;cfg.aiReferenceTextTemplate=template;delete cfg.aiReferenceImageTemplate;delete cfg.aiReferenceImageFormat;delete cfg.aiReferenceImageTemplate;}
+   else{cfg.aiReferenceImageTemplate=template;delete cfg.aiReferenceTextTemplate;delete cfg.aiReferenceTextSample;delete cfg.aiReferenceTextFormat;}
+   cfg.aiReferenceFormat=template;
+   writeData(req.controlUserId,d);
+   return res.json({ok:true,message:"Reference layout saved. Only its design will be applied; original words will not be copied."});
   }
   if(action==="clear-text-reference"){delete cfg.aiReferenceTextFormat;cfg.aiReferenceFormat=[cfg.aiReferenceTextFormat,cfg.aiReferenceImageFormat].filter(Boolean).join("\n\n");writeData(req.controlUserId,d);return res.json({ok:true,message:"Text reference cleared."});}
   if(action==="clear-image-reference"){delete cfg.aiReferenceImageFormat;cfg.aiReferenceFormat=[cfg.aiReferenceTextFormat,cfg.aiReferenceImageFormat].filter(Boolean).join("\n\n");writeData(req.controlUserId,d);return res.json({ok:true,message:"Image reference cleared."});}
-  if(action==="clear-reference"){delete cfg.aiReferenceTextFormat;delete cfg.aiReferenceImageFormat;delete cfg.aiReferenceFormat;writeData(req.controlUserId,d);return res.json({ok:true});}
+  if(action==="clear-reference"){delete cfg.aiReferenceTextFormat;delete cfg.aiReferenceImageFormat;delete cfg.aiReferenceTextTemplate;delete cfg.aiReferenceImageTemplate;delete cfg.aiReferenceTextSample;delete cfg.aiReferenceFormat;writeData(req.controlUserId,d);return res.json({ok:true});}
   return res.status(400).json({ok:false,error:"Unknown AI Photo Content action."});
  }catch(e){return res.status(503).json({ok:false,error:e.message||"AI Photo Content request failed."});}
 });
