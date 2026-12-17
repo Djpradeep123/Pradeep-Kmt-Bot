@@ -699,12 +699,12 @@ async function getParticipatingGroups(uid,sock){
  try{return await task;}finally{groupListFetches.delete(uid);}
 }
 function buildReferenceTemplate(sample){
- return String(sample||"").replace(/[\\p{L}\\p{N}]+(?:['’][\\p{L}\\p{N}]+)*/gu,"{W}");
+ return String(sample||"").replace(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu,"{W}");
 }
 function applyReferenceTemplate(content,template){
  const source=String(content||"").trim(),pattern=String(template||"").trim();
  if(!source||!pattern||!pattern.includes("{W}"))return source;
- const words=source.match(/[\\p{L}\\p{N}]+(?:['’][\\p{L}\\p{N}]+)*/gu)||[];
+ const words=source.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)||[];
  if(!words.length)return source;
  const parts=pattern.split("{W}"),slots=parts.length-1;
  const assigned=Array.from({length:slots},()=>[]);
@@ -713,7 +713,7 @@ function applyReferenceTemplate(content,template){
  for(let i=0;i<slots;i++)out+=assigned[i].join(" ")+parts[i+1];
  return out.trim();
 }
-function getActiveReferenceTemplate(cfg){return String(cfg?.aiReferenceTextTemplate||cfg?.aiReferenceImageTemplate||"").trim();}
+function getActiveReferenceTemplate(cfg){return String(cfg?.aiReferenceTextTemplate||buildReferenceTemplate(cfg?.aiReferenceTextSample)||cfg?.aiReferenceImageTemplate||"").trim();}
 async function scheduledPost(uid,mode){
  const data=readData(uid),cfg=data.settings?.autoPosting||{};
  if(!isPostingModeEnabled(uid,mode)){logPostSkip(uid,mode,"posting is disabled");return;}
@@ -1440,7 +1440,7 @@ app.post("/api/ai/photo-content",async(req,res)=>{
     sample=String(req.body?.sample||"").trim().slice(0,12000);
     if(!sample)return res.status(400).json({ok:false,error:"Paste a text example first."});
    }else{
-    const match=String(req.body?.data||"").match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+    const match=String(req.body?.data||"").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
     if(!match)return res.status(400).json({ok:false,error:"Choose a valid JPG, PNG or WEBP image."});
     imageBuffer=Buffer.from(match[2],"base64");mime=match[1];
     if(!imageBuffer.length||imageBuffer.length>8*1024*1024)return res.status(413).json({ok:false,error:"Image must be under 8 MB."});
@@ -1458,8 +1458,8 @@ app.post("/api/ai/photo-content",async(req,res)=>{
    writeData(req.controlUserId,d);
    return res.json({ok:true,message:"Reference layout saved. Only its design will be applied; original words will not be copied."});
   }
-  if(action==="clear-text-reference"){delete cfg.aiReferenceTextFormat;cfg.aiReferenceFormat=[cfg.aiReferenceTextFormat,cfg.aiReferenceImageFormat].filter(Boolean).join("\n\n");writeData(req.controlUserId,d);return res.json({ok:true,message:"Text reference cleared."});}
-  if(action==="clear-image-reference"){delete cfg.aiReferenceImageFormat;cfg.aiReferenceFormat=[cfg.aiReferenceTextFormat,cfg.aiReferenceImageFormat].filter(Boolean).join("\n\n");writeData(req.controlUserId,d);return res.json({ok:true,message:"Image reference cleared."});}
+  if(action==="clear-text-reference"){delete cfg.aiReferenceTextFormat;delete cfg.aiReferenceTextTemplate;delete cfg.aiReferenceTextSample;cfg.aiReferenceFormat=String(cfg.aiReferenceImageTemplate||"");writeData(req.controlUserId,d);return res.json({ok:true,message:"Text reference cleared."});}
+  if(action==="clear-image-reference"){delete cfg.aiReferenceImageFormat;delete cfg.aiReferenceImageTemplate;cfg.aiReferenceFormat=String(cfg.aiReferenceTextTemplate||"");writeData(req.controlUserId,d);return res.json({ok:true,message:"Image reference cleared."});}
   if(action==="clear-reference"){delete cfg.aiReferenceTextFormat;delete cfg.aiReferenceImageFormat;delete cfg.aiReferenceTextTemplate;delete cfg.aiReferenceImageTemplate;delete cfg.aiReferenceTextSample;delete cfg.aiReferenceFormat;writeData(req.controlUserId,d);return res.json({ok:true});}
   return res.status(400).json({ok:false,error:"Unknown AI Photo Content action."});
  }catch(e){return res.status(503).json({ok:false,error:e.message||"AI Photo Content request failed."});}
