@@ -114,7 +114,10 @@ function readData(uid){
    for(const item of legacyJokes){const value=typeof item==="string"?item:item?.text||item?.content||"";const key=normalizeImportedText(value);if(value.trim()&&(!key||!seen.has(key))){d.shayari.push(typeof item==="string"?{id:id(),text:item,createdAt:new Date().toISOString()}:item);if(key)seen.add(key);}}
    d.jokes=[];fs.writeFileSync(userDataFile(uid),JSON.stringify(d,null,2));
   }
-  d.jokes=[];return d;
+  d.jokes=[];
+  const autoCfg=d.settings?.autoPosting;
+  if(autoCfg){let removed=false;for(const key of ["aiReferenceFormat","aiReferenceTextFormat","aiReferenceImageFormat","aiReferenceTextTemplate","aiReferenceImageTemplate","aiReferenceTextSample"]){if(Object.prototype.hasOwnProperty.call(autoCfg,key)){delete autoCfg[key];removed=true;}}if(removed)fs.writeFileSync(userDataFile(uid),JSON.stringify(d,null,2));}
+  return d;
  }catch{return {shayari:[],jokes:[],settings:{}};}
 }
 function writeData(uid,d){ensureUserFiles(uid);delete d.trash;const p=userDataFile(uid),t=p+".tmp";fs.writeFileSync(t,JSON.stringify(d,null,2));fs.renameSync(t,p);}
