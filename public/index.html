@@ -2306,7 +2306,7 @@ function openToolCard(id){
 function addPostingGroupTools(){
  const specs=[["postGroups","posting"],["replyGroups","reply"]];
  for(const [id,type] of specs){
-  const host=$(id);if(!host||$(" "+id+"Tools"))continue;
+  const host=$(id);if(!host||$(id+"Tools"))continue;
   const row=document.createElement("div");row.id=id+"Tools";row.className="posting-group-tools";
   row.innerHTML='<button type="button" class="btn" onclick="selectPostingGroups(\''+id+'\',true)">Select All</button><button type="button" class="btn" onclick="selectPostingGroups(\''+id+'\',false)">Clear</button><button type="button" class="btn" onclick="refreshPostingGroups()">Refresh</button>';
   host.insertAdjacentElement("beforebegin",row);
@@ -2345,7 +2345,6 @@ function connectLivePostingSettings(){
 }
 
 setupFeaturePopups();
-connectLivePostingSettings();
 function setupTopPostingControls(){
  const main=document.querySelector("#appView main.wrap");
  const overview=document.querySelector("#overview");
@@ -2376,6 +2375,7 @@ function setupTopPostingControls(){
 }
 
 setupTopPostingControls();
+connectLivePostingSettings();
 
 
 let automationSaveTimer=null,settingsSaveTimer=null,automationSaveBusy=false,automationSaveAgain=false;
