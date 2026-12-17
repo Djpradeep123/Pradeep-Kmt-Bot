@@ -1720,7 +1720,58 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
 #appView .top-posting-controls #aiStopBtn{background:linear-gradient(145deg,#a22938,#571b2a)!important;border:1px solid #e06a78!important;color:#fff0f1!important}
 @media(max-width:390px){#appView .tool-mini-action{height:88px!important;min-height:88px!important;border-radius:13px!important}#appView .tool-group-card{padding:6px!important;gap:5px!important}}
 
-</style></head><body>
+</style>
+<style id="quick-tools-transparent-compact-final">
+/* Final Quick Tools: compact, photo-free transparent tiles */
+#appView .quick-feature-grid{display:flex!important;flex-direction:column!important;gap:7px!important}
+#appView .tool-group-card{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ min-height:0!important;height:auto!important;padding:5px 4px!important;gap:4px!important;
+ border:1px solid rgba(220,235,255,.14)!important;border-radius:15px!important;
+ background:rgba(218,232,250,.035)!important;box-shadow:none!important;
+ backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important
+}
+#appView .tool-mini-action{
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;min-width:0!important;height:64px!important;min-height:64px!important;
+ padding:4px 1px!important;gap:3px!important;overflow:hidden!important;
+ border:1px solid rgba(220,235,255,.12)!important;border-radius:10px!important;
+ background:transparent!important;background-image:none!important;box-shadow:none!important;
+ color:#eef4fc!important
+}
+#appView .tool-mini-action::before,#appView .tool-mini-action::after{display:none!important;content:none!important}
+#appView .tool-mini-action .quick-tile-icon{
+ display:grid!important;place-items:center!important;width:25px!important;height:25px!important;
+ min-width:25px!important;min-height:25px!important;padding:0!important;border:0!important;
+ border-radius:0!important;background:transparent!important;box-shadow:none!important;
+ color:#edf4ff!important;font-size:17px!important;line-height:1!important
+}
+#appView .tool-mini-action small{
+ display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+ margin:0!important;padding:0 1px!important;border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;color:#eaf1fc!important;
+ font-size:clamp(7px,2vw,9px)!important;line-height:1.1!important;letter-spacing:0!important;
+ white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+ overflow-wrap:anywhere!important;word-break:normal!important;text-align:center!important
+}
+#appView .tool-mini-action:active{background:rgba(235,243,253,.08)!important;transform:scale(.98)!important}
+#appView .top-posting-controls .compact-posting-btn.posting-start,
+#appView .top-posting-controls #manualStartBtn{
+ background:linear-gradient(145deg,#176b43,#104b34)!important;border:1px solid #43bd80!important;color:#eafff2!important
+}
+#appView .top-posting-controls .compact-posting-btn.posting-stop,
+#appView .top-posting-controls #manualStopBtn{
+ background:linear-gradient(145deg,#a22938,#571b2a)!important;border:1px solid #e06a78!important;color:#fff0f1!important
+}
+@media(max-width:390px){
+ #appView .tool-group-card{padding:4px 3px!important;gap:3px!important}
+ #appView .tool-mini-action{height:59px!important;min-height:59px!important;border-radius:9px!important}
+ #appView .tool-mini-action .quick-tile-icon{width:22px!important;height:22px!important;font-size:15px!important}
+ #appView .tool-mini-action small{font-size:7px!important}
+}
+</style>
+
+</head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="pin" type="password" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" minlength="3" autocomplete="one-time-code" placeholder="3-Digit Login Code" aria-label="3-Digit Login Code" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
 <div id="appView" class="hidden"><header class="app-header"><div class="header-glass-card"><div class="brand"><i>♛</i><span>PRADEEP <b>KMT</b></span></div><div class="header-actions"><span class="tag" id="whoami">Account</span><span class="photo-session-counter" id="photoSessionCounter"><b>📸 0 / 0</b><small>Posted · Left 0</small></span><button class="btn header-logout" onclick="logout()">LOG OUT</button></div></div></header>
