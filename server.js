@@ -1279,13 +1279,25 @@ app.post("/api/gallery/selfchat/arm",async(req,res)=>{
  await armSelfChatPhotoImport(req.controlUserId);
  res.json({ok:true,message:"Self Chat photo import is armed. Send photos to your own WhatsApp chat, then send DONE."});
 });
+const galleryImportQueues=new Map();
+async function withGalleryImportLock(uid,task){
+ const previous=galleryImportQueues.get(uid)||Promise.resolve();
+ let release;
+ const current=new Promise(resolve=>{release=resolve;});
+ galleryImportQueues.set(uid,current);
+ await previous;
+ try{return await task();}
+ finally{release();if(galleryImportQueues.get(uid)===current)galleryImportQueues.delete(uid);}
+}
 app.post("/api/gallery/batch",express.json({limit:"36mb"}),async(req,res)=>{
  const items=req.body?.photos;
  if(!Array.isArray(items)||!items.length||items.length>3)
   return res.status(400).json({ok:false,error:"Send between 1 and 3 photos per batch."});
 
  const allowed={"image/jpeg":true,"image/png":true,"image/webp":true};
- const uid=req.controlUserId,dir=galleryDir(uid);
+ const uid=req.controlUserId;
+ return withGalleryImportLock(uid,async()=>{
+ const dir=galleryDir(uid);
  const knownHashes=new Set();
 
  // Read and hash the existing gallery only once for this batch.
@@ -1344,8 +1356,8 @@ app.post("/api/gallery/batch",express.json({limit:"36mb"}),async(req,res)=>{
  if(changed)writeData(uid,data);
 
  res.status(200).json({ok:true,results,added});
+ });
 });
-
 app.post("/api/gallery",async(req,res)=>{
  const mime=String(req.body?.mime||""),dataUrl=String(req.body?.data||""),allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
  if(!allowed[mime]||!dataUrl.startsWith("data:"+mime+";base64,"))return res.status(400).json({ok:false,error:"Only JPG, PNG and WEBP are supported."});
