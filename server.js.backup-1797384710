@@ -1,0 +1,818 @@
+require("dotenv").config();
+const express = require("express");
+const helmet = require("helmet");
+const path = require("path");
+const fs = require("fs");
+const crypto = require("crypto");
+const pino = require("pino");
+const { Jimp } = require("jimp");
+const os = require("os");
+const { spawn, spawnSync } = require("child_process");
+
+const app = express();
+const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || "127.0.0.1";
+const ROOT = __dirname;
+const USERS_DIR = path.join(ROOT, "users");
+const STORE_FILE = path.join(ROOT, "data", "store.json");
+async function waitForPublicTunnelUrl(timeoutMs=120000){
+ const logFile=path.join(ROOT,"data","cloudflared.log");
+ const started=Date.now();
+ while(Date.now()-started<timeoutMs){
+  try{
+   const output=fs.readFileSync(logFile,"utf8");
+   const match=output.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
+   if(match)return match[0];
+  }catch(e){}
+  await new Promise(resolve=>setTimeout(resolve,1000));
+ }
+ return "";
+}
+let cloudflaredTunnel = null;
+function startCloudflareTunnel(){
+ if(cloudflaredTunnel && !cloudflaredTunnel.killed)return;
+ const logFile=path.join(ROOT,"data","cloudflared.log");
+ fs.mkdirSync(path.dirname(logFile),{recursive:true});
+ fs.writeFileSync(logFile,"");
+ termLog("INFO","Starting Cloudflare Tunnel with the Bot...");
+ try{
+  const child=spawn("cloudflared",["tunnel","--url",`http://${HOST}:${PORT}`,"--protocol","http2","--no-autoupdate"],{stdio:["ignore","pipe","pipe"]});
+  cloudflaredTunnel=child;
+  child.stdout.on("data",d=>fs.appendFileSync(logFile,d));
+  child.stderr.on("data",d=>fs.appendFileSync(logFile,d));
+  child.on("error",e=>{termLog("ERROR","Cloudflare Tunnel could not start · "+e.message);cloudflaredTunnel=null;});
+  child.on("close",code=>{termLog("WARN","Cloudflare Tunnel stopped · exit "+code);cloudflaredTunnel=null;});
+ }catch(e){termLog("ERROR","Cloudflare Tunnel start failed · "+e.message);}
+}
+const GEMINI_KEY_FILE = path.join(ROOT, "data", "gemini-key.json");
+const SESSION_SECRET = process.env.SESSION_SECRET || "";
+const sessions = new Map();
+const sockets = new Map();
+const pairing = new Set();
+const waReconnectTimers = new Map();
+const waReconnectSuppressed = new Set();
+const dashboardWelcomeSent = new Set();
+function cancelWhatsAppReconnect(uid){const timer=waReconnectTimers.get(uid);if(timer)clearTimeout(timer);waReconnectTimers.delete(uid);}
+function scheduleWhatsAppReconnect(uid,delay=7000){
+ if(waReconnectSuppressed.has(uid)||waReconnectTimers.has(uid))return;
+ const user=readStore().users.find(x=>x.id===uid);if(!user?.enabled)return;
+ const timer=setTimeout(async()=>{
+  waReconnectTimers.delete(uid);
+  if(waReconnectSuppressed.has(uid)||sockets.has(uid))return;
+  try{termLog("INFO","WhatsApp auto reconnect attempt · "+user.displayName);await startWhatsApp(uid);}
+  catch(e){termLog("WARN","Reconnect attempt failed · retrying in 7 seconds · "+e.message);scheduleWhatsAppReconnect(uid,7000);}
+ },delay);
+ waReconnectTimers.set(uid,timer);
+}
+const suppressWelcomeForUid = new Set();
+const timers = new Map();
+const replySeen = new Set();
+const replyCounters = new Map();
+const postSkipNotices = new Map();
+function logPostSkip(uid,mode,reason){
+ const key=uid+":"+mode,signature=String(reason);
+ if(postSkipNotices.get(key)===signature)return;
+ postSkipNotices.set(key,signature);
+ termLog("INFO",mode.toUpperCase()+" posting waiting: "+signature+" · check Dashboard");
+}
+function clearPostSkip(uid,mode){postSkipNotices.delete(uid+":"+mode);}
+
+
+fs.mkdirSync(path.dirname(STORE_FILE), {recursive:true});
+fs.mkdirSync(USERS_DIR,{recursive:true});
+if(!fs.existsSync(STORE_FILE)) fs.writeFileSync(STORE_FILE, JSON.stringify({users:[]},null,2));
+
+app.disable("x-powered-by");
+app.use(helmet({contentSecurityPolicy:false}));
+app.use(express.json({limit:"18mb"}));
+app.use(express.static(path.join(ROOT,"public")));
+
+function termLog(level,message){
+ const colors={INFO:"\x1b[36m",OK:"\x1b[32m",WARN:"\x1b[33m",ERROR:"\x1b[31m",BOT:"\x1b[35m"};
+ const reset="\x1b[0m",time=new Date().toLocaleTimeString("en-IN",{hour12:false});
+ const label=String(level||"INFO").toUpperCase();
+ console.log("\x1b[90m["+time+"]\x1b[0m "+(colors[label]||colors.INFO)+"["+label+"]"+reset+" "+message);
+}
+function termBanner(){
+ const line="═".repeat(54);
+ console.log("\n\x1b[36m╔"+line+"╗\x1b[0m");
+ console.log("\x1b[36m║\x1b[0m       \x1b[1m\x1b[35mPRADEEP KMT  •  WHATSAPP BOT\x1b[0m              \x1b[36m║\x1b[0m");
+ console.log("\x1b[36m╠"+line+"╣\x1b[0m");
+ console.log("\x1b[36m║\x1b[0m  Runtime : Node.js "+process.version+"                         \x1b[36m║\x1b[0m");
+ console.log("\x1b[36m║\x1b[0m  Mode    : Multi-user • Auto Posting • Auto Reply \x1b[36m║\x1b[0m");
+ console.log("\x1b[36m╚"+line+"╝\x1b[0m");
+}
+
+function readStore(){try{return JSON.parse(fs.readFileSync(STORE_FILE,"utf8"));}catch{return {users:[]};}}
+function writeStore(s){const t=STORE_FILE+".tmp";fs.writeFileSync(t,JSON.stringify(s,null,2));fs.renameSync(t,STORE_FILE);}
+function getSharedPostFormat(){return String(readStore().sharedPostFormat||"").toUpperCase();}
+function setSharedPostFormat(mode){const store=readStore();store.sharedPostFormat=mode;writeStore(store);}
+function id(){return crypto.randomUUID();}
+function hashPassword(p,salt=crypto.randomBytes(16).toString("hex")){return {salt,hash:crypto.scryptSync(String(p),salt,64).toString("hex")};}
+function checkPassword(p,u){try{return crypto.timingSafeEqual(Buffer.from(hashPassword(p,u.salt).hash,"hex"),Buffer.from(u.passwordHash,"hex"));}catch{return false;}}
+function whatsappLinkedName(sock){const candidates=[sock?.user?.name,sock?.__waMe?.name,sock?.__waCreds?.me?.name];for(const value of candidates){const name=String(value||"").trim();if(name)return name;}return null;}
+function cleanUser(u){const sock=sockets.get(u.id);return {id:u.id,login:u.login,displayName:u.displayName,role:u.role,enabled:u.enabled,managedOwnerId:u.managedOwnerId||null,createdAt:u.createdAt,whatsapp:{connected:!!sock?.user,connecting:!!sock?.__connecting,phone:sock?.user?.id?.split(":")[0]||sock?.__waMe?.id?.split(":")[0]||null,name:whatsappLinkedName(sock),identitySource:whatsappLinkedName(sock)?"whatsapp-linked-profile":"unavailable",pairing:pairing.has(u.id)}};}
+function userDir(uid){return path.join(USERS_DIR,uid);}
+function userDataFile(uid){return path.join(userDir(uid),"data.json");}
+function galleryDir(uid){return path.join(userDir(uid),"uploads");}
+function ensureUserFiles(uid){fs.mkdirSync(galleryDir(uid),{recursive:true});if(!fs.existsSync(userDataFile(uid)))fs.writeFileSync(userDataFile(uid),JSON.stringify({shayari:[],jokes:[],settings:{watermark:"Pradeep kmt",watermarkEnabled:true,autoPosting:{enabled:false,manualEnabled:false,aiEnabled:false,intervalSeconds:1,groupIds:[]},autoReply:{enabled:false,groupIds:[],comments:["Wow","Super","Nyc"]},commentGroups:[]}},null,2));}
+function readData(uid){ensureUserFiles(uid);try{const d=JSON.parse(fs.readFileSync(userDataFile(uid),"utf8"));delete d.trash;return d;}catch{return {shayari:[],jokes:[],settings:{}};}}
+function writeData(uid,d){ensureUserFiles(uid);delete d.trash;const p=userDataFile(uid),t=p+".tmp";fs.writeFileSync(t,JSON.stringify(d,null,2));fs.renameSync(t,p);}
+function auth(req,res,next){
+ const token=req.headers.authorization?.replace(/^Bearer\s+/i,"")||req.headers.cookie?.split(";").map(x=>x.trim()).find(x=>x.startsWith("pk_session="))?.slice(11);
+ const uid=token?sessions.get(token):null;const u=uid?readStore().users.find(x=>x.id===uid&&x.enabled):null;
+ if(!u)return res.status(401).json({ok:false,error:"Please log in again."});
+ req.user=u;req.token=token;let controlUid=u.id;if(u.role==="admin"){const requested=String(req.headers["x-control-user"]||"");if(requested){const target=readStore().users.find(x=>x.id===requested&&x.enabled&&(x.id===u.id||x.managedOwnerId===u.id));if(target)controlUid=target.id;}}req.controlUserId=controlUid;next();
+}
+function admin(req,res,next){if(req.user.role!=="admin")return res.status(403).json({ok:false,error:"Admin access required."});next();}
+// Strict CORS allowlist for AI Studio dashboard
+const ALLOWED_CORS_ORIGINS = new Set([
+  "https://pradeep-kmt-bot.ai.studio",
+  ...String(process.env.CORS_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean)
+]);
+
+app.use("/api", (req, res, next) => {
+  const origin = typeof req.headers.origin === "string" ? req.headers.origin.trim() : "";
+  res.setHeader("Vary", "Origin");
+  const allowed = !!origin && ALLOWED_CORS_ORIGINS.has(origin);
+
+  if (allowed) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Control-User");
+    res.setHeader("Access-Control-Max-Age", "600");
+  }
+
+  if (req.method === "OPTIONS") {
+    if (origin && !allowed) return res.status(403).json({ok:false,error:"CORS origin not allowed."});
+    return res.sendStatus(204);
+  }
+  next();
+});
+
+// Enforce authentication for every API route by default. Only health, first-time setup, login and password recovery are public.
+app.use("/api",(req,res,next)=>{
+ const publicPaths=new Set(["/health","/setup/status","/setup/admin","/auth/login","/auth/recovery/reset"]);
+ if(publicPaths.has(req.path))return next();
+ return auth(req,res,next);
+});
+function requireWA(req,res){const s=sockets.get(req.controlUserId||req.user.id);if(!s||!s.user){res.status(409).json({ok:false,error:"Your WhatsApp account is not connected."});return null;}return s;}
+function getStatus(uid){const s=sockets.get(uid);const me=s?.user||s?.__waMe||s?.__waCreds?.me||null;const rawName=whatsappLinkedName(s);return {connected:!!s?.user,connecting:!!s?.__connecting,phone:me?.id?.split(":")[0]||s?.user?.id?.split(":")[0]||null,name:rawName,identitySource:rawName?"whatsapp-linked-profile":"unavailable",accountType:s?.__accountType||"detecting",pairing:pairing.has(uid)};}
+
+async function startWhatsApp(uid){
+ if(sockets.get(uid))return sockets.get(uid);
+ cancelWhatsAppReconnect(uid);
+ const baileys=await import("@whiskeysockets/baileys");
+ const {default:makeWASocket,useMultiFileAuthState,Browsers,DisconnectReason}=baileys;
+ const dir=path.join(userDir(uid),"session");fs.mkdirSync(dir,{recursive:true});
+ const {state,saveCreds}=await useMultiFileAuthState(dir);
+ const sock=makeWASocket({auth:state,logger:pino({level:"silent"}),printQRInTerminal:false,browser:Browsers.macOS("Google Chrome"),markOnlineOnConnect:false,syncFullHistory:false});
+ sock.__waCreds=state.creds;sock.__waMe=state.creds?.me||null;
+ const businessPlatform=typeof baileys.isWABusinessPlatform==="function"?baileys.isWABusinessPlatform(state.creds?.platform):/business|smb/i.test(String(state.creds?.platform||""));
+ sock.__accountType=state.creds?.platform?(businessPlatform?"business":"personal"):"detecting";
+ sock.__connecting=true;sockets.set(uid,sock);
+ let resolveReady,rejectReady,settled=false;
+ sock.pairingReady=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;setTimeout(()=>{if(!settled){settled=true;reject(new Error("WhatsApp handshake timed out. Please try again later."));}},25000);});
+ sock.pairingReady.catch(()=>{});
+ sock.ev.on("creds.update",saveCreds);
+ sock.ev.on("connection.update",u=>{
+  if(u.qr&&!settled){settled=true;resolveReady();}
+  if(u.connection==="open"){sock.__connecting=false;cancelWhatsAppReconnect(uid);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
+   const connectedAccount=readStore().users.find(x=>x.id===uid);
+   if(connectedAccount?.role!=="admin"){
+    termLog("INFO","Secondary WhatsApp account connected · notifying owner Self Chat.");
+    const ownerId=connectedAccount?.managedOwnerId;
+    if(ownerId){setTimeout(async()=>{
+     const ownerSock=sockets.get(ownerId),ownerUser=ownerSock?.user;
+     const rawOwnerPn=String(ownerUser?.id||""),rawOwnerLid=String(ownerUser?.lid||"");
+     const ownerPn=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawOwnerPn):rawOwnerPn.replace(/:\\d+(?=@)/,"");
+     const ownerLid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawOwnerLid):rawOwnerLid.replace(/:\\d+(?=@)/,"");
+     if(!ownerSock?.user||(!ownerPn&&!ownerLid)){termLog("WARN","Friend connected, but owner WhatsApp is offline; connection notice not sent.");return;}
+     const friendNumber=String(sock.user?.id||"").split("@")[0].split(":")[0]||"Not available";
+     const friendName=whatsappLinkedName(sock)||"WhatsApp name unavailable";
+     const notice=["👑 *PRADEEP KMT  |  FRIEND BOT CONNECTED*","🟢 Your friend’s WhatsApp bot is now online.","👤 *Account:* "+friendName,"📱 *Number:* "+friendNumber,"✨ Friend account is linked to your Creator Studio."].join("\\n");
+     const target=ownerPn||ownerLid;
+     try{const sent=await ownerSock.sendMessage(target,{text:notice});if(sent?.key?.id)termLog("OK","Friend connection notice sent to owner Self Chat · delivery unconfirmed.");else termLog("ERROR","Friend connection notice returned no message ID.");}
+     catch(e){termLog("ERROR","Owner Self Chat notice failed · "+e.message);if(ownerLid&&target!==ownerLid){try{await ownerSock.sendMessage(ownerLid,{text:notice});termLog("OK","Friend connection notice fallback accepted via owner LID.");}catch(err){termLog("ERROR","Owner LID notice fallback failed · "+err.message);}}}
+    },2500);}
+   }
+   else if(dashboardWelcomeSent.has(uid)){termLog("INFO","Dashboard link already sent this Bot run · reconnect will not resend.");}
+   else if(suppressWelcomeForUid.has(uid)&&!state.creds.registered){termLog("INFO","New-number pairing is not complete yet · Self Chat welcome will wait.");}
+    else{
+   const welcomeBase=["👑 *PRADEEP KMT  |  BOT CONNECTED*","🟢 WhatsApp is online. Your Creator Studio is ready."].join("\n");
+   const rawPnJid=String(sock.user?.id||"");
+   const rawOwnLid=String(sock.user?.lid||"");
+   const pnJid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawPnJid):rawPnJid.replace(/:\d+(?=@)/,"");
+   const ownLid=baileys.jidNormalizedUser?baileys.jidNormalizedUser(rawOwnLid):rawOwnLid.replace(/:\d+(?=@)/,"");
+   if(pnJid||ownLid){
+   setTimeout(async()=>{
+     const publicUrl=await waitForPublicTunnelUrl();
+     if(!publicUrl){
+       termLog("WARN","Dashboard Self Chat welcome skipped: Cloudflare URL not ready.");
+       return;
+     }
+     const dashboardLine=publicUrl;
+     const welcome=[welcomeBase,"🌐 *DASHBOARD:*",dashboardLine,"✨ *Premium Control Panel*"].join("\n");
+     let mappedLid="";
+     try{
+      if(pnJid&&sock.signalRepository?.lidMapping?.getLIDForPN){
+       mappedLid=String(await sock.signalRepository.lidMapping.getLIDForPN(pnJid)||"");
+       if(mappedLid&&baileys.jidNormalizedUser)mappedLid=baileys.jidNormalizedUser(mappedLid);
+      }
+     }catch(e){termLog("WARN","Self Chat mapping check failed · "+e.message);}
+     // Prefer the normalized phone JID. Baileys v7 resolves PN to LID internally when a mapping exists.
+     const target=pnJid||mappedLid||ownLid;
+     try{
+      const sent=await sock.sendMessage(target,{text:welcome});
+      if(sent?.key?.id){dashboardWelcomeSent.add(uid);termLog("OK","Bot Connected + Dashboard link sent in one Self Chat message · delivery unconfirmed.");}
+      else termLog("ERROR","Self Chat send request returned no message ID.");
+     }catch(e){
+      termLog("ERROR","Self Chat send failed · "+e.message);
+      const fallback=ownLid&&target!==ownLid?ownLid:"";
+      if(fallback){
+       try{
+        const sent=await sock.sendMessage(fallback,{text:welcome});
+        if(sent?.key?.id){dashboardWelcomeSent.add(uid);termLog("OK","Self Chat fallback request accepted via LID · delivery unconfirmed.");}
+       }catch(err){termLog("ERROR","Self Chat LID fallback failed · "+err.message);}
+      }
+     }
+    },5000);
+   }else termLog("ERROR","Self Chat send skipped: own WhatsApp ID missing");
+   }
+  }
+  if(u.connection==="connecting"){sock.__connecting=true;termLog("INFO","WhatsApp connecting · user "+uid);}
+  if(u.connection==="close"){
+   sock.__connecting=false;const e=u.lastDisconnect?.error;const code=e?.output?.statusCode||e?.statusCode;
+   if(!settled){settled=true;rejectReady(new Error(e?.message||"WhatsApp connection closed."));}
+   if(sockets.get(uid)===sock)sockets.delete(uid);termLog("WARN","WhatsApp disconnected · user "+uid+" · "+(e?.message||"connection closed"));
+   if(code===DisconnectReason.loggedOut){waReconnectSuppressed.add(uid);cancelWhatsAppReconnect(uid);termLog("WARN","WhatsApp session logged out · reconnect stopped · pair this number again from Dashboard.");}
+   else if(state.creds.registered&&!waReconnectSuppressed.has(uid)){termLog("INFO","Network/session interruption · next reconnect in 7 seconds.");scheduleWhatsAppReconnect(uid,7000);}
+  }
+ });
+ sock.ev.on("messages.upsert",ev=>handleIncoming(uid,ev).catch(e=>termLog("ERROR","Auto reply failed · "+e.message)));
+ return sock;
+}
+const selfChatFormatPending = new Map();
+function formatImportantWords(text){
+ const stop=new Set(["और","लेकिन","मगर","तुम","तेरी","तेरा","तेरे","मेरी","मेरा","मेरे","है","हैं","था","थी","थे","को","की","का","के","से","में","पर","जो","ये","यह","वो","वह","हम","मैं","हूँ","हो","भी","तो","एक","नहीं","न","ही","अपनी","अपने","अपना","लिए","जब","तक","अगर","कभी","बहुत","जैसे","जिस","उस","उन","इस","उनकी","उनका","उनके"]);
+ // Keep Devanagari combining marks (matras and halant) attached to their letters.
+ const wordPattern=/[\p{L}\p{M}\p{N}]+/gu;
+ const matches=[...String(text).matchAll(wordPattern)];
+ const candidates=matches.filter(m=>[...m[0]].filter(ch=>/[\p{L}\p{N}]/u.test(ch)).length>2&&!stop.has(m[0].toLowerCase()));
+ const chosen=candidates.sort((a,b)=>[...b[0]].length-[...a[0]].length).slice(0,4);
+ const starts=new Set(chosen.map(m=>m.index));
+ return String(text).replace(wordPattern,(word,offset)=>starts.has(offset)?"*"+word+"*":word);
+}
+function applySelfChatFormat(text,mode){
+ const value=String(text||"").replace(/\r\n?/g,"\n").trim();
+ if(!value)return value;
+ // WhatsApp markdown delimiters are applied to each actual text line.
+ // Keeping opening/closing markers on the same line avoids broken multi-line formatting.
+ const lines=value.split("\n");
+ if(mode==="B")return lines.map(line=>line.trim()? "*"+line.trim()+"*" : "").join("\n");
+ if(mode==="I")return lines.map(line=>line.trim()? "_"+line.trim()+"_" : "").join("\n");
+ if(mode==="M")return lines.map(line=>line.trim()? "```"+line.trim()+"```" : "").join("\n");
+ // F uses single backticks; M uses triple backticks.
+ if(mode==="F")return lines.map(line=>line.trim()? "`"+line.trim()+"`" : "").join("\n");
+ if(mode==="Q")return lines.map(line=>line.trim()? "> "+formatImportantWords(line.trim()) : "").join("\n");
+ if(mode==="H")return lines.map(line=>line.trim()? formatImportantWords(line.trim()) : "").join("\n");
+ return value;
+}
+function isLikelyShayari(text){const t=String(text||"").trim();return t.length>=20&&(t.includes("\n")||t.split(/[.!?।]/).filter(x=>x.trim()).length>=2||/[❤️💔🌹🥀✨]/u.test(t));}
+const friendPhotoAckQueues = new Map();
+function queueFriendPhotoAck(uid,sock,replyJid,{added=0,duplicates=0,failed=0}={}){
+ let q=friendPhotoAckQueues.get(uid);
+ if(!q)q={sock,replyJid,added:0,duplicates:0,failed:0,timer:null};
+ q.sock=sock;q.replyJid=replyJid||q.replyJid;
+ q.added+=added;q.duplicates+=duplicates;q.failed+=failed;
+ if(q.timer)clearTimeout(q.timer);
+ q.timer=setTimeout(async()=>{
+  friendPhotoAckQueues.delete(uid);
+  try{
+   const total=fs.readdirSync(galleryDir(uid)).filter(n=>/\\.(png|jpe?g|webp)$/i.test(n)).length;
+   let message;
+   if(q.added){
+    message="✅ आपकी "+q.added+" नई फोटो एक साथ Dashboard के Photo Studio में ऐड हो गईं। 📸\\n📂 कुल फोटो: "+total;
+    if(q.duplicates)message+="\\n♻️ डुप्लीकेट स्किप: "+q.duplicates;
+   }else if(q.duplicates){
+    message="♻️ भेजी गई "+q.duplicates+" फोटो पहले से Photo Studio में मौजूद थीं। कोई डुप्लीकेट ऐड नहीं हुई।\\n📂 कुल फोटो: "+total;
+   }
+   if(q.failed)message=(message?message+"\\n":"")+"⚠️ "+q.failed+" फोटो ऐड नहीं हो पाईं। उन्हें दोबारा भेजें।";
+   if(message)await q.sock.sendMessage(q.replyJid,{text:message});
+  }catch(e){termLog("WARN","Friend Self Chat photo acknowledgement failed · "+e.message);}
+ },4000);
+ friendPhotoAckQueues.set(uid,q);
+}
+async function handleIncoming(uid,ev){
+ const account=readStore().users.find(x=>x.id===uid);
+ const sock=sockets.get(uid);
+ if(account?.role==="user"&&account.managedOwnerId&&sock?.user){
+  let addedThisEvent=0,duplicatesThisEvent=0,failedThisEvent=0,replyJid="";
+  const baileys=await import("@whiskeysockets/baileys");
+  const normalizeJid=value=>{
+   const raw=String(value||"");
+   try{return baileys.jidNormalizedUser?baileys.jidNormalizedUser(raw):raw.replace(/:\\d+(?=@)/,"");}
+   catch{return raw.replace(/:\\d+(?=@)/,"");}
+  };
+  const ownJids=[normalizeJid(sock.user.id),normalizeJid(sock.user.lid)].filter(Boolean);
+  const unwrapMessage=message=>{
+   let current=message||{};
+   for(let i=0;i<5;i++){
+    const next=current.ephemeralMessage?.message||current.viewOnceMessage?.message||current.viewOnceMessageV2?.message||current.documentWithCaptionMessage?.message;
+    if(!next)break;
+    current=next;
+   }
+   return current;
+  };
+  for(const m of ev.messages||[]){
+   const key=m.key||{},jid=key.remoteJid||"";
+   const message=unwrapMessage(m.message);
+   const isPhoto=!!(message.imageMessage||message.viewOnceMessage?.message?.imageMessage);
+   const targets=[normalizeJid(jid),normalizeJid(key.remoteJidAlt)].filter(Boolean);
+   // Import only photos the friend sent to their own WhatsApp Self Chat.
+   if(!key.fromMe||!targets.some(x=>ownJids.includes(x))||!isPhoto)continue;
+   replyJid=jid||key.remoteJidAlt||ownJids[0];
+   try{
+    const media=await baileys.downloadMediaMessage(m,"buffer",{}, {logger:pino({level:"silent"}),reuploadRequest:sock.updateMediaMessage});
+    const normalized=await normalizeWhatsAppImage(media);
+    const digest=crypto.createHash("sha256").update(normalized).digest("hex");
+    const dir=galleryDir(uid);
+    const d=readData(uid);d.settings=d.settings||{};
+    d.settings.selfChatPhotoHashes=Array.isArray(d.settings.selfChatPhotoHashes)?d.settings.selfChatPhotoHashes:[];
+    let duplicate=d.settings.selfChatPhotoHashes.includes(digest);
+    if(!duplicate){
+     for(const existing of fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp)$/i.test(n))){
+      try{if(crypto.createHash("sha256").update(fs.readFileSync(path.join(dir,existing))).digest("hex")===digest){duplicate=true;break;}}catch{}
+     }
+    }
+    if(duplicate){duplicatesThisEvent++;continue;}
+    const name=crypto.randomUUID()+".jpg";
+    fs.writeFileSync(path.join(dir,name),normalized,{flag:"wx"});
+    d.settings.selfChatPhotoHashes.push(digest);
+    if(d.settings.selfChatPhotoHashes.length>3000)d.settings.selfChatPhotoHashes=d.settings.selfChatPhotoHashes.slice(-3000);
+    writeData(uid,d);
+    addedThisEvent++;
+    termLog("OK","Friend Self Chat photo imported · "+uid+" · "+name);
+   }catch(e){
+    termLog("WARN","Friend Self Chat photo import failed · "+e.message);
+    failedThisEvent++;
+   }
+  }
+  if(replyJid&&(addedThisEvent||duplicatesThisEvent||failedThisEvent)){
+   queueFriendPhotoAck(uid,sock,replyJid,{added:addedThisEvent,duplicates:duplicatesThisEvent,failed:failedThisEvent});
+  }
+ }
+
+ const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
+ // Owner self-chat commands: "wm: text", "wm off", "wm on", "comment add: text".
+ for(const m of ev.messages||[]){
+  const key=m.key||{},body=m.message||{},jid=key.remoteJid||"";
+  const normalizeJid=value=>String(value||"").replace(/:\d+(?=@)/,"");
+  const ownJids=[normalizeJid(sock?.user?.id),normalizeJid(sock?.user?.lid)].filter(Boolean);
+  const incomingJids=[normalizeJid(jid),normalizeJid(key.remoteJidAlt)].filter(Boolean);
+  if(readStore().users.find(x=>x.id===uid)?.role!=="admin")continue;
+  if(!key.fromMe||!sock?.user||!incomingJids.some(x=>ownJids.includes(x)))continue;
+  const command=String(body.conversation||body.extendedTextMessage?.text||"").trim();
+  if(!command)continue;
+  if(/^(B|I|M|F|Q|H)$/i.test(command)){
+   const mode=command.toUpperCase();
+   setSharedPostFormat(mode);
+   const labels={B:"Bold",I:"Italic + Smart Highlight",M:"Monospace",F:"Inline Frame",Q:"Quote + Smart Highlight",H:"Smart Highlight"};
+   const demo=applySelfChatFormat("कुछ यादें दिल के बहुत करीब होती हैं।",mode);
+   const sample="कुछ यादें दिल के बहुत करीब होती हैं।";
+   const ack=[
+    "👑 *PRADEEP KMT • FORMAT ON*",
+    "✅ *ACTIVE: "+mode+" — "+labels[mode]+"*",
+    "✨ *इस मोड का Example:*",
+    demo,
+    "",
+    "📌 *दूसरे Commands भी यूज करें:*",
+    "B = Bold  → "+applySelfChatFormat(sample,"B"),
+    "I = Italic + Highlight  → "+applySelfChatFormat(sample,"I"),
+    "M = Monospace  → "+applySelfChatFormat(sample,"M"),
+    "F = Frame  → "+applySelfChatFormat(sample,"F"),
+    "Q = Quote  → "+applySelfChatFormat(sample,"Q"),
+    "H = Highlight  → "+applySelfChatFormat(sample,"H"),
+    "",
+    "💬 Self Chat में सिर्फ B / I / M / F / Q / H भेजें।",
+    "🔒 यह फॉर्मेट आपके और FRIEND’S WHATSAPP के AI + Manual Posts पर लागू है।",
+    "👑 *PRADEEP KMT*"
+   ].join("\n");
+   if(readStore().users.find(x=>x.id===uid)?.role==="admin"){try{await sock.sendMessage(jid,{text:ack},{quoted:m});}catch(e){termLog("ERROR","Self-chat format acknowledgement failed · "+e.message);}}
+   termLog("OK","Shared group post format changed · "+mode+" · account "+uid);
+   continue;
+  }
+  let changed=false;
+  if(/^wm\s+off$/i.test(command)){data.settings.watermarkEnabled=false;changed=true;}
+  else if(/^wm\s+on$/i.test(command)){data.settings.watermarkEnabled=true;changed=true;}
+  else if(/^wm\s*:\s*/i.test(command)){data.settings.watermark=command.replace(/^wm\s*:\s*/i,"").slice(0,80);data.settings.watermarkEnabled=true;changed=true;}
+  else if(/^comment\s+add\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};const list=data.settings.autoReply.comments=data.settings.autoReply.comments||[];const seen=new Set(list.map(x=>String(x).trim().normalize("NFKC").toLocaleLowerCase("hi-IN")));for(const line of command.replace(/^comment\s+add\s*:\s*/i,"").split(/\r?\n/)){const item=line.trim();if(!item||item.length>180)continue;const key=item.normalize("NFKC").toLocaleLowerCase("hi-IN");if(!seen.has(key)&&list.length<500){seen.add(key);list.push(item);}}changed=true;}
+  else if(/^comment\s+remove\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=(data.settings.autoReply.comments||[]).filter(x=>x!==command.replace(/^comment\s+remove\s*:\s*/i,"").trim());changed=true;}
+  else if(/^comment\s+clear$/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=[];changed=true;}
+  if(changed){
+   writeData(uid,data);
+   const owner=readStore().users.find(x=>x.id===uid&&x.role==="admin");
+   if(owner){
+    try{await sock.sendMessage(jid,{text:"Pradeep Kmt settings updated for MY WHATSAPP only. Friend settings are managed separately from the Friend Dashboard."},{quoted:m});}catch{}
+   }
+  }
+ }
+ if(!cfg.enabled)return;
+ if(!sock?.user)return;
+ for(const m of ev.messages||[]){
+  const key=m.key||{},jid=key.remoteJid||"";if(!jid.endsWith("@g.us")||key.fromMe)continue;
+  if(!Array.isArray(cfg.groupIds)||!cfg.groupIds.includes(jid))continue;
+  const msg=m.message||{},textBody=msg.conversation||msg.extendedTextMessage?.text||msg.imageMessage?.caption||msg.videoMessage?.caption||"";
+  if(!isLikelyShayari(textBody))continue;
+  const mid=key.id||crypto.createHash("sha1").update(jid+textBody).digest("hex");
+  const seenKey=uid+":"+mid;if(replySeen.has(seenKey))continue;replySeen.add(seenKey);
+  const counter=(replyCounters.get(uid)||0)+1;replyCounters.set(uid,counter);
+  if(counter%10>3)continue;
+  const comments=(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
+  if(!comments.length)continue;
+  // Use every saved comment in order, without repeating until the full list is exhausted.
+  // The cursor is stored per WhatsApp account, so owner and friend have separate cycles.
+  const cycleKey=crypto.createHash("sha1").update(comments.join("\\n")).digest("hex");
+  const savedCursor=Number(settings.autoReply?.commentCursor)||0;
+  const savedCycle=settings.autoReply?.commentCycleKey||"";
+  const commentIndex=savedCycle===cycleKey?Math.max(0,savedCursor)%comments.length:0;
+  const comment=comments[commentIndex];
+  await sock.sendMessage(jid,{text:comment},{quoted:m});
+  data.settings=data.settings||{};
+  data.settings.autoReply=data.settings.autoReply||{};
+  data.settings.autoReply.commentCursor=(commentIndex+1)%comments.length;
+  data.settings.autoReply.commentCycleKey=cycleKey;
+  writeData(uid,data);
+  termLog("BOT","Auto reply sent · comment "+(commentIndex+1)+"/"+comments.length+" · user "+uid);
+ }
+}
+const geminiRuntimeStatus=new Map();
+function geminiStatus(uid){return geminiRuntimeStatus.get(uid)||{lastError:"",lastErrorAt:null,lastSuccessAt:null,lastHttpStatus:null};}
+function getGeminiKey(uid){if(!uid)return "";try{const saved=readData(uid).settings?.geminiApiKey;return typeof saved==="string"?saved.trim():"";}catch{return "";}}
+async function geminiText(uid,prompt,imageBuffer,mime,keyOverride){const key=String(keyOverride||getGeminiKey(uid)||"").trim();if(!key){const e=new Error("Gemini API key is not configured for this account. Add one in Dashboard Settings.");geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:e.message,lastErrorAt:new Date().toISOString(),lastHttpStatus:null});throw e;}const model=process.env.GEMINI_MODEL||"gemini-3.5-flash-lite",parts=[{text:prompt}];if(imageBuffer)parts.push({inline_data:{mime_type:mime||"image/jpeg",data:imageBuffer.toString("base64")}});try{const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:0.9,maxOutputTokens:500}})});let result={};try{result=await response.json();}catch{}if(!response.ok){const e=new Error("HTTP "+response.status+" · "+(result.error?.message||"Gemini request failed."));e.httpStatus=response.status;throw e;}const output=result.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim()||"";if(!output)throw new Error("Gemini returned an empty response.");geminiRuntimeStatus.set(uid,{lastError:"",lastErrorAt:null,lastSuccessAt:new Date().toISOString(),lastHttpStatus:200});return output;}catch(e){geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:e.message,lastErrorAt:new Date().toISOString(),lastHttpStatus:e.httpStatus||null});throw e;}}
+function choose(arr){return arr.length?arr[Math.floor(Math.random()*arr.length)]:null;}
+function removePostedLibraryItem(uid,itemId){if(!itemId)return false;const d=readData(uid);let removed=false;for(const type of ["shayari","jokes"]){const idx=d[type].findIndex(x=>x.id===itemId);if(idx>=0){d[type].splice(idx,1);removed=true;break;}}if(removed){delete d.trash;writeData(uid,d);}return removed;}
+function removePostedPhoto(uid,name){if(!name)return false;const file=path.join(galleryDir(uid),path.basename(name));if(!fs.existsSync(file))return false;fs.unlinkSync(file);return true;}
+const postingModeTurn=new Map();
+async function scheduledPost(uid,mode){
+ const data=readData(uid),cfg=data.settings?.autoPosting||{};
+ if(mode==="manual"?!cfg.manualEnabled:!cfg.aiEnabled){logPostSkip(uid,mode,"posting is disabled");return;}
+ const sock=sockets.get(uid);if(!sock?.user){logPostSkip(uid,mode,"WhatsApp is not connected");return;}
+ const groups=cfg.groupIds||[];if(!groups.length){logPostSkip(uid,mode,"no Auto Posting Groups selected");return;}
+ const groupId=choose(groups);if(!groupId){logPostSkip(uid,mode,"no valid group selected");return;}
+ const photos=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
+ if(!photos.length){logPostSkip(uid,mode,"Photo Studio is empty");return;}
+ const manualItems=[...(data.shayari||[]).map(x=>({...x,type:"shayari"})),...(data.jokes||[]).map(x=>({...x,type:"jokes"}))];
+ if(mode==="manual"&&!manualItems.length){logPostSkip(uid,mode,"no saved Shayari/Jokes (add content in Dashboard)");return;}
+ if(mode==="ai"&&!getGeminiKey(uid)){logPostSkip(uid,mode,"Gemini API key is not configured");return;}
+ termLog("INFO",mode.toUpperCase()+" posting attempt · group "+groupId+" · photos "+photos.length+" · content "+manualItems.length+" · user "+uid);
+ let photo=null,buf=null,caption="",chosenItem=null;
+ if(mode==="manual"){
+  if(!manualItems.length)return;
+  chosenItem=choose(manualItems);if(!chosenItem)return;
+  photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));caption=String(chosenItem.text||"");
+ }else{
+  if(!getGeminiKey(uid))return;
+  photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));
+  caption=await geminiText(uid,"Look carefully at the attached photo and choose the most suitable format for its visible subject and mood: either a short original Hindi shayari (2-4 lines) OR a clean, funny Hindi joke (1-3 lines). Make the text specifically relevant to what is visible in the photo. If you write shayari, naturally add 2-4 tasteful emojis at meaningful places between the lines or after emotionally important words (for example ❤️ 🥀 ✨ 🌙 🌹); choose emojis that match the meaning and mood, and do not overload the text. If you write a joke, use at most one fitting emoji only when it improves the punchline. Return only the Hindi text, with no label, explanation, hashtags, or quotation marks.",buf,mimeFrom(photo));
+ }
+ if(!caption.trim())return;
+ const postFormat=getSharedPostFormat();
+ if(postFormat)caption=applySelfChatFormat(caption,postFormat);
+ const wm=data.settings?.watermarkEnabled===false?"":String(data.settings?.watermark||"Pradeep kmt");
+ if(wm)caption=caption+"\n\n"+wm;
+ await sock.sendMessage(groupId,{image:buf,caption});clearPostSkip(uid,mode);termLog("BOT",mode.toUpperCase()+" post sent successfully");
+ removePostedPhoto(uid,photo);
+ if(chosenItem)removePostedLibraryItem(uid,chosenItem.id);
+}
+async function normalizeWhatsAppImage(input){
+ let source=Buffer.isBuffer(input)?input:Buffer.from(input);
+ // Jimp does not decode WebP. Convert it to PNG with libwebp's dwebp first.
+ const isWebp=source.length>=12&&source.toString("ascii",0,4)==="RIFF"&&source.toString("ascii",8,12)==="WEBP";
+ if(isWebp){
+  const tempDir=fs.mkdtempSync(path.join(os.tmpdir(),"pradeep-kmt-webp-"));
+  const inputFile=path.join(tempDir,"source.webp"),outputFile=path.join(tempDir,"converted.png");
+  try{
+   fs.writeFileSync(inputFile,source);
+   const converted=spawnSync("dwebp",["-quiet",inputFile,"-o",outputFile],{encoding:"utf8",timeout:30000,maxBuffer:16*1024*1024});
+   if(converted.error)throw new Error(converted.error.code==="ENOENT"?"WEBP support is missing. In Termux run: pkg install libwebp -y":"WEBP conversion failed: "+converted.error.message);
+   if(converted.status!==0||!fs.existsSync(outputFile))throw new Error("WEBP conversion failed. In Termux run: pkg install libwebp -y");
+   source=fs.readFileSync(outputFile);
+  }finally{
+   try{fs.rmSync(tempDir,{recursive:true,force:true});}catch{}
+  }
+ }
+ const image=await Jimp.read(source);
+ image.scaleToFit({w:2000,h:2000});
+ const buffer=await image.getBuffer("image/jpeg",{quality:88});
+ if(!buffer?.length)throw new Error("Could not normalize photo for WhatsApp.");
+ return buffer;
+}
+function mimeFrom(name){return "image/jpeg";}
+function resetScheduler(uid){
+ if(timers.has(uid)){clearTimeout(timers.get(uid));timers.delete(uid);}
+ const data=readData(uid),cfg=data.settings?.autoPosting||{};
+ if(cfg.enabled&&typeof cfg.manualEnabled!=="boolean"&&typeof cfg.aiEnabled!=="boolean"){cfg.manualEnabled=true;cfg.aiEnabled=true;writeData(uid,data);}
+ if(!cfg.manualEnabled&&!cfg.aiEnabled)return;
+ const seconds=Math.max(0,Math.min(20,Number.isFinite(Number(cfg.intervalSeconds))?Number(cfg.intervalSeconds):1));
+ const run=async()=>{
+  const current=readData(uid).settings?.autoPosting||{};
+  const modes=[];if(current.manualEnabled)modes.push("manual");if(current.aiEnabled)modes.push("ai");
+  if(!modes.length){timers.delete(uid);return;}
+  const last=postingModeTurn.get(uid)||"ai";
+  const mode=modes.length===1?modes[0]:(last==="manual"?"ai":"manual");
+  postingModeTurn.set(uid,mode);
+  try{await scheduledPost(uid,mode);}catch(e){termLog("ERROR",mode+" posting failed · user "+uid+" · "+e.message);}
+  const latest=readData(uid).settings?.autoPosting||{};
+  if(latest.manualEnabled||latest.aiEnabled){
+   const nextSeconds=Math.max(0,Math.min(20,Number.isFinite(Number(latest.intervalSeconds))?Number(latest.intervalSeconds):1));
+   timers.set(uid,setTimeout(run,(nextSeconds===0?1:nextSeconds)*1000));
+  }else timers.delete(uid);
+ };
+ timers.set(uid,setTimeout(run,seconds*1000));
+}
+function initAdmin(){
+ const login=process.env.ADMIN_LOGIN||"";
+ const password=process.env.ADMIN_PASSWORD||"";
+ if(!login||!password){console.warn("Admin bootstrap disabled: set ADMIN_LOGIN and ADMIN_PASSWORD in .env.");return;}
+ const store=readStore();if(store.users.some(u=>u.role==="admin"))return;
+ const p=hashPassword(password);store.users.push({id:id(),login,displayName:"Administrator",role:"admin",enabled:true,salt:p.salt,passwordHash:p.hash,createdAt:new Date().toISOString()});writeStore(store);console.log("Initial admin account created from .env.");
+}
+initAdmin();
+
+app.get("/api/health",(_req,res)=>res.json({ok:true,app:"Pradeep Kmt",status:"running",features:{multiUser:true,gemini:readStore().users.some(u=>!!getGeminiKey(u.id)),scheduler:true,autoReply:true}}));
+app.get("/api/setup/status",(_req,res)=>{const store=readStore();res.json({setupRequired:!store.users.some(u=>u.role==="admin")});});
+app.post("/api/setup/admin",(req,res)=>{
+ const store=readStore();if(store.users.some(u=>u.role==="admin"))return res.status(409).json({ok:false,error:"Initial setup has already been completed."});
+ const login=String(req.body?.login||"").trim(),password=String(req.body?.password||""),recoveryCode=String(req.body?.recoveryCode||"").trim();
+ if(!/^\d{3}$/.test(login)||!/^\d{3}$/.test(password))return res.status(400).json({ok:false,error:"Login ID and password must each be exactly 3 digits."});
+ if(recoveryCode.length<10||recoveryCode.length>100)return res.status(400).json({ok:false,error:"Create a recovery code with at least 10 characters."});
+ const p=hashPassword(password),rp=hashPassword(recoveryCode),u={id:id(),login,displayName:"Administrator",role:"admin",enabled:true,salt:p.salt,passwordHash:p.hash,recoverySalt:rp.salt,recoveryHash:rp.hash,createdAt:new Date().toISOString()};store.users.push(u);writeStore(store);ensureUserFiles(u.id);
+ // One-time migration of the earlier single-owner prototype into the first admin workspace.
+ const oldSession=path.join(ROOT,"sessions","owner-v7-fresh"),newSession=path.join(userDir(u.id),"session");
+ if(fs.existsSync(oldSession)&&!fs.existsSync(newSession))fs.cpSync(oldSession,newSession,{recursive:true});
+ const oldContent=path.join(ROOT,"data","content.json");
+ if(fs.existsSync(oldContent)){try{const legacy=JSON.parse(fs.readFileSync(oldContent,"utf8")),fresh=readData(u.id);if(!(fresh.shayari||[]).length&&Array.isArray(legacy.shayari))fresh.shayari=legacy.shayari;if(!(fresh.jokes||[]).length&&Array.isArray(legacy.jokes))fresh.jokes=legacy.jokes;writeData(u.id,fresh);}catch{}}
+ const oldGallery=path.join(ROOT,"uploads"),newGallery=galleryDir(u.id);
+ if(fs.existsSync(oldGallery)){for(const name of fs.readdirSync(oldGallery)){const from=path.join(oldGallery,name),to=path.join(newGallery,name);if(fs.statSync(from).isFile()&&!fs.existsSync(to))fs.copyFileSync(from,to);}}
+ // Dashboard setup is independent from WhatsApp; pair later from the logged-in dashboard.
+ res.status(201).json({ok:true,message:"Admin account created. Please sign in, then pair WhatsApp from the Dashboard."});
+});
+app.post("/api/auth/recovery/set",auth,(req,res)=>{
+ const current=String(req.body?.currentPassword||""),recoveryCode=String(req.body?.recoveryCode||"").trim();if(!checkPassword(current,req.user))return res.status(401).json({ok:false,error:"Current password is incorrect."});if(recoveryCode.length<10||recoveryCode.length>100)return res.status(400).json({ok:false,error:"Recovery code must be 10–100 characters."});const p=hashPassword(recoveryCode),store=readStore(),u=store.users.find(x=>x.id===req.user.id);u.recoverySalt=p.salt;u.recoveryHash=p.hash;writeStore(store);res.json({ok:true,message:"Recovery code saved. Keep it somewhere safe."});
+});
+app.post("/api/auth/recovery/reset",(req,res)=>{
+ const login=String(req.body?.login||"").trim(),recoveryCode=String(req.body?.recoveryCode||""),newPassword=String(req.body?.newPassword||"");if(!/^\d{3}$/.test(newPassword))return res.status(400).json({ok:false,error:"New password must be exactly 3 digits."});const store=readStore(),u=store.users.find(x=>x.login.toLowerCase()===login.toLowerCase()&&x.enabled);if(!u?.recoveryHash||!checkPassword(recoveryCode,{salt:u.recoverySalt,passwordHash:u.recoveryHash}))return res.status(401).json({ok:false,error:"Login ID or recovery code is incorrect."});const p=hashPassword(newPassword);u.salt=p.salt;u.passwordHash=p.hash;writeStore(store);for(const [t,uid] of sessions)if(uid===u.id)sessions.delete(t);res.json({ok:true,message:"Password reset successful. Please sign in."});
+});
+app.post("/api/auth/login",(req,res)=>{
+ const login=String(req.body?.login||"").trim(),password=String(req.body?.password||"");
+ const u=readStore().users.find(x=>x.login.toLowerCase()===login.toLowerCase()&&x.enabled);
+ if(!u||!checkPassword(password,u))return res.status(401).json({ok:false,error:"Login ID or password is incorrect."});
+ const token=crypto.randomBytes(32).toString("hex");sessions.set(token,u.id);res.json({ok:true,token,user:cleanUser(u)});
+});
+app.post("/api/auth/logout",auth,(req,res)=>{sessions.delete(req.token);res.json({ok:true});});
+app.get("/api/auth/me",auth,(req,res)=>res.json({ok:true,user:cleanUser(req.user)}));
+
+app.get("/api/admin/users",auth,admin,(_req,res)=>res.json({ok:true,users:readStore().users.map(cleanUser)}));
+app.get("/api/gemini/key",async(req,res)=>{const uid=req.controlUserId,key=getGeminiKey(uid);if(key){try{await geminiText(uid,"Reply with exactly: GEMINI_OK",null,null);return res.json({configured:true,keyCount:1,activated:true,message:"GEMINI AI ACTIVATED · Connection verified."});}catch(e){const status=geminiStatus(uid);return res.json({configured:true,keyCount:1,activated:false,lastError:e.message,lastHttpStatus:status.lastHttpStatus});}}res.json({configured:false,keyCount:0,activated:false,lastError:"Gemini API Key not configured."});});
+app.put("/api/gemini/key",async(req,res)=>{const uid=req.controlUserId,raw=String(req.body?.key||"").trim();if(!raw)return res.status(400).json({ok:false,error:"एक Gemini API Key डालें।"});if(/[\r\n,;]/.test(raw))return res.status(400).json({ok:false,error:"एक बार में केवल एक Gemini API Key डालें।"});if(raw.length<20)return res.status(400).json({ok:false,error:"Gemini API Key अधूरी या गलत लग रही है।"});try{await geminiText(uid,"Reply with exactly: GEMINI_OK",null,null,raw);const d=readData(uid);d.settings=d.settings||{};d.settings.geminiApiKey=raw;writeData(uid,d);res.json({ok:true,configured:true,activated:true,keyCount:1,message:"GEMINI AI ACTIVATED · Connection verified successfully."});}catch(e){res.status(502).json({ok:false,error:e.message,activated:false});}});
+app.post("/api/gemini/key/test",async(req,res)=>{const uid=req.controlUserId;try{const output=await geminiText(uid,"Reply with exactly: GEMINI_OK",null,null);res.json({ok:true,activated:true,message:"GEMINI AI ACTIVATED · Connection successful.",reply:output,keyCount:1});}catch(e){res.status(502).json({ok:false,error:e.message,activated:false,status:geminiStatus(uid)});}});
+app.post("/api/admin/users",auth,admin,(req,res)=>{
+ const login=String(req.body?.login||"").trim(),password=String(req.body?.password||""),displayName=String(req.body?.displayName||login).trim();
+ if(!/^\d{3}$/.test(login))return res.status(400).json({ok:false,error:"Login ID must be exactly 3 digits."});
+ if(!/^\d{3}$/.test(password))return res.status(400).json({ok:false,error:"Password must be exactly 3 digits."});
+ const store=readStore();if(store.users.some(u=>u.login.toLowerCase()===login.toLowerCase()))return res.status(409).json({ok:false,error:"This Login ID already exists."});
+ const p=hashPassword(password),u={id:id(),login,displayName,role:"user",enabled:true,salt:p.salt,passwordHash:p.hash,createdAt:new Date().toISOString()};
+ store.users.push(u);writeStore(store);ensureUserFiles(u.id);res.status(201).json({ok:true,user:cleanUser(u)});
+});
+app.patch("/api/admin/users/:id",auth,admin,(req,res)=>{
+ const store=readStore(),u=store.users.find(x=>x.id===req.params.id);if(!u||u.role==="admin")return res.status(404).json({ok:false,error:"User not found."});
+ if(typeof req.body?.enabled==="boolean")u.enabled=req.body.enabled;
+ if(typeof req.body?.displayName==="string")u.displayName=req.body.displayName.trim().slice(0,60);
+ if(typeof req.body?.password==="string"&&/^\d{3}$/.test(req.body.password)){const p=hashPassword(req.body.password);u.salt=p.salt;u.passwordHash=p.hash;}
+ writeStore(store);if(!u.enabled){for(const [token,uid] of sessions)if(uid===u.id)sessions.delete(token);const s=sockets.get(u.id);if(s)s.end(undefined);sockets.delete(u.id);}
+ res.json({ok:true,user:cleanUser(u)});
+});
+app.delete("/api/admin/users/:id",auth,admin,(req,res)=>{
+ const store=readStore(),u=store.users.find(x=>x.id===req.params.id);if(!u||u.role==="admin")return res.status(404).json({ok:false,error:"User not found."});
+ store.users=store.users.filter(x=>x.id!==u.id);writeStore(store);
+ for(const [token,uid] of sessions)if(uid===u.id)sessions.delete(token);
+ const s=sockets.get(u.id);if(s)s.end(undefined);sockets.delete(u.id);if(timers.has(u.id))clearTimeout(timers.get(u.id));
+ fs.rmSync(userDir(u.id),{recursive:true,force:true});res.json({ok:true});
+});
+
+app.post("/api/friend-account",auth,(req,res)=>{
+ if(req.user.role!=="admin")return res.status(403).json({ok:false,error:"Owner dashboard access required."});
+ const store=readStore();let u=store.users.find(x=>x.role==="user"&&x.managedOwnerId===req.user.id);
+ if(!u){
+  let login;do{login=String(crypto.randomInt(100,1000));}while(store.users.some(x=>x.login===login));
+  const p=hashPassword(String(crypto.randomInt(100,1000)));
+  u={id:id(),login,displayName:"Friend’s WhatsApp",role:"user",enabled:true,salt:p.salt,passwordHash:p.hash,managedOwnerId:req.user.id,createdAt:new Date().toISOString()};
+  store.users.push(u);
+ }
+ u.enabled=true;writeStore(store);ensureUserFiles(u.id);res.json({ok:true,user:cleanUser(u)});
+});
+app.get("/api/whatsapp/status",(req,res)=>res.json(getStatus(req.controlUserId)));
+app.post("/api/whatsapp/profile-name",async(req,res)=>{
+ const sock=requireWA(req,res);if(!sock)return;
+ const name=String(req.body?.name||"").trim();
+ const chars=[...name].length;
+ if(!name||chars>25)return res.status(400).json({ok:false,error:"WhatsApp profile name must be between 1 and 25 characters."});
+ try{
+  if(typeof sock.updateProfileName!=="function")return res.status(501).json({ok:false,error:"Profile-name update is unavailable in this WhatsApp connection. Please update Baileys or reconnect."});
+  const result=await sock.updateProfileName(name);
+  if(result&&typeof result==="object"&&(Number(result.status)>=400||Number(result.statusCode)>=400))throw new Error("WhatsApp rejected the Push Name update (HTTP "+(result.status||result.statusCode)+").");
+  console.info("[WHATSAPP PUSH NAME] update request acknowledged for",req.controlUserId);
+  res.json({ok:true,name,message:"WhatsApp accepted the Push Name update request. Confirm it from a contact who has not saved this number."});
+ }catch(e){
+  const detail=String(e?.message||e||"Unknown error");
+  console.error("[WHATSAPP PUSH NAME] update failed for",req.controlUserId,detail);
+  let hint="";
+  if(/myAppStateKey|app.state.key|app.?state.*not present|sync.*key/i.test(detail))hint=" This linked session is missing a WhatsApp App State Sync key. Reconnect this account by removing the linked device and pairing it again, then retry.";
+  else if(/not.?authorized|forbidden|401|403/i.test(detail))hint=" WhatsApp did not authorize this profile change.";
+  else if(/closed|timed.?out|connection/i.test(detail))hint=" The WhatsApp connection may not be ready; keep it online and retry.";
+  res.status(500).json({ok:false,error:"WhatsApp Push Name update failed: "+detail+"."+hint});
+ }
+});
+app.post("/api/whatsapp/pair",async(req,res)=>{
+ const uid=req.controlUserId,phone=String(req.body?.phone||"").replace(/\D/g,"");
+ waReconnectSuppressed.delete(uid);cancelWhatsAppReconnect(uid);
+ if(!/^\d{7,15}$/.test(phone))return res.status(400).json({ok:false,error:"Enter 7–15 digits including country code."});
+ if(getStatus(uid).connected)return res.status(409).json({ok:false,error:"This user already has a connected WhatsApp account."});
+ if(pairing.has(uid))return res.status(409).json({ok:false,error:"Pairing already in progress."});
+ pairing.add(uid);
+ try{const sock=await startWhatsApp(uid);await sock.pairingReady;const code=await sock.requestPairingCode(phone);pairing.delete(uid);res.json({ok:true,code,phone,message:"WhatsApp → Linked devices → Link a device → Link with phone number instead."});}
+ catch(e){pairing.delete(uid);const failed=sockets.get(uid);if(failed&&!failed.user){try{failed.end(undefined);}catch{}if(sockets.get(uid)===failed)sockets.delete(uid);}res.status(500).json({ok:false,error:e.message});}
+});
+app.post("/api/whatsapp/disconnect",(req,res)=>{
+ const uid=req.controlUserId,s=sockets.get(uid);waReconnectSuppressed.add(uid);cancelWhatsAppReconnect(uid);if(s){s.logout().catch(()=>{});sockets.delete(uid);}pairing.delete(uid);res.json({ok:true});
+});
+app.post("/api/whatsapp/change-number",async(req,res)=>{
+ const uid=req.controlUserId,s=sockets.get(uid);
+ waReconnectSuppressed.add(uid);cancelWhatsAppReconnect(uid);
+ pairing.delete(uid);if(timers.has(uid)){clearTimeout(timers.get(uid));timers.delete(uid);}
+ if(s){try{await s.logout();}catch{}try{s.end(undefined);}catch{}sockets.delete(uid);}
+ const sessionDir=path.join(userDir(uid),"session");fs.rmSync(sessionDir,{recursive:true,force:true});
+ termLog("INFO","WhatsApp number reset · new pairing is ready · account "+uid);res.json({ok:true,message:"Old WhatsApp session cleared. Enter the new number and pair it now."});
+});
+app.get("/api/content",(req,res)=>res.json(readData(req.controlUserId)));
+function splitContentEntries(raw){
+ const source=String(raw||"").replace(/\r/g,"");
+ const header=/^\s*(?:(?:shayari|शायरी)\s*(?:no\.?|number|नंबर|क्रमांक|#)?\s*[:#-]?\s*\d{1,5}|\d{1,5}\s*[-–:]?\s*(?:shayari|शायरी))\s*$/i;
+ const lines=source.split("\n").filter(line=>!header.test(line)&&!/^\s*\d{1,5}\s*$/.test(line));
+ const numbered=[];let current="",numberedCount=0;
+ const inline=/^\s*(?:\(?\d{1,4}\)?[.)、:\-]\s+|\(\d{1,4}\)\s*)/;
+ const standalone=/^\s*\(?\d{1,4}\)?[.)、:\-]?\s*$/;
+ for(const line of lines){
+  const trimmed=line.trim();
+  if(!trimmed){if(current)current+="\n";continue;}
+  const isInline=inline.test(line),isStandalone=standalone.test(line);
+  if(isInline||isStandalone){
+   if(current.trim())numbered.push(current.trim());
+   current=isInline?line.replace(inline,"").trim():"";
+   numberedCount++;
+  }else{
+   if(current)current+="\n";
+   current+=trimmed;
+  }
+ }
+ if(current.trim())numbered.push(current.trim());
+ if(numberedCount>=1)return numbered.filter(Boolean);
+ return lines.join("\n").split(/\n\s*\n+/).map(x=>x.trim()).filter(Boolean);
+}
+function classifyPastedContent(raw){
+ const blocks=splitContentEntries(raw),jokes=[],shayari=[];
+ const jokeHints=/(चुटकुला|चुटकुले|चुटकुलों|जोक्स?|मजेदार\s+जोक|funny\s+joke|😂|🤣|😜|😆|हाहाहा|हा\s*हा\s*हा|संता\s*[-:：]|बंता\s*[-:：]|पप्पू\s*[-:：]|गप्पू\s*[-:：]|टीचर\s*[-:：]|डॉक्टर\s*[-:：]|पति\s*[-–]\s*पत्नी|पत्नी\s*[-–]\s*पति|प्रश्न\s*[:：-].*उत्तर\s*[:：-])/i;
+ for(const block of blocks){
+  if(jokeHints.test(block))jokes.push(block);else shayari.push(block);
+ }
+ return {shayari,jokes,total:blocks.length};
+}
+app.post("/api/content/detect-paste",(req,res)=>{
+ const raw=String(req.body?.text||"");
+ if(!raw.trim())return res.status(400).json({ok:false,error:"Paste your Shayari and Jokes first."});
+ const result=classifyPastedContent(raw);
+ res.json({ok:true,...result});
+});
+app.post("/api/content/:type(shayari|jokes)",(req,res)=>{
+ const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
+ const text=String(req.body?.text||"");if(!text.trim())return res.status(400).json({ok:false,error:"Content cannot be empty."});
+ const d=readData(req.controlUserId),item={id:id(),text,createdAt:new Date().toISOString()};d[type].push(item);writeData(req.controlUserId,d);res.status(201).json({ok:true,item});
+});
+app.post("/api/content/import-file",async(req,res)=>{
+ const name=String(req.body?.name||"").toLowerCase(),dataUrl=String(req.body?.data||"");
+ const match=dataUrl.match(/^data:[^;]*;base64,(.+)$/);if(!match)return res.status(400).json({ok:false,error:"Invalid import file."});
+ const buffer=Buffer.from(match[1],"base64");if(!buffer.length||buffer.length>8*1024*1024)return res.status(413).json({ok:false,error:"Import file must be under 8 MB."});
+ let raw="";
+ try{
+  if(/\.docx$/.test(name)){const mammoth=require("mammoth");raw=(await mammoth.extractRawText({buffer})).value||"";}
+  else if(/\.xlsx$/.test(name)){const ExcelJS=require("exceljs");const book=new ExcelJS.Workbook();await book.xlsx.load(buffer);raw=book.worksheets.map(sheet=>{const rows=[];sheet.eachRow({includeEmpty:false},row=>rows.push(row.values.slice(1).map(v=>typeof v==="object"&&v?.text?v.text:String(v??"")).join(" ")));return rows.join("\n");}).join("\n\n");}
+  else if(/\.(txt|csv)$/.test(name))raw=buffer.toString("utf8");
+  else return res.status(400).json({ok:false,error:"Supported formats: TXT, CSV, DOCX and XLSX."});
+ }catch(e){return res.status(400).json({ok:false,error:"Could not read this file: "+e.message});}
+ const result=classifyPastedContent(raw);
+ res.json({ok:true,...result});
+});
+app.post("/api/content/bulk",(req,res)=>{
+ const type=req.body?.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Choose Shayari or Jokes."});
+ const entries=Array.isArray(req.body?.entries)?req.body.entries:[];if(!entries.length||entries.length>1000)return res.status(400).json({ok:false,error:"Import 1–1000 entries at a time."});
+ const d=readData(req.controlUserId),existing=new Set(d[type].map(x=>x.text.trim()));let added=0,duplicates=0;const addedEntries=[];
+ for(const raw of entries){const text=String(raw||"");if(!text.trim())continue;if(existing.has(text.trim())){duplicates++;continue;}d[type].push({id:id(),text,createdAt:new Date().toISOString()});existing.add(text.trim());added++;addedEntries.push({text});}
+ writeData(req.controlUserId,d);res.json({ok:true,added,duplicates,addedEntries});
+});
+app.put("/api/content/:type/:itemId",(req,res)=>{
+ const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
+ const text=String(req.body?.text??"");if(!text.trim())return res.status(400).json({ok:false,error:"Content cannot be empty."});
+ const d=readData(req.controlUserId),item=d[type].find(x=>x.id===req.params.itemId);if(!item)return res.status(404).json({ok:false,error:"Item not found."});
+ item.text=text;item.updatedAt=new Date().toISOString();writeData(req.controlUserId,d);res.json({ok:true,item});
+});
+app.delete("/api/content/:type/:itemId",(req,res)=>{
+ const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
+ const d=readData(req.controlUserId),idx=d[type].findIndex(x=>x.id===req.params.itemId);if(idx<0)return res.status(404).json({ok:false,error:"Item not found."});
+ d[type].splice(idx,1);delete d.trash;writeData(req.controlUserId,d);res.json({ok:true});
+});
+app.post("/api/content/:type/clear",(req,res)=>{
+ const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
+ const d=readData(req.controlUserId);const count=d[type].length;d[type]=[];delete d.trash;writeData(req.controlUserId,d);res.json({ok:true,count});
+});
+app.get("/api/groups",async(req,res)=>{
+ const sock=requireWA(req,res);if(!sock)return;
+ try{const groups=await sock.groupFetchAllParticipating();res.json({ok:true,groups:Object.entries(groups).map(([id,g])=>({id,name:g.subject||"WhatsApp group",participants:g.participants?.length||0})).sort((a,b)=>a.name.localeCompare(b.name))});}
+ catch(e){res.status(502).json({ok:false,error:e.message});}
+});
+app.get("/api/gallery",(req,res)=>{
+ const dir=galleryDir(req.controlUserId),files=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
+ res.json({ok:true,files:files.map(name=>({name,url:"/api/gallery/file/"+encodeURIComponent(name)}))});
+});
+app.get("/api/gallery/file/:name",(req,res)=>{
+ const name=path.basename(req.params.name),file=path.join(galleryDir(req.controlUserId),name);if(!fs.existsSync(file))return res.sendStatus(404);res.type(path.extname(name));res.sendFile(file);
+});
+app.post("/api/gallery",async(req,res)=>{
+ const mime=String(req.body?.mime||""),dataUrl=String(req.body?.data||""),allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
+ if(!allowed[mime]||!dataUrl.startsWith("data:"+mime+";base64,"))return res.status(400).json({ok:false,error:"Only JPG, PNG and WEBP are supported."});
+ let buf=Buffer.from(dataUrl.split(",")[1]||"","base64");if(!buf.length||buf.length>8*1024*1024)return res.status(413).json({ok:false,error:"Each photo must be under 8 MB."});try{buf=await normalizeWhatsAppImage(buf);}catch(e){return res.status(400).json({ok:false,error:"This photo format could not be prepared for WhatsApp. Please choose another photo."});}
+ const digest=crypto.createHash("sha256").update(buf).digest("hex"),dir=galleryDir(req.controlUserId);
+ for(const name of fs.readdirSync(dir)){try{if(crypto.createHash("sha256").update(fs.readFileSync(path.join(dir,name))).digest("hex")===digest)return res.json({ok:true,duplicate:true,name});}catch{}}
+ const name=crypto.randomUUID()+".jpg";fs.writeFileSync(path.join(dir,name),buf,{flag:"wx"});res.status(201).json({ok:true,name});
+});
+app.delete("/api/gallery/:name",(req,res)=>{const name=path.basename(req.params.name),file=path.join(galleryDir(req.controlUserId),name);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});fs.unlinkSync(file);res.json({ok:true});});
+app.post("/api/post/send",async(req,res)=>{
+ const sock=requireWA(req,res);if(!sock)return;const groupId=String(req.body?.groupId||""),text=String(req.body?.text||""),imageName=req.body?.image?path.basename(String(req.body.image)):"";
+ if(!groupId.endsWith("@g.us"))return res.status(400).json({ok:false,error:"Select a valid group."});
+ if(!text.trim()&&!imageName)return res.status(400).json({ok:false,error:"Add text or choose a photo."});
+ try{const groups=await sock.groupFetchAllParticipating();if(!groups[groupId])return res.status(403).json({ok:false,error:"Not a member of this group."});
+ const d=readData(req.controlUserId),postFormat=getSharedPostFormat(),formattedText=postFormat?applySelfChatFormat(text,postFormat):text,wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");const caption=[formattedText,wm].filter(Boolean).join("\n\n");
+ let deleted=false,deletedContent=false;
+ if(imageName){const file=path.join(galleryDir(req.controlUserId),imageName);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});await sock.sendMessage(groupId,{image:await normalizeWhatsAppImage(fs.readFileSync(file)),caption});
+  const matched=(d.shayari||[]).find(x=>x.text===text)||(d.jokes||[]).find(x=>x.text===text);
+  deleted=removePostedPhoto(req.controlUserId,imageName);if(matched)deletedContent=removePostedLibraryItem(req.controlUserId,matched.id);
+ }else await sock.sendMessage(groupId,{text:caption});
+ res.json({ok:true,message:"Message sent.",deleted,deletedContent});}catch(e){res.status(502).json({ok:false,error:e.message});}
+});
+app.get("/api/settings",(req,res)=>res.json(readData(req.controlUserId).settings||{}));
+app.put("/api/settings",(req,res)=>{
+ const d=readData(req.controlUserId),incoming=req.body||{};
+ if(incoming.watermark!==undefined)d.settings.watermark=String(incoming.watermark).slice(0,80);
+ if(typeof incoming.watermarkEnabled==="boolean")d.settings.watermarkEnabled=incoming.watermarkEnabled;
+ if(incoming.autoPosting&&typeof incoming.autoPosting==="object"){
+  const a=incoming.autoPosting;const rawSeconds=Number(a.intervalSeconds);const manualEnabled=typeof a.manualEnabled==="boolean"?a.manualEnabled:!!d.settings.autoPosting?.manualEnabled;const aiEnabled=typeof a.aiEnabled==="boolean"?a.aiEnabled:!!d.settings.autoPosting?.aiEnabled;d.settings.autoPosting={...d.settings.autoPosting,enabled:manualEnabled||aiEnabled,manualEnabled,aiEnabled,intervalSeconds:Number.isFinite(rawSeconds)?Math.max(0,Math.min(20,rawSeconds)):1,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[]};delete d.settings.autoPosting.intervalMinutes;
+ }
+ if(incoming.autoReply&&typeof incoming.autoReply==="object"){
+  const a=incoming.autoReply;d.settings.autoReply={...d.settings.autoReply,enabled:!!a.enabled,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?(()=>{const seen=new Set();return a.comments.map(x=>String(x).trim()).filter(x=>{if(!x||x.length>180)return false;const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;}).slice(0,500);})():[]};
+ }
+ writeData(req.controlUserId,d);resetScheduler(req.controlUserId);res.json({ok:true,settings:d.settings,geminiConfigured:!!getGeminiKey(req.controlUserId)});
+});
+app.post("/api/ai/analyze",(req,res)=>{res.status(400).json({ok:false,error:"Use /api/ai/shayari with a selected gallery photo."});});
+app.post("/api/ai/shayari",async(req,res)=>{
+ const name=path.basename(String(req.body?.image||"")),file=path.join(galleryDir(req.controlUserId),name);if(!name||!fs.existsSync(file))return res.status(404).json({ok:false,error:"Select a photo from your gallery."});
+ try{const text=await geminiText(req.controlUserId,"Study the attached photo and write one original Hindi shayari in 2–4 lines that matches its mood. Preserve Hindi script. Return only the shayari.",fs.readFileSync(file),mimeFrom(name));if(!text)throw new Error("Gemini returned an empty response.");res.json({ok:true,text});}
+ catch(e){res.status(503).json({ok:false,error:e.message});}
+});
+app.post("/api/post/preview",(req,res)=>{
+ const d=readData(req.controlUserId),cfg=d.settings?.autoPosting||{};
+ const photos=fs.readdirSync(galleryDir(req.controlUserId)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
+ const items=[...(d.shayari||[]),...(d.jokes||[])];
+ if(!photos.length)return res.status(400).json({ok:false,error:"Photo Studio में कोई फोटो नहीं है।"});
+ if(!items.length)return res.status(400).json({ok:false,error:"Manual Posting के लिए कोई Shayari/Joke सेव नहीं है।"});
+ const photo=choose(photos),item=choose(items),postFormat=getSharedPostFormat(),formattedText=postFormat?applySelfChatFormat(String(item.text||""),postFormat):String(item.text||""),wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");
+ res.json({ok:true,photo,caption:[formattedText,wm].filter(Boolean).join("\n\n"),postFormat:postFormat||"PLAIN"});
+});
+app.post("/api/watermark/selfchat",(req,res)=>res.status(410).json({ok:false,error:"Use WhatsApp self-chat commands: wm: Your Text, wm on, wm off, comment add: text."}));
+
+app.get("*",(_req,res)=>res.sendFile(path.join(ROOT,"public","index.html")));
+async function restoreSavedSessions(skipUid=""){
+ const store=readStore();
+ for(const u of store.users){
+  ensureUserFiles(u.id);
+  if(u.enabled&&u.id!==skipUid&&fs.existsSync(path.join(userDir(u.id),"session","creds.json"))){
+   waReconnectSuppressed.delete(u.id);
+   startWhatsApp(u.id).then(()=>{termLog("OK","Saved session resumed · "+u.displayName);resetScheduler(u.id);})
+    .catch(e=>{termLog("WARN","Session resume failed · "+u.login+" · "+e.message);scheduleWhatsAppReconnect(u.id,7000);});
+  }
+ }
+}
+app.listen(PORT,()=>{
+ termBanner();termLog("OK","Dashboard running at http://"+HOST+":"+PORT);startCloudflareTunnel();
+ // Restore saved WhatsApp sessions in the background; dashboard and pairing UI remain available independently.
+ restoreSavedSessions().catch(e=>termLog("ERROR","Saved session restore failed · "+e.message));
+});
