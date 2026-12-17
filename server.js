@@ -2110,33 +2110,29 @@ if(pendingReference) {
    return;
   }
   try {
-   let formatInstructions="";
+   let template="",sample="",imageTemplate=false;
    if(pendingReference.type==="text") {
     if(typeof msg.text!=="string"||!msg.text.trim())throw new Error("कृपया उदाहरण वाला Text भेजें।");
-    const sample=msg.text.trim().slice(0,12000);
-    formatInstructions=await geminiText(owner.id,
-     "नीचे दिए गए उदाहरण से केवल लिखने का FORMAT समझो। पंक्तियों की संख्या, line breaks, खाली जगह, emoji की जगह और संख्या, punctuation, decorative symbols और bold/formatting का वर्णन करो। उदाहरण के शब्द, विचार, विषय, शायरी या जोक कॉपी या summarize मत करना। केवल संक्षिप्त हिंदी format instructions दो।\n\nREFERENCE SAMPLE:\n"+sample,
-     null,null);
+    sample=msg.text.trim().slice(0,12000);
+    template=buildReferenceTemplate(sample);
    } else {
     let fileId="",mime="image/jpeg";
-    if(Array.isArray(msg.photo)&&msg.photo.length) {
-     fileId=msg.photo[msg.photo.length-1].file_id;
-    } else if(msg.document&&String(msg.document.mime_type||"").startsWith("image/")) {
-     fileId=msg.document.file_id;
-     mime=msg.document.mime_type;
-    }
+    if(Array.isArray(msg.photo)&&msg.photo.length)fileId=msg.photo[msg.photo.length-1].file_id;
+    else if(msg.document&&String(msg.document.mime_type||"").startsWith("image/")){fileId=msg.document.file_id;mime=msg.document.mime_type;}
     if(!fileId)throw new Error("कृपया Screenshot या Image भेजें।");
     const raw=await telegramDownloadFile(fileId);
-    formatInstructions=await geminiText(owner.id,
-     "इस reference image से केवल लिखने का FORMAT समझो। पंक्तियों की संख्या, line breaks, खाली जगह, emoji की जगह और संख्या, punctuation, decorative symbols और bold/formatting का वर्णन करो। दिखाई दे रहे शब्द, विचार, विषय, शायरी या जोक कॉपी मत करना। केवल संक्षिप्त हिंदी format instructions दो।",
-     raw,mime);
+    template=String(await geminiText(owner.id,
+     "Read this reference image only as a visual FORMAT TEMPLATE. Return a template skeleton with every natural-language word replaced by the exact token {W}. Preserve all decorative Unicode symbols, emojis, punctuation, separators, opening/closing markers, spaces, and line breaks in their exact positions. Do not include, transcribe, translate, paraphrase, or invent any original words. Return only the skeleton text using {W} placeholders.",
+     raw,mime)||"").trim().slice(0,12000);
+    imageTemplate=true;
    }
-   formatInstructions=String(formatInstructions||"").trim().slice(0,3000);
-   if(!formatInstructions)throw new Error("Reference Format समझ नहीं आया। दूसरा उदाहरण भेजें।");
+   if(!template||!template.includes("{W}"))throw new Error("Reference Format समझ नहीं आया। दूसरा उदाहरण भेजें।");
    const d=readData(owner.id);d.settings=d.settings||{};
    const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
-   delete cfg.aiReferenceTextFormat;delete cfg.aiReferenceImageFormat;
-   cfg.aiReferenceFormat=formatInstructions;
+   delete cfg.aiReferenceTextFormat;delete cfg.aiReferenceImageFormat;delete cfg.aiReferenceTextTemplate;delete cfg.aiReferenceImageTemplate;delete cfg.aiReferenceTextSample;
+   if(imageTemplate)cfg.aiReferenceImageTemplate=template;
+   else{cfg.aiReferenceTextTemplate=template;cfg.aiReferenceTextSample=sample;}
+   cfg.aiReferenceFormat=template;
    writeData(owner.id,d);
    telegramPendingAiReference.delete(String(msg.chat.id));
    await telegramApi("sendMessage",{chat_id:msg.chat.id,text:"✅ नया Reference Format सेव हो गया। पुराना Reference Replace कर दिया गया है।"});
