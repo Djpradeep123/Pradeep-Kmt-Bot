@@ -1356,7 +1356,9 @@ app.post("/api/gallery/batch",express.json({limit:"72mb"}),async(req,res)=>{
  for(let index=0;index<prepared.length;index++){
   const item=prepared[index];
   if(!item||item.error){results[index]={ok:false,error:item?.error||"This photo could not be processed."};continue;}
-  if(knownHashes.has(item.digest)){results[index]={ok:true,duplicate:true};continue;}
+  if(item.person===false){noPerson++;results[index]={ok:false,noPerson:true,error:"No person detected."};continue;}
+  if(item.person===null)unchecked++;
+  if(knownHashes.has(item.digest)){results[index]={ok:true,duplicate:true,person:item.person};continue;}
   const name=crypto.randomUUID()+".jpg";
   fs.writeFileSync(path.join(dir,name),item.normalized,{flag:"wx"});
   knownHashes.add(item.digest);
