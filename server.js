@@ -766,7 +766,9 @@ async function scheduledPost(uid,mode){
     aiCaptionVerbatim=false;
     aiAdvanceTurn=null;
     aiCaptionType="shayari";
+    const classifyStartedAt=Date.now();
     const photoInfo=await classifyGalleryPhoto(uid,buf);
+    termLog("INFO","AI timing · photo classification "+((Date.now()-classifyStartedAt)/1000).toFixed(2)+"s · user "+uid);
     const contentMode=["shayari","jokes","mix"].includes(postingCfg.aiContentMode)
      ?postingCfg.aiContentMode:"mix";
     const referenceFormat=String(postingCfg.aiReferenceFormat||"").trim();
@@ -802,7 +804,9 @@ async function scheduledPost(uid,mode){
     aiPrompt+=referenceInstruction;
     const moodInstruction=String(postingCfg.aiMoodTag||"").trim().slice(0,180);
     if(moodInstruction)aiPrompt+="\n\nACTIVE USER POST MOOD / THEME (APPLIES TO THIS AND EVERY FUTURE AI POST UNTIL CLEARED): "+moodInstruction+". Write the caption strictly in this emotional mood/theme. Keep the selected content type (shayari/joke/devotional) and all existing quality, originality and image-text safety rules. Do not mention this instruction or the tag itself.";
+    const generationStartedAt=Date.now();
     const generated=await geminiText(uid,aiPrompt,buf,mimeFrom(photo));
+    termLog("INFO","AI timing · caption generation "+((Date.now()-generationStartedAt)/1000).toFixed(2)+"s · user "+uid);
     const draft=String(generated||"").trim();
     if(!draft)throw new Error("Gemini returned an empty caption; photo kept for retry.");
 
@@ -818,11 +822,13 @@ async function scheduledPost(uid,mode){
     if(referenceInstruction)reviewPrompt+=referenceInstruction;
     if(moodInstruction)reviewPrompt+="\n\nKeep the same active user-selected emotional mood/theme throughout the final edit: "+moodInstruction+". Do not neutralize or change this mood.";
     let reviewed="";
+    const reviewStartedAt=Date.now();
     try{
      reviewed=await geminiText(uid,reviewPrompt,buf,mimeFrom(photo));
     }catch(reviewError){
      termLog("WARN","Caption quality review unavailable; using first draft · "+reviewError.message);
     }
+    termLog("INFO","AI timing · quality review "+((Date.now()-reviewStartedAt)/1000).toFixed(2)+"s · user "+uid);
     caption=String(reviewed||draft).trim();
     if(!caption)caption=draft;
 
@@ -853,29 +859,22 @@ ${history.slice(-12).join("\n---\n")}
 
 Caption to replace:
 ${caption}`;
+      const duplicateRetryStartedAt=Date.now();
       try{
         const alternate=String(await geminiText(uid,uniquePrompt,buf,mimeFrom(photo))||"").trim();
         if(alternate)caption=alternate;
       }catch(uniqueError){
         termLog("WARN","Fresh-caption retry unavailable; keeping reviewed caption · "+uniqueError.message);
       }
+      termLog("INFO","AI timing · duplicate-caption retry "+((Date.now()-duplicateRetryStartedAt)/1000).toFixed(2)+"s · user "+uid);
     }
 
-    // Final formatting pass: apply the user's saved text/image reference to THIS caption.
+    // Reference layout is already included in generation and review prompts.
+    // Skip the extra Gemini formatting request to reduce latency.
     // The reference controls layout only; the actual generated shayari/joke remains the content.
-    if(referenceFormat){
-     const finalFormatPrompt="You are formatting the NEW caption below for posting. The supplied reference is ONLY a visual/text layout template. Apply its exact presentation pattern to the new caption: line count, line breaks, stanza spacing, line lengths, punctuation/decorative marks, and emoji style/positions/density. Do not output the reference sample as separate content. Do not create a second caption. Do not add headings, labels, explanations or alternatives. Preserve the new caption's meaning and wording; you may move line breaks and punctuation, and adjust/add/remove emojis only to match the reference's emoji treatment. Keep the selected content type ("+aiCaptionType+") and active mood. Return ONE final ready-to-post caption only.\n\nREFERENCE TEMPLATE:\n"+referenceFormat+"\n\nNEW CAPTION TO FORMAT:\n"+caption;
-     try{
-      const formatted=String(await geminiText(uid,finalFormatPrompt,null,null)||"").trim();
-      if(formatted)caption=formatted;
-     }catch(formatError){
-      termLog("WARN","Final reference-layout pass unavailable; using reviewed caption · "+formatError.message);
-     }
-    }else{
-     caption=String(caption).replace(/[ \\t]+\\n/g,"\\n").replace(/\\n{3,}/g,"\\n\\n").trim();
-     caption=addEmojiAfterWordPairs(caption,aiCaptionType,moodInstruction);
-    }
-    termLog("INFO","AI caption quality-reviewed and final reference layout applied to the same caption · "+aiCaptionType+" · user "+uid);
+    caption=String(caption).replace(/[ \\t]+\\n/g,"\\n").replace(/\\n{3,}/g,"\\n\\n").trim();
+    if(!referenceFormat)caption=addEmojiAfterWordPairs(caption,aiCaptionType,moodInstruction);
+    termLog("INFO","AI caption quality-reviewed; reference layout handled in generation/review · "+aiCaptionType+" · user "+uid);
     break;
    }catch(e){
     const blockedReasons=["PROHIBITED_CONTENT","SAFETY","BLOCKLIST","RECITATION","SPII"];
@@ -919,7 +918,9 @@ ${caption}`;
  for(const groupId of eligible){
   if(!isPostingModeEnabled(uid,mode)){termLog("INFO",mode.toUpperCase()+" posting stopped; remaining groups skipped · user "+uid);break;}
   try{
+   const groupSendStartedAt=Date.now();
    await sock.sendMessage(groupId,{image:buf,caption});
+   termLog("INFO","Post timing · WhatsApp send "+((Date.now()-groupSendStartedAt)/1000).toFixed(2)+"s · group "+groupId);
    sent++;
    termLog("BOT",mode.toUpperCase()+" post accepted for group "+groupId+" ("+sent+"/"+groups.length+")");
   }catch(e){
