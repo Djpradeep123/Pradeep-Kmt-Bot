@@ -860,9 +860,21 @@ ${caption}`;
       }
     }
 
-    // Apply the requested category-specific emoji after every two words.
-    if(!referenceFormat){caption=String(caption).replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();caption=addEmojiAfterWordPairs(caption,aiCaptionType,moodInstruction);}
-    termLog("INFO","AI caption quality-reviewed, checked for repetition and natural category-matched emojis · "+aiCaptionType+" · user "+uid);
+    // Final formatting pass: apply the user's saved text/image reference to THIS caption.
+    // The reference controls layout only; the actual generated shayari/joke remains the content.
+    if(referenceFormat){
+     const finalFormatPrompt="You are formatting the NEW caption below for posting. The supplied reference is ONLY a visual/text layout template. Apply its exact presentation pattern to the new caption: line count, line breaks, stanza spacing, line lengths, punctuation/decorative marks, and emoji style/positions/density. Do not output the reference sample as separate content. Do not create a second caption. Do not add headings, labels, explanations or alternatives. Preserve the new caption's meaning and wording; you may move line breaks and punctuation, and adjust/add/remove emojis only to match the reference's emoji treatment. Keep the selected content type ("+aiCaptionType+") and active mood. Return ONE final ready-to-post caption only.\n\nREFERENCE TEMPLATE:\n"+referenceFormat+"\n\nNEW CAPTION TO FORMAT:\n"+caption;
+     try{
+      const formatted=String(await geminiText(uid,finalFormatPrompt,null,null)||"").trim();
+      if(formatted)caption=formatted;
+     }catch(formatError){
+      termLog("WARN","Final reference-layout pass unavailable; using reviewed caption · "+formatError.message);
+     }
+    }else{
+     caption=String(caption).replace(/[ \\t]+\\n/g,"\\n").replace(/\\n{3,}/g,"\\n\\n").trim();
+     caption=addEmojiAfterWordPairs(caption,aiCaptionType,moodInstruction);
+    }
+    termLog("INFO","AI caption quality-reviewed and final reference layout applied to the same caption · "+aiCaptionType+" · user "+uid);
     break;
    }catch(e){
     const blockedReasons=["PROHIBITED_CONTENT","SAFETY","BLOCKLIST","RECITATION","SPII"];
