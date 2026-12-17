@@ -2378,7 +2378,12 @@ function setupTopPostingControls(){
  const labels={manualStartBtn:"START",manualStopBtn:"STOP",aiStartBtn:"AI START",aiStopBtn:"AI STOP"};
  for(const id of Object.keys(labels)){
   let el=$(id);
-  if(!el){el=document.createElement("button");el.type="button";el.id=id;el.onclick=()=>togglePostingMode(id.startsWith("manual")?"manual":"ai",id.endsWith("StartBtn"));}
+  if(!el){el=document.createElement("button");el.type="button";el.id=id;}
+  // Always bind the action after moving/reusing the button in the top posting bar.
+  // Reused elements may have lost or never received their original click handler.
+  el.type="button";
+  el.onclick=()=>togglePostingMode(id.startsWith("manual")?"manual":"ai",id.endsWith("StartBtn"));
+  el.disabled=false;
   el.classList.add("compact-posting-btn","btn");
   el.classList.toggle("danger",id.includes("Stop"));
   el.classList.toggle("primary",id.includes("Start"));
