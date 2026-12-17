@@ -380,38 +380,55 @@ function splitImportedText(text){
 function classifyImportedText(value){
  const t=String(value||"").trim();
  if(!t||t.length<8||t.length>1800)return "unclassified";
- const jokeSignals=/(चुटकुल|जोक|जोक्स|हंस|हँस|😂|🤣|😜|😆|😅|🤭|funny|joke|punchline|पति.?पत्नी|पत्नी.?पति|टीचर.?स्टूडेंट|डॉक्टर.?मरीज|संता|बंता|पप्पू|गप्पू|सवाल|जवाब|प्रश्न|उत्तर|क्यों\?|किसने|बोला|कहा कि|एक आदमी|एक बार|दोस्तों?\s*के बीच|😂)/iu.test(t);
+ const jokeSignals=/(चुटकुल|जोक|जोक्स|हंस|हँस|😂|🤣|😜|😆|😅|🤭|funny|joke|punchline|पति.?पत्नी|पत्नी.?पति|टीचर.?स्टूडेंट|डॉक्टर.?मरीज|संता|बंता|पप्पू|गप्पू|सवाल|जवाब|प्रश्न|उत्तर|क्यों\?|किसने|बोला|कहा कि|एक आदमी|एक बार|दोस्तों?\s*के बीच)/iu.test(t);
  if(jokeSignals)return "jokes";
  const lines=t.split("\n").map(x=>x.trim()).filter(Boolean);
  const dialogueSignals=/(?:^|\n)\s*(?:पति|पत्नी|टीचर|स्टूडेंट|डॉक्टर|मरीज|पप्पू|संता|बंता|दोस्त|बॉस|कर्मचारी|माँ|पिता|बेटा|बेटी)\s*[:：-]/iu.test(t);
- const questionAnswer=/(?:सवाल|प्रश्न)\s*[:：]?.{0,100}(?:जवाब|उत्तर)\s*[:：]?/iu.test(t);
- if(dialogueSignals||questionAnswer||(/[?？].{0,100}(?:😂|🤣|😜|😆)/u.test(t)))return "jokes";
- const poeticSignals=/(मोहब्बत|इश्क|दिल|ख़्वाब|ख्वाब|यादें|वफ़ा|बेवफ़ा|चाँद|चांद|तुम_हो|❤️|💔|🌹|🥀|✨)/iu.test(t);
- if(lines.length>=2&&t.length>=24||poeticSignals&&t.length>=24)return "shayari";
- if(t.length<=180&&lines.length<=2)return "comments";
+ if(dialogueSignals)return "jokes";
+ const commentSignals=/(वाह|बहुत खूब|शानदार|कमाल|सुंदर|बेहतरीन|लाजवाब|सही कहा|सुपर|nice|wow|awesome|beautiful|great|amazing)/iu.test(t);
+ if(commentSignals&&t.length<=180&&lines.length<=2)return "comments";
+ if(lines.length>=2&&t.length>=24)return "shayari";
+ const poeticSignals=/(मोहब्बत|इश्क|दिल|ख़्वाब|ख्वाब|यादें|वफ़ा|बेवफ़ा|चाँद|चांद|तुम|❤️|💔|🌹|🥀|✨|ज़िंदगी|जिंदगी|रिश्ता|प्यार|दर्द|खुशी|सपने)/iu.test(t);
+ if(poeticSignals)return "shayari";
+ if(t.length<=180&&lines.length<=2)return "shayari";
  return "unclassified";
 }
 function normalizeImportedText(value){
- return String(value||"").normalize("NFKC").toLocaleLowerCase("hi-IN").replace(/[\p{P}\p{S}\s_]+/gu,"").trim();
+ return String(value||"").normalize("NFKC").toLocaleLowerCase("hi-IN").replace(/[\\p{P}\\p{S}\\s_]+/gu,"").trim();
 }
-function importedTextSimilarity(a,b){
- const x=normalizeImportedText(a),y=normalizeImportedText(b);
- if(!x||!y)return 0;if(x===y)return 1;
- if(Math.min(x.length,y.length)<24)return 0;
- const grams=value=>{const out=new Set();for(let i=0;i<value.length-2;i++)out.add(value.slice(i,i+3));return out;};
- const A=grams(x),B=grams(y);let common=0;for(const g of A)if(B.has(g))common++;
- return common/Math.max(1,Math.min(A.size,B.size));
+function importedTextGrams(value){
+ const out=new Set();for(let i=0;i<value.length-2;i++)out.add(value.slice(i,i+3));return out;
+}
+function importedTextSimilarityFromGrams(a,b){
+ if(!a||!b)return 0;if(a.normalized===b.normalized)return 1;
+ if(Math.min(a.normalized.length,b.normalized.length)<24)return 0;
+ let common=0;for(const gram of a.grams)if(b.grams.has(gram))common++;
+ return common/Math.max(1,Math.min(a.grams.size,b.grams.size));
 }
 function importTextContent(uid,entries){
  const d=readData(uid);d.shayari=Array.isArray(d.shayari)?d.shayari:[];d.jokes=Array.isArray(d.jokes)?d.jokes:[];
  d.settings=d.settings||{};d.settings.autoReply=d.settings.autoReply||{};const comments=Array.isArray(d.settings.autoReply.comments)?d.settings.autoReply.comments:[];
  const result={shayari:0,jokes:0,comments:0,duplicates:0,unclassified:0,failed:0};
- const seen=new Set([...d.shayari,...d.jokes,...comments].map(x=>normalizeImportedText(typeof x==="string"?x:x?.text||x?.content||"")).filter(Boolean));
+ const seen=new Set(),indexed=[],postings=new Map();
+ const addIndex=value=>{
+  const normalized=normalizeImportedText(value);if(!normalized)return;
+  const record={normalized,grams:importedTextGrams(normalized)},idx=indexed.length;indexed.push(record);
+  for(const gram of record.grams){let set=postings.get(gram);if(!set)postings.set(gram,set=new Set());set.add(idx);}
+  seen.add(normalized);
+ };
+ for(const x of [...d.shayari,...d.jokes,...comments])addIndex(typeof x==="string"?x:x?.text||x?.content||"");
  for(const raw of entries){
   const item=String(raw||"").trim();if(!item){result.failed++;continue;}
-  const key=normalizeImportedText(item);
-  if(!key){result.unclassified++;continue;}
-  if(seen.has(key)){result.duplicates++;continue;}
+  const normalized=normalizeImportedText(item);
+  if(!normalized){result.unclassified++;continue;}
+  if(seen.has(normalized)){result.duplicates++;continue;}
+  let duplicate=false;
+  if(normalized.length>=24){
+   const candidate={normalized,grams:importedTextGrams(normalized)},possible=new Set();
+   for(const gram of candidate.grams){const hits=postings.get(gram);if(hits)for(const idx of hits)possible.add(idx);}
+   for(const idx of possible){if(importedTextSimilarityFromGrams(candidate,indexed[idx])>=0.91){duplicate=true;break;}}
+  }
+  if(duplicate){result.duplicates++;continue;}
   const type=classifyImportedText(item);
   if(type==="unclassified"){result.unclassified++;continue;}
   if(type==="shayari")d.shayari.push(item);
@@ -421,7 +438,7 @@ function importTextContent(uid,entries){
    if(comments.length>=1000){result.failed++;continue;}
    comments.push(item);d.settings.autoReply.comments=comments;
   }
-  result[type]++;seen.add(key);
+  result[type]++;addIndex(item);
  }
  writeData(uid,d);return result;
 }
