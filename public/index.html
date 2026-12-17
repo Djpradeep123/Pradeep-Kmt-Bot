@@ -1504,16 +1504,18 @@ function schedulePostingGapSave(){
  },220);
 }
 
-function updatePostingButtons(){$("manualPostStatus").textContent=manualPostRunning?"Running":"Stopped";$("aiPostStatus").textContent=aiPostRunning?"Running":"Stopped";if($("manualQuickStatus"))$("manualQuickStatus").textContent=manualPostRunning?"Running":"Stopped";if($("aiQuickStatus"))$("aiQuickStatus").textContent=aiPostRunning?"Running":"Stopped";for(const id of ["manualStartBtn","manualStartQuickBtn"])if($(id))$(id).disabled=manualPostRunning;for(const id of ["manualStopBtn","manualStopQuickBtn"])if($(id))$(id).disabled=!manualPostRunning;for(const id of ["aiStartBtn","aiStartQuickBtn"])if($(id))$(id).disabled=aiPostRunning;for(const id of ["aiStopBtn","aiStopQuickBtn"])if($(id))$(id).disabled=!aiPostRunning;}
+function updatePostingButtons(){$("manualPostStatus").textContent=manualPostRunning?"Running":"Stopped";$("aiPostStatus").textContent=aiPostRunning?"Running":"Stopped";if($("manualQuickStatus"))$("manualQuickStatus").textContent=manualPostRunning?"RUNNING":"STOPPED";if($("aiQuickStatus"))$("aiQuickStatus").textContent=aiPostRunning?"RUNNING":"STOPPED";for(const id of ["manualStartBtn","manualStartQuickBtn"])if($(id))$(id).disabled=manualPostRunning;for(const id of ["manualStopBtn","manualStopQuickBtn"])if($(id))$(id).disabled=!manualPostRunning;for(const id of ["aiStartBtn","aiStartQuickBtn"])if($(id))$(id).disabled=aiPostRunning;for(const id of ["aiStopBtn","aiStopQuickBtn"])if($(id))$(id).disabled=!aiPostRunning;}
 async function togglePostingMode(mode,enabled){const oldManual=manualPostRunning,oldAI=aiPostRunning;const status=$(mode==="manual"?"manualPostStatus":"aiPostStatus");if(mode==="manual")manualPostRunning=enabled;else aiPostRunning=enabled;updatePostingButtons();if(status)status.textContent=enabled?"Starting…":"Stopping…";$("automationMessage").textContent=(mode==="manual"?"Manual":"AI")+" posting request sent to server…";try{const d=await api("/settings",{method:"PUT",body:JSON.stringify({autoPosting:{manualEnabled:manualPostRunning,aiEnabled:aiPostRunning,intervalSeconds:+$("postInterval").value,groupIds:checked("postGroups")}})});const saved=d.settings?.autoPosting||{};manualPostRunning=!!saved.manualEnabled;aiPostRunning=!!saved.aiEnabled;updatePostingButtons();if(status)status.textContent=enabled?(saved[mode==="manual"?"manualEnabled":"aiEnabled"]?"Start accepted · scheduler active":"Start was not saved"):"Stopped";$("automationMessage").textContent=(mode==="manual"?"Manual":"AI")+" setting saved by server. "+(enabled?"Scheduler is armed; check Termux for the first cycle.":"Posting stopped.");}catch(e){manualPostRunning=oldManual;aiPostRunning=oldAI;updatePostingButtons();if(status)status.textContent="Start failed: "+(e.message||"Server error");$("automationMessage").textContent="POSTING START ERROR: "+(e.message||"Server error");}}
 function updatePairingAccountLabels(){$("pairingTitle").textContent="MY WHATSAPP · CONNECTION";$("pairPhoneLabel").textContent="Enter your own WhatsApp number with country code";$("waAccount").textContent="Manage your own WhatsApp connection.";}
-const featureMeta={content:{title:"Shayari & Jokes Manager",desc:"Import और content management के सभी controls यहाँ हैं।",button:"Open Content Manager"},photos:{title:"Photo Studio",desc:"Photos, folders और AI Photo Shayari को यहाँ manage करें।",button:"Open Photo Studio"},automation:{title:"Automation & Publishing",desc:"Auto Posting, Auto Reply और Manual Publishing एक जगह।",button:"Open Automation"},settings:{title:"Settings & Watermark",desc:"Watermark और Gemini configuration manage करें।",button:"Open Settings"}};
+const featureMeta={content:{title:"Shayari & Jokes Manager",desc:"Import and manage your content.",button:"Open Content Manager"},photos:{title:"Photo Studio",desc:"Manage your photo library and imports.",button:"Open Photo Studio"},aiPhotoContentSection:{title:"AI Photo Content",desc:"Manage AI-generated photo captions and format references.",button:"Open AI Photo Content"},automation:{title:"Automation & Publishing",desc:"Manage posting, groups and auto replies.",button:"Open Automation"},settings:{title:"Settings & Watermark",desc:"Manage watermark and Gemini configuration.",button:"Open Settings"}};
 function setupFeaturePopups(){
+ const automationSection=$("automation");const manualStart=$("manualStartBtn"),manualStop=$("manualStopBtn"),aiStart=$("aiStartBtn"),aiStop=$("aiStopBtn");
+ if(automationSection&&manualStart&&manualStop&&aiStart&&aiStop&&!$("dashboardPostingBar")){const bar=document.createElement("section");bar.id="dashboardPostingBar";bar.className="dashboard-posting-bar";bar.innerHTML='<div class="posting-bar-title">LIVE POSTING</div><div class="posting-bar-row"><span>MANUAL</span><div class="posting-bar-actions"></div><small id="manualQuickStatus">STOPPED</small></div><div class="posting-bar-row"><span>AI</span><div class="posting-bar-actions"></div><small id="aiQuickStatus">STOPPED</small></div>';const rows=bar.querySelectorAll(".posting-bar-row .posting-bar-actions");rows[0].append(manualStart,manualStop);rows[1].append(aiStart,aiStop);const quick=document.querySelector(".quick-feature-section");if(quick)quick.parentNode.insertBefore(bar,quick);else automationSection.parentNode.insertBefore(bar,automationSection);}
  for(const [id,m] of Object.entries(featureMeta)){
   const section=$(id);if(!section)continue;
-  const content=document.createElement("div");while(section.firstChild)content.appendChild(section.firstChild);if(id==="photos"){const aiSection=$("aiPhotoContentSection");if(aiSection)content.appendChild(aiSection);}
+  const content=document.createElement("div");while(section.firstChild)content.appendChild(section.firstChild);
   const launcher=document.createElement("div");launcher.className="feature-open";
-  const icons={content:"✍️",photos:"🖼️",automation:"⚙️",settings:"⚡"};
+  const icons={content:"✍️",photos:"🖼️",aiPhotoContentSection:"✦",automation:"⚙️",settings:"⚡"};
   launcher.innerHTML='<div class="feature-launch-card" role="button" tabindex="0" onclick="openFeaturePopup(\''+id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openFeaturePopup(\''+id+'\')}"><span class="feature-launch-icon">'+(icons[id]||"✦")+'</span><span class="feature-launch-copy"><strong>'+m.title+'</strong><small>'+m.desc+'</small><span class="feature-launch-hint">TAP TO OPEN CONTROLS</span></span><span class="feature-launch-arrow">›</span></div>';
   section.appendChild(launcher);
   section.style.display="none"; // Keep the feature content for its popup; the 2x2 quick-action tiles are the only visible launchers.
@@ -1525,13 +1527,13 @@ function setupFeaturePopups(){
   dialog.append(head,body);modal.appendChild(dialog);$("appView").appendChild(modal);
  }
 }
-function openFeaturePopup(id){document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));const m=$("featureModal_"+id);if(m)m.classList.add("open");if(id==="automation"){const body=m?.querySelector(".feature-body"),content=body?.firstElementChild;if(body){body.style.display="block";body.style.visibility="visible";body.style.maxHeight="min(72vh,760px)";body.style.overflowY="auto";}if(content){content.style.removeProperty("display");Array.from(content.children).forEach(el=>el.style.removeProperty("display"));content.querySelectorAll("*").forEach(el=>{if(el.style.display==="none")el.style.removeProperty("display");});const two=content.querySelector(":scope > .two");if(two)Array.from(two.children).forEach(el=>el.style.removeProperty("display"));}requestAnimationFrame(()=>loadGroups());}}
+function openFeaturePopup(id){document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));const m=$("featureModal_"+id);if(m)m.classList.add("open");if(id==="aiPhotoContentSection")loadAiPhotoContentSettings();if(id==="automation"){const body=m?.querySelector(".feature-body"),content=body?.firstElementChild;if(body){body.style.display="block";body.style.visibility="visible";body.style.maxHeight="min(72vh,760px)";body.style.overflowY="auto";}if(content){content.style.removeProperty("display");Array.from(content.children).forEach(el=>el.style.removeProperty("display"));content.querySelectorAll("*").forEach(el=>{if(el.style.display==="none")el.style.removeProperty("display");});const two=content.querySelector(":scope > .two");if(two)Array.from(two.children).forEach(el=>el.style.removeProperty("display"));}requestAnimationFrame(()=>loadGroups());}}
 function closeFeaturePopup(id){const m=$("featureModal_"+id);if(m)m.classList.remove("open");}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));});
 
 const toolCardTargets={manual:["automation","manualStartBtn"],ai:["automation","aiStartBtn"],schedule:["automation","postInterval"],reply:["automation","autoReplyEnabled"],watermark:["settings","watermarkText"],gemini:["settings","geminiAdminBox"],photos:["photos","galleryFiles"],users:["admin","newDisplay"]};
 function openToolCard(id){
- if(id==="aiPhoto"){openFeaturePopup("photos");requestAnimationFrame(()=>{const body=$("featureModal_photos")?.querySelector(".feature-body");const root=body?.firstElementChild||body; if(!root)return;Array.from(root.children).forEach(x=>x.style.display="none");const panel=$("aiPhotoContentSection");if(panel){panel.style.display="";panel.scrollIntoView({behavior:"smooth",block:"start"});loadAiPhotoContentSettings();}});return;}
+ if(id==="aiPhoto"){openFeaturePopup("aiPhotoContentSection");return;}
  if(id==="import"){openImportModal();return;}
  if(id==="wa"||id==="whatsapp"){openWA();return;}
  const item=toolCardTargets[id];if(!item)return;
@@ -1868,4 +1870,34 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
 #appView #accountStatusCard .wa-inline-status.is-connecting{color:#d6dff1!important}
 #appView #accountStatusCard #waMetric{display:none!important}
 @media(max-width:360px){#appView #overview .dashboard-count-card .grid{gap:6px!important}#appView #overview .dashboard-count-card .stat{padding:11px 8px!important}#appView #accountStatusCard .wa-inline-status{font-size:8px!important;letter-spacing:.5px!important}}
+
+/* Unified navy frosted-glass styling across every feature popup */
+.feature-modal{background:rgba(3,10,25,.82)!important;backdrop-filter:blur(12px)!important}
+.feature-dialog{background:linear-gradient(145deg,rgba(35,57,91,.97),rgba(13,29,53,.98))!important;color:#edf4ff!important;border:1px solid rgba(188,210,244,.28)!important;box-shadow:0 24px 80px #000b!important}
+.feature-head{background:rgba(20,39,67,.96)!important;border-bottom:1px solid rgba(190,211,241,.16)!important}
+.feature-head h2,.feature-dialog h2,.feature-dialog h3,.feature-dialog h4,.feature-dialog label,.feature-dialog strong{color:#edf4ff!important}
+.feature-dialog p,.feature-dialog small,.feature-dialog .muted,.feature-dialog .eyebrow{color:#b9c9df!important}
+.feature-dialog .card,.feature-dialog .photo-import-row,.feature-dialog .photo-library-footer,.feature-dialog #aiPhotoContentCard,.feature-dialog #aiPhotoContentCard .card,.feature-dialog .two>.card{background:rgba(219,232,250,.09)!important;color:#edf4ff!important;border:1px solid rgba(204,220,244,.2)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)!important}
+.feature-dialog input:not([type=checkbox]):not([type=file]),.feature-dialog select,.feature-dialog textarea{background:rgba(235,243,253,.12)!important;color:#f4f8ff!important;border:1px solid rgba(206,222,246,.28)!important;border-radius:12px!important}
+.feature-dialog select option{background:#172b49!important;color:#f4f8ff!important}
+.feature-dialog input::placeholder,.feature-dialog textarea::placeholder{color:#aebed4!important}
+.feature-dialog .btn{background:rgba(210,226,248,.14)!important;color:#edf4ff!important;border:1px solid rgba(203,220,245,.28)!important}
+.feature-dialog .btn.primary{background:rgba(186,211,244,.24)!important;color:#fff!important;border-color:rgba(210,228,250,.36)!important}
+.feature-dialog .btn.danger{background:rgba(190,205,226,.12)!important;color:#e4ebf6!important;border-color:rgba(203,220,245,.25)!important}
+.feature-dialog #aiPhotoContentCard h4{color:#edf4ff!important}
+.feature-dialog #aiPhotoContentSection{margin-top:0!important}
+.feature-dialog .photo-import-copy strong{color:#edf4ff!important}
+.feature-dialog .photo-import-copy span,.feature-dialog .photo-import-copy small{color:#b9c9df!important}
+.feature-dialog .photo-import-divider{border-color:rgba(205,220,242,.16)!important}
+.feature-dialog .photo-library-footer .btn{border-radius:999px!important}
+.dashboard-posting-bar{margin:14px 0 18px;padding:13px 14px;border-radius:18px;background:linear-gradient(145deg,rgba(48,70,105,.66),rgba(21,39,66,.72));border:1px solid rgba(190,211,241,.24);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.posting-bar-title{font-size:10px;font-weight:900;letter-spacing:2px;color:#c5d4ea;margin:0 0 9px}
+.posting-bar-row{display:grid;grid-template-columns:62px minmax(0,1fr) 55px;align-items:center;gap:8px;padding:5px 0}
+.posting-bar-row+ .posting-bar-row{border-top:1px solid rgba(198,215,239,.13)}
+.posting-bar-row>span{font-size:10px;font-weight:900;letter-spacing:1px;color:#d9e5f5}
+.posting-bar-actions{display:flex;gap:6px;min-width:0}
+.posting-bar-actions .btn{min-height:32px!important;padding:6px 10px!important;font-size:10px!important;border-radius:9px!important;flex:1}
+.posting-bar-actions .btn:disabled{opacity:.42!important}
+.posting-bar-row>small{font-size:9px;font-weight:850;text-align:right;color:#c0d0e5}
+@media(max-width:360px){.posting-bar-row{grid-template-columns:52px minmax(0,1fr) 46px;gap:5px}.posting-bar-actions .btn{padding:6px 5px!important;font-size:9px!important}}
 </style>
