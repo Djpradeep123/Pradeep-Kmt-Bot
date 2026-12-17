@@ -1916,30 +1916,32 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
 }
 </style>
 <style id="whatsapp-account-balanced-layout">
-/* Two independent cards: account identity on the left, action shortcuts on the right. */
+/* Fill the WhatsApp identity card with a clear avatar + complete account details. */
 #appView .wa-account-cards{
- display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)!important;
- gap:12px!important;align-items:stretch!important;width:100%!important;margin:0 0 18px!important;
+ display:grid!important;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr)!important;
+ gap:10px!important;align-items:stretch!important;width:100%!important;margin:0 0 18px!important;
 }
 #appView .wa-account-cards>.card{
- box-sizing:border-box!important;display:flex!important;flex-direction:column!important;
+ display:flex!important;box-sizing:border-box!important;flex-direction:column!important;
  min-width:0!important;height:224px!important;min-height:224px!important;max-height:224px!important;
- margin:0!important;padding:14px!important;overflow:hidden!important;
+ margin:0!important;padding:13px!important;overflow:hidden!important;
 }
 #appView .wa-account-cards .eyebrow{
- display:block!important;flex:0 0 auto!important;margin:0 0 13px!important;
- font-size:10px!important;line-height:12px!important;letter-spacing:2px!important;
+ display:block!important;flex:0 0 auto!important;margin:0 0 10px!important;
+ font-size:10px!important;line-height:12px!important;letter-spacing:1.6px!important;
 }
 #appView #accountStatusCard .wa-profile-details{
- display:flex!important;box-sizing:border-box!important;flex:1 1 auto!important;
- flex-direction:column!important;align-items:center!important;justify-content:center!important;
- gap:10px!important;width:100%!important;min-width:0!important;min-height:0!important;
- padding:12px 8px!important;border:1px solid rgba(190,205,235,.25)!important;border-radius:16px!important;
- background:rgba(8,19,39,.22)!important;overflow:hidden!important;
+ display:grid!important;box-sizing:border-box!important;flex:1 1 auto!important;
+ grid-template-columns:58px minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;
+ align-items:center!important;justify-items:stretch!important;column-gap:10px!important;
+ width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;
+ padding:12px 10px!important;border:1px solid rgba(190,205,235,.25)!important;border-radius:15px!important;
+ background:rgba(8,19,39,.24)!important;overflow:hidden!important;
 }
 #appView #accountStatusCard .wa-profile-avatar{
- display:grid!important;place-items:center!important;position:relative!important;flex:0 0 64px!important;
- box-sizing:border-box!important;width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important;
+ display:grid!important;place-items:center!important;position:relative!important;
+ grid-column:1!important;grid-row:1!important;justify-self:center!important;
+ box-sizing:border-box!important;width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;
  border-radius:50%!important;overflow:hidden!important;border:2px solid #55d99a!important;
  background:linear-gradient(145deg,#6678d9,#394a82)!important;box-shadow:0 0 0 3px rgba(85,217,154,.12)!important;
 }
@@ -1952,76 +1954,82 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
  color:#fff!important;font-size:14px!important;font-weight:900!important;line-height:1!important;
 }
 #appView #accountStatusCard .wa-profile-main{
- display:flex!important;box-sizing:border-box!important;flex:0 1 auto!important;
- flex-direction:column!important;align-items:center!important;justify-content:center!important;
- gap:6px!important;width:100%!important;min-width:0!important;max-width:100%!important;text-align:center!important;
+ display:flex!important;box-sizing:border-box!important;grid-column:2!important;grid-row:1!important;
+ flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;
+ gap:9px!important;width:100%!important;min-width:0!important;max-width:100%!important;text-align:left!important;
 }
 #appView #accountStatusCard .wa-profile-main h2{
  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;
- color:#fff!important;font-size:14px!important;line-height:1.2!important;
+ color:#fff!important;font-size:14px!important;font-weight:850!important;line-height:1.2!important;
  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
 }
 #appView #accountStatusCard .wa-profile-number{
  display:block!important;width:100%!important;min-width:0!important;color:#e5eaff!important;
  font-size:10px!important;font-weight:800!important;line-height:1.3!important;
- white-space:nowrap!important;overflow:visible!important;
+ white-space:nowrap!important;overflow:visible!important;letter-spacing:0!important;
 }
 #appView #accountStatusCard .wa-profile-meta{
- display:flex!important;flex-direction:column!important;align-items:center!important;gap:3px!important;
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:4px!important;
  width:100%!important;min-width:0!important;max-width:100%!important;color:#aebed9!important;
- font-size:8px!important;line-height:1.2!important;text-align:center!important;
+ font-size:8px!important;line-height:1.2!important;text-align:left!important;
 }
-#appView #accountStatusCard .wa-profile-meta span{white-space:nowrap!important}
+#appView #accountStatusCard .wa-profile-meta span{
+ display:block!important;font-size:7px!important;letter-spacing:.8px!important;white-space:nowrap!important;
+}
 #appView #accountStatusCard .wa-profile-meta strong{
  display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
  color:#e0e8f8!important;font-size:9px!important;font-weight:750!important;
- line-height:1.25!important;overflow-wrap:anywhere!important;word-break:normal!important;
+ line-height:1.25!important;overflow-wrap:normal!important;word-break:normal!important;
 }
 #appView #accountStatusCard #statusText{
  display:inline-flex!important;align-items:center!important;justify-content:center!important;
- margin:2px 0 0!important;padding:5px 11px!important;border-radius:20px!important;
+ margin:0!important;padding:5px 10px!important;border-radius:20px!important;
  font-size:9px!important;line-height:1!important;white-space:nowrap!important;
 }
 #appView #waAccountToolsCard .wa-account-tool-stack{
  display:grid!important;box-sizing:border-box!important;flex:1 1 auto!important;
  grid-template-columns:minmax(0,1fr)!important;grid-template-rows:repeat(4,minmax(0,1fr))!important;
- gap:8px!important;width:100%!important;min-width:0!important;min-height:0!important;
- padding:0!important;margin:0!important;
+ gap:8px!important;width:100%!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;
 }
 #appView #waAccountToolsCard .wa-gemini-manage{
- display:flex!important;box-sizing:border-box!important;position:relative!important;
- align-items:center!important;justify-content:flex-start!important;align-self:stretch!important;
- width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;
- margin:0!important;padding:0 10px!important;border-radius:12px!important;
- font-size:9px!important;font-weight:850!important;line-height:1!important;letter-spacing:.15px!important;
+ display:flex!important;box-sizing:border-box!important;align-items:center!important;justify-content:flex-start!important;
+ align-self:stretch!important;width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;
+ max-height:none!important;margin:0!important;padding:0 9px!important;border-radius:12px!important;
+ font-size:9px!important;font-weight:850!important;line-height:1!important;letter-spacing:.1px!important;
  white-space:nowrap!important;overflow:hidden!important;
 }
 #appView #waAccountToolsCard .wa-gemini-manage span{
  display:inline-flex!important;align-items:center!important;justify-content:center!important;
- flex:0 0 17px!important;min-width:17px!important;font-size:14px!important;
+ flex:0 0 16px!important;min-width:16px!important;font-size:13px!important;
 }
 @media(max-width:390px){
- #appView .wa-account-cards{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr)!important;gap:9px!important;margin-bottom:16px!important}
+ #appView .wa-account-cards{grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr)!important;gap:8px!important;margin-bottom:16px!important}
  #appView .wa-account-cards>.card{height:218px!important;min-height:218px!important;max-height:218px!important;padding:11px 9px!important}
- #appView .wa-account-cards .eyebrow{font-size:9px!important;letter-spacing:1.35px!important;margin-bottom:10px!important}
- #appView #accountStatusCard .wa-profile-details{gap:9px!important;padding:9px 5px!important}
- #appView #accountStatusCard .wa-profile-avatar{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;flex-basis:56px!important}
+ #appView .wa-account-cards .eyebrow{font-size:9px!important;letter-spacing:1.2px!important;margin-bottom:9px!important}
+ #appView #accountStatusCard .wa-profile-details{grid-template-columns:48px minmax(0,1fr)!important;column-gap:7px!important;padding:9px 6px!important}
+ #appView #accountStatusCard .wa-profile-avatar{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important}
+ #appView #accountStatusCard .wa-profile-main{gap:8px!important}
  #appView #accountStatusCard .wa-profile-main h2{font-size:12px!important}
  #appView #accountStatusCard .wa-profile-number{font-size:9px!important}
- #appView #accountStatusCard .wa-profile-meta{font-size:7px!important}
+ #appView #accountStatusCard .wa-profile-meta{gap:3px!important;font-size:7px!important}
+ #appView #accountStatusCard .wa-profile-meta span{font-size:6px!important}
  #appView #accountStatusCard .wa-profile-meta strong{font-size:8px!important}
- #appView #accountStatusCard #statusText{font-size:8px!important;padding:4px 9px!important}
+ #appView #accountStatusCard #statusText{font-size:8px!important;padding:4px 8px!important}
  #appView #waAccountToolsCard .wa-account-tool-stack{gap:7px!important}
- #appView #waAccountToolsCard .wa-gemini-manage{padding:0 7px!important;font-size:8px!important}
- #appView #waAccountToolsCard .wa-gemini-manage span{flex-basis:15px!important;min-width:15px!important;font-size:12px!important}
+ #appView #waAccountToolsCard .wa-gemini-manage{padding:0 6px!important;font-size:8px!important}
+ #appView #waAccountToolsCard .wa-gemini-manage span{flex-basis:14px!important;min-width:14px!important;font-size:12px!important}
 }
 @media(max-width:350px){
- #appView .wa-account-cards{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:7px!important}
+ #appView .wa-account-cards{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)!important;gap:6px!important}
  #appView .wa-account-cards>.card{padding:9px 7px!important}
- #appView .wa-account-cards .eyebrow{font-size:8px!important;letter-spacing:1px!important}
- #appView #accountStatusCard .wa-profile-avatar{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;flex-basis:48px!important}
- #appView #accountStatusCard .wa-profile-number{font-size:8px!important}
- #appView #waAccountToolsCard .wa-gemini-manage{padding:0 5px!important;font-size:7px!important}
+ #appView .wa-account-cards .eyebrow{font-size:8px!important;letter-spacing:.8px!important}
+ #appView #accountStatusCard .wa-profile-details{grid-template-columns:40px minmax(0,1fr)!important;column-gap:5px!important;padding:7px 4px!important}
+ #appView #accountStatusCard .wa-profile-avatar{width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important}
+ #appView #accountStatusCard .wa-profile-main{gap:7px!important}
+ #appView #accountStatusCard .wa-profile-main h2{font-size:10px!important}
+ #appView #accountStatusCard .wa-profile-number{font-size:7px!important}
+ #appView #accountStatusCard .wa-profile-meta strong{font-size:7px!important}
+ #appView #waAccountToolsCard .wa-gemini-manage{padding:0 4px!important;font-size:7px!important}
 }
 </style>
 </head><body>
