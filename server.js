@@ -722,125 +722,35 @@ async function scheduledPost(uid,mode){
   chosenItem=choose(manualItems);if(!chosenItem)return;
   photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));caption=String(chosenItem.text||"").trim();
  }else{
-  // Gemini-blocked photos are skipped only by AI and remain in the gallery for Manual Posting.
-  const latestData=readData(uid);latestData.settings=latestData.settings||{};latestData.settings.autoPosting=latestData.settings.autoPosting||{};
-  const postingCfg=latestData.settings.autoPosting;
-  const previousBlocked=Array.isArray(postingCfg.aiBlockedPhotos)?postingCfg.aiBlockedPhotos:[];
-  const blockedPhotos=previousBlocked.filter(name=>photos.includes(name));
-  if(blockedPhotos.length!==previousBlocked.length){postingCfg.aiBlockedPhotos=blockedPhotos;writeData(uid,latestData);}
-  const availablePhotos=photos.filter(name=>!blockedPhotos.includes(name));
-  if(!availablePhotos.length){
-   stopPostingMode(uid,"ai","All remaining gallery photos were previously blocked by Gemini. They were not deleted and remain available for Manual Posting. Add new photos or review the blocked images, then restart AI Posting.");
-   return;
+  // Generate the writing independently; the selected photo is attachment-only and is never sent to Gemini.
+  photo=choose(photos);
+  buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));
+  const contentMode=["shayari","jokes","mix"].includes(postingCfg.aiContentMode)?postingCfg.aiContentMode:"mix";
+  const moodInstruction=String(postingCfg.aiMoodTag||"").trim().slice(0,180);
+  const selectedTurn=contentMode==="mix"?(postingCfg.aiCaptionTurn==="jokes"?"jokes":"shayari"):contentMode;
+  aiCaptionType=selectedTurn;
+  aiAdvanceTurn=contentMode==="mix"?(selectedTurn==="shayari"?"jokes":"shayari"):null;
+  const writingBrief=selectedTurn==="jokes"?"Write one genuinely funny, original Hindi joke with a natural conversational setup and a clever, logical punchline. Avoid forced humour, random nonsense, stale forwards and predictable templates.":"Write original, high-quality Hindi shayari with emotional depth, natural flow, meaningful imagery and a memorable thought. Avoid generic AI phrases, forced rhymes, empty heavy words and recycled clichés.";
+  let fullPrompt="You are an excellent Hindi writer. Create fresh, polished, human-sounding content from the selected writing category and theme only. "+writingBrief+" Use natural Devanagari Hindi, correct grammar and complete words. Do not refer to, describe, interpret, inspect or infer anything from any photo or image. The photo is only an unrelated attachment for the WhatsApp post. Do not mention an image. Keep it concise but meaningful (normally 2 to 4 lines). No heading, explanation, numbering or labels. Use emojis sparingly and only where they genuinely fit. Return only the finished content.";
+  if(moodInstruction)fullPrompt+="\n\nUSER MOOD / THEME: "+moodInstruction+". Fit this theme naturally without sacrificing quality.";
+  const generationStartedAt=Date.now();
+  const generated=await geminiText(uid,fullPrompt,null,null);
+  termLog("INFO","AI timing · text-only original "+selectedTurn+" generation "+((Date.now()-generationStartedAt)/1000).toFixed(2)+"s · user "+uid);
+  caption=String(generated||"").trim();
+  if(!caption)throw new Error("Gemini returned empty AI content; photo kept for retry.");
+  if(caption.includes("\uFFFD"))throw new Error("AI content has invalid text; photo kept for retry.");
+  caption=caption.replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+  caption=addEmojiAfterWordPairs(caption,aiCaptionType,moodInstruction);
+  const historyData=readData(uid);
+  const history=Array.isArray(historyData.settings?.autoPosting?.aiCaptionHistory)?historyData.settings.autoPosting.aiCaptionHistory:[];
+  const norm=value=>String(value||"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  const currentKey=norm(caption);
+  const repeated=history.some(item=>{const oldKey=norm(item);if(!oldKey||!currentKey)return false;if(oldKey===currentKey)return true;const a=new Set(oldKey.split(/\s+/)),b=new Set(currentKey.split(/\s+/));let common=0;for(const word of a)if(b.has(word))common++;return common/Math.max(a.size,b.size)>=0.82;});
+  if(repeated){
+   const retryPrompt="Create a completely fresh, original Hindi "+(selectedTurn==="jokes"?"joke":"shayari")+". Do not reuse wording, setup, punchline, metaphor or central idea from recent examples. "+writingBrief+" Theme: "+(moodInstruction||"natural and expressive")+". Return only the finished content.\n\nAvoid these recent examples:\n"+history.slice(-12).join("\n---\n")+"\n\nReplace this repeated content:\n"+caption;
+   try{const alternate=String(await geminiText(uid,retryPrompt,null,null)||"").trim();if(alternate)caption=addEmojiAfterWordPairs(alternate,aiCaptionType,moodInstruction);}catch(e){termLog("WARN","Fresh text-only retry unavailable; keeping first caption · "+e.message);}
   }
-  let candidates=[...availablePhotos];
-  while(candidates.length){
-   photo=choose(candidates);candidates=candidates.filter(name=>name!==photo);
-   termLog("INFO","AI caption photo selected · "+photo+" · user "+uid);
-   buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));
-   try{
-    aiCaptionVerbatim=false;
-    aiAdvanceTurn=null;
-    const contentMode=["shayari","jokes","mix"].includes(postingCfg.aiContentMode)?postingCfg.aiContentMode:"mix";
-    const moodInstruction=String(postingCfg.aiMoodTag||"").trim().slice(0,180);
-    const selectedTurn=contentMode==="mix"?(postingCfg.aiCaptionTurn==="jokes"?"jokes":"shayari"):contentMode;
-    const aiPrompt=
-     'You are given the actual photo as image input. Carefully inspect the photo before writing: identify only the visible subject, objects, actions, expressions, setting and emotional mood. The caption MUST clearly relate to specific visible details; never write a generic caption that could fit any random photo. Return ONLY valid JSON: {"category":"religious|meme|other","caption":"final caption text"}. '+
-     'Choose religious only when the image is clearly devotional or sacred. For religious images, write exactly 2 short, respectful Hindi lines connected to the visible deity, scene or devotional feeling; no jokes, sarcasm, exaggerated claims or generic AI phrases. '+
-     'Choose meme only when the image itself clearly contains a joke, meme, cartoon or humorous situation. If readable joke text is present, preserve its central meaning and punchline faithfully and express it naturally in exactly 2 lines; do not replace it with an unrelated joke. Ignore unrelated overlay text, usernames, numbers, phone numbers, dates and watermarks. '+
-     'For other images, follow selected content type: '+selectedTurn+'. If selected type is jokes, write exactly 2 short, genuinely funny Hindi lines based on a specific visible detail or situation: line 1 is a clear setup grounded in the photo; line 2 is a logical, surprising and strong punchline. The joke must make sense, feel conversational and be easy to understand. Do not invent a backstory or unseen action. If the photo is serious or sensitive, keep any humor gentle and appropriate. '+
-     'If selected type is shayari, write exactly 2 meaningful Hindi lines inspired by the actual scene, subject or mood in the photo. The two lines must connect naturally, carry a clear emotion or thought, have poetic flow and a memorable second line. Avoid generic romance/motivation, empty grand words, forced rhymes and unrelated metaphors. '+
-     'Both jokes and shayari must be polished, natural and human-sounding, with correct Hindi grammar, spelling and complete words. Use Devanagari for Hindi; do not mix Hindi and English letters inside one word. Avoid stale templates, filler, random absurdity and AI-sounding phrases. Keep exactly one line break between the two lines; no headings, explanations, numbering or extra lines. Use only a few relevant emojis if they genuinely improve the caption, never let emojis interrupt words. Never invent details not visible. Return JSON only, without markdown or explanation.';
-    let fullPrompt=aiPrompt;
-    if(moodInstruction)fullPrompt+="\n\nACTIVE USER POST MOOD / THEME: "+moodInstruction+". Apply naturally without changing detected image category or selected content type.";
-    const generationStartedAt=Date.now();
-    const generated=await geminiText(uid,fullPrompt,buf,mimeFrom(photo));
-    termLog("INFO","AI timing · one-pass image analysis + final caption "+((Date.now()-generationStartedAt)/1000).toFixed(2)+"s · user "+uid);
-    const responseText=String(generated||"").trim();
-    const jsonMatch=responseText.match(/\{[\s\S]*\}/);
-    let parsed;
-    try{parsed=JSON.parse(jsonMatch?jsonMatch[0]:responseText);}
-    catch(parseError){throw new Error("Gemini returned an invalid one-pass caption response; photo kept for retry.");}
-    const detectedCategory=String(parsed.category||"other").toLowerCase();
-    caption=String(parsed.caption||"").trim();
-    if(!caption)throw new Error("Gemini returned an empty caption; photo kept for retry.");
-    if(/[\\uFFFD]/u.test(caption)||/[\\p{Script=Latin}][\\p{Script=Devanagari}]|[\\p{Script=Devanagari}][\\p{Script=Latin}]/u.test(caption)){
-      termLog("WARN","Mixed-script or broken word detected in reference caption; requesting clean rewrite · user "+uid);
-      const repairPrompt="Rewrite this caption as natural, complete, grammatically correct Hindi shayari/joke in Devanagari. Never write Hindi in Roman letters. If an English word is genuinely needed, write it fully in correct Latin spelling with spaces around it. Never combine Latin and Devanagari letters in one word. No emoji, symbols, formatting, signature or link. Preserve meaning but fix every broken/mixed-script word. Return only the caption.\\n\\nCaption: "+caption;
-      const repaired=String(await geminiText(uid,repairPrompt,buf,mimeFrom(photo))||"").trim();
-      if(!repaired||/[\\uFFFD]/u.test(repaired)||/[\\p{Script=Latin}][\\p{Script=Devanagari}]|[\\p{Script=Devanagari}][\\p{Script=Latin}]/u.test(repaired))throw new Error("Caption में Hindi/English शब्द टूटे हुए हैं; गलत पोस्ट भेजने के बजाय इसे रोक दिया गया।");
-      caption=repaired;
-    }
-    if(detectedCategory==="religious"){aiCaptionType="religious";aiAdvanceTurn=null;}
-    else if(detectedCategory==="meme"){aiCaptionType="jokes";aiAdvanceTurn=null;}
-    else{aiCaptionType=selectedTurn;aiAdvanceTurn=contentMode==="mix"?(selectedTurn==="shayari"?"jokes":"shayari"):null;}
-    caption=String(caption).replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
-    caption=addEmojiAfterWordPairs(caption,aiCaptionType,moodInstruction);
-    termLog("INFO","AI one-pass final caption ready · "+aiCaptionType+" · user "+uid);
-
-// Compare against the user's recent AI captions to reduce repetition.
-    const historyData=readData(uid);
-    const history=Array.isArray(historyData.settings?.autoPosting?.aiCaptionHistory)
-      ?historyData.settings.autoPosting.aiCaptionHistory:[];
-    const normalizeCaption=value=>String(value||"").toLowerCase()
-      .replace(/[^\p{L}\p{N}]+/gu," ").trim();
-    const currentKey=normalizeCaption(caption);
-    const isRepeated=history.some(item=>{
-      const oldKey=normalizeCaption(item);
-      if(!oldKey||!currentKey)return false;
-      if(oldKey===currentKey)return true;
-      const a=new Set(oldKey.split(/\s+/));
-      const b=new Set(currentKey.split(/\s+/));
-      let common=0;
-      for(const word of a)if(b.has(word))common++;
-      return common/Math.max(a.size,b.size)>=0.82;
-    });
-
-    if(isRepeated){
-      termLog("WARN","Similar recent AI caption detected; requesting a fresh version · "+aiCaptionType);
-      const uniquePrompt=`Write a fresh, genuinely high-quality version in the same content category (${aiCaptionType}). Do not reuse recent wording or ideas. For shayari, write real concise Hindi poetry with rhythm, emotional depth and a memorable second line; for jokes, use a believable setup and logical surprising punchline. The photo is only a subtle mood cue, not the whole subject. The user's active mood/theme is "${moodInstruction}". Follow that mood clearly in the actual writing and emotional tone without changing the content category. Use emojis that fit BOTH the selected mood and the content category, placed naturally within the lines. Do not use the saved format reference while writing. Create fresh original content from the selected category and mood only; the bot will apply the visual template after generation. Return only the new original content.
-
-Recent captions to avoid:
-${history.slice(-12).join("\n---\n")}
-
-Caption to replace:
-${caption}`;
-      const duplicateRetryStartedAt=Date.now();
-      try{
-        const alternate=String(await geminiText(uid,uniquePrompt,buf,mimeFrom(photo))||"").trim();
-        if(alternate)caption=alternate;
-      }catch(uniqueError){
-        termLog("WARN","Fresh-caption retry unavailable; keeping reviewed caption · "+uniqueError.message);
-      }
-      termLog("INFO","AI timing · duplicate-caption retry "+((Date.now()-duplicateRetryStartedAt)/1000).toFixed(2)+"s · user "+uid);
-    }
-
-    caption=String(caption).replace(/[ \\t]+\\n/g,"\\n").replace(/\\n{3,}/g,"\\n\\n").trim();
-    caption=addEmojiAfterWordPairs(caption,aiCaptionType,moodInstruction);
-    termLog("INFO","AI caption ready; saved reference layout applied locally · "+aiCaptionType+" · user "+uid);
-    break;
-   }catch(e){
-    const blockedReasons=["PROHIBITED_CONTENT","SAFETY","BLOCKLIST","RECITATION","SPII"];
-    const reason=String(e.blockReason||e.finishReason||"").toUpperCase();
-    if(!blockedReasons.includes(reason))throw e;
-    const fresh=readData(uid);fresh.settings=fresh.settings||{};fresh.settings.autoPosting=fresh.settings.autoPosting||{};
-    const list=Array.isArray(fresh.settings.autoPosting.aiBlockedPhotos)?fresh.settings.autoPosting.aiBlockedPhotos:[];
-    if(!list.includes(photo))list.push(photo);
-    fresh.settings.autoPosting.aiBlockedPhotos=list;writeData(uid,fresh);
-    termLog("WARN","AI photo skipped by Gemini safety filter; kept for Manual Posting · "+photo+" · "+reason+" · user "+uid);
-    caption="";
-   }
-  }
-  if(!caption.trim()){
-   const fresh=readData(uid),blocked=Array.isArray(fresh.settings?.autoPosting?.aiBlockedPhotos)?fresh.settings.autoPosting.aiBlockedPhotos:[];
-   const remaining=photos.filter(name=>!blocked.includes(name));
-   if(!remaining.length){
-    stopPostingMode(uid,"ai","Gemini safety filter blocked all available photos. No photos were deleted; they remain available for Manual Posting. Add new photos or review the blocked images, then restart AI Posting.");
-   }else{
-    logPostSkip(uid,"ai","Gemini safety filter skipped blocked photos; another photo will be tried next cycle.");
-   }
-   return;
-  }
+  termLog("INFO","AI original text ready · "+aiCaptionType+" · photo not analyzed · user "+uid);
  }
  if(!isPostingModeEnabled(uid,mode)){termLog("INFO",mode.toUpperCase()+" posting cancelled before delivery · user "+uid);return;}
  if(!caption.trim()){stopPostingMode(uid,mode,"Posting caption is empty. Fix the content/API issue and start this mode again from Dashboard.");return;}
