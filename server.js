@@ -597,7 +597,7 @@ async function classifyGalleryPhoto(uid,imageBuffer){
 async function detectPersonInGalleryPhoto(uid,imageBuffer,mime="image/jpeg"){
  const prompt='Check whether at least one human person is visibly present in this image. A person may be shown fully or partially, close-up or in the background. Do not count statues, mannequins, dolls, toys, animals, silhouettes with no clear human form, or ordinary objects as a person. If a real person is clearly visible, return ONLY JSON {"person":true}. If no person is visible, return ONLY JSON {"person":false}. If the image is unclear or you cannot confidently decide, return ONLY JSON {"person":null}.';
  try{
-  const raw=await geminiText(uid,prompt,imageBuffer,"image/jpeg");
+  const raw=await geminiText(uid,prompt,imageBuffer,mime);
   const match=raw.match(/\{[\s\S]*\}/),parsed=JSON.parse(match?match[0]:raw);
   return parsed.person===true?true:parsed.person===false?false:null;
  }catch(e){
@@ -1356,7 +1356,7 @@ app.post("/api/gallery/batch",express.json({limit:"72mb"}),async(req,res)=>{
     const digest=crypto.createHash("sha256").update(normalized).digest("hex");
     person=await detectPersonInGalleryPhoto(uid,normalized,storedMime);
     prepared[index]={normalized,digest,person,storedMime};
-   }catch(e){prepared[index]={error:"This photo could not be processed."};}
+   }catch(e){termLog("ERROR","Gallery import item failed · "+uid+" · "+(e?.stack||e?.message||String(e)));prepared[index]={error:String(e?.message||"This photo could not be processed.").slice(0,180)};}
   }
  }
  await Promise.all(Array.from({length:Math.min(4,items.length)},()=>normalizeWorker()));
