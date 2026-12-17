@@ -698,61 +698,6 @@ async function getParticipatingGroups(uid,sock){
  groupListFetches.set(uid,task);
  try{return await task;}finally{groupListFetches.delete(uid);}
 }
-function getUnicodeWordStyle(word){
- const cps=[...String(word)].map(ch=>ch.codePointAt(0));
- if(cps.some(cp=>(cp>=0x1D400&&cp<=0x1D433)||(cp>=0x1D468&&cp<=0x1D49B)))return "bold";
- if(cps.some(cp=>cp>=0x1D434&&cp<=0x1D467))return "italic";
- return "plain";
-}
-function buildReferenceTemplate(sample){
- return String(sample||"").replace(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu,word=>"{W:"+getUnicodeWordStyle(word)+"}");
-}
-async function analyzeTextReference(uid,sample){
- // Text references are parsed locally so Unicode decoration and spacing remain exact.
- const template=buildReferenceTemplate(String(sample||""));
- if(!/\{W:(?:bold|italic|plain)\}/.test(template))throw new Error("Reference में बदलने योग्य शब्द नहीं मिले।");
- return template;
-}
-function styleReferenceWord(word,style,hasOuterBold=false,hasOuterStrike=false){
- const value=String(word||"");
- // Outer WhatsApp markers style the complete message; never nest per-word markers inside them.
- if(hasOuterBold||hasOuterStrike)return value;
- if(style==="strike")return "~"+value+"~";
- if(style==="bold"||style==="italic"){
-  const upper=style==="bold"?0x1D400:0x1D434;
-  const lower=style==="bold"?0x1D41A:0x1D44E;
-  const latin=[...value].map(ch=>{
-   const cp=ch.codePointAt(0);
-   if(cp>=65&&cp<=90)return String.fromCodePoint(upper+cp-65);
-   if(cp>=97&&cp<=122)return String.fromCodePoint(lower+cp-97);
-   return ch;
-  }).join("");
-  // Mathematical alphanumeric fonts exist for Latin letters, not Devanagari.
-  if(latin!==value)return latin;
-  return value;
- }
- return value;
-}
-function applyReferenceTemplate(content,template){
- const source=String(content||"").trim(),pattern=String(template||"");
- if(!source||!pattern||!/\{W(?::(?:bold|italic|plain|strike))?\}/.test(pattern))return source;
- const hasOuterBold=/^\s*~?\*[^]*\*~?\s*$/.test(pattern);
- const hasOuterStrike=/^\s*~\*[^]*\*~\s*$/.test(pattern);
- const words=source.match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu)||[];
- if(!words.length)return source;
- const slots=[...pattern.matchAll(/\{W(?::(bold|italic|plain|strike))?\}/g)];
- const assigned=Array.from({length:slots.length},()=>[]);
- // Distribute complete words across the available slots; never dump overflow into the final slot.
- for(let i=0;i<words.length;i++)assigned[Math.min(slots.length-1,Math.floor(i*slots.length/Math.max(1,words.length)))].push(words[i]);
- let out="",cursor=0;
- for(let i=0;i<slots.length;i++){
-  const token=slots[i],style=token[1]||"plain";
-  out+=pattern.slice(cursor,token.index)+assigned[i].map(w=>styleReferenceWord(w,style,hasOuterBold,hasOuterStrike)).join(" ");
-  cursor=token.index+token[0].length;
- }
- return out+pattern.slice(cursor);
-}
-function getActiveReferenceTemplate(cfg){return String(cfg?.aiReferenceTextTemplate||buildReferenceTemplate(cfg?.aiReferenceTextSample)||cfg?.aiReferenceImageTemplate||"").trim();}
 async function scheduledPost(uid,mode){
  const data=readData(uid),cfg=data.settings?.autoPosting||{};
  if(!isPostingModeEnabled(uid,mode)){logPostSkip(uid,mode,"posting is disabled");return;}
@@ -872,8 +817,7 @@ ${caption}`;
     }
 
     caption=String(caption).replace(/[ \\t]+\\n/g,"\\n").replace(/\\n{3,}/g,"\\n\\n").trim();
-    if(referenceFormat)caption=applyReferenceTemplate(caption,referenceFormat);
-    else caption=addEmojiAfterWordPairs(caption,aiCaptionType,moodInstruction);
+    caption=addEmojiAfterWordPairs(caption,aiCaptionType,moodInstruction);
     termLog("INFO","AI caption ready; saved reference layout applied locally · "+aiCaptionType+" · user "+uid);
     break;
    }catch(e){
@@ -1471,45 +1415,18 @@ app.put("/api/settings",(req,res)=>{
  res.json({ok:true,settings:d.settings,geminiConfigured:!!getGeminiKey(req.controlUserId)});
 });
 
-app.post("/api/ai/photo-content",async(req,res)=>{
+app.post("/api/ai/photo-content",(req,res)=>{
  const d=readData(req.controlUserId);d.settings=d.settings||{};d.settings.autoPosting=d.settings.autoPosting||{};
  const cfg=d.settings.autoPosting,action=String(req.body?.action||"");
- try{
-  if(action==="mode"){
-   const mode=String(req.body?.mode||"");
-   if(!["shayari","jokes","mix"].includes(mode))return res.status(400).json({ok:false,error:"Invalid content mode."});
-   cfg.aiContentMode=mode;if(mode==="mix")cfg.aiCaptionTurn="shayari";
-   writeData(req.controlUserId,d);return res.json({ok:true,mode});
-  }
-  if(action==="text-reference"||action==="image-reference"){
-   let imageBuffer=null,mime="image/jpeg",sample="";
-   if(action==="text-reference"){
-    sample=String(req.body?.sample||"").trim().slice(0,12000);
-    if(!sample)return res.status(400).json({ok:false,error:"Paste a text example first."});
-   }else{
-    const match=String(req.body?.data||"").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
-    if(!match)return res.status(400).json({ok:false,error:"Choose a valid JPG, PNG or WEBP image."});
-    imageBuffer=Buffer.from(match[2],"base64");mime=match[1];
-    if(!imageBuffer.length||imageBuffer.length>8*1024*1024)return res.status(413).json({ok:false,error:"Image must be under 8 MB."});
-   }
-   let template="";
-   if(action==="text-reference")template=await analyzeTextReference(req.controlUserId,sample);
-   else{
-    const prompt="You are extracting a WhatsApp message FORMAT TEMPLATE from a SCREENSHOT. First ignore all phone UI: status bar, chat title/header, avatars, wallpaper, timestamps, ticks, download overlays and buttons. Read ONLY the actual message bubble text. If multiple bubbles are visible, use the most complete/latest message body that appears to be the example caption; include its message text and intentional signature/footer, but exclude unrelated chat UI. OCR every visible character carefully. Return a skeleton where ONLY meaningful natural-language content words are replaced by placeholders {W:plain}, {W:bold}, {W:italic}, or {W:strike}. Preserve all other content in exact order: emoji sequences, decorative Unicode glyphs, ornamental letters, combining marks, variation selectors, symbols, arrows, punctuation, WhatsApp formatting markers when visible, URL/footer text, spaces and line breaks. Do not normalize, simplify, omit, reorder or invent decoration. Keep visual word styles: bold as bold, italic as italic, strikethrough as strike. Do not include original replaceable words. Return ONLY the template text, no explanation or code fence.";
-    template=String(await geminiText(req.controlUserId,prompt,imageBuffer,mime)||"").trim().slice(0,12000);
-   }
-   if(!template||!/\{W(?::(?:bold|italic|plain|strike))?\}/.test(template))throw new Error("Usable reference layout could not be extracted. Please choose a clearer reference.");
-   if(action==="text-reference"){cfg.aiReferenceTextSample=sample;cfg.aiReferenceTextTemplate=template;delete cfg.aiReferenceImageTemplate;delete cfg.aiReferenceImageFormat;delete cfg.aiReferenceImageTemplate;}
-   else{cfg.aiReferenceImageTemplate=template;delete cfg.aiReferenceTextTemplate;delete cfg.aiReferenceTextSample;delete cfg.aiReferenceTextFormat;}
-   cfg.aiReferenceFormat=template;
-   writeData(req.controlUserId,d);
-   return res.json({ok:true,message:"Reference layout saved. Only its design will be applied; original words will not be copied."});
-  }
-  if(action==="clear-text-reference"){delete cfg.aiReferenceTextFormat;delete cfg.aiReferenceTextTemplate;delete cfg.aiReferenceTextSample;cfg.aiReferenceFormat=String(cfg.aiReferenceImageTemplate||"");writeData(req.controlUserId,d);return res.json({ok:true,message:"Text reference cleared."});}
-  if(action==="clear-image-reference"){delete cfg.aiReferenceImageFormat;delete cfg.aiReferenceImageTemplate;cfg.aiReferenceFormat=String(cfg.aiReferenceTextTemplate||"");writeData(req.controlUserId,d);return res.json({ok:true,message:"Image reference cleared."});}
-  if(action==="clear-reference"){delete cfg.aiReferenceTextFormat;delete cfg.aiReferenceImageFormat;delete cfg.aiReferenceTextTemplate;delete cfg.aiReferenceImageTemplate;delete cfg.aiReferenceTextSample;delete cfg.aiReferenceFormat;writeData(req.controlUserId,d);return res.json({ok:true});}
-  return res.status(400).json({ok:false,error:"Unknown AI Photo Content action."});
- }catch(e){return res.status(503).json({ok:false,error:e.message||"AI Photo Content request failed."});}
+ if(action!=="mode")return res.status(400).json({ok:false,error:"Only content mode selection is supported."});
+ const mode=String(req.body?.mode||"");
+ if(!["shayari","jokes","mix"].includes(mode))return res.status(400).json({ok:false,error:"Invalid content mode."});
+ cfg.aiContentMode=mode;
+ if(mode==="mix")cfg.aiCaptionTurn="shayari";
+ // Remove all legacy reference data permanently when saving the simplified mode.
+ for(const key of ["aiReferenceFormat","aiReferenceTextFormat","aiReferenceImageFormat","aiReferenceTextTemplate","aiReferenceImageTemplate","aiReferenceTextSample"])delete cfg[key];
+ writeData(req.controlUserId,d);
+ return res.json({ok:true,mode,message:"Content mode saved; old reference settings removed."});
 });
 app.post("/api/ai/mood",(req,res)=>{
  const d=readData(req.controlUserId);d.settings=d.settings||{};d.settings.autoPosting=d.settings.autoPosting||{};
