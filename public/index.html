@@ -1158,7 +1158,7 @@ body{background:radial-gradient(ellipse at 12% 8%,rgba(255,255,255,.88) 0%,trans
 <section id="content" class="card"><div class="eyebrow">YOUR WORDS, UNCHANGED</div><h2>Shayari & Jokes Manager</h2><p class="muted small">Manual content is never rewritten by AI.</p><div class="card"><h3>Content Import</h3><p class="muted small">Tap the button to open the import panel. Paste Shayari and Jokes or choose a file.</p><button class="btn primary" onclick="openImportModal()">♛ Shayari Import</button></div></section>
 <section id="photos" class="card"><div class="eyebrow">VISUAL LIBRARY</div><h2>Photo Studio</h2><p class="muted small">Import photos or add free images to your library.</p>
 <div class="card" id="selfChatPhotoImportCard">
- <h3>📥 Self Chat से Photos जोड़ें</h3>
+ <h3>SELF CHAT IMPORT</h3>
  <p class="muted small">Enable import here, then send multiple photos to your WhatsApp Self Chat. Duplicates are skipped automatically.</p>
  <button class="btn primary" id="armSelfChatPhotoImportBtn" type="button" onclick="armSelfChatPhotoImportFromDashboard()">ADD — Enable Self Chat Photo Import</button>
  <p class="muted small" id="selfChatPhotoImportMessage">Import is off. Select ADD to begin, then send DONE in your Self Chat when finished.</p>
@@ -1253,7 +1253,7 @@ function renderImportResult(target,result){
  const total=Number(result.total)||0,added=Number(result.added)||0,duplicates=Number(result.duplicates)||0;
  const entries=result.addedEntries||[];
  const rows=entries.map((x,i)=>'<div class="item"><b>'+(i+1)+'. '+esc(x.type==="jokes"?"Joke":"Shayari")+'</b><div style="white-space:pre-wrap;margin-top:5px">'+esc(x.text)+'</div></div>').join("");
- $(target).innerHTML='<div class="card"><b>Import Complete</b><p class="small">कुल पहचाने गए: '+total+' | सफल सेव: '+added+' | डुप्लीकेट छोड़े: '+duplicates+'</p><p class="small muted">शायरी: '+(result.shayariCount||0)+' | जोक्स: '+(result.jokesCount||0)+'</p><h4>सफलतापूर्वक Add हुई पूरी सामग्री ('+added+')</h4>'+(rows||'<p class="small muted">कोई नई एंट्री सेव नहीं हुई।</p>')+'</div>';
+ $(target).innerHTML='<div class="card"><b>IMPORT COMPLETE</b><p class="small">Found: '+total+' | Added: '+added+' | Duplicates: '+duplicates+'</p><p class="small muted">Shayari: '+(result.shayariCount||0)+' | Jokes: '+(result.jokesCount||0)+'</p><h4>ADDED CONTENT ('+added+')</h4>'+(rows||'<p class="small muted">No new entries added.</p>')+'</div>';
 }
 async function saveImportedEntries(d,source,target){
  let added=0,duplicates=0,addedEntries=[];
@@ -1365,7 +1365,7 @@ async function addFreePhoto(index){
 }
 function renderGallery(){
  const count=$("galleryCountOnly");
- if(count)count.textContent="Photo Studio में कुल "+photos.length+" फोटो सेव हैं। Photo list and previews are hidden.";
+ if(count)count.textContent="Photo library: "+photos.length+" photos saved. Previews are hidden.";
 }
 async function armSelfChatPhotoImportFromDashboard(){
  const btn=$("armSelfChatPhotoImportBtn"),msg=$("selfChatPhotoImportMessage");
@@ -1900,4 +1900,23 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
 .posting-bar-actions .btn:disabled{opacity:.42!important}
 .posting-bar-row>small{font-size:9px;font-weight:850;text-align:right;color:#c0d0e5}
 @media(max-width:360px){.posting-bar-row{grid-template-columns:52px minmax(0,1fr) 46px;gap:5px}.posting-bar-actions .btn{padding:6px 5px!important;font-size:9px!important}}
+
+/* Final popup contrast pass — overrides legacy light-theme popup rules */
+#appView .feature-modal,#appView .import-modal{background:rgba(3,9,22,.86)!important;-webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important}
+#appView .feature-modal .feature-dialog,#appView .import-modal .import-dialog,#appView .feature-dialog,#appView .import-dialog{background:linear-gradient(145deg,rgba(37,57,91,.985),rgba(12,27,50,.99))!important;color:#f2f6ff!important;border:1px solid rgba(205,222,248,.28)!important;box-shadow:0 24px 80px rgba(0,0,0,.58),inset 0 1px rgba(255,255,255,.08)!important}
+#appView .feature-dialog .feature-head,#appView .import-dialog .feature-head{background:rgba(13,29,52,.72)!important;border-color:rgba(203,220,244,.16)!important}
+#appView .feature-dialog h1,#appView .feature-dialog h2,#appView .feature-dialog h3,#appView .feature-dialog h4,#appView .feature-dialog b,#appView .feature-dialog strong,#appView .feature-dialog label,#appView .import-dialog h1,#appView .import-dialog h2,#appView .import-dialog h3,#appView .import-dialog h4,#appView .import-dialog b,#appView .import-dialog strong,#appView .import-dialog label{color:#f3f7ff!important}
+#appView .feature-dialog p,#appView .feature-dialog span,#appView .feature-dialog small,#appView .feature-dialog .muted,#appView .import-dialog p,#appView .import-dialog span,#appView .import-dialog small,#appView .import-dialog .muted{color:#c4d2e6!important}
+#appView .feature-dialog .card,#appView .feature-dialog .photo-import-row,#appView .feature-dialog .photo-library-footer,#appView .feature-dialog .photo-action-card,#appView .feature-dialog .photo-import-workspace,#appView .feature-dialog #aiPhotoContentCard,#appView .feature-dialog #aiPhotoContentCard .card,#appView .import-dialog .card,#appView .import-dialog .item{background:rgba(190,211,240,.105)!important;color:#edf4ff!important;border:1px solid rgba(204,221,246,.22)!important;box-shadow:inset 0 1px rgba(255,255,255,.07)!important}
+#appView .feature-dialog input:not([type=checkbox]):not([type=file]),#appView .feature-dialog select,#appView .feature-dialog textarea,#appView .import-dialog input:not([type=checkbox]):not([type=file]),#appView .import-dialog select,#appView .import-dialog textarea{background:rgba(7,19,38,.56)!important;color:#f4f7ff!important;border:1px solid rgba(205,222,246,.3)!important;border-radius:13px!important}
+#appView .feature-dialog input::placeholder,#appView .feature-dialog textarea::placeholder,#appView .import-dialog input::placeholder,#appView .import-dialog textarea::placeholder{color:#aebfd7!important;opacity:1!important}
+#appView .feature-dialog select option,#appView .import-dialog select option{background:#172b49!important;color:#f4f7ff!important}
+#appView .feature-dialog .btn,#appView .import-dialog .btn{background:rgba(191,211,239,.15)!important;color:#f2f6ff!important;border:1px solid rgba(207,223,246,.28)!important;box-shadow:none!important}
+#appView .feature-dialog .btn.primary,#appView .import-dialog .btn.primary{background:rgba(181,207,239,.25)!important;color:#fff!important;border-color:rgba(216,231,251,.38)!important}
+#appView .feature-dialog .btn.danger,#appView .import-dialog .btn.danger{background:rgba(170,190,219,.14)!important;color:#e8effa!important;border-color:rgba(207,223,246,.25)!important}
+#appView #featureModal_photos .feature-dialog h2,#appView #featureModal_photos .feature-dialog h3{color:#f3f7ff!important}
+#appView #featureModal_photos .feature-dialog .photo-import-row{background:rgba(190,211,240,.105)!important;border-color:rgba(204,221,246,.22)!important}
+#appView #featureModal_photos .feature-dialog .photo-import-copy strong{color:#f3f7ff!important}
+#appView #featureModal_photos .feature-dialog .photo-import-copy span,#appView #featureModal_photos .feature-dialog .photo-import-copy small{color:#c4d2e6!important}
+#appView #featureModal_photos .feature-dialog .photo-library-footer{background:rgba(190,211,240,.105)!important;color:#f3f7ff!important}
 </style>
