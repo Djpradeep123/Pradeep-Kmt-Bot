@@ -1977,4 +1977,123 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
  #appView .feature-dialog .card,#appView .import-dialog .card{padding:11px!important;margin-bottom:8px!important}
  #appView .feature-dialog h3,#appView .feature-dialog h4,#appView .import-dialog h3,#appView .import-dialog h4{font-size:14px!important}
 }
+
+/* 2026-12-17: polished, consistent navy-glass popup system */
+#appView .feature-modal,
+#appView .import-modal{
+  position:fixed!important;inset:0!important;z-index:1000!important;
+  display:none;align-items:center!important;justify-content:center!important;
+  padding:clamp(8px,2.5vw,22px)!important;
+  background:rgba(4,10,23,.78)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(115%)!important;
+  backdrop-filter:blur(14px) saturate(115%)!important;
+}
+#appView .feature-modal.open,#appView .import-modal.open{display:flex!important}
+#appView .feature-dialog,#appView .import-dialog{
+  box-sizing:border-box!important;display:flex!important;flex-direction:column!important;
+  width:min(620px,100%)!important;max-width:620px!important;
+  max-height:min(84dvh,760px)!important;height:auto!important;min-height:0!important;
+  overflow:hidden!important;padding:0!important;margin:auto!important;
+  color:#edf3fc!important;
+  background:linear-gradient(145deg,rgba(37,57,88,.985),rgba(16,31,54,.99))!important;
+  border:1px solid rgba(190,211,239,.25)!important;border-radius:20px!important;
+  box-shadow:0 24px 70px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.08)!important;
+  -webkit-backdrop-filter:blur(22px)!important;backdrop-filter:blur(22px)!important;
+}
+#appView .feature-dialog>.feature-head,
+#appView .import-dialog>.import-modal-head{
+  position:relative!important;top:auto!important;z-index:2!important;flex:0 0 auto!important;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:12px!important;margin:0!important;padding:14px 17px!important;
+  background:rgba(12,26,47,.72)!important;
+  border:0!important;border-bottom:1px solid rgba(196,215,241,.14)!important;
+}
+#appView .feature-dialog .feature-head h2,
+#appView .import-dialog .import-modal-head h2{
+  margin:0!important;color:#f4f7fd!important;font-size:18px!important;
+  line-height:1.2!important;font-weight:800!important;letter-spacing:-.02em!important;
+}
+#appView .feature-dialog>.feature-body,
+#appView .import-dialog>.import-body{
+  flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+  overscroll-behavior:contain!important;padding:14px 16px 16px!important;
+  scrollbar-width:thin!important;scrollbar-color:rgba(177,198,226,.42) transparent!important;
+}
+#appView .feature-dialog .feature-body::-webkit-scrollbar,
+#appView .import-dialog .import-body::-webkit-scrollbar{width:5px}
+#appView .feature-dialog .feature-body::-webkit-scrollbar-thumb,
+#appView .import-dialog .import-body::-webkit-scrollbar-thumb{background:rgba(177,198,226,.42);border-radius:9px}
+#appView .feature-dialog h1,#appView .feature-dialog h2,#appView .feature-dialog h3,
+#appView .feature-dialog h4,#appView .feature-dialog label,#appView .feature-dialog strong,
+#appView .import-dialog h1,#appView .import-dialog h2,#appView .import-dialog h3,
+#appView .import-dialog h4,#appView .import-dialog label,#appView .import-dialog strong{color:#f1f5fc!important}
+#appView .feature-dialog p,#appView .feature-dialog small,#appView .feature-dialog .muted,
+#appView .import-dialog p,#appView .import-dialog small,#appView .import-dialog .muted{color:#c1cee0!important}
+#appView .feature-dialog .eyebrow,#appView .import-dialog .eyebrow{color:#aebfda!important}
+#appView .feature-dialog .card,#appView .feature-dialog .photo-import-row,
+#appView .feature-dialog .photo-library-footer,#appView .feature-dialog .photo-import-workspace,
+#appView .import-dialog .card,#appView .import-dialog .item{
+  color:#edf3fc!important;background:rgba(205,221,243,.075)!important;
+  border:1px solid rgba(201,218,241,.17)!important;border-radius:14px!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.045)!important;
+}
+#appView .feature-dialog input:not([type=checkbox]):not([type=file]),
+#appView .feature-dialog select,#appView .feature-dialog textarea,
+#appView .import-dialog input:not([type=checkbox]):not([type=file]),
+#appView .import-dialog select,#appView .import-dialog textarea{
+  color:#f4f7fd!important;background:rgba(7,19,36,.58)!important;
+  border:1px solid rgba(190,210,236,.24)!important;border-radius:11px!important;
+  box-shadow:none!important;accent-color:#9db8df!important;
+}
+#appView .feature-dialog input::placeholder,#appView .feature-dialog textarea::placeholder,
+#appView .import-dialog input::placeholder,#appView .import-dialog textarea::placeholder{color:#aebdd2!important;opacity:1!important}
+#appView .feature-dialog select option,#appView .import-dialog select option{color:#f4f7fd!important;background:#172b49!important}
+#appView .feature-dialog button,#appView .import-dialog button{
+  color:#f3f7fd!important;background:rgba(180,202,232,.14)!important;
+  border:1px solid rgba(198,216,240,.25)!important;border-radius:11px!important;
+  box-shadow:none!important;font-weight:750!important;
+}
+#appView .feature-dialog button.primary,#appView .import-dialog button.primary{
+  color:#fff!important;background:rgba(112,145,194,.38)!important;
+  border-color:rgba(202,220,244,.35)!important;
+}
+#appView .feature-dialog button:disabled,#appView .import-dialog button:disabled{opacity:.42!important}
+#appView #featureModal_photos #photos>.eyebrow,
+#appView #featureModal_photos #photos>h2{display:none!important}
+#appView #featureModal_photos #photos>p{margin:0 0 10px!important;font-size:12px!important;line-height:1.45!important}
+#appView #featureModal_photos #selfChatPhotoImportCard{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:8px 12px!important;padding:12px!important;margin:0 0 10px!important}
+#appView #featureModal_photos #selfChatPhotoImportCard h3{margin:0!important;font-size:12px!important;letter-spacing:.04em!important}
+#appView #featureModal_photos #selfChatPhotoImportCard p{grid-column:1/-1!important;margin:0!important;font-size:10px!important}
+#appView #featureModal_photos #selfChatPhotoImportCard button{max-width:220px!important;min-height:38px!important;font-size:11px!important}
+#appView #featureModal_photos .photo-import-workspace{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;padding:0!important;margin:0 0 9px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#appView #featureModal_photos .photo-import-row{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  gap:6px!important;min-width:0!important;padding:10px!important;margin:0!important;
+}
+#appView #featureModal_photos .photo-import-icon{display:none!important}
+#appView #featureModal_photos .photo-import-copy{min-width:0!important}
+#appView #featureModal_photos .photo-import-copy strong{display:block!important;font-size:12px!important;line-height:1.25!important;color:#f2f6fc!important}
+#appView #featureModal_photos .photo-import-copy span,
+#appView #featureModal_photos .photo-import-copy small{display:block!important;font-size:10px!important;line-height:1.35!important;color:#bdcbe0!important}
+#appView #featureModal_photos .photo-import-row .btn{width:100%!important;min-height:35px!important;padding:7px 9px!important;font-size:11px!important}
+#appView #featureModal_photos .photo-import-divider{display:none!important}
+#appView #featureModal_photos .photo-library-footer{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:48px!important;padding:7px 10px!important;margin:0!important}
+#appView #featureModal_photos .photo-library-footer .btn{min-height:32px!important;padding:6px 10px!important;font-size:10px!important}
+#appView #featureModal_photos #galleryCountOnly{font-size:10px!important;color:#bdcbe0!important}
+@media(max-width:480px){
+ #appView .feature-modal,#appView .import-modal{padding:8px!important}
+ #appView .feature-dialog,#appView .import-dialog{width:100%!important;max-width:100%!important;max-height:82dvh!important;border-radius:17px!important}
+ #appView .feature-dialog>.feature-head,#appView .import-dialog>.import-modal-head{padding:11px 12px!important}
+ #appView .feature-dialog .feature-head h2,#appView .import-dialog .import-modal-head h2{font-size:16px!important}
+ #appView .feature-dialog>.feature-body,#appView .import-dialog>.import-body{padding:10px 11px 12px!important}
+ #appView #featureModal_photos #selfChatPhotoImportCard{grid-template-columns:1fr!important}
+ #appView #featureModal_photos #selfChatPhotoImportCard button{width:100%!important;max-width:none!important}
+ #appView #featureModal_photos .photo-import-workspace{gap:7px!important}
+ #appView #featureModal_photos .photo-import-row{padding:8px!important}
+ #appView #featureModal_photos .photo-import-copy strong{font-size:11px!important}
+}
+@media(max-width:350px){
+ #appView #featureModal_photos .photo-import-workspace{grid-template-columns:1fr!important}
+}
+
 </style>
