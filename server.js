@@ -747,7 +747,7 @@ function applyReferenceTemplate(content,template){
  if(!source||!pattern||!/\{W(?::(?:bold|italic|plain))?\}/.test(pattern))return source;
  const words=source.match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu)||[];
  if(!words.length)return source;
- const slots=[...pattern.matchAll(/\{W(?::(bold|italic|plain))?\}/g)];
+ const slots=[...pattern.matchAll(/\{W(?::(bold|italic|plain|strike))?\}/g)];
  const assigned=Array.from({length:slots.length},()=>[]);
  for(let i=0;i<words.length;i++)assigned[Math.min(slots.length-1,Math.floor(i*slots.length/words.length))].push(words[i]);
  let out="",cursor=0;
@@ -1493,10 +1493,10 @@ app.post("/api/ai/photo-content",async(req,res)=>{
    let template="";
    if(action==="text-reference")template=await analyzeTextReference(req.controlUserId,sample);
    else{
-    const prompt="Analyze this image as a format template. Replace ONLY meaningful natural-language content words with {W:plain}, {W:bold}, or {W:italic} placeholders. Treat decorative Unicode alphabets, ornamental letter-like glyphs, emoji, combining marks, variation selectors, symbols, separators, punctuation and layout as decoration, not content. Preserve their exact order, spacing and line breaks. Do not copy the original words. Return only the template.";
+    const prompt="You are extracting a WhatsApp message FORMAT TEMPLATE from a SCREENSHOT. First ignore all phone UI: status bar, chat title/header, avatars, wallpaper, timestamps, ticks, download overlays and buttons. Read ONLY the actual message bubble text. If multiple bubbles are visible, use the most complete/latest message body that appears to be the example caption; include its message text and intentional signature/footer, but exclude unrelated chat UI. OCR every visible character carefully. Return a skeleton where ONLY meaningful natural-language content words are replaced by placeholders {W:plain}, {W:bold}, {W:italic}, or {W:strike}. Preserve all other content in exact order: emoji sequences, decorative Unicode glyphs, ornamental letters, combining marks, variation selectors, symbols, arrows, punctuation, WhatsApp formatting markers when visible, URL/footer text, spaces and line breaks. Do not normalize, simplify, omit, reorder or invent decoration. Keep visual word styles: bold as bold, italic as italic, strikethrough as strike. Do not include original replaceable words. Return ONLY the template text, no explanation or code fence.";
     template=String(await geminiText(req.controlUserId,prompt,imageBuffer,mime)||"").trim().slice(0,12000);
    }
-   if(!template||!/\{W(?::(?:bold|italic|plain))?\}/.test(template))throw new Error("Usable reference layout could not be extracted. Please choose a clearer reference.");
+   if(!template||!/\{W(?::(?:bold|italic|plain|strike))?\}/.test(template))throw new Error("Usable reference layout could not be extracted. Please choose a clearer reference.");
    if(action==="text-reference"){cfg.aiReferenceTextSample=sample;cfg.aiReferenceTextTemplate=template;delete cfg.aiReferenceImageTemplate;delete cfg.aiReferenceImageFormat;delete cfg.aiReferenceImageTemplate;}
    else{cfg.aiReferenceImageTemplate=template;delete cfg.aiReferenceTextTemplate;delete cfg.aiReferenceTextSample;delete cfg.aiReferenceTextFormat;}
    cfg.aiReferenceFormat=template;
@@ -2167,11 +2167,11 @@ if(pendingReference) {
     if(!fileId)throw new Error("कृपया Screenshot या Image भेजें।");
     const raw=await telegramDownloadFile(fileId);
     template=String(await geminiText(owner.id,
-     "Analyze this image as a format template. Replace ONLY meaningful natural-language content words with {W} placeholders. Treat decorative Unicode alphabets, ornamental letter-like glyphs, emoji, combining marks, variation selectors, symbols, separators, punctuation and layout as decoration, not content. Preserve their exact order, spacing and line breaks. Do not copy original words. Return only the template.",
+     "You are extracting a WhatsApp message FORMAT TEMPLATE from a SCREENSHOT. Ignore phone UI such as status bar, chat title, avatars, wallpaper, timestamps, ticks, download overlays and buttons. Read ONLY the actual message bubble text. If multiple bubbles are visible, use the most complete/latest message body that appears to be the example caption; include its intentional signature/footer but exclude unrelated UI. OCR every visible character carefully. Replace ONLY meaningful natural-language content words with {W:plain}, {W:bold}, {W:italic}, or {W:strike}. Preserve all other content in exact order: emoji sequences, decorative Unicode glyphs, ornamental letters, combining marks, variation selectors, symbols, arrows, punctuation, visible WhatsApp formatting markers, URL/footer text, spaces and line breaks. Do not normalize, simplify, omit, reorder or invent decoration. Keep bold, italic and strikethrough styling. Do not include original replaceable words. Return ONLY the template text, no explanation or code fence.",
      raw,mime)||"").trim().slice(0,12000);
     imageTemplate=true;
    }
-   if(!template||!template.includes("{W}"))throw new Error("Reference Format समझ नहीं आया। दूसरा उदाहरण भेजें।");
+   if(!template||!/\{W(?::(?:bold|italic|plain|strike))?\}/.test(template))throw new Error("Reference Format समझ नहीं आया। दूसरा Screenshot भेजें।");
    const d=readData(owner.id);d.settings=d.settings||{};
    const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
    delete cfg.aiReferenceTextFormat;delete cfg.aiReferenceImageFormat;delete cfg.aiReferenceTextTemplate;delete cfg.aiReferenceImageTemplate;delete cfg.aiReferenceTextSample;
