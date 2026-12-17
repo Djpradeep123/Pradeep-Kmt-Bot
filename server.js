@@ -1326,8 +1326,8 @@ async function withGalleryImportLock(uid,task){
 }
 app.post("/api/gallery/batch",express.json({limit:"80mb"}),async(req,res)=>{
  const items=req.body?.photos;
- if(!Array.isArray(items)||!items.length||items.length>8)
-  return res.status(400).json({ok:false,error:"Send between 1 and 8 photos per batch."});
+ if(!Array.isArray(items)||!items.length||items.length>32)
+  return res.status(400).json({ok:false,error:"Send between 1 and 32 photos per batch."});
  const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
  const uid=req.controlUserId;
  return withGalleryImportLock(uid,async()=>{
