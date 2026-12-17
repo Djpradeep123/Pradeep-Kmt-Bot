@@ -37,6 +37,7 @@ function scheduleWhatsAppReconnect(uid,delay=7000){
 const suppressWelcomeForUid = new Set();
 const timers = new Map();
 const activePostingCycles = new Set();
+const schedulerGeneration = new Map();
 const replySeen = new Set();
 const replyCounters = new Map();
 const postSkipNotices = new Map();
@@ -99,7 +100,7 @@ function cleanUser(u){const sock=sockets.get(u.id);return {id:u.id,login:u.login
 function userDir(uid){return path.join(USERS_DIR,uid);}
 function userDataFile(uid){return path.join(userDir(uid),"data.json");}
 function galleryDir(uid){return path.join(userDir(uid),"uploads");}
-function ensureUserFiles(uid){fs.mkdirSync(galleryDir(uid),{recursive:true});if(!fs.existsSync(userDataFile(uid)))fs.writeFileSync(userDataFile(uid),JSON.stringify({shayari:[],jokes:[],settings:{watermark:"Pradeep kmt",watermarkEnabled:true,autoPosting:{enabled:false,manualEnabled:false,aiEnabled:false,intervalSeconds:1,groupIds:[]},autoReply:{enabled:false,groupIds:[],comments:["Wow","Super","Nyc"]},commentGroups:[]}},null,2));}
+function ensureUserFiles(uid){fs.mkdirSync(galleryDir(uid),{recursive:true});if(!fs.existsSync(userDataFile(uid)))fs.writeFileSync(userDataFile(uid),JSON.stringify({shayari:[],jokes:[],settings:{watermark:"Pradeep kmt",watermarkEnabled:true,autoPosting:{enabled:false,manualEnabled:false,aiEnabled:false,intervalSeconds:0,groupIds:[]},autoReply:{enabled:false,groupIds:[],comments:["Wow","Super","Nyc"]},commentGroups:[]}},null,2));}
 function readData(uid){ensureUserFiles(uid);try{const d=JSON.parse(fs.readFileSync(userDataFile(uid),"utf8"));delete d.trash;return d;}catch{return {shayari:[],jokes:[],settings:{}};}}
 function writeData(uid,d){ensureUserFiles(uid);delete d.trash;const p=userDataFile(uid),t=p+".tmp";fs.writeFileSync(t,JSON.stringify(d,null,2));fs.renameSync(t,p);}
 function auth(req,res,next){
@@ -132,6 +133,7 @@ async function startWhatsApp(uid){
  sock.__connecting=true;sockets.set(uid,sock);
  let resolveReady,rejectReady,settled=false;
  sock.pairingReady=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;setTimeout(()=>{if(!settled){settled=true;reject(new Error("WhatsApp handshake timed out. Please try again later."));}},25000);});
+sock.pairingReady.catch(()=>{}); // Prevent unhandled rejection when WhatsApp disconnects outside the pairing API.
  sock.ev.on("creds.update",saveCreds);
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
@@ -209,16 +211,29 @@ function applySelfChatFormat(text,mode){
  // F uses single backticks; M uses triple backticks.
  if(mode==="F")return lines.map(line=>line.trim()? "`"+line.trim()+"`" : "").join("\n");
  if(mode==="Q")return lines.map(line=>line.trim()? "> "+formatImportantWords(line.trim()) : "").join("\n");
+ if(mode==="N")return "~*-    ‷"+value.replace(/\s+/g," ").trim()+"‴    -*~";
  if(mode==="H")return lines.map(line=>line.trim()? formatImportantWords(line.trim()) : "").join("\n");
  return value;
 }
-function addEmojiAfterWordPairs(text){
- const palette=["✨","🌸","💫","❤️","🌿","😊","🌼","🦋","🌙","🔥","🌷","😄","☀️","💖","🍃","🎯","🌺","😉","⭐","🥰","🌻","🎉","🌈","💐"];
+function addEmojiAfterWordPairs(text,kind="shayari"){
+ const palettes={
+  shayari:["❤️","🥀","🌹","💞","✨","🌙","🦋","🤍","🌸","💖","🌷","💕","💫","🫶"],
+  jokes:["😂","🤣","😜","🤭","😆","🙈","😹","😅","😁","🤪","🎭","😝"],
+  religious:["🙏","🪔","🌺","✨","🌼","🕉️","🌸","💐","🛕"]
+ };
+ const palette=palettes[kind]||palettes.shayari;
  let pair=0;
  return String(text||"").split("\n").map(line=>{
-  const words=line.trim().split(/\s+/).filter(Boolean);if(!words.length)return "";
+  const words=line.trim().split(/\s+/).filter(Boolean);
+  if(!words.length)return "";
   const out=[];
-  for(let i=0;i<words.length;i++){out.push(words[i]);if(i%2===1||i===words.length-1){out.push(palette[pair%palette.length]);pair++;}}
+  for(let i=0;i<words.length;i++){
+   out.push(words[i]);
+   if(i%2===1||i===words.length-1){
+    out.push(palette[pair%palette.length]);
+    pair++;
+   }
+  }
   return out.join(" ");
  }).join("\n");
 }
@@ -418,10 +433,10 @@ async function handleSelfChatTextDocumentImport(uid,m,sock){
 async function handleSelfChatPostingCommand(uid,command,waSocket,jid,m){
  const numeric=String(command||"").trim();
  if(/^(?:[0-9]|1[0-9]|20)$/.test(numeric)){
-  const requested=Number(numeric),minimumSeconds=60,effectiveSeconds=Math.max(minimumSeconds,requested);
+  const requested=Number(numeric),minimumSeconds=0,effectiveSeconds=Math.max(0,Math.min(20,requested));
   const d=readData(uid);d.settings=d.settings||{};const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
   cfg.intervalSeconds=effectiveSeconds;writeData(uid,d);resetScheduler(uid);
-  await sendSelfChatNotice(uid,"⏱️ *POSTING GAP UPDATED*\nआपका नंबर: *"+requested+"*\nसुरक्षित न्यूनतम अंतराल: *"+effectiveSeconds+" सेकंड*\nयह एक ही Gap AI और Manual Posting दोनों पर लागू है।\nWhatsApp की सुरक्षा के लिए 60 सेकंड से कम Gap स्वीकार नहीं किया जाता।");
+  await sendSelfChatNotice(uid,"⏱️ *POSTING GAP UPDATED*\nआपका नंबर: *"+requested+"*\nचुना हुआ Posting Gap: *"+effectiveSeconds+" सेकंड*\nयह एक ही Gap AI और Manual Posting दोनों पर लागू है।\n0 = बिना अतिरिक्त प्रतीक्षा; 1–20 = साइकिल पूरी होने के बाद चुने हुए सेकंड प्रतीक्षा।");
   termLog("OK","Self Chat posting gap set · requested="+requested+"s · effective="+effectiveSeconds+"s · "+uid);
   return true;
  }
@@ -456,10 +471,10 @@ async function handleIncoming(uid,ev){
   if(!command){if(await handleSelfChatTextDocumentImport(uid,m,waSocket))continue;}
   if(!command)continue;
   if(await handleSelfChatPostingCommand(uid,command,waSocket,jid,m))continue;
-  if(/^(B|I|M|F|Q|H)$/i.test(command)){
+  if(/^(B|I|M|F|Q|H|N)$/i.test(command)){
    const mode=command.toUpperCase();
    setSharedPostFormat(mode);
-   const labels={B:"Bold",I:"Italic + Smart Highlight",M:"Monospace",F:"Inline Frame",Q:"Quote + Smart Highlight",H:"Smart Highlight"};
+   const labels={B:"Bold",I:"Italic + Smart Highlight",M:"Monospace",F:"Inline Frame",Q:"Quote + Smart Highlight",H:"Smart Highlight",N:"Single Line Frame"};
    const demo=applySelfChatFormat("कुछ यादें दिल के बहुत करीब होती हैं।",mode);
    const sample="कुछ यादें दिल के बहुत करीब होती हैं।";
    const ack=[
@@ -475,8 +490,9 @@ async function handleIncoming(uid,ev){
     "F = Frame  → "+applySelfChatFormat(sample,"F"),
     "Q = Quote  → "+applySelfChatFormat(sample,"Q"),
     "H = Highlight  → "+applySelfChatFormat(sample,"H"),
+    "N = Single Line  → "+applySelfChatFormat(sample,"N"),
     "",
-    "💬 Self Chat में सिर्फ B / I / M / F / Q / H भेजें।",
+    "💬 Self Chat में B / I / M / F / Q / H / N भेजें।",
     "🔒 यह फॉर्मेट आपके WhatsApp के AI + Manual Posts पर लागू है।",
     "👑 *PRADEEP KMT*"
    ].join("\n");
@@ -563,17 +579,41 @@ async function geminiText(uid,prompt,imageBuffer,mime,keyOverride){
  const message=lastError?.message||"No available Gemini API key succeeded.";geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:message,lastErrorAt:new Date().toISOString(),lastHttpStatus:lastError?.httpStatus||null});throw lastError||new Error(message);
 }
 async function classifyGalleryPhoto(uid,imageBuffer){
- const prompt='Classify this image by visible content only. Do not infer anyone’s real gender or identity. Return ONLY valid JSON with category exactly one of: girls, boys, couples, funny, other. Use girls or boys only for a clear single-person portrait with feminine- or masculine-presenting visual styling; couples for two people presented as a pair; funny for memes, jokes, cartoons, humorous graphics; other for unclear, mixed, scenery, objects, or anything uncertain. JSON format: {"category":"other"}';
+ const prompt='Inspect this image. Return ONLY JSON: {"category":"religious|meme|other","exactText":""}. religious means clearly devotional or sacred content. meme means a joke, meme, cartoon, or humorous graphic. For meme images, copy all readable joke text exactly as printed, preserving language, spelling, punctuation and line order. Do not translate, correct, shorten or invent text. If no readable joke text exists, exactText must be empty. For other images use category other. When uncertain use other.';
  try{
   const raw=await geminiText(uid,prompt,imageBuffer,"image/jpeg");
   const match=raw.match(/\{[\s\S]*\}/),parsed=JSON.parse(match?match[0]:raw);
-  const allowed=new Set(["girls","boys","couples","funny","other"]);
-  return allowed.has(String(parsed.category||"").toLowerCase())?String(parsed.category).toLowerCase():"other";
- }catch(e){termLog("WARN","Photo classification unavailable · "+uid+" · "+e.message);return "other";}
+  const category=String(parsed.category||"other").toLowerCase();
+  return {
+   category:["religious","meme","other"].includes(category)?category:"other",
+   exactText:typeof parsed.exactText==="string"?parsed.exactText:""
+  };
+ }catch(e){
+  termLog("WARN","Photo classification unavailable · "+uid+" · "+e.message);
+  return {category:"other",exactText:""};
+ }
 }
 function choose(arr){return arr.length?arr[Math.floor(Math.random()*arr.length)]:null;}
-function removePostedLibraryItem(uid,itemId){if(!itemId)return false;const d=readData(uid);let removed=false;for(const type of ["shayari","jokes"]){const idx=d[type].findIndex(x=>x.id===itemId);if(idx>=0){d[type].splice(idx,1);removed=true;break;}}if(removed){delete d.trash;writeData(uid,d);}return removed;}
+function removePostedLibraryItem(uid,itemId){
+ if(!itemId)return false;
+ const d=readData(uid);
+ let removed=false;
+ for(const type of ["shayari","jokes"]){
+  const idx=d[type].findIndex(x=>x&&typeof x==="object"&&x.id===itemId);
+  if(idx>=0){d[type].splice(idx,1);removed=true;break;}
+ }
+ if(removed){delete d.trash;writeData(uid,d);}
+ return removed;
+}
 function removePostedPhoto(uid,name){if(!name)return false;const safeName=path.basename(name),file=path.join(galleryDir(uid),safeName);if(!fs.existsSync(file))return false;fs.unlinkSync(file);const data=readData(uid);if(data.settings?.photoCategories)delete data.settings.photoCategories[safeName];if(data.settings?.freePhotoCredits)delete data.settings.freePhotoCredits[safeName];writeData(uid,data);return true;}
+function markAutoQueuePhotoProcessed(uid,name){
+ if(!name)return;
+ const d=readData(uid);
+ d.settings=d.settings||{};
+ const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
+ const done=Array.isArray(cfg.autoQueueProcessedPhotos)?cfg.autoQueueProcessedPhotos:[];
+ if(!done.includes(name)){done.push(name);cfg.autoQueueProcessedPhotos=done;writeData(uid,d);}
+}
 const postingModeTurn=new Map();
 const groupListFetches=new Map();
 const GROUP_LIST_CACHE_TTL_MS=12*60*60*1000;
@@ -612,16 +652,28 @@ async function scheduledPost(uid,mode){
  const sock=sockets.get(uid);if(!sock?.user){logPostSkip(uid,mode,"WhatsApp is not connected");return;}
  const groups=[...new Set((Array.isArray(cfg.groupIds)?cfg.groupIds:[]).filter(x=>typeof x==="string"&&x.endsWith("@g.us")))];
  if(!groups.length){logPostSkip(uid,mode,"no Auto Posting Groups selected");return;}
- const photos=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
- if(!photos.length){stopPostingMode(uid,mode,"Photo Studio is empty. Add a photo and start this mode again from Dashboard.");return;}
- const manualItems=[...(data.shayari||[]).map(x=>({...x,type:"shayari"})),...(data.jokes||[]).map(x=>({...x,type:"jokes"}))];
+ const processedPhotos=Array.isArray(cfg.autoQueueProcessedPhotos)?cfg.autoQueueProcessedPhotos:[];
+ const photos=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)&&!processedPhotos.includes(n));
+ if(!photos.length){stopPostingMode(uid,mode,"Auto Posting Queue is empty. Previously processed photos remain safely in Gallery. Add new photos to continue.");return;}
+ const manualItems=[
+ ...(data.shayari||[]).map((x,index)=>({
+  id:x&&typeof x==="object"?x.id:null,
+  text:typeof x==="string"?x:(x&&typeof x.text==="string"?x.text:""),
+  type:"shayari",sourceIndex:index
+ })),
+ ...(data.jokes||[]).map((x,index)=>({
+  id:x&&typeof x==="object"?x.id:null,
+  text:typeof x==="string"?x:(x&&typeof x.text==="string"?x.text:""),
+  type:"jokes",sourceIndex:index
+ }))
+].filter(x=>x.text.trim());
  if(mode==="manual"&&!manualItems.length){stopPostingMode(uid,mode,"Manual queue is empty (no Shayari/Jokes). Add content and start Manual again from Dashboard.");return;}
  if(mode==="ai"&&!getGeminiKey(uid)){stopPostingMode(uid,mode,"Gemini API key is missing. Fix the key and start AI again from Dashboard.");return;}
  termLog("INFO",mode.toUpperCase()+" posting cycle · selected groups "+groups.length+" · photos "+photos.length+" · content "+manualItems.length+" · user "+uid);
- let photo=null,buf=null,caption="",chosenItem=null,aiSequenceEligible=true;
+ let photo=null,buf=null,caption="",chosenItem=null,aiCaptionVerbatim=false,aiAdvanceTurn=null,aiCaptionType="shayari";
  if(mode==="manual"){
   chosenItem=choose(manualItems);if(!chosenItem)return;
-  photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));caption=String(chosenItem.text||"");
+  photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));caption=String(chosenItem.text||"").trim();
  }else{
   // Gemini-blocked photos are skipped only by AI and remain in the gallery for Manual Posting.
   const latestData=readData(uid);latestData.settings=latestData.settings||{};latestData.settings.autoPosting=latestData.settings.autoPosting||{};
@@ -634,23 +686,104 @@ async function scheduledPost(uid,mode){
    stopPostingMode(uid,"ai","All remaining gallery photos were previously blocked by Gemini. They were not deleted and remain available for Manual Posting. Add new photos or review the blocked images, then restart AI Posting.");
    return;
   }
-  // Classify every photo first. Religious content and existing joke/meme photos override the normal turn.
-  const savedTurn=Number(postingCfg.aiCaptionTurn);
-  const aiCaptionTurn=Number.isInteger(savedTurn)&&savedTurn>=0?savedTurn%4:0;
-  const aiCaptionType=aiCaptionTurn%2===0?"SHAYARI":"JOKE";
-  const aiPrompt="You are a highly skilled, natural Hindi social-media poet and comedy writer. Inspect the attached photo carefully before writing: identify the actual subject, objects, setting, mood, visual details, colors, expressions, activity, and any readable text. Base the caption on details genuinely visible in THIS image. Never invent people, events, objects, relationships, or context. Do not write a generic caption that could fit another photo.\n\nTHE REQUIRED POST TYPE FOR THIS TURN IS: "+aiCaptionType+". You MUST follow this type exactly. The saved sequence alternates SHAYARI, then JOKE, then SHAYARI, then JOKE, continuously. Do not change the type because of the image. If the photo is religious and this is a SHAYARI turn, write respectful devotional shayari. If it is a religious image and this is a JOKE turn, never joke about or mock a deity, faith, worship, or sacred symbols; only use gentle, respectful humour about a clearly visible ordinary human situation if genuinely appropriate. Otherwise use a harmless clever observation connected to the image.\n\nIF SHAYARI: Write original, emotionally meaningful Hindi shayari in Devanagari, usually 2–4 lines. Find a fresh thought or feeling suggested by the photo. Lines must connect naturally and make complete sense together. Use a memorable final line. Avoid generic AI phrases, forced rhyme, random romance, hollow philosophy, and repeating familiar templates. Let the image decide the emotion: warmth, friendship, nature, confidence, solitude, devotion, humour, nostalgia, or another fitting feeling.\n\nIF JOKE: Write an original, genuinely funny Hindi joke in Devanagari, usually 1–3 short lines. Read and understand the photo and any visible text; build a clear setup and a clever punchline from the actual scene. The joke must make logical sense and land naturally. Avoid stale forwarded jokes, unrelated punchlines, insults, humiliation, and repetitive husband-wife or teacher-student templates. Do not simply copy text already printed on the image.\n\nEMOJI STYLE — IMPORTANT: Use many relevant, colourful emojis, but keep the text readable. Insert exactly one fitting emoji after every TWO written words (not after every single word). Keep this rhythm throughout every line, including the last pair where possible. Choose emojis that match the meaning and vary them naturally; do not use the same emoji repeatedly. Emojis must support the words, not replace them. Do not put emojis inside a word. Keep line breaks of the shayari/joke intact.\n\nQUALITY CHECK: Make the caption specific to this photo, fluent when read aloud, emotionally coherent or genuinely funny, and natural rather than AI-sounding. Silently rewrite any generic or awkward draft. Return ONLY the requested post type and finished caption. First line exactly CATEGORY:SHAYARI or CATEGORY:JOKE, then a newline and the caption. No explanation, labels, quotation marks, or markdown fences.";
   let candidates=[...availablePhotos];
   while(candidates.length){
    photo=choose(candidates);candidates=candidates.filter(name=>name!==photo);
    termLog("INFO","AI caption photo selected · "+photo+" · user "+uid);
    buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));
    try{
+    aiCaptionVerbatim=false;
+    aiAdvanceTurn=null;
+    aiCaptionType="shayari";
+    const photoInfo=await classifyGalleryPhoto(uid,buf);
+    const contentMode=["shayari","jokes","mix"].includes(postingCfg.aiContentMode)
+     ?postingCfg.aiContentMode:"mix";
+    const referenceFormat=String(postingCfg.aiReferenceFormat||"").trim();
+    const referenceInstruction=referenceFormat
+     ?"\n\nREFERENCE FORMAT RULES (FORMAT ONLY):\n"+referenceFormat+
+      "\nFollow the reference's line structure, line breaks, spacing, emoji placement, punctuation and decorative formatting as closely as practical. Never copy its words, phrases, meaning, joke, poem, subject or idea. The actual Gallery photo supplied with this request is the only source for the new caption's subject and context. Create completely original content that matches this actual photo."
+     :"";
+
+    let aiPrompt="";
+    if(photoInfo.category==="religious"){
+     aiCaptionType="religious";
+     aiAdvanceTurn=null;
+     aiPrompt="Study the actual religious image carefully. Write exactly 2 or 3 short, meaningful Hindi lines connected directly to what is visibly shown. Keep every line emotionally connected to the next. Keep the words sincere, graceful and meaningful, like a real person wrote them with devotion. Avoid generic AI phrases, exaggerated claims, forced rhymes and unrelated details. No jokes or sarcasm. Return only the finished caption.";
+    }else{
+     if(contentMode==="shayari"){
+      aiCaptionType="shayari";
+      aiAdvanceTurn=null;
+     }else if(contentMode==="jokes"){
+      aiCaptionType="jokes";
+      aiAdvanceTurn=null;
+     }else{
+      const currentTurn=postingCfg.aiCaptionTurn==="jokes"?"jokes":"shayari";
+      aiCaptionType=currentTurn;
+      aiAdvanceTurn=currentTurn==="shayari"?"jokes":"shayari";
+     }
+
+     if(aiCaptionType==="shayari"){
+      aiPrompt="Study the actual Gallery photo carefully. Write beautiful, original Hindi LOVE SHAYARI in exactly 2 or 3 short, memorable lines. Let the actual photo inspire the central feeling. Express genuine love, closeness, longing, care or the beauty of a relationship only when it suits the image. Every word must feel natural and every line must deepen the same thought. Make it emotionally touching, graceful and meaningful, like a talented human poet wrote it. Avoid generic romantic quotes, overused phrases, childish wording, forced rhymes and disconnected lines. Never add romance unrelated to the photo. Do not write a joke. Return only the shayari.";
+     }else{
+      aiPrompt="Study the actual Gallery photo carefully. Find its funniest visible situation, expression, object or contrast. Create a completely original Hindi joke in exactly 2 or 3 short lines. Build a natural setup and finish with a genuinely funny, clever and unexpected punchline. The humour must come specifically from this photo, not from a generic joke pasted onto it. Use conversational Hindi, sharp timing and witty wordplay where appropriate. Avoid predictable punchlines, stale WhatsApp jokes, random comparisons, forced humour and AI-style explanations. Do not write shayari. Return only the joke.";
+     }
+    }
+    aiPrompt+=referenceInstruction;
     const generated=await geminiText(uid,aiPrompt,buf,mimeFrom(photo));
-    const match=String(generated||"").trim().match(/^CATEGORY\s*:\s*(SHAYARI|JOKE)\s*\n([\s\S]+)$/i);
-    if(!match)throw new Error("Gemini caption classification was missing or malformed; photo kept for retry.");
-    const category=match[1].toUpperCase();caption=addEmojiAfterWordPairs(match[2].trim());
-    aiSequenceEligible=true;
-    termLog("INFO","AI photo caption generated · "+category+" · user "+uid);
+    const draft=String(generated||"").trim();
+    if(!draft)throw new Error("Gemini returned an empty caption; photo kept for retry.");
+
+    // Second pass: edit for natural language, emotion and humour.
+    let reviewPrompt="";
+    if(aiCaptionType==="jokes"){
+     reviewPrompt="Act as a top-quality Hindi comedy writer and strict joke editor. Study the supplied photo and rewrite this draft if needed. Produce exactly 2 or 3 short lines. The setup must feel natural and lead smoothly to the final line, which must deliver a clever, genuinely funny and unexpected punchline. Every word must support the joke and the humour must match the actual photo. If the draft is merely an observation or is not funny, completely rethink it. Avoid stale templates, predictable endings, unnecessary explanations and artificial language. Return only the final joke.\n\nDraft:\n"+draft;
+    }else if(aiCaptionType==="religious"){
+     reviewPrompt="Act as a thoughtful Hindi devotional editor. Improve this caption for the supplied religious photo. Keep it to exactly 2 or 3 short lines. Make every line respectful, sincere, meaningful and directly connected to what is visible. Avoid exaggerated claims, clichés and artificial language. Emojis are optional and should be used sparingly only if appropriate. Return only the final caption.\n\nDraft:\n"+draft;
+    }else{
+     reviewPrompt="Act as an exceptional Hindi LOVE SHAYARI editor. Rewrite this draft into exactly 2 or 3 short, beautiful lines that feel deeply personal and emotionally genuine. Study the supplied photo and make the love-related feeling fit what is actually visible. All lines must flow as one complete thought; every word must have a purpose. Use natural, elegant Hindi with emotional depth and a memorable final expression. Avoid ordinary social-media quotes, clichés, repetitive words, artificial drama, forced rhymes and AI-sounding language. Do not invent a relationship or situation that the photo does not support. Return only the final love shayari.\n\nDraft:\n"+draft;
+    }
+    if(referenceInstruction)reviewPrompt+=referenceInstruction;
+    let reviewed="";
+    try{
+     reviewed=await geminiText(uid,reviewPrompt,buf,mimeFrom(photo));
+    }catch(reviewError){
+     termLog("WARN","Caption quality review unavailable; using first draft · "+reviewError.message);
+    }
+    caption=String(reviewed||draft).trim();
+    if(!caption)caption=draft;
+
+    // Compare against the user's recent AI captions to reduce repetition.
+    const historyData=readData(uid);
+    const history=Array.isArray(historyData.settings?.autoPosting?.aiCaptionHistory)
+      ?historyData.settings.autoPosting.aiCaptionHistory:[];
+    const normalizeCaption=value=>String(value||"").toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu," ").trim();
+    const currentKey=normalizeCaption(caption);
+    const isRepeated=history.some(item=>{
+      const oldKey=normalizeCaption(item);
+      if(!oldKey||!currentKey)return false;
+      if(oldKey===currentKey)return true;
+      const a=new Set(oldKey.split(/\s+/));
+      const b=new Set(currentKey.split(/\s+/));
+      let common=0;
+      for(const word of a)if(b.has(word))common++;
+      return common/Math.max(a.size,b.size)>=0.82;
+    });
+
+    if(isRepeated){
+      termLog("WARN","Similar recent AI caption detected; requesting a fresh version · "+aiCaptionType);
+      const uniquePrompt="Write a completely different version for this exact photo. Do not reuse the wording, opening, emotional idea, joke setup or punchline from the recent captions below. Focus on a different visible detail or a genuinely different angle. Keep exactly 2 or 3 short lines, the same content type and natural Hindi quality. Make every word relevant to the photo. Return only the new caption.\\n\\nRecent captions to avoid:\\n"+history.slice(-12).join("\\n---\\n")+"\\n\\nCaption to replace:\\n"+caption;
+      try{
+        const alternate=String(await geminiText(uid,uniquePrompt,buf,mimeFrom(photo))||"").trim();
+        if(alternate)caption=alternate;
+      }catch(uniqueError){
+        termLog("WARN","Fresh-caption retry unavailable; keeping reviewed caption · "+uniqueError.message);
+      }
+    }
+
+    // Apply the requested category-specific emoji after every two words.
+    if(!referenceFormat)caption=addEmojiAfterWordPairs(caption,aiCaptionType);
+    termLog("INFO","AI caption quality-reviewed, checked for repetition and emoji-formatted · "+aiCaptionType+" · user "+uid);
     break;
    }catch(e){
     const blockedReasons=["PROHIBITED_CONTENT","SAFETY","BLOCKLIST","RECITATION","SPII"];
@@ -677,9 +810,9 @@ async function scheduledPost(uid,mode){
  }
  if(!caption.trim()){stopPostingMode(uid,mode,"Posting caption is empty. Fix the content/API issue and start this mode again from Dashboard.");return;}
  const postFormat=getSharedPostFormat();
- if(postFormat)caption=applySelfChatFormat(caption,postFormat);
+ if(postFormat&&!aiCaptionVerbatim&&!(mode==="ai"&&String(cfg.aiReferenceFormat||"").trim()))caption=applySelfChatFormat(caption,postFormat);
  const wm=data.settings?.watermarkEnabled===false?"":String(data.settings?.watermark||"Pradeep kmt");
- if(wm)caption=caption+"\n\n"+wm;
+ if(wm&&!aiCaptionVerbatim)caption=caption+"\n\n"+wm;
  let participating={};
  try{participating=await getParticipatingGroups(uid,sock);}
  catch(e){termLog("ERROR",mode.toUpperCase()+" could not load cached WhatsApp groups · "+e.message);}
@@ -688,37 +821,56 @@ async function scheduledPost(uid,mode){
   termLog("ERROR",mode.toUpperCase()+" skipped selected group · bot not joined or group unavailable · "+groupId);
   return false;
  });
- const results=await Promise.allSettled(eligible.map(groupId=>
-  sock.sendMessage(groupId,{image:buf,caption})
- ));
+ // Mark this photo as processed BEFORE sending. A restart will not retry it.
+ markAutoQueuePhotoProcessed(uid,photo);
  let sent=0,failed=groups.length-eligible.length;
- results.forEach((result,index)=>{
-  const groupId=eligible[index];
-  if(result.status==="fulfilled"){
-   sent++;termLog("BOT",mode.toUpperCase()+" post accepted for group "+groupId+" ("+sent+"/"+groups.length+")");
-  }else{
-   failed++;termLog("ERROR",mode.toUpperCase()+" group send failed · "+groupId+" · "+(result.reason?.message||String(result.reason)));
+ for(const groupId of eligible){
+  try{
+   await sock.sendMessage(groupId,{image:buf,caption});
+   sent++;
+   termLog("BOT",mode.toUpperCase()+" post accepted for group "+groupId+" ("+sent+"/"+groups.length+")");
+  }catch(e){
+   failed++;
+   termLog("ERROR",mode.toUpperCase()+" group send failed · "+groupId+" · "+(e.message||String(e)));
   }
- });
- if(sent>0){
-  const photoSession=photoPostingSessions.get(uid);if(photoSession&&photo)photoSession.posted=Math.min(photoSession.total,photoSession.posted+1);
-  clearPostSkip(uid,mode);
-  // Delete the exact gallery photo only after WhatsApp accepted it in at least one selected group.
-  if(photo&&removePostedPhoto(uid,photo))termLog("OK",mode.toUpperCase()+" posted photo removed from gallery · "+photo);
-  if(chosenItem)removePostedLibraryItem(uid,chosenItem.id);
-  if(mode==="ai"&&aiSequenceEligible){
-   const latestData=readData(uid);latestData.settings=latestData.settings||{};latestData.settings.autoPosting=latestData.settings.autoPosting||{};
-   const currentTurn=Number(latestData.settings.autoPosting.aiCaptionTurn);
-   latestData.settings.autoPosting.aiCaptionTurn=(Number.isInteger(currentTurn)&&currentTurn>=0?currentTurn%4:0)+1;
-   latestData.settings.autoPosting.aiCaptionTurn%=4;
-   writeData(uid,latestData);
-   termLog("INFO","AI caption sequence advanced · next="+(latestData.settings.autoPosting.aiCaptionTurn%2===0?"SHAYARI":"JOKE")+" · user "+uid);
-  }
-  termLog("OK",mode.toUpperCase()+" posting cycle finished · accepted "+sent+" groups · failed "+failed+" · user "+uid);
- }else{
-  const e=new Error("Post could not be sent to any selected group. Check group membership, permissions and WhatsApp connection. Failed groups: "+failed);
-  e.httpStatus=502;throw e;
  }
+ if(sent>0){
+  if(mode==="ai"&&!aiCaptionVerbatim){
+   const historySaved=readData(uid);
+   historySaved.settings=historySaved.settings||{};
+   historySaved.settings.autoPosting=historySaved.settings.autoPosting||{};
+   const captionHistory=Array.isArray(historySaved.settings.autoPosting.aiCaptionHistory)
+     ?historySaved.settings.autoPosting.aiCaptionHistory:[];
+   captionHistory.push(caption);
+   historySaved.settings.autoPosting.aiCaptionHistory=captionHistory.slice(-30);
+   writeData(uid,historySaved);
+  }
+  if(mode==="ai"&&aiAdvanceTurn){
+   const saved=readData(uid);
+   saved.settings=saved.settings||{};
+   saved.settings.autoPosting=saved.settings.autoPosting||{};
+   saved.settings.autoPosting.aiCaptionTurn=aiAdvanceTurn;
+   writeData(uid,saved);
+  }
+  const photoSession=photoPostingSessions.get(uid);
+  if(photoSession&&photo)photoSession.posted=Math.min(photoSession.total,photoSession.posted+1);
+  clearPostSkip(uid,mode);
+  if(chosenItem){
+   if(chosenItem.id){
+    removePostedLibraryItem(uid,chosenItem.id);
+   }else{
+    const latest=readData(uid);
+    const list=latest[chosenItem.type]||[];
+    const idx=list.findIndex(x=>typeof x==="string"
+      ?x===chosenItem.text
+      :x&&typeof x==="object"&&x.text===chosenItem.text);
+    if(idx>=0){list.splice(idx,1);writeData(uid,latest);}
+   }
+  }
+ }else{
+  logPostSkip(uid,mode,"This photo failed for all selected groups and was removed from Auto Posting Queue. It remains in Gallery; no retry will occur.");
+ }
+ termLog("OK",mode.toUpperCase()+" posting cycle finished · accepted "+sent+" groups · failed "+failed+" · photo kept in Gallery and removed from Auto Posting Queue · user "+uid);
 }
 async function normalizeWhatsAppImage(input){
  let source=Buffer.isBuffer(input)?input:Buffer.from(input);
@@ -745,6 +897,8 @@ async function normalizeWhatsAppImage(input){
 }
 function mimeFrom(name){return "image/jpeg";}
 function resetScheduler(uid,runImmediately=false){
+ const generation=(schedulerGeneration.get(uid)||0)+1;
+ schedulerGeneration.set(uid,generation);
  if(timers.has(uid)){clearTimeout(timers.get(uid));timers.delete(uid);}
  const data=readData(uid),cfg=data.settings?.autoPosting||{};
  if(cfg.enabled&&typeof cfg.manualEnabled!=="boolean"&&typeof cfg.aiEnabled!=="boolean"){cfg.manualEnabled=true;cfg.aiEnabled=true;writeData(uid,data);}
@@ -753,45 +907,64 @@ function resetScheduler(uid,runImmediately=false){
  const getIntervalMs=()=>{
   const latest=readData(uid).settings?.autoPosting||{};
   const value=Number(latest.intervalSeconds);
-  return Math.max(60,Math.min(3600,Number.isFinite(value)?value:60))*1000;
+  return Math.max(0,Math.min(20,Number.isFinite(value)?value:0))*1000;
+ };
+ const schedule=(delay)=>{
+  if(schedulerGeneration.get(uid)!==generation)return;
+  const timer=setTimeout(()=>{
+   if(schedulerGeneration.get(uid)!==generation)return;
+   if(timers.get(uid)===timer)timers.delete(uid);
+   void run();
+  },delay);
+  timers.set(uid,timer);
  };
  const run=async()=>{
-  if(activePostingCycles.has(uid)){
-   timers.set(uid,setTimeout(run,1000));
-   return;
-  }
+  if(schedulerGeneration.get(uid)!==generation)return;
+  if(activePostingCycles.has(uid)){schedule(1000);return;}
   activePostingCycles.add(uid);
-  const cycleStartedAt=Date.now();
-  const current=readData(uid).settings?.autoPosting||{};
-  const modes=[];if(current.manualEnabled)modes.push("manual");if(current.aiEnabled)modes.push("ai");
-  if(!modes.length){timers.delete(uid);activePostingCycles.delete(uid);return;}
-  const last=postingModeTurn.get(uid)||"ai";
-  const mode=modes.length===1?modes[0]:(last==="manual"?"ai":"manual");
-  postingModeTurn.set(uid,mode);
-  termLog("INFO","Posting cycle started · "+mode+" · user "+uid);
   let retryDelayMs=0;
-  try{await scheduledPost(uid,mode);}catch(e){
-   const currentSock=sockets.get(uid);
-   if(!currentSock?.user){logPostSkip(uid,mode,"WhatsApp disconnected during posting; waiting for reconnect.");}
-   else if(mode==="ai"&&(/HTTP (429|503)/.test(String(e.message||"")))){
-    const status=e.httpStatus||Number((String(e.message).match(/HTTP (\\d+)/)||[])[1]);
-    retryDelayMs=geminiRetryDelay(e.message,status);
-    logPostSkip(uid,mode,"Gemini temporary limit/service busy; retrying in "+Math.ceil(retryDelayMs/1000)+" seconds.");
-   }else stopPostingMode(uid,mode,e.message||"Posting failed.");
-   termLog("ERROR",mode+" posting failed · user "+uid+" · "+e.message);
+  const cycleStartedAt=Date.now();
+  try{
+   const current=readData(uid).settings?.autoPosting||{};
+   const modes=[];
+   if(current.manualEnabled)modes.push("manual");
+   if(current.aiEnabled)modes.push("ai");
+   if(!modes.length)return;
+   const last=postingModeTurn.get(uid)||"ai";
+   const mode=modes.length===1?modes[0]:(last==="manual"?"ai":"manual");
+   postingModeTurn.set(uid,mode);
+   termLog("INFO","Posting cycle started · "+mode+" · gap="+getIntervalMs()/1000+"s · user "+uid);
+   try{await scheduledPost(uid,mode);}catch(e){
+    const currentSock=sockets.get(uid);
+    if(!currentSock?.user){logPostSkip(uid,mode,"WhatsApp disconnected during posting; waiting for reconnect.");}
+    else if(mode==="ai"&&(/HTTP (429|503)/.test(String(e.message||"")))){
+     const status=e.httpStatus||Number((String(e.message||"").match(/HTTP (\d+)/)||[])[1]);
+     retryDelayMs=geminiRetryDelay(e.message,status);
+     logPostSkip(uid,mode,"Gemini temporary limit/service busy; retrying in "+Math.ceil(retryDelayMs/1000)+" seconds.");
+    }else if(mode==="ai"&&(/fetch failed|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|ECONNREFUSED|UND_ERR_CONNECT_TIMEOUT|network error/i.test(String(e.message||e)))){
+     retryDelayMs=30000;
+     logPostSkip(uid,mode,"Temporary network/API connection failure; retrying in 30 seconds. Photo remains available for retry.");
+     termLog("WARN","AI temporary network failure · retrying in 30 seconds · "+e.message);
+    }else stopPostingMode(uid,mode,e.message||"Posting failed.");
+    termLog("ERROR",mode+" posting failed · user "+uid+" · "+e.message);
+   }
+  }finally{
+   activePostingCycles.delete(uid);
+   termLog("INFO","Posting cycle duration · "+((Date.now()-cycleStartedAt)/1000).toFixed(2)+" seconds · user "+uid);
+   if(schedulerGeneration.get(uid)!==generation)return;
+   const latest=readData(uid).settings?.autoPosting||{};
+   if(latest.manualEnabled||latest.aiEnabled){
+    schedule(Math.max(retryDelayMs,getIntervalMs()));
+   }else if(timers.has(uid)){
+    clearTimeout(timers.get(uid));
+    timers.delete(uid);
+   }
   }
-  const latest=readData(uid).settings?.autoPosting||{};
-  if(latest.manualEnabled||latest.aiEnabled){
-   // intervalSeconds is measured start-to-start. Never overlap posting cycles.
-   const remainingMs=Math.max(0,getIntervalMs()-(Date.now()-cycleStartedAt));
-   timers.set(uid,setTimeout(run,Math.max(retryDelayMs,remainingMs)));
-  }else timers.delete(uid);
-  activePostingCycles.delete(uid);
  };
  if(runImmediately){
   termLog("INFO","Posting start requested · launching first cycle immediately · user "+uid);
-  timers.set(uid,setTimeout(run,0));
- }else timers.set(uid,setTimeout(run,getIntervalMs()));
+  schedule(0);
+ }else schedule(getIntervalMs());
 }
 function initAdmin(){
  const login=process.env.ADMIN_LOGIN||"";
@@ -903,7 +1076,7 @@ app.post("/api/gemini/key/verify-all",async(req,res)=>{
 app.delete("/api/gemini/keys",(req,res)=>{const uid=req.controlUserId,d=readData(uid);d.settings=d.settings||{};const previous=Array.isArray(d.settings.geminiApiKeys)?d.settings.geminiApiKeys:[],legacy=typeof d.settings.geminiApiKey==="string"&&d.settings.geminiApiKey.trim().length>0;d.settings.geminiApiKeys=[];delete d.settings.geminiApiKey;delete d.settings.geminiActiveKeyId;writeData(uid,d);res.set("Cache-Control","no-store").json({ok:true,deletedCount:previous.length+(legacy&&!previous.some(x=>x.id==="legacy")?1:0),keyCount:0,keys:[]});});
 app.delete("/api/gemini/key/:id",(req,res)=>{const uid=req.controlUserId,id=String(req.params.id||""),d=readData(uid);d.settings=d.settings||{};const list=Array.isArray(d.settings.geminiApiKeys)?d.settings.geminiApiKeys:[],index=list.findIndex((x,i)=>String(x?.id??i)===id),next=list.filter((x,i)=>i!==index);let removed=index>=0;if(removed)d.settings.geminiApiKeys=next;if(id==="legacy"&&typeof d.settings.geminiApiKey==="string"&&d.settings.geminiApiKey.trim()){delete d.settings.geminiApiKey;removed=true;}if(!removed)return res.status(404).json({ok:false,error:"Gemini API Key not found.",keys:publicGeminiKeys(uid)});if(next.length===0)delete d.settings.geminiApiKey;if(d.settings.geminiActiveKeyId===id||next.length===0)delete d.settings.geminiActiveKeyId;writeData(uid,d);const keys=publicGeminiKeys(uid);res.set("Cache-Control","no-store").json({ok:true,deletedId:id,keyCount:keys.length,keys});});
 app.post("/api/gemini/key/test",async(req,res)=>{const uid=req.controlUserId;try{await geminiText(uid,"Reply with exactly: GEMINI_OK",null,null);res.json({ok:true,activated:true,message:"Gemini connection successful.",keys:publicGeminiKeys(uid)});}catch(e){res.status(502).json({ok:false,error:e.message,activated:false,status:geminiStatus(uid),keys:publicGeminiKeys(uid)});}});
-app.get("/api/whatsapp/status",async(req,res)=>{const status=await getStatus(req.controlUserId);status.photoPosting=getPhotoPostingSession(req.controlUserId);status.currentGalleryPhotos=fs.readdirSync(galleryDir(req.controlUserId)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)).length;res.json(status);});
+app.get("/api/whatsapp/status",async(req,res)=>{const uid=req.controlUserId;const status=await getStatus(uid);status.photoPosting=getPhotoPostingSession(uid);const names=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));const d=readData(uid),done=Array.isArray(d.settings?.autoPosting?.autoQueueProcessedPhotos)?d.settings.autoPosting.autoQueueProcessedPhotos:[];const used=names.filter(n=>done.includes(n)).length;status.autoQueue={total:names.length,used,remaining:Math.max(0,names.length-used)};res.json(status);});
 app.post("/api/whatsapp/profile-name",async(req,res)=>{
  const sock=requireWA(req,res);if(!sock)return;
  const name=String(req.body?.name||"").trim();
@@ -941,7 +1114,7 @@ app.post("/api/whatsapp/disconnect",(req,res)=>{
 app.post("/api/whatsapp/change-number",async(req,res)=>{
  const uid=req.controlUserId,s=sockets.get(uid);
  waReconnectSuppressed.add(uid);cancelWhatsAppReconnect(uid);
- pairing.delete(uid);if(timers.has(uid)){clearTimeout(timers.get(uid));timers.delete(uid);}
+ pairing.delete(uid);schedulerGeneration.set(uid,(schedulerGeneration.get(uid)||0)+1);if(timers.has(uid)){clearTimeout(timers.get(uid));timers.delete(uid);}
  if(s){try{await s.logout();}catch{}try{s.end(undefined);}catch{}sockets.delete(uid);}
  const sessionDir=path.join(userDir(uid),"session");fs.rmSync(sessionDir,{recursive:true,force:true});
  termLog("INFO","WhatsApp number reset · new pairing is ready · account "+uid);res.json({ok:true,message:"Old WhatsApp session cleared. Enter the new number and pair it now."});
@@ -1205,7 +1378,7 @@ app.put("/api/settings",(req,res)=>{
  if(incoming.watermark!==undefined)d.settings.watermark=String(incoming.watermark).slice(0,80);
  if(typeof incoming.watermarkEnabled==="boolean")d.settings.watermarkEnabled=incoming.watermarkEnabled;
  if(incoming.autoPosting&&typeof incoming.autoPosting==="object"){
-  const a=incoming.autoPosting;const rawSeconds=Number(a.intervalSeconds);const manualEnabled=typeof a.manualEnabled==="boolean"?a.manualEnabled:!!d.settings.autoPosting?.manualEnabled;const aiEnabled=typeof a.aiEnabled==="boolean"?a.aiEnabled:!!d.settings.autoPosting?.aiEnabled;d.settings.autoPosting={...d.settings.autoPosting,enabled:manualEnabled||aiEnabled,manualEnabled,aiEnabled,intervalSeconds:Number.isFinite(rawSeconds)?Math.max(60,Math.min(3600,rawSeconds)):60,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[]};if(a.manualEnabled===true){delete d.settings.autoPosting.manualStopReason;delete d.settings.autoPosting.manualStoppedAt;}if(a.aiEnabled===true){delete d.settings.autoPosting.aiStopReason;delete d.settings.autoPosting.aiStoppedAt;}delete d.settings.autoPosting.intervalMinutes;
+  const a=incoming.autoPosting;const rawSeconds=Number(a.intervalSeconds);const manualEnabled=typeof a.manualEnabled==="boolean"?a.manualEnabled:!!d.settings.autoPosting?.manualEnabled;const aiEnabled=typeof a.aiEnabled==="boolean"?a.aiEnabled:!!d.settings.autoPosting?.aiEnabled;d.settings.autoPosting={...d.settings.autoPosting,enabled:manualEnabled||aiEnabled,manualEnabled,aiEnabled,intervalSeconds:Number.isFinite(rawSeconds)?Math.max(0,Math.min(20,rawSeconds)):0,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[]};if(a.manualEnabled===true){delete d.settings.autoPosting.manualStopReason;delete d.settings.autoPosting.manualStoppedAt;}if(a.aiEnabled===true){delete d.settings.autoPosting.aiStopReason;delete d.settings.autoPosting.aiStoppedAt;}delete d.settings.autoPosting.intervalMinutes;
  }
  if(incoming.autoReply&&typeof incoming.autoReply==="object"){
   const a=incoming.autoReply;d.settings.autoReply={...d.settings.autoReply,enabled:!!a.enabled,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?(()=>{const seen=new Set();return a.comments.map(x=>String(x).trim()).filter(x=>{if(!x||x.length>180)return false;const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;}).slice(0,500);})():[]};
@@ -1248,8 +1421,693 @@ async function restoreSavedSessions(skipUid=""){
   }
  }
 }
+
+
+// TELEGRAM INLINE DASHBOARD · Admin-only control
+const telegramOffset = { value: 0 };
+const telegramImportModes = new Map();
+const telegramPendingGeminiKeys = new Map();
+const telegramPendingAiReference = new Map();
+const telegramPhotoAlbums = new Map();
+let telegramPolling = false;
+
+async function telegramApi(method, payload = {}) {
+ const token = process.env.TELEGRAM_BOT_TOKEN || "";
+ if (!token) throw new Error("Telegram token is not configured.");
+ const response = await fetch("https://api.telegram.org/bot"+token+"/"+method,{
+  method:"POST",headers:{"content-type":"application/json"},
+  body:JSON.stringify(payload),signal:AbortSignal.timeout(35000)
+ });
+ const result = await response.json();
+ if (!response.ok || !result.ok) throw new Error(result.description || "Telegram API request failed.");
+ return result.result;
+}
+
+function telegramAdminAllowed(from,chat) {
+ return String(from?.id||"")===String(process.env.TELEGRAM_ADMIN_ID||"") && chat?.type==="private";
+}
+function telegramOwner() {
+ return readStore().users.find(u=>u.role==="admin"&&u.enabled);
+}
+function telegramYes(v){return v?"ON 🟢":"OFF 🔴";}
+
+async function telegramGetGroups(uid) {
+ const sock=sockets.get(uid);
+ if(!sock?.user) return [];
+ const raw=await getParticipatingGroups(uid,sock);
+ return Object.entries(raw||{}).map(([id,g])=>({
+  id,name:g.subject||g.name||"WhatsApp group",
+  participants:Array.isArray(g.participants)?g.participants.length:0
+ })).sort((a,b)=>a.name.localeCompare(b.name));
+}
+
+
+async function telegramVerifyGeminiKeys(uid) {
+ const initial=readData(uid);
+ const snapshot=Array.isArray(initial.settings?.geminiApiKeys)
+  ?initial.settings.geminiApiKeys.map(x=>({...x})):[];
+
+ if(!snapshot.length && initial.settings?.geminiApiKey) {
+  snapshot.push({id:"legacy",label:"Existing saved key",key:initial.settings.geminiApiKey,status:"unknown"});
+ }
+ if(!snapshot.length) return {verified:0,total:0,results:[],message:"पहले Gemini API Key जोड़ें।"};
+
+ const model=process.env.GEMINI_MODEL||"gemini-3.5-flash-lite";
+ const results=[];
+
+ for(const candidate of snapshot) {
+  try {
+   await waitForGeminiSlot(uid);
+   const response=await fetch(
+    "https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",
+    {
+     method:"POST",
+     headers:{"Content-Type":"application/json","x-goog-api-key":candidate.key},
+     body:JSON.stringify({
+      contents:[{parts:[{text:"Reply with exactly: GEMINI_OK"}]}],
+      generationConfig:{maxOutputTokens:8}
+     }),
+     signal:AbortSignal.timeout(45000)
+    }
+   );
+
+   let body={};
+   try { body=await response.json(); } catch {}
+
+   let status="active",error="";
+   if(!response.ok) {
+    const message=body.error?.message||"HTTP "+response.status;
+    const apiStatus=String(body.error?.status||"");
+    const quota=response.status===429||apiStatus==="RESOURCE_EXHAUSTED"||
+     /quota|rate.?limit|resource exhausted/i.test(message);
+    const invalid=response.status===401||response.status===403||
+     /api key not valid|invalid api key|permission denied/i.test(message);
+    status=quota?"quota":"error";
+    error=(quota?"QUOTA / LIMIT · ":invalid?"INVALID KEY / PERMISSION · ":"API / MODEL ERROR · ")+
+     "HTTP "+response.status+" · "+message;
+   }
+
+   const fresh=readData(uid);
+   fresh.settings=fresh.settings||{};
+   const current=Array.isArray(fresh.settings.geminiApiKeys)?fresh.settings.geminiApiKeys:[];
+   const ix=current.findIndex(x=>x.id===candidate.id);
+
+   if(ix>=0) {
+    current[ix].status=status;
+    current[ix].lastError=error;
+    current[ix].quotaUntil=status==="quota"
+     ?new Date(Date.now()+geminiRetryDelay(error,429)).toISOString():null;
+    fresh.settings.geminiApiKeys=current;
+    writeData(uid,fresh);
+   }
+   results.push({status,error});
+  } catch(e) {
+   const fresh=readData(uid);
+   fresh.settings=fresh.settings||{};
+   const current=Array.isArray(fresh.settings.geminiApiKeys)?fresh.settings.geminiApiKeys:[];
+   const ix=current.findIndex(x=>x.id===candidate.id);
+   const error="NETWORK / SERVER ERROR · "+String(e.message||"Verification failed");
+   if(ix>=0) {
+    current[ix].status="error";
+    current[ix].lastError=error;
+    current[ix].quotaUntil=null;
+    fresh.settings.geminiApiKeys=current;
+    writeData(uid,fresh);
+   }
+   results.push({status:"error",error});
+  }
+ }
+
+ const latest=readData(uid);
+ const keys=publicGeminiKeys(uid);
+ const verified=keys.filter(x=>x.status==="active").length;
+ return {verified,total:keys.length,results,message:verified+" / "+keys.length+" keys verified."};
+}
+
+async function telegramBuildView(uid,page="main",pageNo=0) {
+ const d=readData(uid),settings=d.settings||{};
+ const post=settings.autoPosting||{},reply=settings.autoReply||{};
+
+ const groupsPage=async(kind)=>{
+  const groups=await telegramGetGroups(uid);
+  const selected=kind==="auto"?(post.groupIds||[]):(reply.groupIds||[]);
+  const size=8,total=Math.max(1,Math.ceil(groups.length/size));
+  const pageIndex=Math.max(0,Math.min(Number(pageNo)||0,total-1));
+  const slice=groups.slice(pageIndex*size,(pageIndex+1)*size);
+  const rows=slice.map(g=>[{
+   text:(selected.includes(g.id)?"✅ ":"⬜ ")+g.name.slice(0,35),
+   callback_data:"grp:"+kind+":"+groups.indexOf(g)
+  }]);
+  const nav=[];
+  if(pageIndex>0)nav.push({text:"⬅️ Previous",callback_data:"nav:groups:"+kind+":"+(pageIndex-1)});
+  if(pageIndex+1<total)nav.push({text:"Next ➡️",callback_data:"nav:groups:"+kind+":"+(pageIndex+1)});
+  if(nav.length)rows.push(nav);
+  rows.push([{text:"🔄 Refresh Groups",callback_data:"nav:groups:"+kind+":"+pageIndex}]);
+  rows.push([{text:"⬅️ Main Menu",callback_data:"nav:main"}]);
+  return {
+   text:"👥 "+(kind==="auto"?"AUTO POSTING GROUPS":"AUTO REPLY GROUPS")+
+    "\n\nSelected: "+selected.length+"\nAvailable: "+groups.length+
+    "\nPage: "+(pageIndex+1)+"/"+total+
+    "\n\nTap a group to select or unselect it.",
+   keyboard:rows
+  };
+ };
+
+ if(page==="main") return {
+  text:[
+   "🤖 PRADEEP KMT DASHBOARD","",
+   "Manual Posting: "+telegramYes(!!post.manualEnabled),
+   "AI Posting: "+telegramYes(!!post.aiEnabled),
+   "Auto Reply: "+telegramYes(!!reply.enabled),
+   "",
+   "Posting Groups: "+(post.groupIds||[]).length,
+   "Reply Groups: "+(reply.groupIds||[]).length
+  ].join("\n"),
+  keyboard:[
+   [
+    {text:post.manualEnabled?"⏹ Manual OFF":"▶ Manual ON",callback_data:"toggle:manual"},
+    {text:post.aiEnabled?"⏹ AI OFF":"🤖 AI ON",callback_data:"toggle:ai"}
+   ],
+   [{text:reply.enabled?"⏹ Auto Reply OFF":"💬 Auto Reply ON",callback_data:"toggle:reply"}],
+   [
+    {text:"📤 Posting Groups",callback_data:"nav:groups:auto:0"},
+    {text:"💬 Reply Groups",callback_data:"nav:groups:reply:0"}
+   ],
+   [{text:"🎨 AI Photo Content",callback_data:"nav:ai-content"}],
+   [{text:"🔑 Gemini API Keys",callback_data:"nav:gemini"}],
+   [{text:"🔄 Refresh",callback_data:"nav:main"}]
+  ]
+ };
+
+ 
+if(page==="ai-content") {
+  const cfg=settings.autoPosting||{};
+  const mode=["shayari","jokes","mix"].includes(cfg.aiContentMode)?cfg.aiContentMode:"mix";
+  const modeName={shayari:"🌹 Only Shayari",jokes:"😂 Only Jokes",mix:"🌹😂 Mix Mode"}[mode];
+  const reference=String(cfg.aiReferenceFormat||"").trim();
+  return {
+   text:[
+    "🎨 AI PHOTO CONTENT SETTINGS","",
+    "Current Mode: "+modeName,
+    "Reference: "+(reference?"✅ Active":"❌ Not Set"),
+    "",
+    "Gallery की पोस्ट होने वाली फोटो ही मुख्य आधार होगी।",
+    "Reference केवल लिखने का Format सिखाएगा।",
+    "नया Reference सफलतापूर्वक सेव होने पर पुराना Replace होगा।",
+    "",
+    reference?"Saved Format:\n"+reference.slice(0,900):"अभी कोई Reference Format सेव नहीं है।"
+   ].join("\n"),
+   keyboard:[
+    [{text:mode==="shayari"?"✅ Only Shayari":"🌹 Only Shayari",callback_data:"ai:mode:shayari"}],
+    [{text:mode==="jokes"?"✅ Only Jokes":"😂 Only Jokes",callback_data:"ai:mode:jokes"}],
+    [{text:mode==="mix"?"✅ Mix Mode":"🌹😂 Mix Mode",callback_data:"ai:mode:mix"}],
+    [{text:"📝 Set Text Reference",callback_data:"ai:reference:text"}],
+    [{text:"📷 Set Screenshot Reference",callback_data:"ai:reference:photo"}],
+    [{text:"🗑️ Clear Reference",callback_data:"ai:reference:clear"}],
+    [{text:"🔄 Refresh",callback_data:"nav:ai-content"}],
+    [{text:"⬅️ Main Menu",callback_data:"nav:main"}]
+   ]
+  };
+}
+if(page==="gemini") {
+  const keys=publicGeminiKeys(uid);
+  const runtime=geminiStatus(uid);
+  const lines=["🔑 GEMINI API KEYS","",
+   "Total Keys: "+keys.length,
+   "Active: "+keys.filter(x=>x.status==="active").length,
+   "Pending: "+keys.filter(x=>x.status==="pending"||x.status==="unknown").length,
+   "Quota: "+keys.filter(x=>x.status==="quota").length,
+   "Errors: "+keys.filter(x=>x.status==="error").length
+  ];
+  for(let i=0;i<keys.length;i++) {
+   const k=keys[i];
+   lines.push("",(i+1)+". "+(k.label||"Gemini Key "+(i+1)));
+   lines.push("Key: "+k.masked);
+   lines.push("Status: "+String(k.status||"unknown").toUpperCase());
+   if(k.quotaUntil)lines.push("Quota Until: "+k.quotaUntil);
+   if(k.lastError)lines.push("Error: "+String(k.lastError).slice(0,350));
+  }
+  if(runtime.lastError) {
+   lines.push("","Latest Runtime Error: "+String(runtime.lastError).slice(0,350));
+   if(runtime.lastHttpStatus)lines.push("HTTP Status: "+runtime.lastHttpStatus);
+  }
+  if(!keys.length)lines.push("","अभी कोई API Key सेव नहीं है।");
+  return {
+   text:lines.join("\n"),
+   keyboard:[
+    [{text:"➕ Add API Key",callback_data:"gemini:add"}],
+    [{text:"🔍 Verify All",callback_data:"gemini:verify"}],
+    [{text:"🔄 Refresh",callback_data:"nav:gemini"}],
+    [{text:"⬅️ Main Menu",callback_data:"nav:main"}]
+   ]
+  };
+ }
+
+ if(page.startsWith("groups:"))return groupsPage(page.split(":")[1]||"auto");
+ return {text:"Dashboard",keyboard:[[{text:"⬅️ Main Menu",callback_data:"nav:main"}]]};
+}
+async function telegramShowDashboard(chatId,uid,messageId=null,page="main",pageNo=0) {
+ const view=await telegramBuildView(uid,page,pageNo);
+ const payload={chat_id:chatId,text:view.text,reply_markup:{inline_keyboard:view.keyboard}};
+ if(messageId) {
+  try {
+   await telegramApi("editMessageText",{...payload,message_id:messageId});
+   return;
+  } catch(e) {
+   if(String(e.message).includes("message is not modified"))return;
+  }
+ }
+ await telegramApi("sendMessage",payload);
+}
+
+
+async function telegramDownloadFile(fileId) {
+ const info=await telegramApi("getFile",{file_id:fileId});
+ const token=process.env.TELEGRAM_BOT_TOKEN;
+ const url="https://api.telegram.org/file/bot"+token+"/"+info.file_path;
+ const response=await fetch(url,{signal:AbortSignal.timeout(45000)});
+ if(!response.ok)throw new Error("Telegram file download failed.");
+ const declared=Number(response.headers.get("content-length")||0);
+ if(declared>8*1024*1024)throw new Error("File must be under 8 MB.");
+ const buffer=Buffer.from(await response.arrayBuffer());
+ if(!buffer.length||buffer.length>8*1024*1024)throw new Error("File is empty or larger than 8 MB.");
+ return buffer;
+}
+
+async function telegramAddContent(uid,type,entries) {
+ if(!["shayari","jokes"].includes(type))throw new Error("Invalid content type.");
+ const d=readData(uid);
+ d[type]=Array.isArray(d[type])?d[type]:[];
+ const existing=new Set(d[type].map(x=>String(x.text||"").trim()).filter(Boolean));
+ let added=0,duplicates=0;
+ for(const raw of entries.slice(0,1000)) {
+  const text=String(raw||"").trim();
+  if(!text)continue;
+  if(existing.has(text)){duplicates++;continue;}
+  d[type].push({id:id(),text,createdAt:new Date().toISOString()});
+  existing.add(text);added++;
+ }
+ if(added)writeData(uid,d);
+ return {added,duplicates};
+}
+
+
+async function telegramImportPhotoBatch(uid,fileIds,chatId) {
+ const dir=galleryDir(uid);
+ const knownHashes=new Set();
+
+ // Existing Gallery photos: compare both original and normalized image data.
+ for(const name of fs.readdirSync(dir)) {
+  if(!/\.(png|jpe?g|webp)$/i.test(name))continue;
+  try {
+   const raw=fs.readFileSync(path.join(dir,name));
+   knownHashes.add(crypto.createHash("sha256").update(raw).digest("hex"));
+   const normalized=await normalizeWhatsAppImage(raw);
+   knownHashes.add(crypto.createHash("sha256").update(normalized).digest("hex"));
+  } catch(e) {
+   termLog("WARN","Gallery duplicate scan skipped · "+name+" · "+e.message);
+  }
+ }
+
+ const d=readData(uid);
+ d.settings=d.settings||{};
+ d.settings.photoCategories=d.settings.photoCategories||{};
+
+ let added=0,duplicates=0,failed=0;
+
+ for(const fileId of fileIds) {
+  try {
+   const raw=await telegramDownloadFile(fileId);
+   const normalized=await normalizeWhatsAppImage(raw);
+   const digest=crypto.createHash("sha256").update(normalized).digest("hex");
+
+   if(knownHashes.has(digest)) {
+    duplicates++;
+    continue;
+   }
+
+   const name=crypto.randomUUID()+".jpg";
+   fs.writeFileSync(path.join(dir,name),normalized,{flag:"wx"});
+   knownHashes.add(digest);
+   d.settings.photoCategories[name]="other";
+   added++;
+  } catch(e) {
+   failed++;
+   termLog("WARN","Telegram photo import failed · "+e.message);
+  }
+ }
+
+ if(added)writeData(uid,d);
+
+ const total=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)).length;
+
+ await telegramApi("sendMessage",{
+  chat_id:chatId,
+  text:[
+   "📸 PHOTO IMPORT REPORT",
+   "",
+   "📥 Received: "+fileIds.length,
+   "✅ Newly Added: "+added,
+   "♻️ Duplicate Skipped: "+duplicates,
+   "❌ Failed: "+failed,
+   "",
+   "🖼️ Total Gallery Photos: "+total,
+   "",
+   "✅ Import complete."
+  ].join("\n")
+ });
+}
+
+async function telegramQueuePhotoImport(msg,uid) {
+ const chatId=String(msg.chat.id);
+ const photo=msg.photo[msg.photo.length-1];
+ const albumId=msg.media_group_id
+  ? String(msg.media_group_id)
+  : "single:"+String(msg.message_id);
+ const key=chatId+":"+albumId;
+
+ let batch=telegramPhotoAlbums.get(key);
+ if(!batch) {
+  batch={uid,chatId,fileIds:[],timer:null};
+  telegramPhotoAlbums.set(key,batch);
+ }
+
+ batch.fileIds.push(photo.file_id);
+ if(batch.timer)clearTimeout(batch.timer);
+
+ // Telegram sends album items as separate updates; wait for the batch to finish.
+ batch.timer=setTimeout(async()=>{
+  telegramPhotoAlbums.delete(key);
+  try {
+   await telegramImportPhotoBatch(batch.uid,batch.fileIds,batch.chatId);
+  } catch(e) {
+   termLog("ERROR","Telegram photo album report failed · "+e.message);
+   try {
+    await telegramApi("sendMessage",{
+     chat_id:batch.chatId,
+     text:"❌ Photo import failed. कृपया दोबारा कोशिश करें।"
+    });
+   } catch {}
+  }
+ },1800);
+
+ return true;
+}
+
+async function telegramProcessImportMessage(msg,uid) {
+ const chatId=msg.chat.id;
+ const mode=telegramImportModes.get(String(chatId));
+ if(!mode)return false;
+
+ try {
+  if(mode==="photo") {
+   if(!Array.isArray(msg.photo)||!msg.photo.length) {
+    await telegramApi("sendMessage",{chat_id:chatId,text:"🖼️ Gallery से फोटो या कई फोटो का Album भेजें।"});
+    return true;
+   }
+   await telegramQueuePhotoImport(msg,uid);
+   return true;
+  }
+  if(mode==="file") {
+   if(!msg.document) {
+    await telegramApi("sendMessage",{chat_id:chatId,text:"📄 कृपया TXT या CSV फाइल भेजें।"});
+    return true;
+   }
+   const name=String(msg.document.file_name||"").toLowerCase();
+   if(!/\.(txt|csv)$/.test(name)) {
+    await telegramApi("sendMessage",{chat_id:chatId,text:"❌ अभी केवल TXT और CSV फाइल समर्थित हैं।"});
+    return true;
+   }
+   const buffer=await telegramDownloadFile(msg.document.file_id);
+   const raw=buffer.toString("utf8");
+   const result=classifyPastedContent(raw);
+   const a=await telegramAddContent(uid,"shayari",result.shayari);
+   const b=await telegramAddContent(uid,"jokes",result.jokes);
+   telegramImportModes.delete(String(chatId));
+   await telegramApi("sendMessage",{chat_id:chatId,text:
+    "📄 IMPORT REPORT\n\n🌹 Shayari Added: "+a.added+
+    "\n😂 Jokes Added: "+b.added+
+    "\n♻️ Duplicates: "+(a.duplicates+b.duplicates)+
+    "\n\n✅ Import complete."});
+   return true;
+  }
+
+  if(mode==="shayari"||mode==="jokes") {
+   if(typeof msg.text!=="string"||!msg.text.trim()) {
+    await telegramApi("sendMessage",{chat_id:chatId,text:"कृपया टेक्स्ट मैसेज भेजें।"});
+    return true;
+   }
+   const entries=splitContentEntries(msg.text);
+   const result=await telegramAddContent(uid,mode,entries);
+   await telegramApi("sendMessage",{chat_id:chatId,text:
+    "✅ "+(mode==="shayari"?"SHAYARI":"JOKES")+" IMPORT REPORT\n\n"+
+    "Added: "+result.added+"\nDuplicates: "+result.duplicates+
+    "\n\nऔर जोड़ने के लिए अगला मैसेज भेजें।"});
+   return true;
+  }
+ } catch(e) {
+  await telegramApi("sendMessage",{chat_id:chatId,text:"❌ Import failed: "+String(e.message||e).slice(0,300)});
+  return true;
+ }
+ return false;
+}
+
+async function telegramHandleUpdate(update) {
+ if(update.callback_query) {
+  const q=update.callback_query,chat=q.message?.chat;
+  if(!telegramAdminAllowed(q.from,chat)) {
+   await telegramApi("answerCallbackQuery",{callback_query_id:q.id,text:"Not authorized."});return;
+  }
+  const owner=telegramOwner();
+  if(!owner){await telegramApi("answerCallbackQuery",{callback_query_id:q.id,text:"Admin unavailable."});return;}
+  const uid=owner.id,action=String(q.data||"");
+  await telegramApi("answerCallbackQuery",{callback_query_id:q.id});
+  let page="main",pageNo=0;
+  
+if(action.startsWith("ai:mode:")) {
+  const selected=action.slice("ai:mode:".length);
+  if(!["shayari","jokes","mix"].includes(selected))throw new Error("Invalid AI content mode.");
+  const d=readData(uid);d.settings=d.settings||{};
+  const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
+  cfg.aiContentMode=selected;
+  if(selected==="mix")cfg.aiCaptionTurn="shayari";
+  writeData(uid,d);
+  page="ai-content";
+} else if(action==="ai:reference:text"||action==="ai:reference:photo") {
+  if(chat.type!=="private")throw new Error("Private admin chat only.");
+  telegramPendingAiReference.set(String(chat.id),{
+   type:action.endsWith(":text")?"text":"photo",
+   at:Date.now()
+  });
+  await telegramApi("sendMessage",{
+   chat_id:chat.id,
+   text:action.endsWith(":text")
+    ?"📝 उदाहरण वाली शायरी या जोक TEXT में भेजें। AI केवल उसका Format सीखेगा, शब्द Copy नहीं करेगा।"
+    :"📷 शायरी या जोक का Screenshot/Photo भेजें। AI केवल उसका Format सीखेगा।",
+   reply_markup:{force_reply:true,selective:true}
+  });
+  page="ai-content";
+} else if(action==="ai:reference:clear") {
+  const d=readData(uid);d.settings=d.settings||{};
+  const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
+  delete cfg.aiReferenceFormat;
+  writeData(uid,d);
+  page="ai-content";
+}
+if(action==="gemini:add") {
+   if(chat.type!=="private")throw new Error("Private admin chat only.");
+   telegramPendingGeminiKeys.set(String(chat.id),Date.now());
+   await telegramApi("sendMessage",{
+    chat_id:chat.id,
+    text:"🔐 अपनी Gemini API Key इस निजी चैट में भेजें। Key सेव करने के बाद संदेश हटाने की कोशिश की जाएगी। इसे किसी समूह में न भेजें।",
+    reply_markup:{force_reply:true,selective:true}
+   });
+   page="gemini";
+  } else if(action==="gemini:verify") {
+   const result=await telegramVerifyGeminiKeys(uid);
+   page="gemini";
+   await telegramApi("sendMessage",{
+    chat_id:chat.id,
+    text:"🔍 Gemini verification complete\n"+result.message
+   });
+  } else if(action.startsWith("import:")) {
+   const mode=action.slice(7);
+   if(!["shayari","jokes","photo","file"].includes(mode))throw new Error("Invalid import mode.");
+   telegramImportModes.set(String(chat.id),mode);
+   const prompts={
+    shayari:"🌹 Shayari Import Mode चालू है। अब अपनी Shayari भेजें। कई Shayari भी भेज सकते हैं।",
+    jokes:"😂 Jokes Import Mode चालू है। अब अपने Jokes भेजें।",
+    photo:"🖼️ Photo Import Mode चालू है। अब Gallery से एक साथ कई फोटो चुनकर Album में भेजें। सभी फोटो Gallery में सेव होंगी।",
+    file:"📄 File Import Mode चालू है। अब TXT या CSV फाइल भेजें।"
+   };
+   await telegramApi("sendMessage",{chat_id:chat.id,text:prompts[mode]});
+   await telegramShowDashboard(chat.id,uid,q.message?.message_id||null,"main");
+   return;
+  }
+
+  if(action==="toggle:manual"||action==="toggle:ai") {
+   const d=readData(uid);d.settings=d.settings||{};
+   const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
+   const field=action==="toggle:manual"?"manualEnabled":"aiEnabled";
+   cfg[field]=!cfg[field];cfg.enabled=!!cfg.manualEnabled||!!cfg.aiEnabled;
+   if(cfg[field]) {
+    delete cfg[field==="manualEnabled"?"manualStopReason":"aiStopReason"];
+    delete cfg[field==="manualEnabled"?"manualStoppedAt":"aiStoppedAt"];
+   }
+   writeData(uid,d);resetScheduler(uid,!!cfg[field]);page="main";
+  } else if(action==="toggle:reply") {
+   const d=readData(uid);d.settings=d.settings||{};
+   d.settings.autoReply=d.settings.autoReply||{};
+   d.settings.autoReply.enabled=!d.settings.autoReply.enabled;
+   writeData(uid,d);page="main";
+  } else if(action.startsWith("nav:groups:")) {
+   const a=action.split(":");page="groups:"+a[2];pageNo=Number(a[3])||0;
+  } else if(action.startsWith("grp:")) {
+   const a=action.split(":");const kind=a[1],index=Number(a[2]);
+   if(!["auto","reply"].includes(kind)||!Number.isInteger(index)||index<0)throw new Error("Invalid group selection.");
+   const groups=await telegramGetGroups(uid),group=groups[index];
+   if(!group)throw new Error("Group list changed. Refresh groups and try again.");
+   const d=readData(uid);d.settings=d.settings||{};
+   const target=kind==="auto"?"autoPosting":"autoReply";
+   const cfg=d.settings[target]=d.settings[target]||{};
+   cfg.groupIds=Array.isArray(cfg.groupIds)?cfg.groupIds:[];
+   cfg.groupIds=cfg.groupIds.includes(group.id)?cfg.groupIds.filter(x=>x!==group.id):[...cfg.groupIds,group.id];
+   writeData(uid,d);
+   if(kind==="auto")resetScheduler(uid);
+   page="groups:"+kind;
+  } else if(action.startsWith("nav:")) {
+   page=action.slice(4);
+  }
+  await telegramShowDashboard(chat.id,uid,q.message?.message_id||null,page,pageNo);
+  return;
+ }
+
+ const msg=update.message;
+ if(!msg||!msg.chat)return;
+ if(!telegramAdminAllowed(msg.from,msg.chat)) {
+  if(msg.chat.type==="private")await telegramApi("sendMessage",{chat_id:msg.chat.id,text:"Access denied."});
+  return;
+ }
+ const owner=telegramOwner();
+ const pendingAt=telegramPendingGeminiKeys.get(String(msg.chat.id));
+ if(pendingAt) {
+  telegramPendingGeminiKeys.delete(String(msg.chat.id));
+  const raw=String(msg.text||"").trim();
+
+  // Best-effort deletion; never echo or log the secret.
+  try { await telegramApi("deleteMessage",{chat_id:msg.chat.id,message_id:msg.message_id}); } catch {}
+
+  let resultText="";
+  try {
+   if(Date.now()-pendingAt>10*60*1000)throw new Error("Key entry expired. Please tap Add API Key again.");
+   if(!raw||/[\r\n,;]/.test(raw)||raw.length<20)throw new Error("API Key format सही नहीं लग रहा है।");
+   const d=readData(owner.id);
+   d.settings=d.settings||{};
+   const list=Array.isArray(d.settings.geminiApiKeys)?d.settings.geminiApiKeys:[];
+   if(d.settings.geminiApiKey&&!list.some(x=>x.id==="legacy")) {
+    list.unshift({id:"legacy",label:"Existing saved key",key:d.settings.geminiApiKey,status:"unknown",quotaUntil:null,lastError:""});
+   }
+   if(list.some(x=>x.key===raw))throw new Error("यह API Key पहले से जोड़ी गई है।");
+   if(list.length>=10)throw new Error("अधिकतम 10 API Keys जोड़ी जा सकती हैं।");
+   list.push({id:crypto.randomUUID(),label:"",key:raw,status:"pending",quotaUntil:null,lastError:""});
+   d.settings.geminiApiKeys=list;
+   delete d.settings.geminiApiKey;
+   writeData(owner.id,d);
+   resultText="✅ API Key सेव हो गई। अब Verify All दबाएँ।";
+  } catch(e) {
+   resultText="⚠️ "+String(e.message||"Key save नहीं हो पाई।");
+  }
+  await telegramApi("sendMessage",{chat_id:msg.chat.id,text:resultText});
+  await telegramShowDashboard(msg.chat.id,owner.id,null,"gemini");
+  return;
+ }
+ 
+const pendingReference=telegramPendingAiReference.get(String(msg.chat.id));
+if(pendingReference) {
+  if(Date.now()-pendingReference.at>10*60*1000) {
+   telegramPendingAiReference.delete(String(msg.chat.id));
+   await telegramApi("sendMessage",{chat_id:msg.chat.id,text:"⌛ Reference request expire हो गई। दोबारा Reference बटन दबाएँ।"});
+   return;
+  }
+  try {
+   let formatInstructions="";
+   if(pendingReference.type==="text") {
+    if(typeof msg.text!=="string"||!msg.text.trim())throw new Error("कृपया उदाहरण वाला Text भेजें।");
+    const sample=msg.text.trim().slice(0,12000);
+    formatInstructions=await geminiText(owner.id,
+     "नीचे दिए गए उदाहरण से केवल लिखने का FORMAT समझो। पंक्तियों की संख्या, line breaks, खाली जगह, emoji की जगह और संख्या, punctuation, decorative symbols और bold/formatting का वर्णन करो। उदाहरण के शब्द, विचार, विषय, शायरी या जोक कॉपी या summarize मत करना। केवल संक्षिप्त हिंदी format instructions दो।\n\nREFERENCE SAMPLE:\n"+sample,
+     null,null);
+   } else {
+    let fileId="",mime="image/jpeg";
+    if(Array.isArray(msg.photo)&&msg.photo.length) {
+     fileId=msg.photo[msg.photo.length-1].file_id;
+    } else if(msg.document&&String(msg.document.mime_type||"").startsWith("image/")) {
+     fileId=msg.document.file_id;
+     mime=msg.document.mime_type;
+    }
+    if(!fileId)throw new Error("कृपया Screenshot या Image भेजें।");
+    const raw=await telegramDownloadFile(fileId);
+    formatInstructions=await geminiText(owner.id,
+     "इस reference image से केवल लिखने का FORMAT समझो। पंक्तियों की संख्या, line breaks, खाली जगह, emoji की जगह और संख्या, punctuation, decorative symbols और bold/formatting का वर्णन करो। दिखाई दे रहे शब्द, विचार, विषय, शायरी या जोक कॉपी मत करना। केवल संक्षिप्त हिंदी format instructions दो।",
+     raw,mime);
+   }
+   formatInstructions=String(formatInstructions||"").trim().slice(0,3000);
+   if(!formatInstructions)throw new Error("Reference Format समझ नहीं आया। दूसरा उदाहरण भेजें।");
+   const d=readData(owner.id);d.settings=d.settings||{};
+   const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
+   cfg.aiReferenceFormat=formatInstructions;
+   writeData(owner.id,d);
+   telegramPendingAiReference.delete(String(msg.chat.id));
+   await telegramApi("sendMessage",{chat_id:msg.chat.id,text:"✅ नया Reference Format सेव हो गया। पुराना Reference Replace कर दिया गया है।"});
+   await telegramShowDashboard(msg.chat.id,owner.id,null,"ai-content");
+  } catch(e) {
+   await telegramApi("sendMessage",{chat_id:msg.chat.id,text:"⚠️ Reference सेव नहीं हुआ: "+String(e.message||e).slice(0,250)+"\nपुराना Reference सुरक्षित है।"});
+  }
+  return;
+}
+if(owner && await telegramProcessImportMessage(msg,owner.id))return;
+ const command=String(msg.text||"").trim().split(/\\s+/)[0].toLowerCase();
+ if(command==="/start"||command==="/menu") {
+  const owner=telegramOwner();
+  if(!owner){await telegramApi("sendMessage",{chat_id:msg.chat.id,text:"Admin account unavailable."});return;}
+  await telegramShowDashboard(msg.chat.id,owner.id);
+ }
+}
+
+async function startTelegramDashboard() {
+ if(telegramPolling)return;
+ if(!process.env.TELEGRAM_BOT_TOKEN||!/^\d+$/.test(process.env.TELEGRAM_ADMIN_ID||"")) {
+  termLog("WARN","Telegram dashboard disabled · token or admin ID missing.");return;
+ }
+ telegramPolling=true;
+ try {
+  const bot=await telegramApi("getMe");
+  termLog("OK","Telegram dashboard connected · @"+bot.username);
+ } catch(e) {
+  telegramPolling=false;termLog("ERROR","Telegram startup failed · "+e.message);return;
+ }
+ while(telegramPolling) {
+  try {
+   const updates=await telegramApi("getUpdates",{
+    offset:telegramOffset.value,timeout:25,allowed_updates:["message","callback_query"]
+   });
+   for(const update of updates) {
+    telegramOffset.value=update.update_id+1;
+    try{await telegramHandleUpdate(update);}
+    catch(e){termLog("WARN","Telegram update failed · "+e.message);}
+   }
+  } catch(e) {
+   termLog("WARN","Telegram polling error · "+e.message);
+   await new Promise(resolve=>setTimeout(resolve,5000));
+  }
+ }
+}
+// END TELEGRAM INLINE DASHBOARD
+
+
 app.listen(PORT,()=>{
  termBanner();termLog("OK","Dashboard running at http://"+HOST+":"+PORT);
  // Restore saved WhatsApp sessions in the background; dashboard and pairing UI remain available independently.
  restoreSavedSessions().catch(e=>termLog("ERROR","Saved session restore failed · "+e.message));
+  startTelegramDashboard().catch(e=>termLog("ERROR","Telegram dashboard stopped · "+e.message));
 });
