@@ -719,8 +719,7 @@ async function scheduledPost(uid,mode){
  const sock=sockets.get(uid);if(!sock?.user){logPostSkip(uid,mode,"WhatsApp is not connected");return;}
  const groups=[...new Set((Array.isArray(cfg.groupIds)?cfg.groupIds:[]).filter(x=>typeof x==="string"&&x.endsWith("@g.us")))];
  if(!groups.length){logPostSkip(uid,mode,"no Auto Posting Groups selected");return;}
- const processedPhotos=Array.isArray(cfg.autoQueueProcessedPhotos)?cfg.autoQueueProcessedPhotos:[];
- const photos=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)&&!processedPhotos.includes(n));
+ const photos=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
  if(!photos.length){stopPostingMode(uid,mode,"Auto Posting Queue is empty. Previously processed photos remain safely in Gallery. Add new photos to continue.");return;}
  const manualItems=(data.shayari||[]).map((x,index)=>({
   id:x&&typeof x==="object"?x.id:null,
