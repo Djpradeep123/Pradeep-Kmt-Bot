@@ -745,6 +745,64 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
 #featureModal_photos #galleryMessage{padding:10px 12px;background:#edf3ff;border-radius:10px;color:#31528f!important}
 #featureModal_photos #galleryCountOnly{padding:12px 2px;color:#64748b!important}
 @media(max-width:420px){#featureModal_photos .feature-dialog{padding:12px!important}#featureModal_photos .photo-import-row{padding:12px!important}#featureModal_photos #galleryProgress .stat strong{font-size:22px!important}}
+</style><style>
+/* Photo Studio: restore the dashboard's original dark glass theme */
+#featureModal_photos .feature-dialog{
+ background:linear-gradient(145deg,rgba(22,39,72,.98),rgba(12,25,52,.98))!important;
+ color:#f4f7ff!important;border:1px solid rgba(160,185,235,.34)!important;
+ box-shadow:0 28px 90px rgba(0,0,0,.55)!important;
+}
+#featureModal_photos .feature-head{
+ background:rgba(20,37,70,.97)!important;border-bottom:1px solid rgba(160,185,235,.22)!important;
+}
+#featureModal_photos .feature-head h2,#featureModal_photos .feature-dialog h2,
+#featureModal_photos .feature-dialog h3,#featureModal_photos .feature-dialog strong{
+ color:#f4f7ff!important;
+}
+#featureModal_photos .feature-dialog .muted,#featureModal_photos .feature-dialog p,
+#featureModal_photos .photo-import-copy span,#featureModal_photos .photo-import-copy small{
+ color:#c2cde2!important;
+}
+#featureModal_photos #photos>.eyebrow{color:#a9c1ff!important}
+#featureModal_photos .photo-import-row,
+#featureModal_photos .photo-library-footer,
+#featureModal_photos #galleryProgress,
+#featureModal_photos #galleryProgress .stat{
+ background:linear-gradient(145deg,rgba(51,73,117,.72),rgba(25,43,79,.88))!important;
+ border:1px solid rgba(167,190,235,.26)!important;
+ color:#f4f7ff!important;box-shadow:inset 0 1px rgba(255,255,255,.06),0 8px 24px rgba(0,0,0,.14)!important;
+}
+#featureModal_photos .photo-import-icon{
+ background:rgba(111,151,226,.19)!important;color:#c9d9ff!important;
+ border:1px solid rgba(172,198,255,.2)!important;
+}
+#featureModal_photos .photo-select-btn{
+ background:linear-gradient(120deg,#527fc9,#729be5)!important;
+ color:#fff!important;border:1px solid rgba(186,211,255,.55)!important;
+}
+#featureModal_photos .photo-upload-btn{
+ background:linear-gradient(120deg,#315d9f,#426fb4)!important;
+ color:#fff!important;border:1px solid rgba(154,190,245,.42)!important;
+}
+#featureModal_photos .photo-upload-btn:disabled{
+ opacity:.58!important;color:#dce7ff!important;
+}
+#featureModal_photos .photo-library-footer span,
+#featureModal_photos .photo-library-footer strong,
+#featureModal_photos #galleryProgress .stat small,
+#featureModal_photos #galleryProgress .stat strong,
+#featureModal_photos #galleryPercent{color:#f4f7ff!important}
+#featureModal_photos #galleryProgressStatus{color:#c2cde2!important}
+#featureModal_photos #galleryMessage{background:rgba(91,130,197,.2)!important;color:#dce8ff!important}
+#featureModal_photos .feature-head .btn,
+#featureModal_photos .feature-head button{
+ background:linear-gradient(135deg,#304a76,#20365c)!important;
+ color:#f4f7ff!important;border:1px solid rgba(169,194,239,.35)!important;
+}
+#featureModal_photos .photo-library-footer .btn.danger{
+ background:linear-gradient(120deg,#633c58,#452a43)!important;color:#ffeaf4!important;
+ border:1px solid rgba(218,150,190,.45)!important;
+}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="pin" type="password" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" minlength="3" autocomplete="one-time-code" placeholder="3-Digit Login Code" aria-label="3-Digit Login Code" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
@@ -772,14 +830,14 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
 </div>
 <div class="photo-import-workspace">
  <div class="photo-import-row">
-  <div class="photo-import-icon">▧</div><div class="photo-import-copy"><strong>फोटो चुनें</strong><span>एक साथ कई JPG, PNG या WEBP फोटो जोड़ें</span><small id="photoPickLabel">No photos selected</small></div>
+  <div class="photo-import-icon">▧</div><div class="photo-import-copy"><strong>Choose Photos</strong><span>Select multiple JPG, PNG or WEBP images at once.</span><small id="photoPickLabel">No photos selected</small></div>
   <input id="galleryFiles" class="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="updatePhotoPickLabel('photos')">
   <button class="btn primary photo-select-btn" type="button" onclick="$('galleryFiles').click()">Choose Photos</button>
   <button class="btn photo-upload-btn" id="importPhotosBtn" type="button" onclick="uploadGallery('photos')">Upload</button>
  </div>
  <div class="photo-import-divider"></div>
  <div class="photo-import-row">
-  <div class="photo-import-icon folder">▱</div><div class="photo-import-copy"><strong>पूरा फोल्डर चुनें</strong><span>फोल्डर के अंदर की सभी समर्थित फोटो जोड़ें</span><small id="folderPickLabel">No folder selected</small></div>
+  <div class="photo-import-icon folder">▱</div><div class="photo-import-copy"><strong>Choose Entire Folder</strong><span>Add all supported images inside the selected folder.</span><small id="folderPickLabel">No folder selected</small></div>
   <input id="folderFiles" class="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp" webkitdirectory directory multiple onchange="updatePhotoPickLabel('folder')">
   <button class="btn primary photo-select-btn" type="button" onclick="$('folderFiles').click()">Choose Folder</button>
   <button class="btn photo-upload-btn" id="importFolderBtn" type="button" onclick="uploadGallery('folder')">Import</button>
