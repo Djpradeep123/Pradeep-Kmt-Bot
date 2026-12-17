@@ -1694,6 +1694,32 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
 #appView .tool-mini-action .quick-tile-icon{display:none!important}
 #appView .tool-mini-action small{position:relative!important;z-index:2!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#fff!important;font-size:clamp(8px,2.5vw,10px)!important;line-height:1.2!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;text-align:center!important}
 @media(max-width:390px){#appView .tool-mini-action{min-height:126px!important;border-radius:15px!important}}
+
+/* QUICK TOOLS: compact equal-height cards with recognizable tool photos */
+#appView .quick-feature-grid{display:flex!important;flex-direction:column!important;gap:8px!important}
+#appView .tool-group-card{min-height:0!important;height:auto!important;padding:7px!important;gap:6px!important;border-radius:18px!important}
+#appView .tool-mini-action{
+ min-height:96px!important;height:96px!important;padding:0!important;gap:0!important;
+ display:flex!important;align-items:stretch!important;justify-content:flex-end!important;
+ position:relative!important;overflow:hidden!important;border-radius:14px!important;
+ background-color:#172842!important;background-repeat:no-repeat!important;background-size:cover!important;
+ border:1px solid rgba(235,243,255,.55)!important;box-shadow:inset 0 -38px 30px rgba(3,10,22,.72)!important
+}
+#appView .tool-mini-action:nth-child(1){background-image:linear-gradient(0deg,rgba(3,10,22,.82),rgba(3,10,22,.02) 72%),url("https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=500&auto=format&fit=crop")!important;background-position:center!important}
+#appView .tool-mini-action:nth-child(2){background-image:linear-gradient(0deg,rgba(3,10,22,.82),rgba(3,10,22,.02) 72%),url("https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=500&auto=format&fit=crop")!important;background-position:center!important}
+#appView .tool-mini-action:nth-child(3){background-image:linear-gradient(0deg,rgba(3,10,22,.82),rgba(3,10,22,.02) 72%),url("https://images.unsplash.com/photo-1506784983877-45594efa4cbe?w=500&auto=format&fit=crop")!important;background-position:center!important}
+#appView .tool-mini-action:nth-child(4){background-image:linear-gradient(0deg,rgba(3,10,22,.82),rgba(3,10,22,.02) 72%),url("https://images.unsplash.com/photo-1577563908411-5077b6dc7624?w=500&auto=format&fit=crop")!important;background-position:center!important}
+#appView .tool-group-card:nth-child(2) .tool-mini-action:nth-child(1){background-image:linear-gradient(0deg,rgba(3,10,22,.82),rgba(3,10,22,.02) 72%),url("https://images.unsplash.com/photo-1618005198919-d3d4b5a92ead?w=500&auto=format&fit=crop")!important}
+#appView .tool-group-card:nth-child(2) .tool-mini-action:nth-child(2){background-image:linear-gradient(0deg,rgba(3,10,22,.82),rgba(3,10,22,.02) 72%),url("https://images.unsplash.com/photo-1518770660439-4636190af475?w=500&auto=format&fit=crop")!important}
+#appView .tool-group-card:nth-child(2) .tool-mini-action:nth-child(3){background-image:linear-gradient(0deg,rgba(3,10,22,.82),rgba(3,10,22,.02) 72%),url("https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop")!important}
+#appView .tool-group-card:nth-child(2) .tool-mini-action:nth-child(4){background-image:linear-gradient(0deg,rgba(3,10,22,.82),rgba(3,10,22,.02) 72%),url("https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=500&auto=format&fit=crop")!important}
+#appView .tool-mini-action .quick-tile-icon{display:none!important}
+#appView .tool-mini-action small{position:relative!important;z-index:2!important;display:block!important;width:100%!important;max-width:100%!important;margin:0!important;padding:6px 2px!important;box-sizing:border-box!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#fff!important;font-size:clamp(7px,2.25vw,9px)!important;line-height:1.1!important;letter-spacing:0!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;text-align:center!important}
+#appView .top-posting-controls .compact-posting-btn{white-space:nowrap!important;overflow:visible!important;word-break:normal!important;font-size:clamp(8px,2.5vw,11px)!important}
+#appView .top-posting-controls .compact-posting-btn.posting-ai-start{background:linear-gradient(145deg,#176b43,#104b34)!important;border:1px solid #43bd80!important;color:#eafff2!important}
+#appView .top-posting-controls .compact-posting-btn.posting-ai-stop{background:linear-gradient(145deg,#a22938,#571b2a)!important;border:1px solid #e06a78!important;color:#fff0f1!important}
+@media(max-width:390px){#appView .tool-mini-action{height:88px!important;min-height:88px!important;border-radius:13px!important}#appView .tool-group-card{padding:6px!important;gap:5px!important}}
+
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="pin" type="password" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" minlength="3" autocomplete="one-time-code" placeholder="3-Digit Login Code" aria-label="3-Digit Login Code" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
