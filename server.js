@@ -997,8 +997,7 @@ app.post("/api/setup/admin",(req,res)=>{
  const oldSession=path.join(ROOT,"sessions","owner-v7-fresh"),newSession=path.join(userDir(u.id),"session");
  if(fs.existsSync(oldSession)&&!fs.existsSync(newSession))fs.cpSync(oldSession,newSession,{recursive:true});
  const oldContent=path.join(ROOT,"data","content.json");
- if(fs.existsSync(oldContent)){try{const legacy=JSON.parse(fs.readFileSync(oldContent,"utf8")),fresh=readData(u.id);if(!(fresh.shayari||[]).length&&Array.isArray(legacy.shayari))fresh.shayari=legacy.shayari;if(!(fresh.jokes||[]).length&&Array.isArray(legacy.jokes))fresh.jokes=legacy.jokes;writeData(u.id,fresh);}catch{}}
- const oldGallery=path.join(ROOT,"uploads"),newGallery=galleryDir(u.id);
+ if(fs.existsSync(oldContent)){try{const legacy=JSON.parse(fs.readFileSync(oldContent,"utf8")),fresh=readData(u.id);if(!(fresh.shayari||[]).length&&Array.isArray(legacy.shayari))fresh.shayari=legacy.shayari;if(!(fresh.jokes||[]).length&&Array.isArray(legacy.jokes))fresh.jokes=legacy.jokes;writeData(u.id,fresh);}catch{}} const oldGallery=path.join(ROOT,"uploads"),newGallery=galleryDir(u.id);
  if(fs.existsSync(oldGallery)){for(const name of fs.readdirSync(oldGallery)){const from=path.join(oldGallery,name),to=path.join(newGallery,name);if(fs.statSync(from).isFile()&&!fs.existsSync(to))fs.copyFileSync(from,to);}}
  // Dashboard setup is independent from WhatsApp; pair later from the logged-in dashboard.
  res.status(201).json({ok:true,message:"Admin account created. Please sign in, then pair WhatsApp from the Dashboard."});
@@ -1997,8 +1996,7 @@ if(action==="gemini:add") {
   // Best-effort deletion; never echo or log the secret.
   try { await telegramApi("deleteMessage",{chat_id:msg.chat.id,message_id:msg.message_id}); } catch {}
 
-  let resultText="";
-  try {
+  let resultText="";  try {
    if(Date.now()-pendingAt>10*60*1000)throw new Error("Key entry expired. Please tap Add API Key again.");
    if(!raw||/[\r\n,;]/.test(raw)||raw.length<20)throw new Error("API Key format सही नहीं लग रहा है।");
    const d=readData(owner.id);
