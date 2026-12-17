@@ -2094,7 +2094,7 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
  <div class="app-greeting"><span class="app-kicker">YOUR ACTIVITY</span><h1>Statistics</h1><p>आपके bot और content की एक जगह summary.</p></div>
  <div class="app-stat-grid">
  <article class="app-stat-card"><span>✍️</span><small>Shayari</small><strong id="appStatShayari">0</strong></article>
- <article class="app-stat-card"><span>📸</span><small>Photo Library</small><strong id="appStatPhotos">0</strong></article>
+ <article class="app-stat-card"><span>📸</span><small>Photo Queue</small><strong id="appStatPhotos">0</strong></article>
  <article class="app-stat-card"><span>📤</span><small>Queue Left</small><strong id="appStatQueue">0</strong></article>
  </div>
  <div class="app-soft-card"><div class="app-card-title"><span>WhatsApp Account</span><span class="app-status-dot"></span></div><h2 id="appStatWaStatus">Not connected</h2><p id="appStatWaInfo">Connect WhatsApp to see live account status.</p><button class="app-action" type="button" onclick="openWA()">Connection details&nbsp; ›</button></div>
@@ -2112,7 +2112,7 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
  <button class="app-setting-row" type="button" onclick="logout()"><span class="app-setting-icon">↪</span><span>Log out<small>Close your dashboard session</small></span><b>›</b></button>
  </section><section class="quick-feature-section" aria-hidden="true" style="display:none!important"></section>
 <section id="content" class="card"><div class="eyebrow">YOUR WORDS, UNCHANGED</div><h2>Shayari & Jokes Manager</h2><p class="muted small">Manual content is never rewritten by AI.</p><div class="card"><h3>Content Import</h3><p class="muted small">Tap the button to open the import panel. Paste Shayari and Jokes or choose a file.</p><button class="btn primary" onclick="openImportModal()">♛ Shayari Import</button></div></section>
-<section id="photos" class="card"><div class="eyebrow">VISUAL LIBRARY</div><h2>Photo Studio</h2><p class="muted small">Import photos or add free images to your library.</p>
+<section id="photos" class="card"><div class="eyebrow">PHOTO POSTING QUEUE</div><h2>Photo Studio</h2><p class="muted small">Photos are automatically deleted after a successful post. No backup is kept here.</p>
 <div class="card" id="selfChatPhotoImportCard">
  <h3>SELF CHAT IMPORT</h3>
  <p class="muted small">Enable import here, then send multiple photos to your WhatsApp Self Chat. Duplicates are skipped automatically.</p>
@@ -2133,7 +2133,7 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
   <button class="btn primary photo-select-btn" type="button" onclick="$('folderFiles').click()">Choose Folder</button>
   <button class="btn photo-upload-btn" id="importFolderBtn" type="button" onclick="uploadGallery('folder')">Import</button>
  </div>
- <div class="photo-library-footer"><span>LIBRARY <strong id="clearPhotoCount">0</strong> PHOTOS</span><button class="btn danger" id="clearGalleryBtn" type="button" onclick="clearGallery()">Clear Library</button></div>
+ <div class="photo-library-footer"><span>QUEUE <strong id="clearPhotoCount">0</strong> PHOTOS WAITING</span></div>
 </div>
 <div id="galleryProgress" class="card hidden"><div class="row" style="justify-content:space-between"><strong>Upload progress</strong><strong id="galleryPercent">0%</strong></div><div class="gallery-progress-track"><div id="galleryProgressBar" class="gallery-progress-bar"></div></div><div class="grid" style="margin-top:10px"><div class="stat"><small>TOTAL</small><strong id="galleryTotal">0</strong></div><div class="stat"><small>SAVED</small><strong id="galleryUploaded">0</strong></div><div class="stat"><small>REJECTED</small><strong id="galleryRejected">0</strong></div><div class="stat"><small>DUPLICATES</small><strong id="galleryDuplicates">0</strong></div></div><p id="galleryProgressStatus" class="muted small">Preparing photos…</p></div><p id="galleryMessage" class="muted small"></p>
 <div id="galleryCountOnly" class="muted small">Photo previews are hidden. Only the total library count is shown.</div></section>
@@ -2335,7 +2335,7 @@ async function addFreePhoto(index){
 }
 function renderGallery(){
  const count=$("galleryCountOnly");
- if(count)count.textContent="Photo library: "+photos.length+" photos saved. Previews are hidden.";
+ if(count)count.textContent="Posting queue: "+photos.length+" photos waiting. Successfully posted photos are deleted automatically.";
 }
 async function armSelfChatPhotoImportFromDashboard(){
  const btn=$("armSelfChatPhotoImportBtn"),msg=$("selfChatPhotoImportMessage");
