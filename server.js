@@ -810,6 +810,7 @@ async function scheduledPost(uid,mode){
      reviewPrompt="Act as an experienced Hindi shayar and strict poetry editor. Remove any copied image-overlay text, numeric codes, usernames, phone numbers, dates, labels or watermark fragments (for example, a standalone 1900 line); none of these are part of the shayari. Improve the draft into real shayari, not a plain statement, quote or photo description. Keep one central feeling; make both lines flow together with poetic rhythm, emotional depth and a memorable second-line turn. Use natural, graceful Hindi that sounds beautiful aloud. Prefer subtle rhyme or sound harmony only if natural. Remove generic phrases, filler, awkward wording, forced metaphors and artificial drama. Keep it concise, normally 2 lines. Let the photo influence only the mood or one small detail, never dominate the poetry. Place relevant shayari emojis within the lines in a balanced way, following the supplied format reference if present. Return only the final shayari.\n\nDraft:\n"+draft;
     }
     if(referenceInstruction)reviewPrompt+=referenceInstruction;
+    if(moodInstruction)reviewPrompt+="\n\nKeep the same active user-selected emotional mood/theme throughout the final edit: "+moodInstruction+". Do not neutralize or change this mood.";
     let reviewed="";
     try{
      reviewed=await geminiText(uid,reviewPrompt,buf,mimeFrom(photo));
