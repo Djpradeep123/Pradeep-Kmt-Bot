@@ -1771,6 +1771,68 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
 }
 </style>
 
+
+<style id="quick-tools-clear-posting-ultra-compact">
+/* Remove all image/color fills from each Quick Tools tile */
+#appView .quick-feature-section .quick-feature-grid .tool-group-card .tool-mini-action,
+#appView .quick-feature-section .quick-feature-grid .tool-group-card .tool-mini-action:nth-child(1),
+#appView .quick-feature-section .quick-feature-grid .tool-group-card .tool-mini-action:nth-child(2),
+#appView .quick-feature-section .quick-feature-grid .tool-group-card .tool-mini-action:nth-child(3),
+#appView .quick-feature-section .quick-feature-grid .tool-group-card .tool-mini-action:nth-child(4){
+ background:transparent!important;background-color:transparent!important;background-image:none!important;
+ box-shadow:none!important;border-color:rgba(220,235,255,.12)!important
+}
+#appView .quick-feature-section .quick-feature-grid .tool-group-card .tool-mini-action::before,
+#appView .quick-feature-section .quick-feature-grid .tool-group-card .tool-mini-action::after{display:none!important;content:none!important}
+#appView .quick-feature-section .quick-feature-grid .tool-group-card .tool-mini-action .quick-tile-icon{
+ background:transparent!important;background-color:transparent!important;background-image:none!important;
+ border:0!important;box-shadow:none!important
+}
+/* Posting controls: very short panel, single-line gap row and faint scale numbers */
+#appView #topPostingControls{
+ display:grid!important;gap:5px!important;margin:9px 0!important;padding:8px!important;
+ border-radius:14px!important
+}
+#appView #topPostingControls .posting-control-heading{font-size:9px!important;letter-spacing:1.4px!important}
+#appView #topPostingControls .posting-control-buttons{gap:5px!important}
+#appView #topPostingControls .posting-control-buttons .compact-posting-btn{
+ min-height:32px!important;height:32px!important;padding:4px 2px!important;
+ border-radius:9px!important;font-size:9px!important;line-height:1!important
+}
+#appView #topPostingControls .top-posting-gap{
+ position:relative!important;display:grid!important;gap:2px!important;
+ min-height:0!important;height:48px!important;padding:5px 7px 2px!important;
+ margin:0!important;border:0!important;border-top:1px solid rgba(196,216,243,.10)!important;
+ border-radius:8px!important;background:rgba(12,26,48,.12)!important;
+ box-shadow:none!important
+}
+#appView #topPostingControls .top-posting-gap label{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:8px!important;margin:0!important;font-size:9px!important;line-height:1!important;white-space:nowrap!important
+}
+#appView #topPostingControls .top-posting-gap label strong{font-size:9px!important;letter-spacing:1px!important}
+#appView #topPostingControls .top-posting-gap label span{
+ font-size:9px!important;font-weight:700!important;color:rgba(220,233,255,.65)!important;
+ background:transparent!important;border:0!important;padding:0!important
+}
+#appView #topPostingControls .top-posting-gap input[type=range]{
+ display:block!important;width:100%!important;height:9px!important;min-height:9px!important;
+ margin:1px 0 0!important;padding:0!important;accent-color:#a9c6ff!important
+}
+#appView #topPostingControls .top-posting-gap::after{
+ content:"0          5          10          15          20 SEC"!important;
+ display:block!important;margin-top:-1px!important;text-align:center!important;
+ color:rgba(218,231,250,.30)!important;font-size:7px!important;line-height:8px!important;
+ letter-spacing:.8px!important;pointer-events:none!important
+}
+@media(max-width:390px){
+ #appView #topPostingControls{padding:7px!important;gap:4px!important}
+ #appView #topPostingControls .posting-control-buttons{gap:4px!important}
+ #appView #topPostingControls .posting-control-buttons .compact-posting-btn{font-size:8px!important}
+ #appView #topPostingControls .top-posting-gap{height:46px!important;padding:4px 6px 1px!important}
+}
+</style>
+
 </head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="pin" type="password" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" minlength="3" autocomplete="one-time-code" placeholder="3-Digit Login Code" aria-label="3-Digit Login Code" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
