@@ -2400,7 +2400,7 @@ function scheduleSettingsAutoSave(delay=650){clearTimeout(settingsSaveTimer);set
 function setupAutomaticSaving(){
  const automationRoot=document.querySelector("#featureModal_automation .feature-body");
  if(automationRoot){
-  const queue=()=>scheduleAutomationAutoSave(500);
+  const queue=()=>scheduleAutomationAutoSave(120);
   automationRoot.addEventListener("input",event=>{if(event.target.matches("#commentsInput,#postInterval"))queue();});
   automationRoot.addEventListener("change",event=>{if(event.target.matches("#autoReplyEnabled,#postGroups input[type=checkbox],#replyGroups input[type=checkbox]"))queue();});
  }
