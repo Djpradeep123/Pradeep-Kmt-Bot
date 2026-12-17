@@ -1403,6 +1403,38 @@ app.put("/api/settings",(req,res)=>{
  if(previousAI!==!!currentPosting.aiEnabled)sendSelfChatNotice(req.controlUserId,!!currentPosting.aiEnabled?"🤖 *AI PHOTO POSTING STARTED*\nAI mode चालू हो गया है।":"⏹️ *AI PHOTO POSTING STOPPED*\nAI mode बंद हो गया है।").catch(e=>termLog("WARN","AI status notice failed · "+e.message));
  res.json({ok:true,settings:d.settings,geminiConfigured:!!getGeminiKey(req.controlUserId)});
 });
+
+app.post("/api/ai/photo-content",async(req,res)=>{
+ const d=readData(req.controlUserId);d.settings=d.settings||{};d.settings.autoPosting=d.settings.autoPosting||{};
+ const cfg=d.settings.autoPosting,action=String(req.body?.action||"");
+ try{
+  if(action==="mode"){
+   const mode=String(req.body?.mode||"");
+   if(!["shayari","jokes","mix"].includes(mode))return res.status(400).json({ok:false,error:"Invalid content mode."});
+   cfg.aiContentMode=mode;if(mode==="mix")cfg.aiCaptionTurn="shayari";
+   writeData(req.controlUserId,d);return res.json({ok:true,mode});
+  }
+  if(action==="text-reference"||action==="image-reference"){
+   const prompt=action==="text-reference"
+    ?"नीचे दिए उदाहरण से केवल लिखने का FORMAT समझो: पंक्तियों की संख्या, line breaks, खाली जगह, emoji की जगह, punctuation और formatting. उदाहरण के शब्द, विचार, विषय, शायरी या जोक कॉपी या summarize मत करना. केवल संक्षिप्त हिंदी format instructions दो.\n\nREFERENCE SAMPLE:\n"+String(req.body?.sample||"").trim().slice(0,12000)
+    :"इस screenshot/image में लिखे उदाहरण से केवल FORMAT سمجھो: line structure, line breaks, spacing, emoji placement, punctuation और decorative formatting. दिखाई दे रहे शब्द, विचार या विषय कॉपी मत करना. केवल संक्षिप्त हिंदी format instructions दो.";
+   let imageBuffer=null,mime="image/jpeg";
+   if(action==="text-reference"&&!String(req.body?.sample||"").trim())return res.status(400).json({ok:false,error:"Paste a text example first."});
+   if(action==="image-reference"){
+    const match=String(req.body?.data||"").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+    if(!match)return res.status(400).json({ok:false,error:"Choose a valid JPG, PNG or WEBP image."});
+    imageBuffer=Buffer.from(match[2],"base64");mime=match[1];
+    if(!imageBuffer.length||imageBuffer.length>8*1024*1024)return res.status(413).json({ok:false,error:"Image must be under 8 MB."});
+   }
+   const format=String(await geminiText(req.controlUserId,prompt,imageBuffer,mime)||"").trim().slice(0,3000);
+   if(!format)throw new Error("Gemini could not read a usable format reference.");
+   cfg.aiReferenceFormat=format;writeData(req.controlUserId,d);
+   return res.json({ok:true,message:"New reference saved. The previous reference was replaced."});
+  }
+  if(action==="clear-reference"){delete cfg.aiReferenceFormat;writeData(req.controlUserId,d);return res.json({ok:true});}
+  return res.status(400).json({ok:false,error:"Unknown AI Photo Content action."});
+ }catch(e){return res.status(503).json({ok:false,error:e.message||"AI Photo Content request failed."});}
+});
 app.post("/api/ai/analyze",(req,res)=>{res.status(400).json({ok:false,error:"Use /api/ai/shayari with a selected gallery photo."});});
 app.post("/api/ai/shayari",async(req,res)=>{
  const name=path.basename(String(req.body?.image||"")),file=path.join(galleryDir(req.controlUserId),name);if(!name||!fs.existsSync(file))return res.status(404).json({ok:false,error:"Select a photo from your gallery."});
