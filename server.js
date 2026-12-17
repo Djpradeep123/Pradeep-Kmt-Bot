@@ -1426,10 +1426,12 @@ app.post("/api/ai/photo-content",async(req,res)=>{
    }
    const format=String(await geminiText(req.controlUserId,prompt,imageBuffer,mime)||"").trim().slice(0,3000);
    if(!format)throw new Error("Gemini could not read a usable format reference.");
-   cfg.aiReferenceFormat=format;writeData(req.controlUserId,d);
+   if(action==="text-reference")cfg.aiReferenceTextFormat=format;else cfg.aiReferenceImageFormat=format;cfg.aiReferenceFormat=[cfg.aiReferenceTextFormat,cfg.aiReferenceImageFormat].filter(Boolean).join("\\n\\n");writeData(req.controlUserId,d);
    return res.json({ok:true,message:"New reference saved. The previous reference was replaced."});
   }
-  if(action==="clear-reference"){delete cfg.aiReferenceFormat;writeData(req.controlUserId,d);return res.json({ok:true});}
+  if(action==="clear-text-reference"){delete cfg.aiReferenceTextFormat;cfg.aiReferenceFormat=[cfg.aiReferenceTextFormat,cfg.aiReferenceImageFormat].filter(Boolean).join("\\n\\n");writeData(req.controlUserId,d);return res.json({ok:true,message:"Text reference cleared."});}
+  if(action==="clear-image-reference"){delete cfg.aiReferenceImageFormat;cfg.aiReferenceFormat=[cfg.aiReferenceTextFormat,cfg.aiReferenceImageFormat].filter(Boolean).join("\\n\\n");writeData(req.controlUserId,d);return res.json({ok:true,message:"Image reference cleared."});}
+  if(action==="clear-reference"){delete cfg.aiReferenceTextFormat;delete cfg.aiReferenceImageFormat;delete cfg.aiReferenceFormat;writeData(req.controlUserId,d);return res.json({ok:true});}
   return res.status(400).json({ok:false,error:"Unknown AI Photo Content action."});
  }catch(e){return res.status(503).json({ok:false,error:e.message||"AI Photo Content request failed."});}
 });
