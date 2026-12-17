@@ -765,7 +765,7 @@ async function scheduledPost(uid,mode){
     const detectedCategory=String(parsed.category||"other").toLowerCase();
     caption=String(parsed.caption||"").trim();
     if(!caption)throw new Error("Gemini returned an empty caption; photo kept for retry.");
-    if(referenceFormat && (/[\\uFFFD]/u.test(caption)||/[\\p{Script=Latin}][\\p{Script=Devanagari}]|[\\p{Script=Devanagari}][\\p{Script=Latin}]/u.test(caption))){
+    if(/[\\uFFFD]/u.test(caption)||/[\\p{Script=Latin}][\\p{Script=Devanagari}]|[\\p{Script=Devanagari}][\\p{Script=Latin}]/u.test(caption))){
       termLog("WARN","Mixed-script or broken word detected in reference caption; requesting clean rewrite · user "+uid);
       const repairPrompt="Rewrite this caption as natural, complete, grammatically correct Hindi shayari/joke in Devanagari. Never write Hindi in Roman letters. If an English word is genuinely needed, write it fully in correct Latin spelling with spaces around it. Never combine Latin and Devanagari letters in one word. No emoji, symbols, formatting, signature or link. Preserve meaning but fix every broken/mixed-script word. Return only the caption.\\n\\nCaption: "+caption;
       const repaired=String(await geminiText(uid,repairPrompt,buf,mimeFrom(photo))||"").trim();
@@ -1649,26 +1649,12 @@ if(page==="ai-content") {
   const cfg=settings.autoPosting||{};
   const mode=["shayari","jokes","mix"].includes(cfg.aiContentMode)?cfg.aiContentMode:"mix";
   const modeName={shayari:"🌹 Only Shayari",jokes:"😂 Only Jokes",mix:"🌹😂 Mix Mode"}[mode];
-  const reference=String(cfg.aiReferenceFormat||"").trim();
   return {
-   text:[
-    "🎨 AI PHOTO CONTENT SETTINGS","",
-    "Current Mode: "+modeName,
-    "Reference: "+(reference?"✅ Active":"❌ Not Set"),
-    "",
-    "Gallery की पोस्ट होने वाली फोटो ही मुख्य आधार होगी।",
-    "Reference केवल लिखने का Format सिखाएगा।",
-    "नया Reference सफलतापूर्वक सेव होने पर पुराना Replace होगा।",
-    "",
-    reference?"Saved Format:\n"+reference.slice(0,900):"अभी कोई Reference Format सेव नहीं है।"
-   ].join("\n"),
+   text:["🎨 AI PHOTO CONTENT SETTINGS","","Current Mode: "+modeName,"Gallery की फोटो के आधार पर नया content बनेगा।"].join("\\n"),
    keyboard:[
     [{text:mode==="shayari"?"✅ Only Shayari":"🌹 Only Shayari",callback_data:"ai:mode:shayari"}],
     [{text:mode==="jokes"?"✅ Only Jokes":"😂 Only Jokes",callback_data:"ai:mode:jokes"}],
     [{text:mode==="mix"?"✅ Mix Mode":"🌹😂 Mix Mode",callback_data:"ai:mode:mix"}],
-    [{text:"📝 Set Text Reference",callback_data:"ai:reference:text"}],
-    [{text:"📷 Set Screenshot Reference",callback_data:"ai:reference:photo"}],
-    [{text:"🗑️ Clear Reference",callback_data:"ai:reference:clear"}],
     [{text:"🔄 Refresh",callback_data:"nav:ai-content"}],
     [{text:"⬅️ Main Menu",callback_data:"nav:main"}]
    ]
@@ -1936,29 +1922,10 @@ if(action.startsWith("ai:mode:")) {
   const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
   cfg.aiContentMode=selected;
   if(selected==="mix")cfg.aiCaptionTurn="shayari";
+  for(const key of ["aiReferenceFormat","aiReferenceTextFormat","aiReferenceImageFormat","aiReferenceTextTemplate","aiReferenceImageTemplate","aiReferenceTextSample"])delete cfg[key];
   writeData(uid,d);
   page="ai-content";
-} else if(action==="ai:reference:text"||action==="ai:reference:photo") {
-  if(chat.type!=="private")throw new Error("Private admin chat only.");
-  telegramPendingAiReference.set(String(chat.id),{
-   type:action.endsWith(":text")?"text":"photo",
-   at:Date.now()
-  });
-  await telegramApi("sendMessage",{
-   chat_id:chat.id,
-   text:action.endsWith(":text")
-    ?"📝 उदाहरण वाली शायरी या जोक TEXT में भेजें। AI केवल उसका Format सीखेगा, शब्द Copy नहीं करेगा।"
-    :"📷 शायरी या जोक का Screenshot/Photo भेजें। AI केवल उसका Format सीखेगा।",
-   reply_markup:{force_reply:true,selective:true}
-  });
-  page="ai-content";
-} else if(action==="ai:reference:clear") {
-  const d=readData(uid);d.settings=d.settings||{};
-  const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
-  delete cfg.aiReferenceTextFormat;delete cfg.aiReferenceImageFormat;delete cfg.aiReferenceFormat;
-  writeData(uid,d);
-  page="ai-content";
-}
+ }
 if(action==="gemini:add") {
    if(chat.type!=="private")throw new Error("Private admin chat only.");
    telegramPendingGeminiKeys.set(String(chat.id),Date.now());
@@ -2066,46 +2033,6 @@ if(action==="gemini:add") {
   return;
  }
  
-const pendingReference=telegramPendingAiReference.get(String(msg.chat.id));
-if(pendingReference) {
-  if(Date.now()-pendingReference.at>10*60*1000) {
-   telegramPendingAiReference.delete(String(msg.chat.id));
-   await telegramApi("sendMessage",{chat_id:msg.chat.id,text:"⌛ Reference request expire हो गई। दोबारा Reference बटन दबाएँ।"});
-   return;
-  }
-  try {
-   let template="",sample="",imageTemplate=false;
-   if(pendingReference.type==="text") {
-    if(typeof msg.text!=="string"||!msg.text.trim())throw new Error("कृपया उदाहरण वाला Text भेजें।");
-    sample=msg.text.trim().slice(0,12000);
-    template=await analyzeTextReference(owner.id,sample);
-   } else {
-    let fileId="",mime="image/jpeg";
-    if(Array.isArray(msg.photo)&&msg.photo.length)fileId=msg.photo[msg.photo.length-1].file_id;
-    else if(msg.document&&String(msg.document.mime_type||"").startsWith("image/")){fileId=msg.document.file_id;mime=msg.document.mime_type;}
-    if(!fileId)throw new Error("कृपया Screenshot या Image भेजें।");
-    const raw=await telegramDownloadFile(fileId);
-    template=String(await geminiText(owner.id,
-     "You are extracting a WhatsApp message FORMAT TEMPLATE from a SCREENSHOT. Ignore phone UI such as status bar, chat title, avatars, wallpaper, timestamps, ticks, download overlays and buttons. Read ONLY the actual message bubble text. If multiple bubbles are visible, use the most complete/latest message body that appears to be the example caption; include its intentional signature/footer but exclude unrelated UI. OCR every visible character carefully. Replace ONLY meaningful natural-language content words with {W:plain}, {W:bold}, {W:italic}, or {W:strike}. Preserve all other content in exact order: emoji sequences, decorative Unicode glyphs, ornamental letters, combining marks, variation selectors, symbols, arrows, punctuation, visible WhatsApp formatting markers, URL/footer text, spaces and line breaks. Do not normalize, simplify, omit, reorder or invent decoration. Keep bold, italic and strikethrough styling. Do not include original replaceable words. Return ONLY the template text, no explanation or code fence.",
-     raw,mime)||"").trim().slice(0,12000);
-    imageTemplate=true;
-   }
-   if(!template||!/\{W(?::(?:bold|italic|plain|strike))?\}/.test(template))throw new Error("Reference Format समझ नहीं आया। दूसरा Screenshot भेजें।");
-   const d=readData(owner.id);d.settings=d.settings||{};
-   const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
-   delete cfg.aiReferenceTextFormat;delete cfg.aiReferenceImageFormat;delete cfg.aiReferenceTextTemplate;delete cfg.aiReferenceImageTemplate;delete cfg.aiReferenceTextSample;
-   if(imageTemplate)cfg.aiReferenceImageTemplate=template;
-   else{cfg.aiReferenceTextTemplate=template;cfg.aiReferenceTextSample=sample;}
-   cfg.aiReferenceFormat=template;
-   writeData(owner.id,d);
-   telegramPendingAiReference.delete(String(msg.chat.id));
-   await telegramApi("sendMessage",{chat_id:msg.chat.id,text:"✅ नया Reference Format सेव हो गया। पुराना Reference Replace कर दिया गया है।"});
-   await telegramShowDashboard(msg.chat.id,owner.id,null,"ai-content");
-  } catch(e) {
-   await telegramApi("sendMessage",{chat_id:msg.chat.id,text:"⚠️ Reference सेव नहीं हुआ: "+String(e.message||e).slice(0,250)+"\nपुराना Reference सुरक्षित है।"});
-  }
-  return;
-}
 if(owner && await telegramProcessImportMessage(msg,owner.id))return;
  const command=String(msg.text||"").trim().split(/\\s+/)[0].toLowerCase();
  if(command==="/start"||command==="/menu") {
