@@ -2033,6 +2033,35 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
  #appView #accountStatusCard .wa-profile-meta strong{font-size:7px!important}
  #appView #waAccountToolsCard .wa-gemini-manage{padding:0 4px!important;font-size:7px!important}
 }
+
+/* Force the WhatsApp DP frame to remain a true circle at every mobile width. */
+#appView #accountStatusCard .wa-profile-details .wa-profile-avatar{
+ display:block!important;position:relative!important;box-sizing:border-box!important;
+ width:clamp(58px,19vw,82px)!important;height:clamp(58px,19vw,82px)!important;
+ min-width:clamp(58px,19vw,82px)!important;min-height:clamp(58px,19vw,82px)!important;
+ max-width:82px!important;max-height:82px!important;aspect-ratio:1 / 1!important;
+ flex:0 0 auto!important;justify-self:center!important;align-self:center!important;
+ border-radius:50%!important;overflow:hidden!important;clip-path:circle(50% at 50% 50%)!important;
+ padding:0!important;line-height:0!important;
+}
+#appView #accountStatusCard .wa-profile-details .wa-profile-avatar img,
+#appView #accountStatusCard .wa-profile-details .wa-profile-avatar #waProfilePic{
+ display:block!important;position:absolute!important;top:0!important;right:0!important;bottom:0!important;left:0!important;
+ box-sizing:border-box!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;
+ max-width:none!important;max-height:none!important;aspect-ratio:1 / 1!important;
+ object-fit:cover!important;object-position:center!important;border:0!important;border-radius:50%!important;
+}
+#appView #accountStatusCard .wa-profile-details .wa-profile-avatar #waProfileFallback{
+ display:grid!important;position:absolute!important;inset:0!important;place-items:center!important;
+ box-sizing:border-box!important;width:100%!important;height:100%!important;border-radius:50%!important;
+ line-height:1!important;overflow:hidden!important;
+}
+@media(max-width:390px){
+ #appView #accountStatusCard .wa-profile-details .wa-profile-avatar{
+  width:clamp(54px,18vw,72px)!important;height:clamp(54px,18vw,72px)!important;
+  min-width:clamp(54px,18vw,72px)!important;min-height:clamp(54px,18vw,72px)!important;
+ }
+}
 </style>
 </head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
