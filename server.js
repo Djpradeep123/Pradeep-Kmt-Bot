@@ -686,6 +686,17 @@ async function scheduledPost(uid,mode){
  if(mode==="manual"){
   chosenItem=choose(manualItems);if(!chosenItem)return;
   photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));caption=String(chosenItem.text||"").trim();
+  // Apply the saved reference layout to Manual content without rewriting its words.
+  const manualReference=String(readData(uid).settings?.autoPosting?.aiReferenceFormat||"").trim();
+  if(manualReference&&caption){
+   const formatPrompt="Format the supplied MANUAL Hindi content to match the reference layout rules below. This is formatting-only, NOT rewriting. Preserve every original word, spelling, word order and punctuation exactly. Do not paraphrase, correct, shorten, expand, or copy any words or ideas from the reference. You may change only line breaks, blank-line spacing, and placement of existing emojis; if the reference clearly uses emojis but the manual text has none, add only a few relevant category-matched emojis in the same positions/style. Keep the original content meaning intact. Return only the formatted original content.\\n\\nREFERENCE FORMAT:\\n"+manualReference+"\\n\\nMANUAL CONTENT:\\n"+caption;
+   try{
+    const formatted=String(await geminiText(uid,formatPrompt,null,null)||"").trim();
+    if(formatted)caption=formatted;
+   }catch(formatError){
+    termLog("WARN","Manual reference formatting unavailable; original text preserved · "+formatError.message);
+   }
+  }
  }else{
   // Gemini-blocked photos are skipped only by AI and remain in the gallery for Manual Posting.
   const latestData=readData(uid);latestData.settings=latestData.settings||{};latestData.settings.autoPosting=latestData.settings.autoPosting||{};
