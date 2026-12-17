@@ -698,20 +698,41 @@ async function getParticipatingGroups(uid,sock){
  groupListFetches.set(uid,task);
  try{return await task;}finally{groupListFetches.delete(uid);}
 }
+function getUnicodeWordStyle(word){
+ const cps=[...String(word)].map(ch=>ch.codePointAt(0));
+ if(cps.some(cp=>(cp>=0x1D400&&cp<=0x1D433)||(cp>=0x1D468&&cp<=0x1D49B)))return "bold";
+ if(cps.some(cp=>cp>=0x1D434&&cp<=0x1D467))return "italic";
+ return "plain";
+}
 function buildReferenceTemplate(sample){
- return String(sample||"").replace(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu,"{W}");
+ return String(sample||"").replace(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu,word=>"{W:"+getUnicodeWordStyle(word)+"}");
+}
+function styleReferenceWord(word,style){
+ if(style!=="bold"&&style!=="italic")return word;
+ const upper=style==="bold"?0x1D400:0x1D434;
+ const lower=style==="bold"?0x1D41A:0x1D44E;
+ return [...String(word)].map(ch=>{
+  const cp=ch.codePointAt(0);
+  if(cp>=65&&cp<=90)return String.fromCodePoint(upper+cp-65);
+  if(cp>=97&&cp<=122)return String.fromCodePoint(lower+cp-97);
+  return ch;
+ }).join("");
 }
 function applyReferenceTemplate(content,template){
  const source=String(content||"").trim(),pattern=String(template||"").trim();
- if(!source||!pattern||!pattern.includes("{W}"))return source;
+ if(!source||!pattern||!/\{W(?::(?:bold|italic|plain))?\}/.test(pattern))return source;
  const words=source.match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu)||[];
  if(!words.length)return source;
- const parts=pattern.split("{W}"),slots=parts.length-1;
- const assigned=Array.from({length:slots},()=>[]);
- for(let i=0;i<words.length;i++)assigned[Math.min(slots-1,Math.floor(i*slots/words.length))].push(words[i]);
- let out=parts[0];
- for(let i=0;i<slots;i++)out+=assigned[i].join(" ")+parts[i+1];
- return out.trim();
+ const slots=[...pattern.matchAll(/\{W(?::(bold|italic|plain))?\}/g)];
+ const assigned=Array.from({length:slots.length},()=>[]);
+ for(let i=0;i<words.length;i++)assigned[Math.min(slots.length-1,Math.floor(i*slots.length/words.length))].push(words[i]);
+ let out="",cursor=0;
+ for(let i=0;i<slots.length;i++){
+  const token=slots[i],style=token[1]||"plain";
+  out+=pattern.slice(cursor,token.index)+assigned[i].map(w=>styleReferenceWord(w,style)).join(" ");
+  cursor=token.index+token[0].length;
+ }
+ return (out+pattern.slice(cursor)).trim();
 }
 function getActiveReferenceTemplate(cfg){return String(cfg?.aiReferenceTextTemplate||buildReferenceTemplate(cfg?.aiReferenceTextSample)||cfg?.aiReferenceImageTemplate||"").trim();}
 async function scheduledPost(uid,mode){
@@ -1448,10 +1469,10 @@ app.post("/api/ai/photo-content",async(req,res)=>{
    let template="";
    if(action==="text-reference")template=buildReferenceTemplate(sample);
    else{
-    const prompt="Read this reference image only as a visual FORMAT TEMPLATE. Return a template skeleton with every natural-language word replaced by the exact token {W}. Preserve all decorative Unicode symbols, emojis, punctuation, separators, opening/closing markers, spaces, and line breaks in their exact positions. Do not include, transcribe, translate, paraphrase, or invent any original words. Do not explain the format. Return only the skeleton text using {W} placeholders.";
+    const prompt="Read this reference image only as a visual FORMAT TEMPLATE. Return a skeleton replacing each readable content word with {W:bold}, {W:italic}, or {W:plain}, matching the original Unicode lettering style where applicable. Preserve every decorative Unicode symbol, emoji, combining mark, punctuation, separator, opening/closing marker, space, and line break exactly in its original position. Do not copy any original content words. Do not remove or normalize decorative characters. Return only the skeleton.";
     template=String(await geminiText(req.controlUserId,prompt,imageBuffer,mime)||"").trim().slice(0,12000);
    }
-   if(!template||!template.includes("{W}"))throw new Error("Usable reference layout could not be extracted. Please choose a clearer reference.");
+   if(!template||!/\{W(?::(?:bold|italic|plain))?\}/.test(template))throw new Error("Usable reference layout could not be extracted. Please choose a clearer reference.");
    if(action==="text-reference"){cfg.aiReferenceTextSample=sample;cfg.aiReferenceTextTemplate=template;delete cfg.aiReferenceImageTemplate;delete cfg.aiReferenceImageFormat;delete cfg.aiReferenceImageTemplate;}
    else{cfg.aiReferenceImageTemplate=template;delete cfg.aiReferenceTextTemplate;delete cfg.aiReferenceTextSample;delete cfg.aiReferenceTextFormat;}
    cfg.aiReferenceFormat=template;
