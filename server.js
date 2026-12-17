@@ -731,8 +731,10 @@ async function analyzeTextReference(uid,sample){
  template+=source.slice(cursor);
  return template;
 }
-function styleReferenceWord(word,style){
+function styleReferenceWord(word,style,hasOuterBold=false,hasOuterStrike=false){
  const value=String(word||"");
+ // Outer WhatsApp markers style the complete message; never nest per-word markers inside them.
+ if(hasOuterBold||hasOuterStrike)return value;
  if(style==="strike")return "~"+value+"~";
  if(style==="bold"||style==="italic"){
   const upper=style==="bold"?0x1D400:0x1D434;
@@ -743,14 +745,17 @@ function styleReferenceWord(word,style){
    if(cp>=97&&cp<=122)return String.fromCodePoint(lower+cp-97);
    return ch;
   }).join("");
+  // Mathematical alphanumeric fonts exist for Latin letters, not Devanagari.
   if(latin!==value)return latin;
-  return (style==="bold"?"*":"_")+value+(style==="bold"?"*":"_");
+  return value;
  }
  return value;
 }
 function applyReferenceTemplate(content,template){
  const source=String(content||"").trim(),pattern=String(template||"");
  if(!source||!pattern||!/\{W(?::(?:bold|italic|plain|strike))?\}/.test(pattern))return source;
+ const hasOuterBold=/^\s*~?\*[^]*\*~?\s*$/.test(pattern);
+ const hasOuterStrike=/^\s*~\*[^]*\*~\s*$/.test(pattern);
  const words=source.match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu)||[];
  if(!words.length)return source;
  const slots=[...pattern.matchAll(/\{W(?::(bold|italic|plain|strike))?\}/g)];
@@ -759,7 +764,7 @@ function applyReferenceTemplate(content,template){
  let out="",cursor=0;
  for(let i=0;i<slots.length;i++){
   const token=slots[i],style=token[1]||"plain";
-  out+=pattern.slice(cursor,token.index)+assigned[i].map(w=>styleReferenceWord(w,style)).join(" ");
+  out+=pattern.slice(cursor,token.index)+assigned[i].map(w=>styleReferenceWord(w,style,hasOuterBold,hasOuterStrike)).join(" ");
   cursor=token.index+token[0].length;
  }
  return out+pattern.slice(cursor);
