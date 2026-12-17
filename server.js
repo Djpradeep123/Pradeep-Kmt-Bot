@@ -742,11 +742,8 @@ function applyReferenceTemplate(content,template){
  if(!words.length)return source;
  const slots=[...pattern.matchAll(/\{W(?::(bold|italic|plain|strike))?\}/g)];
  const assigned=Array.from({length:slots.length},()=>[]);
- // Keep a strict one-to-one relationship between the reference word slots and generated words.
- for(let i=0;i<words.length;i++){
-  if(i<slots.length)assigned[i].push(words[i]);
-  else assigned[slots.length-1].push(words[i]);
- }
+ // Distribute complete words across the available slots; never dump overflow into the final slot.
+ for(let i=0;i<words.length;i++)assigned[Math.min(slots.length-1,Math.floor(i*slots.length/Math.max(1,words.length)))].push(words[i]);
  let out="",cursor=0;
  for(let i=0;i<slots.length;i++){
   const token=slots[i],style=token[1]||"plain";
@@ -810,8 +807,7 @@ async function scheduledPost(uid,mode){
      'For other images, use selected content type: '+selectedTurn+'. Shayari must be original, emotionally deep, natural Hindi with poetic flow and a memorable second line, normally 2 lines; avoid generic phrases, forced metaphors and filler. Jokes need a believable conversational setup and a clear unexpected logical punchline, in 2 short lines; avoid stale templates and illogical punchlines. '+
      'Ignore decorative text, codes, usernames, phone numbers, dates and watermarks unless clearly part of the actual joke. Never invent details not visible. Use relevant emojis naturally within lines, normally after every 2–3 words for shayari/jokes; devotional captions use only suitable respectful devotional emojis. Return JSON only, without markdown or explanation.';
     let fullPrompt=aiPrompt;
-    const referenceWordCount=referenceFormat?([...referenceFormat.matchAll(/\{W(?::(?:bold|italic|plain|strike))?\}/g)].length):0;
-    if(referenceWordCount)fullPrompt+="\n\nCRITICAL REFERENCE RULE: Write EXACTLY "+referenceWordCount+" natural-language words total, counting Hindi and English words as individual words. Do not add any emoji, symbol, decorative Unicode, bullets, asterisks, underscores, tildes, URLs, signature, or formatting markers. Do not split or hyphenate words. Return only clean shayari/joke text inside the JSON caption. The saved reference will add all visual decoration. Keep every Hindi/English word correctly spelled and complete. This exact word count is mandatory.";
+    if(referenceFormat)fullPrompt+="\n\nREFERENCE CONTENT RULE: Write natural, complete and grammatically correct Hindi shayari/joke in Devanagari. Do not write Hindi words in Roman letters. Any genuine English word must remain a complete correctly spelled English word, separated by spaces; never join Latin and Devanagari letters into one word. Do not add emojis, decorative symbols, formatting markers, links or signature; the saved reference supplies those. Prioritize meaning, spelling and poetic flow over matching any word count.";
     if(moodInstruction)fullPrompt+="\n\nACTIVE USER POST MOOD / THEME: "+moodInstruction+". Apply naturally without changing detected image category or selected content type.";
     const generationStartedAt=Date.now();
     const generated=await geminiText(uid,fullPrompt,buf,mimeFrom(photo));
@@ -824,6 +820,13 @@ async function scheduledPost(uid,mode){
     const detectedCategory=String(parsed.category||"other").toLowerCase();
     caption=String(parsed.caption||"").trim();
     if(!caption)throw new Error("Gemini returned an empty caption; photo kept for retry.");
+    if(referenceFormat && (/[\\uFFFD]/u.test(caption)||/[\\p{Script=Latin}][\\p{Script=Devanagari}]|[\\p{Script=Devanagari}][\\p{Script=Latin}]/u.test(caption))){
+      termLog("WARN","Mixed-script or broken word detected in reference caption; requesting clean rewrite · user "+uid);
+      const repairPrompt="Rewrite this caption as natural, complete, grammatically correct Hindi shayari/joke in Devanagari. Never write Hindi in Roman letters. If an English word is genuinely needed, write it fully in correct Latin spelling with spaces around it. Never combine Latin and Devanagari letters in one word. No emoji, symbols, formatting, signature or link. Preserve meaning but fix every broken/mixed-script word. Return only the caption.\\n\\nCaption: "+caption;
+      const repaired=String(await geminiText(uid,repairPrompt,buf,mimeFrom(photo))||"").trim();
+      if(!repaired||/[\\uFFFD]/u.test(repaired)||/[\\p{Script=Latin}][\\p{Script=Devanagari}]|[\\p{Script=Devanagari}][\\p{Script=Latin}]/u.test(repaired))throw new Error("Caption में Hindi/English शब्द टूटे हुए हैं; गलत पोस्ट भेजने के बजाय इसे रोक दिया गया।");
+      caption=repaired;
+    }
     if(detectedCategory==="religious"){aiCaptionType="religious";aiAdvanceTurn=null;}
     else if(detectedCategory==="meme"){aiCaptionType="jokes";aiAdvanceTurn=null;}
     else{aiCaptionType=selectedTurn;aiAdvanceTurn=contentMode==="mix"?(selectedTurn==="shayari"?"jokes":"shayari"):null;}
