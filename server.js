@@ -1347,7 +1347,8 @@ app.post("/api/gallery/batch",express.json({limit:"72mb"}),async(req,res)=>{
     }
     const normalized=await normalizeWhatsAppImage(raw);
     const digest=crypto.createHash("sha256").update(normalized).digest("hex");
-    const person=await detectPersonInGalleryPhoto(uid,normalized);\n    prepared[index]={normalized,digest,person};
+    const person=await detectPersonInGalleryPhoto(uid,normalized);
+    prepared[index]={normalized,digest,person};
    }catch(e){prepared[index]={error:"This photo could not be processed."};}
   }
  }
