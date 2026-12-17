@@ -718,9 +718,6 @@ async function scheduledPost(uid,mode){
  if(mode==="manual"){
   chosenItem=choose(manualItems);if(!chosenItem)return;
   photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));caption=String(chosenItem.text||"").trim();
-  // Apply saved reference decorations locally; manual words are never sent to Gemini for formatting.
-  const manualTemplate=getActiveReferenceTemplate(readData(uid).settings?.autoPosting||{});
-  if(manualTemplate)caption=applyReferenceTemplate(caption,manualTemplate);
  }else{
   // Gemini-blocked photos are skipped only by AI and remain in the gallery for Manual Posting.
   const latestData=readData(uid);latestData.settings=latestData.settings||{};latestData.settings.autoPosting=latestData.settings.autoPosting||{};
@@ -742,7 +739,6 @@ async function scheduledPost(uid,mode){
     aiCaptionVerbatim=false;
     aiAdvanceTurn=null;
     const contentMode=["shayari","jokes","mix"].includes(postingCfg.aiContentMode)?postingCfg.aiContentMode:"mix";
-    const referenceFormat=getActiveReferenceTemplate(postingCfg);
     const moodInstruction=String(postingCfg.aiMoodTag||"").trim().slice(0,180);
     const selectedTurn=contentMode==="mix"?(postingCfg.aiCaptionTurn==="jokes"?"jokes":"shayari"):contentMode;
     const aiPrompt=
@@ -764,7 +760,7 @@ async function scheduledPost(uid,mode){
     const detectedCategory=String(parsed.category||"other").toLowerCase();
     caption=String(parsed.caption||"").trim();
     if(!caption)throw new Error("Gemini returned an empty caption; photo kept for retry.");
-    if(/[\\uFFFD]/u.test(caption)||/[\\p{Script=Latin}][\\p{Script=Devanagari}]|[\\p{Script=Devanagari}][\\p{Script=Latin}]/u.test(caption))){
+    if(/[\\uFFFD]/u.test(caption)||/[\\p{Script=Latin}][\\p{Script=Devanagari}]|[\\p{Script=Devanagari}][\\p{Script=Latin}]/u.test(caption)){
       termLog("WARN","Mixed-script or broken word detected in reference caption; requesting clean rewrite · user "+uid);
       const repairPrompt="Rewrite this caption as natural, complete, grammatically correct Hindi shayari/joke in Devanagari. Never write Hindi in Roman letters. If an English word is genuinely needed, write it fully in correct Latin spelling with spaces around it. Never combine Latin and Devanagari letters in one word. No emoji, symbols, formatting, signature or link. Preserve meaning but fix every broken/mixed-script word. Return only the caption.\\n\\nCaption: "+caption;
       const repaired=String(await geminiText(uid,repairPrompt,buf,mimeFrom(photo))||"").trim();
@@ -775,7 +771,7 @@ async function scheduledPost(uid,mode){
     else if(detectedCategory==="meme"){aiCaptionType="jokes";aiAdvanceTurn=null;}
     else{aiCaptionType=selectedTurn;aiAdvanceTurn=contentMode==="mix"?(selectedTurn==="shayari"?"jokes":"shayari"):null;}
     caption=String(caption).replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
-    if(!referenceFormat)caption=addEmojiAfterWordPairs(caption,aiCaptionType,moodInstruction);
+    caption=addEmojiAfterWordPairs(caption,aiCaptionType,moodInstruction);
     termLog("INFO","AI one-pass final caption ready · "+aiCaptionType+" · user "+uid);
 
 // Compare against the user's recent AI captions to reduce repetition.
