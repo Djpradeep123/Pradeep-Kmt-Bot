@@ -581,7 +581,7 @@ async function geminiText(uid,prompt,imageBuffer,mime,keyOverride){
 async function classifyGalleryPhoto(uid,imageBuffer){
  const prompt='Inspect this image. Return ONLY JSON: {"category":"religious|meme|other","exactText":""}. religious means clearly devotional or sacred content. meme means a joke, meme, cartoon, or humorous graphic. For meme images, copy all readable joke text exactly as printed, preserving language, spelling, punctuation and line order. Do not translate, correct, shorten or invent text. If no readable joke text exists, exactText must be empty. For other images use category other. When uncertain use other.';
  try{
-  const raw=await geminiText(uid,prompt,imageBuffer,"image/jpeg");
+  const raw=await geminiText(uid,prompt,imageBuffer,mime);
   const match=raw.match(/\{[\s\S]*\}/),parsed=JSON.parse(match?match[0]:raw);
   const category=String(parsed.category||"other").toLowerCase();
   return {
@@ -594,7 +594,7 @@ async function classifyGalleryPhoto(uid,imageBuffer){
  }
 }
 
-async function detectPersonInGalleryPhoto(uid,imageBuffer){
+async function detectPersonInGalleryPhoto(uid,imageBuffer,mime="image/jpeg"){
  const prompt='Check whether at least one human person is visibly present in this image. A person may be shown fully or partially, close-up or in the background. Do not count statues, mannequins, dolls, toys, animals, silhouettes with no clear human form, or ordinary objects as a person. If a real person is clearly visible, return ONLY JSON {"person":true}. If no person is visible, return ONLY JSON {"person":false}. If the image is unclear or you cannot confidently decide, return ONLY JSON {"person":null}.';
  try{
   const raw=await geminiText(uid,prompt,imageBuffer,"image/jpeg");
@@ -907,7 +907,7 @@ async function normalizeWhatsAppImage(input){
  if(!buffer?.length)throw new Error("Could not normalize photo for WhatsApp.");
  return buffer;
 }
-function mimeFrom(name){return "image/jpeg";}
+function mimeFrom(name){const ext=String(name||"").toLowerCase().split(".").pop();return ext==="png"?"image/png":ext==="webp"?"image/webp":"image/jpeg";}
 function resetScheduler(uid,runImmediately=false){
  const generation=(schedulerGeneration.get(uid)||0)+1;
  schedulerGeneration.set(uid,generation);
@@ -1345,10 +1345,17 @@ app.post("/api/gallery/batch",express.json({limit:"72mb"}),async(req,res)=>{
     if(!raw.length||raw.length>8*1024*1024){
      prepared[index]={error:"Photo must be under 8 MB."};continue;
     }
-    const normalized=await normalizeWhatsAppImage(raw);
+    let normalized=raw,storedMime=mime,person=null;
+    try{
+     normalized=await normalizeWhatsAppImage(raw);
+     storedMime="image/jpeg";
+    }catch(normalizeError){
+     // Keep valid source images even if this device cannot normalize them.
+     termLog("WARN","Gallery normalization fallback · "+uid+" · "+normalizeError.message);
+    }
     const digest=crypto.createHash("sha256").update(normalized).digest("hex");
-    const person=await detectPersonInGalleryPhoto(uid,normalized);
-    prepared[index]={normalized,digest,person};
+    person=await detectPersonInGalleryPhoto(uid,normalized,storedMime);
+    prepared[index]={normalized,digest,person,storedMime};
    }catch(e){prepared[index]={error:"This photo could not be processed."};}
   }
  }
@@ -1360,7 +1367,8 @@ app.post("/api/gallery/batch",express.json({limit:"72mb"}),async(req,res)=>{
   if(item.person===false){noPerson++;results[index]={ok:false,noPerson:true,error:"No person detected."};continue;}
   if(item.person===null)unchecked++;
   if(knownHashes.has(item.digest)){results[index]={ok:true,duplicate:true,person:item.person};continue;}
-  const name=crypto.randomUUID()+".jpg";
+  const ext=item.storedMime==="image/png"?"png":item.storedMime==="image/webp"?"webp":"jpg";
+  const name=crypto.randomUUID()+"."+ext;
   fs.writeFileSync(path.join(dir,name),item.normalized,{flag:"wx"});
   knownHashes.add(item.digest);
   data.settings.photoCategories[name]="other";
