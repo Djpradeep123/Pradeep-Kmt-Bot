@@ -839,7 +839,7 @@ ${caption}`;
  }
  if(!caption.trim()){stopPostingMode(uid,mode,"Posting caption is empty. Fix the content/API issue and start this mode again from Dashboard.");return;}
  const postFormat=getSharedPostFormat();
- if(postFormat&&!aiCaptionVerbatim&&!(mode==="ai"&&String(cfg.aiReferenceFormat||"").trim()))caption=applySelfChatFormat(caption,postFormat);
+ if(postFormat&&!aiCaptionVerbatim)caption=applySelfChatFormat(caption,postFormat);
  const wm=data.settings?.watermarkEnabled===false?"":String(data.settings?.watermark||"Pradeep kmt");
  if(wm&&!aiCaptionVerbatim)caption=caption+"\n\n"+wm;
  let participating={};
@@ -1432,7 +1432,7 @@ app.post("/api/ai/photo-content",async(req,res)=>{
    }
    const format=String(await geminiText(req.controlUserId,prompt,imageBuffer,mime)||"").trim().slice(0,3000);
    if(!format)throw new Error("Gemini could not read a usable format reference.");
-   if(action==="text-reference")cfg.aiReferenceTextFormat=format;else cfg.aiReferenceImageFormat=format;cfg.aiReferenceFormat=[cfg.aiReferenceTextFormat,cfg.aiReferenceImageFormat].filter(Boolean).join("\\n\\n");writeData(req.controlUserId,d);
+   if(action==="text-reference")cfg.aiReferenceTextFormat=format;else cfg.aiReferenceImageFormat=format;cfg.aiReferenceFormat=[cfg.aiReferenceTextFormat,cfg.aiReferenceImageFormat].map(x=>String(x||"").trim()).filter(Boolean).join("\n\n");writeData(req.controlUserId,d);
    return res.json({ok:true,message:"New reference saved. The previous reference was replaced."});
   }
   if(action==="clear-text-reference"){delete cfg.aiReferenceTextFormat;cfg.aiReferenceFormat=[cfg.aiReferenceTextFormat,cfg.aiReferenceImageFormat].filter(Boolean).join("\\n\\n");writeData(req.controlUserId,d);return res.json({ok:true,message:"Text reference cleared."});}
@@ -1959,7 +1959,7 @@ if(action.startsWith("ai:mode:")) {
 } else if(action==="ai:reference:clear") {
   const d=readData(uid);d.settings=d.settings||{};
   const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
-  delete cfg.aiReferenceFormat;
+  delete cfg.aiReferenceTextFormat;delete cfg.aiReferenceImageFormat;delete cfg.aiReferenceFormat;
   writeData(uid,d);
   page="ai-content";
 }
@@ -2103,6 +2103,7 @@ if(pendingReference) {
    if(!formatInstructions)throw new Error("Reference Format समझ नहीं आया। दूसरा उदाहरण भेजें।");
    const d=readData(owner.id);d.settings=d.settings||{};
    const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
+   delete cfg.aiReferenceTextFormat;delete cfg.aiReferenceImageFormat;
    cfg.aiReferenceFormat=formatInstructions;
    writeData(owner.id,d);
    telegramPendingAiReference.delete(String(msg.chat.id));
