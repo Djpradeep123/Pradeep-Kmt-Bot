@@ -708,27 +708,9 @@ function buildReferenceTemplate(sample){
  return String(sample||"").replace(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu,word=>"{W:"+getUnicodeWordStyle(word)+"}");
 }
 async function analyzeTextReference(uid,sample){
- const source=String(sample||"");
- const prompt="Analyze this exact reference text as a FORMAT TEMPLATE. Identify only meaningful natural-language content words that should be replaced by new shayari words. Do NOT classify decorative Unicode characters, ornamental alphabets, emojis, emoji modifiers, variation selectors, combining marks used as decoration, symbols, separators, punctuation, or layout characters as replaceable words. Preserve the source exactly. Return ONLY JSON in this schema: {\"words\":[{\"start\":0,\"end\":4,\"style\":\"plain\"}]}. start and end are zero-based JavaScript UTF-16 string offsets into the supplied text; end is exclusive. Each span must cover exactly one complete replaceable word and nothing else. style must be plain, bold, or italic based on the original word's Unicode lettering. Include all meaningful content words in reading order. Never return rewritten text. If uncertain whether a letter-like sequence is decoration or language, treat it as decoration. TEXT:\n"+source;
- const raw=await geminiText(uid,prompt,null,null,null,4000);
- const match=raw.match(/\{[\s\S]*\}/);
- if(!match)throw new Error("Gemini could not analyze the new reference. Please try saving it again.");
- const parsed=JSON.parse(match[0]),items=Array.isArray(parsed.words)?parsed.words:[];
- const spans=[];
- for(const item of items){
-  const start=Number(item.start),end=Number(item.end),style=["plain","bold","italic"].includes(item.style)?item.style:"plain";
-  if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<=start||end>source.length)continue;
-  const word=source.slice(start,end);
-  if(!/[\p{L}\p{N}]/u.test(word)||/[\s\p{P}]/u.test(word))continue;
-  spans.push({start,end,style});
- }
- spans.sort((a,b)=>a.start-b.start);
- const clean=[];let last=0;
- for(const span of spans){if(span.start<last)continue;clean.push(span);last=span.end;}
- if(!clean.length)throw new Error("No replaceable content words were detected in this reference.");
- let template="",cursor=0;
- for(const span of clean){template+=source.slice(cursor,span.start)+"{W:"+span.style+"}";cursor=span.end;}
- template+=source.slice(cursor);
+ // Text references are parsed locally so Unicode decoration and spacing remain exact.
+ const template=buildReferenceTemplate(String(sample||""));
+ if(!/\{W:(?:bold|italic|plain)\}/.test(template))throw new Error("Reference में बदलने योग्य शब्द नहीं मिले।");
  return template;
 }
 function styleReferenceWord(word,style,hasOuterBold=false,hasOuterStrike=false){
@@ -760,7 +742,11 @@ function applyReferenceTemplate(content,template){
  if(!words.length)return source;
  const slots=[...pattern.matchAll(/\{W(?::(bold|italic|plain|strike))?\}/g)];
  const assigned=Array.from({length:slots.length},()=>[]);
- for(let i=0;i<words.length;i++)assigned[Math.min(slots.length-1,Math.floor(i*slots.length/words.length))].push(words[i]);
+ // Keep a strict one-to-one relationship between the reference word slots and generated words.
+ for(let i=0;i<words.length;i++){
+  if(i<slots.length)assigned[i].push(words[i]);
+  else assigned[slots.length-1].push(words[i]);
+ }
  let out="",cursor=0;
  for(let i=0;i<slots.length;i++){
   const token=slots[i],style=token[1]||"plain";
@@ -824,7 +810,7 @@ async function scheduledPost(uid,mode){
      'For other images, use selected content type: '+selectedTurn+'. Shayari must be original, emotionally deep, natural Hindi with poetic flow and a memorable second line, normally 2 lines; avoid generic phrases, forced metaphors and filler. Jokes need a believable conversational setup and a clear unexpected logical punchline, in 2 short lines; avoid stale templates and illogical punchlines. '+
      'Ignore decorative text, codes, usernames, phone numbers, dates and watermarks unless clearly part of the actual joke. Never invent details not visible. Use relevant emojis naturally within lines, normally after every 2–3 words for shayari/jokes; devotional captions use only suitable respectful devotional emojis. Return JSON only, without markdown or explanation.';
     let fullPrompt=aiPrompt;
-    if(moodInstruction)fullPrompt+="\n\nACTIVE USER POST MOOD / THEME: "+moodInstruction+". Apply naturally without changing detected image category or selected content type.";
+    if(referenceFormat)fullPrompt+="\n\nSTRICT REFERENCE WORD COUNT: Generate exactly "+([...referenceFormat.matchAll(/\\{W(?::(?:bold|italic|plain|strike))?\\}/g)].length)+" replaceable natural-language words in Hindi or the language used by the reference. Do NOT add emojis, symbols, decorative marks, formatting markers, links or signature. The saved reference supplies all decoration. Keep the wording natural and meaningful.";\n    if(moodInstruction)fullPrompt+="\n\nACTIVE USER POST MOOD / THEME: "+moodInstruction+". Apply naturally without changing detected image category or selected content type.";
     const generationStartedAt=Date.now();
     const generated=await geminiText(uid,fullPrompt,buf,mimeFrom(photo));
     termLog("INFO","AI timing · one-pass image analysis + final caption "+((Date.now()-generationStartedAt)/1000).toFixed(2)+"s · user "+uid);
