@@ -2140,36 +2140,17 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
 <section id="aiPhotoContentSection" class="card">
  <div class="eyebrow">AI CREATION WORKSPACE</div>
  <h2>🎨 AI Photo Content</h2>
- <p class="muted small">Configure the content style used by AI Posting. This is separate from Photo Studio.</p>
+ <p class="muted small">Choose only the type of content AI creates for photos.</p>
  <div class="card" id="aiPhotoContentCard">
- <h3>🎨 AI Photo Content</h3>
- <p class="muted small">Choose what AI creates for photos used in AI Posting. The selected gallery photo remains the main inspiration.</p>
- <label class="small" for="aiPhotoContentMode">Content mode</label>
- <select id="aiPhotoContentMode" class="input">
-  <option value="shayari">🌹 Only Shayari</option>
-  <option value="jokes">😂 Only Jokes</option>
-  <option value="mix">🌹😂 Mix Mode</option>
- </select>
- <button class="btn primary" type="button" onclick="saveAiPhotoContentMode()">Save Content Mode</button>
- <div class="card">
-  <h4>Text Format Reference</h4>
-  <p class="muted small">Paste an example. AI learns only its line structure, spacing and emoji placement—not its words or ideas.</p>
-  <textarea id="aiPhotoTextReference" rows="4" maxlength="12000" placeholder="Paste a sample Shayari or Joke…"></textarea>
-  <button class="btn primary" type="button" onclick="saveAiPhotoTextReference()">Save Text Reference</button>
-  <button class="btn danger" type="button" onclick="clearAiPhotoTextReference()">Clear Text Reference</button>
+  <label class="small" for="aiPhotoContentMode">Content mode</label>
+  <select id="aiPhotoContentMode" class="input">
+   <option value="shayari">🌹 Only Shayari</option>
+   <option value="jokes">😂 Only Jokes</option>
+   <option value="mix">🌹😂 Mix Mode</option>
+  </select>
+  <button class="btn primary" type="button" onclick="saveAiPhotoContentMode()">Save Content Mode</button>
+  <p id="aiPhotoContentStatus" class="muted small" aria-live="polite">Loading settings…</p>
  </div>
- <div class="card">
-  <h4>Screenshot / Image Reference</h4>
-  <p class="muted small">Choose a screenshot so AI can learn its writing format only.</p>
-  <input id="aiPhotoImageReference" type="file" accept="image/jpeg,image/png,image/webp">
-  <button class="btn primary" type="button" onclick="saveAiPhotoImageReference()">Save Image Reference</button>
-  <button class="btn danger" type="button" onclick="clearAiPhotoImageReference()">Clear Image Reference</button>
- </div>
- <div class="row">
-  <button class="btn danger" type="button" onclick="clearAiPhotoReference()">Clear Reference</button>
-  <span id="aiPhotoReferenceStatus" class="muted small">Loading settings…</span>
- </div>
-</div>
 </section>
 
 <section id="automation" class="card"><div class="eyebrow">AUTOMATION WORKSPACE</div><h2>Auto Posting & Auto Reply</h2><p class="muted small">Posting and reply groups are controlled separately.</p><div class="card posting-groups-card"><h3>LIVE POSTING GROUPS</h3><p class="small muted">Selected groups receive the next manual or AI post.</p><div id="postGroups" class="checks"></div></div><div class="card reply-groups-card"><h3>AUTO REPLY / COMMENTS</h3><label><input type="checkbox" id="autoReplyEnabled"> Enable Auto Reply</label><p class="small muted">Replies to eligible posts in selected groups.</p><div id="replyGroups" class="checks"></div><label class="small">COMMENTS (ONE PER LINE)</label><textarea id="commentsInput" rows="4" oninput="previewCommentsImport()">Wow&#10;Super&#10;Nyc</textarea><div class="row"><button class="btn danger" id="clearCommentsBtn" type="button" onclick="clearOldComments()">Clear Old Comments</button></div><p id="commentImportStats" class="muted small">Detected: 3 · Ready: 3 · Duplicates: 0 · Rejected: 0</p></div><div id="postingStatusCompat" class="visually-hidden" aria-hidden="true"><span id="manualPostStatus">Stopped</span><span id="aiPostStatus">Stopped</span></div><p id="automationMessage" class="muted small" aria-live="polite"></p></section>
@@ -2430,45 +2411,19 @@ function saveReplyGroupsLive(){
 }
 
 async function loadAiPhotoContentSettings(){
+ const status=$("aiPhotoContentStatus");
  try{
   const d=await api("/settings"),cfg=d.autoPosting||{};
   $("aiPhotoContentMode").value=["shayari","jokes","mix"].includes(cfg.aiContentMode)?cfg.aiContentMode:"mix";
-  $("aiPhotoReferenceStatus").textContent=cfg.aiReferenceFormat?"Reference saved ✓":"No reference saved";
- }catch(e){$("aiPhotoReferenceStatus").textContent=e.message;}
+  status.textContent="Choose Only Shayari, Only Jokes or Mix Mode.";
+ }catch(e){status.textContent=e.message;}
 }
 async function saveAiPhotoContentMode(){
- const mode=$("aiPhotoContentMode").value;
- try{await api("/ai/photo-content",{method:"POST",body:JSON.stringify({action:"mode",mode})});$("aiPhotoReferenceStatus").textContent="Content mode saved ✓";}
- catch(e){$("aiPhotoReferenceStatus").textContent=e.message;}
-}
-async function saveAiPhotoTextReference(){
- const sample=$("aiPhotoTextReference").value.trim();if(!sample){$("aiPhotoReferenceStatus").textContent="Paste a text example first.";return;}
- try{const d=await api("/ai/photo-content",{method:"POST",body:JSON.stringify({action:"text-reference",sample})});$("aiPhotoTextReference").value="";$("aiPhotoReferenceStatus").textContent=d.message||"Text reference saved ✓";}
- catch(e){$("aiPhotoReferenceStatus").textContent=e.message;}
-}
-async function saveAiPhotoImageReference(){
- const file=$("aiPhotoImageReference").files?.[0];if(!file){$("aiPhotoReferenceStatus").textContent="Choose an image first.";return;}
- if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>8*1024*1024){$("aiPhotoReferenceStatus").textContent="Use JPG, PNG or WEBP up to 8 MB.";return;}
+ const mode=$("aiPhotoContentMode").value,status=$("aiPhotoContentStatus");
  try{
-  const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error("Could not read image."));r.readAsDataURL(file);});
-  const d=await api("/ai/photo-content",{method:"POST",body:JSON.stringify({action:"image-reference",data})});
-  $("aiPhotoImageReference").value="";$("aiPhotoReferenceStatus").textContent=d.message||"Image reference saved ✓";
- }catch(e){$("aiPhotoReferenceStatus").textContent=e.message;}
-}
-async function clearAiPhotoTextReference(){
- if(!confirm("Clear only the saved Text Format Reference?"))return;
- try{await api("/ai/photo-content",{method:"POST",body:JSON.stringify({action:"clear-text-reference"})});$("aiPhotoTextReference").value="";$("aiPhotoReferenceStatus").textContent="Text reference cleared.";}
- catch(e){$("aiPhotoReferenceStatus").textContent=e.message;}
-}
-async function clearAiPhotoImageReference(){
- if(!confirm("Clear only the saved Screenshot / Image Reference?"))return;
- try{await api("/ai/photo-content",{method:"POST",body:JSON.stringify({action:"clear-image-reference"})});$("aiPhotoImageReference").value="";$("aiPhotoReferenceStatus").textContent="Image reference cleared.";}
- catch(e){$("aiPhotoReferenceStatus").textContent=e.message;}
-}
-async function clearAiPhotoReference(){
- if(!confirm("Clear ALL saved AI Photo Content references?"))return;
- try{await api("/ai/photo-content",{method:"POST",body:JSON.stringify({action:"clear-reference"})});$("aiPhotoTextReference").value="";$("aiPhotoImageReference").value="";$("aiPhotoReferenceStatus").textContent="All references cleared.";}
- catch(e){$("aiPhotoReferenceStatus").textContent=e.message;}
+  await api("/ai/photo-content",{method:"POST",body:JSON.stringify({action:"mode",mode})});
+  status.textContent="Content mode saved. Old reference settings have been cleared.";
+ }catch(e){status.textContent=e.message;}
 }
 async function saveAiMood(){
  const input=$("aiMoodInput"),status=$("aiMoodStatus"),btn=$("saveAiMoodBtn"),mood=String(input.value||"").trim();
