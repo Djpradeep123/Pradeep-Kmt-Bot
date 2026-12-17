@@ -2282,8 +2282,8 @@ async function uploadGallery(source){
  const update=(done,status)=>{const pct=Math.round(done/valid.length*100);if($("galleryPercent"))$("galleryPercent").textContent=pct+"%";if($("galleryProgressBar"))$("galleryProgressBar").style.width=pct+"%";if($("galleryTotal"))$("galleryTotal").textContent=valid.length;if($("galleryUploaded"))$("galleryUploaded").textContent=done;if($("galleryProgressStatus"))$("galleryProgressStatus").textContent=status;};
  let added=0,duplicates=0,rejected=tooLarge,processed=0;update(0,"फोटो ऑप्टिमाइज़ हो रही हैं…");
  try{
-  for(let start=0;start<valid.length;start+=8){
-   const batch=valid.slice(start,start+8);
+  for(let start=0;start<valid.length;start+=32){
+   const batch=valid.slice(start,start+32);
    const prepared=await Promise.all(batch.map(async file=>{try{return await prepareFastPhoto(file);}catch{return null;}}));
    const ready=prepared.filter(Boolean);rejected+=prepared.length-ready.length;
    if(ready.length){const d=await api("/gallery/batch",{method:"POST",body:JSON.stringify({photos:ready})});added+=Number(d.added||0);duplicates+=Number(d.duplicates||0);rejected+=(d.results||[]).filter(x=>!x.ok).length;}
