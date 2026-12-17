@@ -730,8 +730,8 @@ async function scheduledPost(uid,mode){
   const selectedTurn=contentMode==="mix"?(cfg.aiCaptionTurn==="jokes"?"jokes":"shayari"):contentMode;
   aiCaptionType=selectedTurn;
   aiAdvanceTurn=contentMode==="mix"?(selectedTurn==="shayari"?"jokes":"shayari"):null;
-  const writingBrief=selectedTurn==="jokes"?"Write one genuinely funny, original Hindi joke with a natural conversational setup and a clever, logical punchline. Avoid forced humour, random nonsense, stale forwards and predictable templates.":"Write original, high-quality Hindi shayari with emotional depth, natural flow, meaningful imagery and a memorable thought. Avoid generic AI phrases, forced rhymes, empty heavy words and recycled clichés.";
-  let fullPrompt="You are an excellent Hindi writer. Create fresh, polished, human-sounding content from the selected writing category and theme only. "+writingBrief+" Use natural Devanagari Hindi, correct grammar and complete words. Do not refer to, describe, interpret, inspect or infer anything from any photo or image. The photo is only an unrelated attachment for the WhatsApp post. Do not mention an image. Keep it concise but meaningful (normally 2 to 4 lines). No heading, explanation, numbering or labels. Use emojis sparingly and only where they genuinely fit. Return only the finished content.";
+  const writingBrief=selectedTurn==="jokes"?"Write one genuinely funny, original Hindi joke in 2 or 3 short lines: a clear natural setup followed by a clever, logical punchline. It must make sense and feel like everyday human humour. Avoid forced humour, random nonsense, stale forwards and predictable templates.":"Write original, high-quality Hindi shayari in EXACTLY TWO lines (two non-empty lines only). Both lines must form one complete thought with emotional depth, natural flow, meaningful imagery and a memorable ending. Avoid generic AI phrases, forced rhymes, empty heavy words and recycled clichés."
+  let fullPrompt="You are an excellent Hindi writer. Create fresh, polished, human-sounding content from the selected writing category and theme only. "+writingBrief+" Use natural Devanagari Hindi, correct grammar and complete words. Do not refer to, describe, interpret, inspect or infer anything from any photo or image. The photo is only an unrelated attachment for the WhatsApp post. Do not mention an image. Follow the exact line count required above. No heading, explanation, numbering or labels. Do not use emojis or decorative symbols. Return only the finished content.";
   if(moodInstruction)fullPrompt+="\n\nUSER MOOD / THEME: "+moodInstruction+". Fit this theme naturally without sacrificing quality.";
   const generationStartedAt=Date.now();
   const generated=await geminiText(uid,fullPrompt,null,null);
@@ -740,15 +740,15 @@ async function scheduledPost(uid,mode){
   if(!caption)throw new Error("Gemini returned empty AI content; photo kept for retry.");
   if(caption.includes("\uFFFD"))throw new Error("AI content has invalid text; photo kept for retry.");
   caption=caption.replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
-  caption=addEmojiAfterWordPairs(caption,aiCaptionType,moodInstruction);
+  caption=caption.replace(/[ \t]+\n/g,"\n").trim();
   const historyData=readData(uid);
   const history=Array.isArray(historyData.settings?.autoPosting?.aiCaptionHistory)?historyData.settings.autoPosting.aiCaptionHistory:[];
   const norm=value=>String(value||"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
   const currentKey=norm(caption);
   const repeated=history.some(item=>{const oldKey=norm(item);if(!oldKey||!currentKey)return false;if(oldKey===currentKey)return true;const a=new Set(oldKey.split(/\s+/)),b=new Set(currentKey.split(/\s+/));let common=0;for(const word of a)if(b.has(word))common++;return common/Math.max(a.size,b.size)>=0.82;});
   if(repeated){
-   const retryPrompt="Create a completely fresh, original Hindi "+(selectedTurn==="jokes"?"joke":"shayari")+". Do not reuse wording, setup, punchline, metaphor or central idea from recent examples. "+writingBrief+" Theme: "+(moodInstruction||"natural and expressive")+". Return only the finished content.\n\nAvoid these recent examples:\n"+history.slice(-12).join("\n---\n")+"\n\nReplace this repeated content:\n"+caption;
-   try{const alternate=String(await geminiText(uid,retryPrompt,null,null)||"").trim();if(alternate)caption=addEmojiAfterWordPairs(alternate,aiCaptionType,moodInstruction);}catch(e){termLog("WARN","Fresh text-only retry unavailable; keeping first caption · "+e.message);}
+   const retryPrompt="Create a completely fresh, original Hindi "+(selectedTurn==="jokes"?"joke":"shayari")+". Do not reuse wording, setup, punchline, metaphor or central idea from recent examples. "+writingBrief+" Theme: "+(moodInstruction||"natural and expressive")+". Do not use emojis. Return only the finished content.\n\nAvoid these recent examples:\n"+history.slice(-12).join("\n---\n")+"\n\nReplace this repeated content:\n"+caption;
+   try{const alternate=String(await geminiText(uid,retryPrompt,null,null)||"").trim();if(alternate)caption=alternate.replace(/[ \t]+\n/g,"\n").trim();}catch(e){termLog("WARN","Fresh text-only retry unavailable; keeping first caption · "+e.message);}
   }
   termLog("INFO","AI original text ready · "+aiCaptionType+" · photo not analyzed · user "+uid);
  }
