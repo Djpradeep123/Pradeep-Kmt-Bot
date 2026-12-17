@@ -229,13 +229,26 @@ function applySelfChatFormat(text,mode){
  if(mode==="H")return lines.map(line=>line.trim()? formatImportantWords(line.trim()) : "").join("\n");
  return value;
 }
-function addEmojiAfterWordPairs(text,kind="shayari"){
- const palettes={
+function addEmojiAfterWordPairs(text,kind="shayari",mood=""){
+ const base={
   shayari:["❤️","🥀","🌹","💞","✨","🌙","🦋","🤍","🌸","💖","🌷","💕","💫","🫶"],
   jokes:["😂","🤣","😜","🤭","😆","🙈","😹","😅","😁","🤪","🎭","😝"],
   religious:["🙏","🪔","🌺","✨","🌼","🕉️","🌸","💐","🛕"]
  };
- const palette=palettes[kind]||palettes.shayari;
+ const m=String(mood||"").toLowerCase();
+ let moodPalette=null;
+ if(/love|romance|romantic|मोहब्बत|प्यार|प्रेम/.test(m)){
+  moodPalette=kind==="jokes"?["😂","🥰","😉","🤣","❤️","😜","💘","🤭"]:["❤️","🥰","🌹","💞","🫶","✨","💖","😉","💕","🌷"];
+ }else if(/sad| दुख|दर्द|उदास|गम|विरह|breakup|heart.?break/.test(m)){
+  moodPalette=kind==="jokes"?["😅","🙃","🤭","😂"]:["🥀","💔","😔","🌧️","🖤","✨","🌙","🤍"];
+ }else if(/attitude|swag|royal|bold|dabangg/.test(m)){
+  moodPalette=kind==="jokes"?["😎","😂","😏","🤣"]:["😎","🔥","👑","✨","⚡","🖤"];
+ }else if(/motivat|inspir|success|मेहनत|हौसला|जीत/.test(m)){
+  moodPalette=kind==="jokes"?["😄","😂","💪","😜"]:["💪","🔥","🌟","✨","🚀","🏆"];
+ }else if(/fun|comedy|funny|मस्ती|हंसी|खुशी|happy|joy/.test(m)){
+  moodPalette=kind==="jokes"?["😂","🤣","😜","🤭","😆","🙈"]:["😄","😉","✨","🌸","💛","🦋","🥰"];
+ }
+ const palette=kind==="religious"?base.religious:(moodPalette||base[kind]||base.shayari);
  let pair=0;
  return String(text||"").split("\n").map(line=>{
   const words=line.trim().split(/\s+/).filter(Boolean);
@@ -243,10 +256,7 @@ function addEmojiAfterWordPairs(text,kind="shayari"){
   const out=[];
   for(let i=0;i<words.length;i++){
    out.push(words[i]);
-   if(i%2===1||i===words.length-1){
-    out.push(palette[pair%palette.length]);
-    pair++;
-   }
+   if(i%2===1||i===words.length-1){out.push(palette[pair%palette.length]);pair++;}
   }
   return out.join(" ");
  }).join("\n");
@@ -840,7 +850,7 @@ async function scheduledPost(uid,mode){
 
     if(isRepeated){
       termLog("WARN","Similar recent AI caption detected; requesting a fresh version · "+aiCaptionType);
-      const uniquePrompt=`Write a fresh, genuinely high-quality version in the same content category. Do not reuse recent wording or ideas. For shayari, write real concise Hindi poetry with rhythm, emotional depth and a memorable second line; for jokes, use a believable setup and logical surprising punchline. The photo is only a subtle mood cue, not the whole subject. Follow the supplied format reference for line breaks, spacing and emoji placement only; never borrow its words or ideas. Return only the new original content.
+      const uniquePrompt=`Write a fresh, genuinely high-quality version in the same content category (${aiCaptionType}). Do not reuse recent wording or ideas. For shayari, write real concise Hindi poetry with rhythm, emotional depth and a memorable second line; for jokes, use a believable setup and logical surprising punchline. The photo is only a subtle mood cue, not the whole subject. The user's active mood/theme is "${moodInstruction}". Follow that mood clearly in the actual writing and emotional tone without changing the content category. Use emojis that fit BOTH the selected mood and the content category, placed naturally within the lines. Follow the supplied format reference for line breaks, spacing and emoji placement only; never borrow its words or ideas. Return only the new original content.
 
 Recent captions to avoid:
 ${history.slice(-12).join("\n---\n")}
@@ -856,7 +866,7 @@ ${caption}`;
     }
 
     // Apply the requested category-specific emoji after every two words.
-    if(!referenceFormat){caption=String(caption).replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();caption=addEmojiAfterWordPairs(caption,aiCaptionType);}
+    if(!referenceFormat){caption=String(caption).replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();caption=addEmojiAfterWordPairs(caption,aiCaptionType,moodInstruction);}
     termLog("INFO","AI caption quality-reviewed, checked for repetition and natural category-matched emojis · "+aiCaptionType+" · user "+uid);
     break;
    }catch(e){
