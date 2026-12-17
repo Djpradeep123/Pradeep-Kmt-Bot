@@ -752,7 +752,6 @@ async function scheduledPost(uid,mode){
      'For other images, use selected content type: '+selectedTurn+'. Shayari must be original, emotionally deep, natural Hindi with poetic flow and a memorable second line, normally 2 lines; avoid generic phrases, forced metaphors and filler. Jokes need a believable conversational setup and a clear unexpected logical punchline, in 2 short lines; avoid stale templates and illogical punchlines. '+
      'Ignore decorative text, codes, usernames, phone numbers, dates and watermarks unless clearly part of the actual joke. Never invent details not visible. Use relevant emojis naturally within lines, normally after every 2–3 words for shayari/jokes; devotional captions use only suitable respectful devotional emojis. Return JSON only, without markdown or explanation.';
     let fullPrompt=aiPrompt;
-    if(referenceFormat)fullPrompt+="\n\nREFERENCE IS FORMAT-ONLY: The saved reference is used only AFTER you finish writing, as a visual layout template. It is NOT a writing sample, topic, theme, mood, vocabulary source, meaning guide, or word-count target. Do not copy, quote, paraphrase, imitate, or reuse any words or ideas from it. Independently create completely new, high-quality shayari/joke based on the selected content type, visible image context, and user mood only. Use your own natural line lengths and wording. Keep Hindi words complete and correctly spelled in Devanagari. Keep any genuine English words complete and correctly spelled in Latin script; never mix scripts within a word. Return only clean caption text in the JSON field—no emojis, symbols, decorative Unicode, formatting markers, links, or signature. The bot will apply the saved visual format afterward. Never sacrifice meaning, grammar, originality, or natural flow to fit the reference.";
     if(moodInstruction)fullPrompt+="\n\nACTIVE USER POST MOOD / THEME: "+moodInstruction+". Apply naturally without changing detected image category or selected content type.";
     const generationStartedAt=Date.now();
     const generated=await geminiText(uid,fullPrompt,buf,mimeFrom(photo));
@@ -1472,7 +1471,6 @@ async function restoreSavedSessions(skipUid=""){
 const telegramOffset = { value: 0 };
 const telegramImportModes = new Map();
 const telegramPendingGeminiKeys = new Map();
-const telegramPendingAiReference = new Map();
 const telegramPhotoAlbums = new Map();
 let telegramPolling = false;
 
