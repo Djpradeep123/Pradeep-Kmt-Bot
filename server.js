@@ -795,7 +795,13 @@ async function scheduledPost(uid,mode){
 
     if(isRepeated){
       termLog("WARN","Similar recent AI caption detected; requesting a fresh version · "+aiCaptionType);
-      const uniquePrompt="Write a fresh, genuinely high-quality version in the same content category. Do not reuse recent wording or ideas. For shayari, write real concise Hindi poetry with rhythm, emotional depth and a memorable second line; for jokes, use a believable setup and logical surprising punchline. The photo is only a subtle mood cue, not the whole subject. Follow the supplied format reference for line breaks, spacing and emoji placement only; never borrow its words or ideas. Return only the new original content."\\n\\nRecent captions to avoid:\\n"+history.slice(-12).join("\\n---\\n")+"\\n\\nCaption to replace:\\n"+caption;
+      const uniquePrompt=`Write a fresh, genuinely high-quality version in the same content category. Do not reuse recent wording or ideas. For shayari, write real concise Hindi poetry with rhythm, emotional depth and a memorable second line; for jokes, use a believable setup and logical surprising punchline. The photo is only a subtle mood cue, not the whole subject. Follow the supplied format reference for line breaks, spacing and emoji placement only; never borrow its words or ideas. Return only the new original content.
+
+Recent captions to avoid:
+${history.slice(-12).join("\n---\n")}
+
+Caption to replace:
+${caption}`;
       try{
         const alternate=String(await geminiText(uid,uniquePrompt,buf,mimeFrom(photo))||"").trim();
         if(alternate)caption=alternate;
