@@ -394,7 +394,7 @@ function classifyImportedText(value){
  return "unclassified";
 }
 function normalizeImportedText(value){
- return String(value||"").normalize("NFKC").toLocaleLowerCase("hi-IN").replace(/[\\p{P}\\p{S}\\s_]+/gu,"").trim();
+ return String(value||"").normalize("NFKC").toLocaleLowerCase("hi-IN").replace(/[\p{P}\p{S}\s_]+/gu,"").trim();
 }
 function importedTextGrams(value){
  const out=new Set();for(let i=0;i<value.length-2;i++)out.add(value.slice(i,i+3));return out;
