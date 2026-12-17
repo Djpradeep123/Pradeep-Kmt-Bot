@@ -53,6 +53,7 @@ function logPostSkip(uid,mode,reason){
  termLog("INFO",mode.toUpperCase()+" posting waiting: "+signature+" · check Dashboard");
 }
 function clearPostSkip(uid,mode){postSkipNotices.delete(uid+":"+mode);}
+function isPostingModeEnabled(uid,mode){const cfg=readData(uid).settings?.autoPosting||{};return mode==="manual"?!!cfg.manualEnabled:!!cfg.aiEnabled;}
 function stopPostingMode(uid,mode,reason){
  const d=readData(uid);d.settings=d.settings||{};const cfg=d.settings.autoPosting=d.settings.autoPosting||{};
  const flag=mode==="manual"?"manualEnabled":"aiEnabled";const wasEnabled=!!cfg[flag];cfg[flag]=false;cfg.enabled=!!(cfg.manualEnabled||cfg.aiEnabled);
@@ -715,7 +716,7 @@ async function getParticipatingGroups(uid,sock){
 }
 async function scheduledPost(uid,mode){
  const data=readData(uid),cfg=data.settings?.autoPosting||{};
- if(mode==="manual"?!cfg.manualEnabled:!cfg.aiEnabled){logPostSkip(uid,mode,"posting is disabled");return;}
+ if(!isPostingModeEnabled(uid,mode)){logPostSkip(uid,mode,"posting is disabled");return;}
  const sock=sockets.get(uid);if(!sock?.user){logPostSkip(uid,mode,"WhatsApp is not connected");return;}
  const groups=[...new Set((Array.isArray(cfg.groupIds)?cfg.groupIds:[]).filter(x=>typeof x==="string"&&x.endsWith("@g.us")))];
  if(!groups.length){logPostSkip(uid,mode,"no Auto Posting Groups selected");return;}
@@ -899,6 +900,7 @@ ${caption}`;
    return;
   }
  }
+ if(!isPostingModeEnabled(uid,mode)){termLog("INFO",mode.toUpperCase()+" posting cancelled before delivery · user "+uid);return;}
  if(!caption.trim()){stopPostingMode(uid,mode,"Posting caption is empty. Fix the content/API issue and start this mode again from Dashboard.");return;}
  const postFormat=getSharedPostFormat();
  if(postFormat&&!aiCaptionVerbatim)caption=applySelfChatFormat(caption,postFormat);
@@ -915,6 +917,7 @@ ${caption}`;
  // Keep photos available until delivery succeeds; successful posts are deleted below.
  let sent=0,failed=groups.length-eligible.length;
  for(const groupId of eligible){
+  if(!isPostingModeEnabled(uid,mode)){termLog("INFO",mode.toUpperCase()+" posting stopped; remaining groups skipped · user "+uid);break;}
   try{
    await sock.sendMessage(groupId,{image:buf,caption});
    sent++;
