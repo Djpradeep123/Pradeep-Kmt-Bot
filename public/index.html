@@ -985,6 +985,58 @@ body{background:radial-gradient(ellipse at 18% 8%,rgba(229,246,238,.34),transpar
  #appView .app-bottom-nav{bottom:10px!important}
  #appView .feature-dialog{width:calc(100vw - 18px)!important;max-height:calc(100dvh - 22px)!important}
 }
+
+/* Compact production app layout + visible login recovery */
+body{background:radial-gradient(circle at 15% 5%,#d5e9e1 0,transparent 38%),linear-gradient(145deg,#78968d,#52766f)!important;color:#183f3a!important}
+#loginView{background:linear-gradient(145deg,#78968d,#52766f)!important;min-height:100dvh!important;padding:22px!important}
+#loginView .login-card{background:rgba(245,251,248,.94)!important;color:#183f3a!important;border:1px solid white!important;border-radius:25px!important;box-shadow:0 18px 50px rgba(19,58,51,.22)!important;max-width:360px!important}
+#loginView .login-card input{background:#fff!important;color:#183f3a!important;border:1px solid #d4e5dd!important;border-radius:13px!important}
+#loginView .login-card .muted{color:#627d75!important}
+#loginView .login-submit{background:#d9ebe2!important;color:#214d44!important;border:1px solid #c5ded2!important;border-radius:24px!important}
+#appView header{padding:12px 16px 5px!important;min-height:46px!important}
+#appView header .brand{font-size:12px!important}
+#appView header>.row{margin-left:auto!important;gap:5px!important}
+#appView #whoami,#appView #photoSessionCounter{display:none!important}
+#appView header .btn{font-size:9px!important;padding:6px 10px!important;min-height:28px!important}
+#appView .wrap{max-width:720px!important;padding:9px 14px 92px!important}
+#appView #overview{padding:4px 0 0!important}
+#appView #dashboardEyebrow{font-size:8px!important;letter-spacing:1.3px!important}
+#appView #dashboardTitle{font-size:24px!important;line-height:1.1!important;margin:3px 0 5px!important;color:#f8fcfa!important}
+#appView #dashboardDescription{font-size:10px!important;margin:0 0 10px!important;color:#e7f2ed!important}
+#appView #overview>.grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;margin:10px 0!important}
+#appView #overview>.grid .stat{padding:9px 8px!important;border-radius:14px!important;min-width:0!important}
+#appView #overview>.grid .stat small{font-size:8px!important}
+#appView #overview>.grid .stat strong{font-size:17px!important}
+#appView #accountStatusCard{padding:11px!important;margin:8px 0!important;border-radius:16px!important}
+#appView #accountStatusCard .eyebrow{font-size:8px!important}
+#appView #accountStatusCard h2{font-size:13px!important;margin:2px 0!important}
+#appView #accountStatusCard .wa-profile-number,#appView #accountStatusCard .wa-profile-meta{font-size:9px!important}
+#appView .quick-feature-section{margin:13px 0 0!important}
+#appView .quick-feature-section>.eyebrow{font-size:8px!important}
+#appView .quick-feature-section>h2{font-size:15px!important;margin:3px 0 8px!important;color:#f7fcf9!important}
+#appView .quick-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+#appView .tool-photo-card{min-height:58px!important;padding:8px!important;border-radius:14px!important;gap:8px!important}
+#appView .quick-tile-icon{width:30px!important;height:30px!important;min-width:30px!important;font-size:14px!important}
+#appView .tool-photo-copy strong{font-size:9px!important;line-height:1.2!important}
+#appView .tool-photo-copy small{font-size:8px!important;line-height:1.2!important}
+#appView .app-bottom-nav{bottom:9px!important;width:min(360px,calc(100vw - 24px))!important;padding:5px!important}
+#appView .app-nav-btn{padding:4px!important}
+#appView .app-nav-btn span{font-size:16px!important;line-height:18px!important}
+#appView .app-nav-btn small{font-size:8px!important}
+#appView .app-greeting{padding:5px 2px 10px!important}
+#appView .app-greeting h1{font-size:22px!important}
+#appView .app-stat-grid{gap:7px!important}
+#appView .app-stat-card{padding:11px!important;border-radius:15px!important}
+#appView .app-stat-card strong{font-size:19px!important}
+#appView .app-soft-card{padding:12px!important;margin:7px 0!important;border-radius:16px!important}
+#appView .app-setting-row{padding:9px!important;margin:5px 0!important}
+@media(max-width:390px){
+ #appView .wrap{padding-left:11px!important;padding-right:11px!important}
+ #appView #overview>.grid{gap:5px!important}
+ #appView #overview>.grid .stat{padding:8px 6px!important}
+ #appView #overview>.grid .stat strong{font-size:15px!important}
+ #appView .tool-photo-copy strong{font-size:8px!important}
+}
 </style></head><body>
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="pin" type="password" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" minlength="3" autocomplete="one-time-code" placeholder="3-Digit Login Code" aria-label="3-Digit Login Code" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
@@ -1102,7 +1154,7 @@ async function saveRecoveryCode(){try{const d=await api("/auth/recovery/set",{me
 async function logout(){try{await api("/auth/logout",{method:"POST"});}catch{}token="";localStorage.removeItem("pk_token");sessionStorage.removeItem("pk_token");showLogin();}
 async function checkFirstSetup(){try{let d=await fetch("/api/setup/status").then(r=>r.json());$("firstSetup").classList.toggle("hidden",!d.setupRequired);}catch{}}
 async function createFirstAdmin(){try{let d=await fetch("/api/setup/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({login:$("setupLogin").value.trim(),password:$("setupPassword").value,recoveryCode:$("setupRecoveryCode").value})}).then(async r=>{let x=await r.json();if(!r.ok)throw Error(x.error);return x;});$("loginPassword").value=$("setupPassword").value;$("setupMessage").textContent=d.message+" अब LOGIN दबाएँ। Recovery Code सुरक्षित रखें.";$("firstSetup").classList.add("hidden");updateLoginButton();}catch(e){$("setupMessage").textContent=e.message;}}
-async function initApp(authenticatedUser=null){if(authenticatedUser){me=authenticatedUser;}else{try{me=(await api("/auth/me")).user;}catch(e){token="";localStorage.removeItem("pk_token");sessionStorage.removeItem("pk_token");showLogin();$("loginMessage").textContent=e.message||"Session expired. Please sign in again.";return;}}try{document.body.classList.remove("login-locked");const lv=$("loginView"),av=$("appView"),ft=$("appFooter");lv.classList.add("hidden");lv.style.display="none";av.classList.remove("hidden");av.removeAttribute("inert");av.style.removeProperty("display");av.style.visibility="visible";av.style.pointerEvents="auto";if(ft){ft.classList.remove("hidden");ft.style.removeProperty("display");} $("whoami").textContent=(me?.displayName||"Administrator")+" · Single User";$("dashboardEyebrow").textContent="MY WHATSAPP · OWNER WORKSPACE";$("dashboardTitle").innerHTML="MY DASHBOARD <span style='color:#a8bcff'>Control Center</span>";$("dashboardDescription").textContent="Manage your own WhatsApp, content, photos, groups and automation.";updatePairingAccountLabels();if(!window.pkStatusTimer)window.pkStatusTimer=setInterval(refreshStatus,6000);const jobs=[loadContent(),loadGallery(),loadSettings(),refreshStatus(),loadGroups(),loadGeminiKeyStatus()];Promise.allSettled(jobs).then(results=>{const failed=results.filter(x=>x.status==="rejected");if(failed.length)console.warn("Dashboard background loading:",failed.map(x=>x.reason?.message||x.reason));});}catch(e){console.error("Dashboard view initialization:",e);const msg=$("loginMessage");if(msg)msg.textContent="Login successful, लेकिन Dashboard खोलने में समस्या: "+(e.message||"Unknown error");}}
+async function initApp(authenticatedUser=null){if(authenticatedUser){me=authenticatedUser;}else{try{me=(await api("/auth/me")).user;}catch(e){token="";localStorage.removeItem("pk_token");sessionStorage.removeItem("pk_token");showLogin();$("loginMessage").textContent=e.message||"Session expired. Please sign in again.";return;}}try{document.body.classList.remove("login-locked");const lv=$("loginView"),av=$("appView"),ft=$("appFooter");lv.classList.add("hidden");lv.style.display="none";av.classList.remove("hidden");av.removeAttribute("inert");av.style.removeProperty("display");av.style.visibility="visible";av.style.pointerEvents="auto";if(ft){ft.classList.remove("hidden");ft.style.removeProperty("display");} $("whoami").textContent=(me?.displayName||"Administrator")+" · Single User";$("dashboardEyebrow").textContent="MY WHATSAPP · OWNER WORKSPACE";$("dashboardTitle").innerHTML="MY DASHBOARD <span style='color:#a8bcff'>Control Center</span>";$("dashboardDescription").textContent="Manage your own WhatsApp, content, photos, groups and automation.";updatePairingAccountLabels();if(!window.pkStatusTimer)window.pkStatusTimer=setInterval(refreshStatus,6000);const jobs=[loadContent(),loadGallery(),loadSettings(),refreshStatus(),loadGroups(),loadGeminiKeyStatus()];Promise.allSettled(jobs).then(results=>{const failed=results.filter(x=>x.status==="rejected");if(failed.length)console.warn("Dashboard background loading:",failed.map(x=>x.reason?.message||x.reason));});appNavigate("home");}catch(e){console.error("Dashboard view initialization:",e);const msg=$("loginMessage");if(msg)msg.textContent="Login successful, लेकिन Dashboard खोलने में समस्या: "+(e.message||"Unknown error");}}
 function openWA(){$("waPanel").classList.add("open");}function closeWA(){$("waPanel").classList.remove("open");}
 async function refreshStatus(){if(!token)return;try{let d=await api("/whatsapp/status"),on=!!d.connected,connecting=!!d.connecting;const pc=d.photoPosting||{total:0,posted:0,remaining:0,percent:0};const pcEl=$("photoSessionCounter");const aq=d.autoQueue||{total:0,used:0,remaining:0};const queueEl=$("botQueueRemaining");if(queueEl)queueEl.textContent=Number(aq.remaining||0);if(pcEl){pcEl.innerHTML="<b>📸 "+Number(aq.remaining||0)+"</b><small>Remaining Queue</small><small>Used · "+Number(aq.used||0)+"</small>";pcEl.title="Bot Queue · Remaining: "+Number(aq.remaining||0)+" · Used: "+Number(aq.used||0);pcEl.classList.toggle("is-live",on);} $("waMetric").textContent=on?"Online":connecting?"Connecting":"Offline";$("statusText").textContent=on?"● Connected":connecting?"● Connecting":"● Disconnected";$("waStatus").textContent=on?"🟢 ONLINE":connecting?"🟡 CONNECTING":"⚪ OFFLINE";$("accountTitle").textContent=on?(d.name||"WhatsApp account"):"WhatsApp not connected";$("waProfileNumber").textContent=on?("+"+(d.phone||"Number unavailable")):"Number unavailable";$("accountInfo").textContent=on?(d.accountType==="business"?"WhatsApp Business":"WhatsApp Messenger"):"Connect WhatsApp to view account details.";const pic=$("waProfilePic"),fallback=$("waProfileFallback");if(on&&d.profilePic){if(pic.src!==d.profilePic){pic.onload=()=>{pic.style.display="block";fallback.style.display="none";};pic.onerror=()=>{pic.style.display="none";fallback.style.display="block";};pic.src=d.profilePic;}else if(pic.complete&&pic.naturalWidth){pic.style.display="block";fallback.style.display="none";}}else{pic.removeAttribute("src");pic.style.display="none";fallback.style.display="block";fallback.textContent=on?(d.name||"WA").trim().slice(0,2).toUpperCase():"WA";}$("waAccount").textContent=on?"🟢 This WhatsApp is online · "+(d.phone||"Number unavailable"):(connecting?"WhatsApp is connecting. Please wait.":"Your WhatsApp is offline. Enter your number and request a pairing code.");const hasPairCode=!!$("pairCode").textContent.trim();$("pairForm").classList.toggle("hidden",on&&!hasPairCode);$("pairCodeBox").classList.toggle("hidden",!hasPairCode);if(on&&!hasPairCode)$("pairMessage").textContent="Connection active. This account is controlled from your dashboard.";}catch{}}
 function editWhatsAppName(){const input=$("vipNameInput");input.value=String($("accountTitle").textContent||"").trim().slice(0,25);$("vipNameError").classList.remove("show");$("vipNameError").textContent="";$("vipNameSave").disabled=false;$("vipNameSave").textContent="♛ SAVE NAME";updateVipNameCount();$("vipNameModal").classList.add("open");setTimeout(()=>{input.focus();input.select();},80);}
@@ -1523,16 +1575,14 @@ if(token)initApp();else{showLogin();checkFirstSetup();updateLoginButton();}
 function appNavigate(screen){
  const main=document.querySelector("#appView main.wrap");
  if(!main)return;
- const homeIds=["overview","quick-feature-section"];
+ const homeVisible=new Set(["overview"]);
  for(const el of Array.from(main.children)){
-  if(el.id==="appStatsScreen"||el.id==="appProfileScreen"){el.hidden=true;continue;}
-  if(homeIds.includes(el.id)||el.classList.contains("quick-feature-section")){
-   el.style.display=screen==="home"?"":"none";
-  }else if(el.id==="topPostingControls"||el.classList.contains("top-posting-controls")){
-   el.style.display=screen==="home"?"":"none";
-  }else if(el.id!=="importResultsSection"&&el.id!==""){
-   el.style.display="none";
+  if(el.id==="appStatsScreen"||el.id==="appProfileScreen"){
+   el.hidden=true;el.style.removeProperty("display");continue;
   }
+  const isHome=homeVisible.has(el.id)||el.classList.contains("quick-feature-section");
+  const isStatus=el.id==="importResultsSection";
+  el.style.display=(screen==="home"&&isHome)||isStatus?"":"none";
  }
  const stats=$("appStatsScreen"),profile=$("appProfileScreen");
  if(stats)stats.hidden=screen!=="stats";
@@ -1541,7 +1591,6 @@ function appNavigate(screen){
  const copy=(from,to)=>{const a=$(from),b=$(to);if(a&&b)b.textContent=a.textContent;};
  copy("shayariCount","appStatShayari");copy("jokeCount","appStatJokes");copy("clearPhotoCount","appStatPhotos");copy("botQueueRemaining","appStatQueue");
  copy("accountTitle","appStatWaStatus");copy("accountInfo","appStatWaInfo");
- if(screen==="stats"&&typeof loadGroups==="function"){try{loadGroups()}catch(e){}}
  window.scrollTo({top:0,behavior:"smooth"});
 }
 </script><div class="vip-name-modal" id="vipNameModal" onclick="if(event.target===this)closeVipNameModal()"><div class="vip-name-card"><div class="vip-name-head"><div class="vip-name-crown">♛</div><div><div class="vip-name-title">VIP PROFILE NAME</div><div class="vip-name-sub">PRADEEP KMT • WHATSAPP CONTROL</div></div></div><div class="small muted">Selected WhatsApp account ka profile name yahin se update karein.</div><label class="vip-name-label" for="vipNameInput">NEW WHATSAPP NAME</label><input class="vip-name-input" id="vipNameInput" maxlength="25" autocomplete="off" placeholder="Enter profile name" oninput="updateVipNameCount()"><div class="vip-name-count"><span>Maximum 25 characters</span><span id="vipNameCount">0 / 25</span></div><div class="vip-name-note">WhatsApp ki official profile-name limit 25 characters hai. Is limit se bada naam WhatsApp accept nahi karega.</div><div class="vip-name-error" id="vipNameError"></div><div class="vip-name-actions"><button class="vip-name-cancel" onclick="closeVipNameModal()">CANCEL</button><button class="vip-name-save" id="vipNameSave" onclick="saveVipWhatsAppName()">♛ SAVE NAME</button></div></div></div></body></html>
