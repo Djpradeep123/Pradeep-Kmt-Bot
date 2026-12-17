@@ -2129,7 +2129,7 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
  <div class="photo-import-divider"></div>
  <div class="photo-import-row">
   <div class="photo-import-icon folder">▱</div><div class="photo-import-copy"><strong>Import Photos from Folder</strong><span>Open your folder in the phone’s Files picker and select multiple photos together.</span><small id="folderPickLabel">No folder photos selected</small></div>
-  <input id="folderFiles" class="photo-file-input" type="file" accept="*/*" multiple onchange="updatePhotoPickLabel('folder')">
+  <input id="folderFiles" class="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple webkitdirectory directory onchange="updatePhotoPickLabel('folder')">
   <button class="btn primary photo-select-btn" type="button" onclick="chooseFolderPhotos()">Browse Folder</button>
   <button class="btn photo-upload-btn" id="importFolderBtn" type="button" onclick="uploadGallery('folderFallback')">Import</button>
  </div>
@@ -2247,65 +2247,14 @@ async function importBulk(){
 function chooseFolderPhotos(){
  const input=$("folderFiles");
  if(!input){$("galleryMessage").textContent="File picker is unavailable in this browser.";return;}
+ input.setAttribute("webkitdirectory","");input.setAttribute("directory","");input.setAttribute("multiple","");
  input.click();
 }
 function updatePhotoPickLabel(source){
- const isFolder=source==="folder";
+ const isFolder=source==="folder"||source==="folderFallback";
  const files=[...($(isFolder?"folderFiles":"galleryFiles")?.files||[])],count=files.length;
- const text=count?"चुनी: "+count+" · अपलोड: 0/"+count+" · सफल: 0":"0 फोटो चुनी";
  const label=$(isFolder?"folderPickLabel":"photoPickLabel");
- if(label)label.textContent=text;
-}
-async function uploadGallery(source){
- const isFolder=source==="folderFallback";
- const input=$(isFolder?"folderFiles":"galleryFiles");
- const files=[...(input?.files||[])];
- if(!files.length){$("galleryMessage").textContent=isFolder?"पहले फोल्डर खोलकर उसकी फोटो एक साथ चुनें।":"Choose photos first.";return;}
- let added=0,rejected=0,dups=0,done=0;
- const total=files.length,batchSize=8;
- const btn=$(isFolder?"importFolderBtn":"importPhotosBtn");
- const pickLabel=$(isFolder?"folderPickLabel":"photoPickLabel");
- $("galleryProgress").classList.remove("hidden");btn.disabled=true;
- $("galleryTotal").textContent=total;$("galleryUploaded").textContent="0";
- $("galleryRejected").textContent="0";$("galleryDuplicates").textContent="0";
- $("galleryPercent").textContent="0%";$("galleryProgressBar").style.width="0%";
- $("galleryProgressStatus").textContent="Importing photos…";$("galleryMessage").textContent="";
- const batches=[];for(let i=0;i<total;i+=batchSize)batches.push(files.slice(i,i+batchSize));
- const paint=()=>{
-  const pct=Math.round(done/total*100);
-  $("galleryPercent").textContent=pct+"%";$("galleryProgressBar").style.width=pct+"%";
-  $("galleryUploaded").textContent=added;$("galleryRejected").textContent=rejected;$("galleryDuplicates").textContent=dups;
-  $("galleryProgressStatus").textContent="Imported "+done+" / "+total+" · Saved "+added+" · Duplicates "+dups+" · Failed "+rejected+" · Remaining "+(total-done);
-  pickLabel.textContent="Selected "+total+" · Imported "+done+"/"+total+" · Saved "+added;
- };
- try{
-  for(const batch of batches){
-   const valid=batch.filter(f=>/^image\/(jpeg|png|webp)$/.test(f.type));
-   let localRejected=batch.length-valid.length;
-   if(valid.length){
-    const payload=await Promise.all(valid.map(f=>new Promise((resolve,reject)=>{
-     const reader=new FileReader();reader.onload=()=>resolve({mime:f.type,data:reader.result});
-     reader.onerror=()=>reject(new Error("Could not read photo."));
-     reader.readAsDataURL(f);
-    })));
-    try{
-     const response=await api("/gallery/batch",{method:"POST",body:JSON.stringify({photos:payload})});
-     for(const result of response.results||[]){
-      if(!result.ok)localRejected++;
-      else if(result.duplicate)dups++;
-      else added++;
-     }
-    }catch(e){localRejected+=valid.length;$("galleryMessage").textContent=e.message||"Import batch failed.";}
-   }
-   rejected+=localRejected;done+=batch.length;paint();
-  }
- }finally{
-  input.value="";updatePhotoPickLabel(source);
-  $("galleryProgressStatus").textContent="Complete · "+added+" saved · "+dups+" duplicates skipped · "+rejected+" failed";
-  pickLabel.textContent="Total "+total+" · Imported "+done+"/"+total+" · Saved "+added;
-  $("galleryMessage").textContent="Complete: "+added+" saved, "+dups+" duplicates skipped, "+rejected+" failed.";
-  btn.disabled=false;await loadGallery();
- }
+ if(label)label.textContent=count?"चुनी: "+count+" फाइलें":"0 फोटो चुनी";
 }
 
 let freePhotoResults=[];
