@@ -2369,7 +2369,7 @@ async function rotateFeatureCardPhotos(){
 }
 if(!dashboardBgTimer)dashboardBgTimer=setInterval(()=>{rotateDashboardBackground();rotateFeatureCardPhotos();},15000);
 async function deletePhoto(n){if(!confirm("Delete photo?"))return;await api("/gallery/"+n,{method:"DELETE"});loadGallery();}
-async function clearGallery(){if(!photos.length){$("galleryMessage").textContent="Photo gallery is already empty.";return;}const btn=$("clearGalleryBtn");btn.disabled=true;let removed=0,failed=0;for(const p of [...photos]){try{await api("/gallery/"+encodeURIComponent(p.name),{method:"DELETE"});removed++;}catch(e){failed++;}}await loadGallery();btn.disabled=false;$("galleryMessage").textContent=removed+" photos cleared"+(failed?"; "+failed+" could not be deleted.":".");}
+async function clearGallery(){const btn=$("clearGalleryBtn");if(btn)btn.disabled=true;try{const result=await api("/gallery",{method:"DELETE"});await loadGallery();$("galleryMessage").textContent=(result.deleted||0)+" photos cleared in one operation.";}catch(e){$("galleryMessage").textContent=e.message||"Could not clear photos.";}finally{if(btn)btn.disabled=false;}}
 function updatePostingGroupCount(){
  const host=$("postGroups");
  if(!host)return;
