@@ -529,8 +529,12 @@ async function handleSelfChatPostingCommand(uid,command,waSocket,jid,m){
 
 async function handleIncoming(uid,ev){
  const waSocket=sockets.get(uid);
+ termLog("INFO","WhatsApp incoming event · messages="+(ev.messages||[]).length+" · user "+uid);
  await handleSelfChatPhotoImport(uid,ev,waSocket);
-  const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
+ const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
+ const previousListCount=Array.isArray(cfg.commentLists)?cfg.commentLists.length:0;
+ migrateLegacyCommentLists(cfg);
+ if(cfg.commentLists.length!==previousListCount){settings.autoReply=cfg;data.settings=settings;writeData(uid,data);termLog("OK","Legacy Auto Reply comments migrated · lists="+cfg.commentLists.length+" · comments="+cfg.commentLists.reduce((n,x)=>n+(x.comments||[]).length,0)+" · user "+uid);}
  // Owner self-chat commands: "wm: text", "wm off", "wm on", "comment add: text".
  for(const m of ev.messages||[]){
   const key=m.key||{},body=m.message||{},jid=key.remoteJid||"";
@@ -631,13 +635,14 @@ async function handleIncoming(uid,ev){
   if(!Array.isArray(cfg.groupIds)||!cfg.groupIds.includes(jid))continue;
   const msg=unwrapWhatsAppMessage(m.message||{}),textBody=msg.conversation||msg.extendedTextMessage?.text||msg.imageMessage?.caption||msg.videoMessage?.caption||msg.documentMessage?.caption||"";
   const commentMode=settings.autoReply?.commentMode==="ai"?"ai":"normal";
-  if(!isLikelyShayari(textBody)&&!(commentMode==="ai"&&msg.imageMessage))continue;
+  termLog("INFO","Auto Reply inspected selected-group message · mode="+commentMode+" · textChars="+String(textBody).length+" · image="+!!msg.imageMessage+" · user "+uid);
+  if(!isLikelyShayari(textBody)&&!(commentMode==="ai"&&msg.imageMessage)){termLog("INFO","Auto Reply skipped · message did not pass Shayari/caption filter · user "+uid);continue;}
   const mid=key.id||crypto.createHash("sha1").update(jid+textBody).digest("hex");
   const seenKey=uid+":"+mid;if(replySeen.has(seenKey))continue;replySeen.add(seenKey);
   const senderId=String(key.participant||m.participant||"").replace(/:\d+(?=@)/,"");
   const senderKey=senderId?uid+":"+senderId:"";
   const repliedSenders=replyCommentedSenders.get(uid)||new Set();
-  if(senderKey&&repliedSenders.has(senderKey))continue;
+  if(senderKey&&repliedSenders.has(senderKey)){termLog("INFO","Auto Reply skipped · sender already received a comment · user "+uid);continue;}
   const managedLists=Array.isArray(settings.autoReply?.commentLists)?settings.autoReply.commentLists:null;
   const activeLists=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)&&list.comments.length):[];
   const comments=managedLists?activeLists.flatMap(list=>list.comments.map(x=>String(x).trim()).filter(Boolean)):(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
@@ -1463,8 +1468,9 @@ app.post("/api/post/send",async(req,res)=>{
 app.get("/api/settings",(req,res)=>res.json(readData(req.controlUserId).settings||{}));
 function migrateLegacyCommentLists(cfg){
  cfg.commentLists=Array.isArray(cfg.commentLists)?cfg.commentLists:[];
- if(cfg.commentListsMigratedLegacy)return cfg.commentLists;
  const legacy=Array.isArray(cfg.comments)?cfg.comments.map(x=>String(x).trim()).filter(x=>x&&x.length<=4000):[];
+ // A previous empty migration marker must not block legacy comments added later.
+ if(cfg.commentListsMigratedLegacy&&(cfg.commentLists.length||!legacy.length))return cfg.commentLists;
  const seen=new Set(cfg.commentLists.flatMap(list=>Array.isArray(list.comments)?list.comments:[]).map(x=>String(x).normalize("NFKC").toLocaleLowerCase("hi-IN")));
  const missing=legacy.filter(x=>{const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;});
  for(let i=0;i<missing.length;i+=20)cfg.commentLists.push({id:crypto.randomUUID(),name:"Comment List "+String(cfg.commentLists.length+1).padStart(2,"0"),active:true,comments:missing.slice(i,i+20),createdAt:Date.now()});
@@ -1496,7 +1502,7 @@ app.post("/api/auto-reply/comment-lists",(req,res)=>{
  const index=lists.findIndex(x=>x.id===String(req.body?.id||""));
  if(index<0)return res.status(404).json({ok:false,error:"Comment list not found."});
  if(action==="toggle")lists[index].active=!!req.body?.active;
- else if(action==="remove")lists.splice(index,1);
+ else if(action==="remove"){lists.splice(index,1);if(!lists.length){cfg.comments=[];cfg.commentListsMigratedLegacy=true;}}
  else return res.status(400).json({ok:false,error:"Unsupported comment-list action."});
  cfg.commentLists=lists;writeData(req.controlUserId,d);res.json({ok:true,lists});
 });
