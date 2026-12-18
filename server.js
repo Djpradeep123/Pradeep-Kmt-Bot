@@ -810,13 +810,27 @@ async function scheduledPost(uid,mode){
  let sent=0,failed=groups.length-eligible.length;
  const sendStartedAt=Date.now();
  const sendResults=await Promise.allSettled(eligible.map(async groupId=>{
-  if(!isPostingModeEnabled(uid,mode))throw new Error("Posting mode was stopped before send.");
   const groupSendStartedAt=Date.now();
-  const replyQueue=pendingPostReplies.get(uid),pendingReply=replyQueue?.get(groupId)?.[0]||null;
-  const sentMessage=pendingReply
-   ?await sock.sendMessage(groupId,{image:buf,caption},{quoted:pendingReply.message})
-   :await sock.sendMessage(groupId,{image:buf,caption});
-  return {groupId,sentMessage,pendingReply,replyQueue,elapsedMs:Date.now()-groupSendStartedAt};
+  let lastError=null;
+  for(let attempt=1;attempt<=4;attempt++){
+   if(!isPostingModeEnabled(uid,mode))throw new Error("Posting mode was stopped before send.");
+   const replyQueue=pendingPostReplies.get(uid),pendingReply=replyQueue?.get(groupId)?.[0]||null;
+   try{
+    const sentMessage=pendingReply
+     ?await sock.sendMessage(groupId,{image:buf,caption},{quoted:pendingReply.message})
+     :await sock.sendMessage(groupId,{image:buf,caption});
+    return {groupId,sentMessage,pendingReply,replyQueue,elapsedMs:Date.now()-groupSendStartedAt,attempt};
+   }catch(error){
+    lastError=error;
+    const message=String(error?.message||error);
+    const rateLimited=/rate.?over.?limit|rate.?limit|429|too many requests/i.test(message);
+    if(attempt>=4)break;
+    const delay=rateLimited?[5000,15000,30000][attempt-1]:[2000,5000,10000][attempt-1];
+    termLog("WARN",mode.toUpperCase()+" group retry scheduled · "+groupId+" · attempt "+(attempt+1)+"/4 · "+(rateLimited?"WhatsApp rate limit":"send error")+" · wait "+Math.round(delay/1000)+"s");
+    await new Promise(resolve=>setTimeout(resolve,delay));
+   }
+  }
+  throw lastError||new Error("Group send failed after retries.");
  }));
  const successfulPostIds=[];
  for(let index=0;index<sendResults.length;index++){
@@ -846,7 +860,7 @@ async function scheduledPost(uid,mode){
   writeData(uid,saved);
  }
  termLog("INFO","Parallel group send window · "+((Date.now()-sendStartedAt)/1000).toFixed(2)+"s · selected "+eligible.length+" groups · user "+uid);
- if(sent>0){
+ if(sent===groups.length&&failed===0){
   const photoDeleted=removePostedPhoto(uid,photo);
   if(photoDeleted)termLog("INFO","Used photo permanently deleted from Photo Studio after successful posting · "+photo+" · user "+uid);
   if(mode==="ai"&&!aiCaptionVerbatim){
@@ -882,7 +896,7 @@ async function scheduledPost(uid,mode){
    }
   }
  }else{
-  logPostSkip(uid,mode,"Photo delivery failed for all selected groups. The photo was not used and remains available for retry.");
+  logPostSkip(uid,mode,"Photo was accepted by "+sent+"/"+groups.length+" selected groups. It remains in Photo Studio because at least one group failed; retry the incomplete delivery before treating this photo as completed.");
  }
  termLog("OK",mode.toUpperCase()+" posting cycle finished · accepted "+sent+" groups · failed "+failed+" · used photo deleted after successful delivery · user "+uid);
 }
