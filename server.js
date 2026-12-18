@@ -691,12 +691,12 @@ function markAutoQueuePhotoProcessed(uid,name){
 const postingModeTurn=new Map();
 const groupListFetches=new Map();
 const GROUP_LIST_CACHE_TTL_MS=12*60*60*1000;
-async function getParticipatingGroups(uid,sock){
+async function getParticipatingGroups(uid,sock,forceRefresh=false){
  const data=readData(uid);data.settings=data.settings||{};
  const saved=data.settings.participatingGroupsCache;
  const now=Date.now();
  const validSaved=saved&&Array.isArray(saved.groups)&&saved.groups.length&&Number.isFinite(Number(saved.savedAt));
- if(validSaved&&now-Number(saved.savedAt)<GROUP_LIST_CACHE_TTL_MS)return Object.fromEntries(saved.groups.map(g=>[g.id,g]));
+ if(!forceRefresh&&validSaved&&now-Number(saved.savedAt)<GROUP_LIST_CACHE_TTL_MS)return Object.fromEntries(saved.groups.map(g=>[g.id,g]));
  if(groupListFetches.has(uid))return groupListFetches.get(uid);
  const task=(async()=>{
   try{
