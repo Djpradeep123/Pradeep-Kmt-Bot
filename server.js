@@ -632,7 +632,8 @@ async function handleIncoming(uid,ev){
   const seenKey=uid+":"+mid;if(replySeen.has(seenKey))continue;replySeen.add(seenKey);
   const counter=(replyCounters.get(uid)||0)+1;replyCounters.set(uid,counter);
   if(counter%10>3)continue;
-  const comments=(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
+  const managedLists=Array.isArray(settings.autoReply?.commentLists)?settings.autoReply.commentLists:null;
+  const comments=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)).flatMap(list=>list.comments.map(x=>String(x).trim()).filter(Boolean)):(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
   if(!comments.length)continue;
   // Use every saved comment in order, without repeating until the full list is exhausted.
   // The comment cursor is stored in this account's own settings.
@@ -1413,6 +1414,35 @@ app.post("/api/post/send",async(req,res)=>{
  res.json({ok:true,message:"Message sent.",deleted,deletedContent});}catch(e){res.status(502).json({ok:false,error:e.message});}
 });
 app.get("/api/settings",(req,res)=>res.json(readData(req.controlUserId).settings||{}));
+function migrateLegacyCommentLists(cfg){
+ if(Array.isArray(cfg.commentLists))return cfg.commentLists;
+ const legacy=Array.isArray(cfg.comments)?cfg.comments.map(x=>String(x).trim()).filter(x=>x&&x.length<=4000):[];
+ cfg.commentLists=[];
+ for(let i=0;i<legacy.length;i+=20)cfg.commentLists.push({id:crypto.randomUUID(),name:"Comment List "+String(cfg.commentLists.length+1).padStart(2,"0"),active:true,comments:legacy.slice(i,i+20),createdAt:Date.now()});
+ return cfg.commentLists;
+}
+app.get("/api/auto-reply/comment-lists",(req,res)=>{
+ const d=readData(req.controlUserId);d.settings=d.settings||{};d.settings.autoReply=d.settings.autoReply||{};
+ const lists=migrateLegacyCommentLists(d.settings.autoReply);writeData(req.controlUserId,d);res.json({ok:true,lists});
+});
+app.post("/api/auto-reply/comment-lists",(req,res)=>{
+ const d=readData(req.controlUserId);d.settings=d.settings||{};d.settings.autoReply=d.settings.autoReply||{};
+ const cfg=d.settings.autoReply,lists=migrateLegacyCommentLists(cfg),action=String(req.body?.action||"");
+ if(action==="add"){
+  const incoming=Array.isArray(req.body?.comments)?req.body.comments:[];
+  const seen=new Set(lists.flatMap(x=>Array.isArray(x.comments)?x.comments:[]).map(x=>String(x).normalize("NFKC").toLocaleLowerCase("hi-IN")));
+  const fresh=incoming.map(x=>String(x).trim()).filter(x=>x&&x.length<=4000).filter(x=>{const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;});
+  if(!fresh.length)return res.status(400).json({ok:false,error:"Add at least one new valid comment."});
+  for(let i=0;i<fresh.length&&lists.length<500;i+=20)lists.push({id:crypto.randomUUID(),name:"Comment List "+String(lists.length+1).padStart(2,"0"),active:false,comments:fresh.slice(i,i+20),createdAt:Date.now()});
+  cfg.commentLists=lists;writeData(req.controlUserId,d);return res.json({ok:true,lists,added:fresh.length,duplicates:incoming.length-fresh.length});
+ }
+ const index=lists.findIndex(x=>x.id===String(req.body?.id||""));
+ if(index<0)return res.status(404).json({ok:false,error:"Comment list not found."});
+ if(action==="toggle")lists[index].active=!!req.body?.active;
+ else if(action==="remove")lists.splice(index,1);
+ else return res.status(400).json({ok:false,error:"Unsupported comment-list action."});
+ cfg.commentLists=lists;writeData(req.controlUserId,d);res.json({ok:true,lists});
+});
 app.put("/api/settings",(req,res)=>{
  const d=readData(req.controlUserId),incoming=req.body||{};
  const previousPosting=d.settings?.autoPosting||{};
@@ -1424,7 +1454,7 @@ app.put("/api/settings",(req,res)=>{
   const a=incoming.autoPosting;const rawSeconds=Number(a.intervalSeconds);const manualEnabled=typeof a.manualEnabled==="boolean"?a.manualEnabled:!!d.settings.autoPosting?.manualEnabled;const aiEnabled=typeof a.aiEnabled==="boolean"?a.aiEnabled:!!d.settings.autoPosting?.aiEnabled;d.settings.autoPosting={...d.settings.autoPosting,enabled:manualEnabled||aiEnabled,manualEnabled,aiEnabled,intervalSeconds:Number.isFinite(rawSeconds)?Math.max(0,Math.min(20,rawSeconds)):0,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[]};if(a.manualEnabled===true){delete d.settings.autoPosting.manualStopReason;delete d.settings.autoPosting.manualStoppedAt;}if(a.aiEnabled===true){delete d.settings.autoPosting.aiStopReason;delete d.settings.autoPosting.aiStoppedAt;}delete d.settings.autoPosting.intervalMinutes;
  }
  if(incoming.autoReply&&typeof incoming.autoReply==="object"){
-  const a=incoming.autoReply;d.settings.autoReply={...d.settings.autoReply,enabled:!!a.enabled,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?(()=>{const seen=new Set();return a.comments.map(x=>String(x).trim()).filter(x=>{if(!x||x.length>4000)return false;const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;}).slice(0,500);})():[]};
+  const a=incoming.autoReply;d.settings.autoReply={...d.settings.autoReply,enabled:!!a.enabled,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?(()=>{const seen=new Set();return a.comments.map(x=>String(x).trim()).filter(x=>{if(!x||x.length>4000)return false;const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;}).slice(0,500);})():(d.settings.autoReply?.comments||[])};
  }
 
  writeData(req.controlUserId,d);
