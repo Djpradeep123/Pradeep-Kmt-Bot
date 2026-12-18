@@ -663,7 +663,27 @@ async function handleIncoming(uid,ev){
     }catch(e){termLog("WARN","AI Auto Reply could not read attached image; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
    }
    const postText=String(textBody||"(No caption: inspect the attached image and any readable text in it.)").replace(/\s+/g," ").trim().slice(0,2500);
-   const styleSamples=comments.slice(0,20).map((x,i)=>(i+1)+". "+x.replace(/\s+/g," ").slice(0,220)).join("\n");
+   const styleSamples=comments.slice(0,20).map((x,i)=>{
+    const visual=Array.from(String(x)).map(ch=>{
+     const cp=ch.codePointAt(0);
+     if(/\p{L}/u.test(ch)){
+      if(cp>=0x1D400&&cp<=0x1D433)return cp<0x1D41A?"𝐀":"𝐚";
+      if(cp>=0x1D434&&cp<=0x1D467)return cp<0x1D44E?"𝐴":"𝑎";
+      if(cp>=0x1D468&&cp<=0x1D49B)return cp<0x1D482?"𝑨":"𝒂";
+      if(cp>=0x1D504&&cp<=0x1D537)return cp<0x1D51A?"𝔄":"𝔞";
+      if(cp>=0x1D538&&cp<=0x1D56B)return cp<0x1D54E?"𝔸":"𝕒";
+      if(cp>=0x1D5A0&&cp<=0x1D5D3)return cp<0x1D5BA?"𝖠":"𝖺";
+      if(cp>=0x1D5D4&&cp<=0x1D607)return cp<0x1D5EE?"𝗔":"𝗮";
+      if(cp>=0x1D608&&cp<=0x1D63B)return cp<0x1D622?"𝘈":"𝘢";
+      if(cp>=0x1D63C&&cp<=0x1D66F)return cp<0x1D656?"𝘼":"𝙖";
+      if(cp>=0x1D670&&cp<=0x1D6A3)return cp<0x1D68A?"𝙰":"𝚊";
+      if(cp>=0x1D00&&cp<=0x1D7F)return "ᴀ";
+      return cp>=0x0900&&cp<=0x097F?"क":"x";
+     }
+     return /\p{N}/u.test(ch)?"0":ch;
+    }).join("");
+    return (i+1)+". "+visual.slice(0,220);
+   }).join("\n");
    const prompt=[
     "You write one short, thoughtful WhatsApp group comment in Hindi or natural Hinglish in response to the user's post. Read and understand the post before replying.",
     "POST TO RESPOND TO:",
