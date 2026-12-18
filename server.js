@@ -579,6 +579,7 @@ async function handleIncoming(uid,ev){
  const postingCfg=readData(uid).settings?.autoPosting||{};
  const selectedPostingGroups=Array.isArray(postingCfg.groupIds)?postingCfg.groupIds:[];
  const ownPostIds=Array.isArray(postingCfg.ownPhotoPostIds)?postingCfg.ownPhotoPostIds:[];
+ const scheduledReplyIds=new Set();
  for(const m of ev.messages||[]){
   const key=m.key||{},jid=key.remoteJid||"";
   if(!jid.endsWith("@g.us")||key.fromMe||!selectedPostingGroups.includes(jid))continue;
@@ -589,13 +590,13 @@ async function handleIncoming(uid,ev){
   const replyText=String(body.conversation||body.extendedTextMessage?.text||body.imageMessage?.caption||body.videoMessage?.caption||body.documentMessage?.caption||"").trim();
   if(!isLikelyShayari(replyText))continue;
   const mid=String(key.id||"");if(!mid)continue;
-  const seenKey=uid+":post-reply:"+mid;if(replySeen.has(seenKey))continue;replySeen.add(seenKey);
+  const seenKey=uid+":post-reply:"+mid;if(replySeen.has(seenKey))continue;replySeen.add(seenKey);scheduledReplyIds.add(mid);
   const queue=pendingPostReplies.get(uid)||new Map(),items=queue.get(jid)||[];
   if(items.length<20){items.push({message:m,messageId:mid});queue.set(jid,items);pendingPostReplies.set(uid,queue);termLog("INFO","Eligible shayari reply queued for next scheduled photo post · "+jid+" · user "+uid);}
  }
  if(!cfg.enabled)return;
  for(const m of ev.messages||[]){
-  const key=m.key||{},jid=key.remoteJid||"";if(!jid.endsWith("@g.us")||key.fromMe)continue;
+  const key=m.key||{},jid=key.remoteJid||"";if(!jid.endsWith("@g.us")||key.fromMe||scheduledReplyIds.has(key.id))continue;
   if(!Array.isArray(cfg.groupIds)||!cfg.groupIds.includes(jid))continue;
   const msg=m.message||{},textBody=msg.conversation||msg.extendedTextMessage?.text||msg.imageMessage?.caption||msg.videoMessage?.caption||"";
   if(!isLikelyShayari(textBody))continue;
