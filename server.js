@@ -669,12 +669,12 @@ async function handleIncoming(uid,ev){
     "POST TO RESPOND TO:",
     postText,
     "",
-    "STYLE REFERENCES FROM THE USER'S ACTIVATED COMMENT LISTS (learn tone, length, vocabulary and emoji density; do not copy any reference verbatim):",
+    "STYLE-ONLY SAMPLES FROM THE USER'S ACTIVATED COMMENT LISTS (use these strictly as visual formatting examples, never as content or meaning references):",
     styleSamples,
     "",
-    "Rules: Return only one original comment, preferably one line and usually 6-18 words. Make it specifically relevant to the post's meaning and emotion. Avoid generic praise, repeated phrases, hashtags, explanations, quotation marks, and mentioning AI. Do not invent personal facts or assume a relationship. Use respectful, friendly community language. If the post is sad, respond gently; if romantic, respond warmly without becoming intimate; if funny, be playful. Match the reference style naturally."
+    "STRICT STYLE-ONLY RULE: The active comments are NOT content references, reply suggestions, examples of what to say, or semantic/context references. Do NOT copy, paraphrase, reuse, imitate, or borrow their words, phrases, vocabulary, expressions, ideas, meanings, topics, emotions, or message structure. Ignore what the sample comments are saying. Learn ONLY the visual writing appearance: Unicode font/glyph style, decorative symbols, emoji choice and approximate frequency/placement, punctuation appearance, spacing, and line-break pattern. Write the actual comment entirely from your understanding of the current POST, not from the samples. Return one fresh, original, post-specific comment in Hindi or natural Hinglish, usually 6-18 words. Keep the same kind of visual font and emoji styling as the samples where practical, but use wording and meaning that directly respond to this post. Avoid generic praise, repeated phrases, hashtags, explanations, quotation marks, and mentioning AI. Do not invent personal facts or assume a relationship. Use respectful, friendly community language."
    ].join(String.fromCharCode(10));
-   try{comment=String(await geminiText(uid,prompt,replyImageBuffer,replyImageMime,undefined,120,0.75)).replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").replace(/\s+/g," ").trim().slice(0,500);}
+   try{comment=String(await geminiText(uid,prompt,replyImageBuffer,replyImageMime,undefined,120,0.75)).replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim().slice(0,500);}
    catch(e){termLog("WARN","AI Auto Reply generation failed; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
    if(!comment){termLog("WARN","AI Auto Reply returned empty text; no normal comment fallback used · user "+uid);continue;}
   }else{
