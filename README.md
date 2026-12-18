@@ -4,36 +4,49 @@ A Termux-hosted, single-user WhatsApp creator dashboard.
 
 ## Included in this build
 
-- Single-user Admin login using one 3-digit PIN (no Login ID field); first-run setup still uses an Admin ID, PIN and recovery code.
-- One owner-controlled WhatsApp session, Shayari/Jokes content, photos, settings, and selected groups.
-- Phone-number pairing through a floating WhatsApp dashboard panel.
-- Shayari and Jokes add, edit, delete, delete-last, clear-all, bulk TXT/CSV/DOCX/XLSX import, and recycle-bin restore.
-- Multi-photo import, existing-folder import where supported by the mobile browser, and duplicate-photo hash checks.
-- WhatsApp group loading and manual text/photo publishing with preview and watermark caption.
-- Gemini photo-to-Hindi-Shayari generation (requires an API key saved by the owner in Dashboard Settings).
-- Scheduled photo posting with separate Manual and AI modes; if both are enabled, the scheduler alternates them.
-- Separate Auto Posting and Auto Reply group selections. Auto Reply uses the configured comment list and attempts replies on 3 of every 10 eligible Shayari-like group posts.
-- Owner self-chat commands: wm: Your watermark, wm on, wm off, and comment add: Your comment.
+- Single-user Admin login and owner-controlled WhatsApp session.
+- Shayari/Jokes content, photos, settings, and selected groups.
+- Phone-number pairing through the WhatsApp dashboard panel.
+- Bulk content import, photo import, group selection, and manual publishing.
+- Gemini photo-to-Hindi-Shayari generation.
+- Scheduled photo posting with separate Manual and AI modes.
+- Auto Reply group selections and owner self-chat commands.
+- Compact, color-coded Termux logs that shorten long IDs and filenames.
 
-## Run on Termux
+## One-command Termux control
 
-1. Update the repository: git pull
-2. Install dependencies: npm install (required for DOCX and Excel import dependencies)
-3. Start: npm start
-4. Open http://127.0.0.1:3000 in your phone browser.
-5. On first launch, create the Admin Login ID and password in the setup panel.
-6. Admin can optionally save a Gemini API key in Dashboard > Settings. The key is stored locally under ignored data/ and is not committed to GitHub.
+After updating the project once, run:
 
-The first Admin setup migrates the previous single-owner WhatsApp session, content, and photos into the Admin workspace when those local files are present. Local data/session files are never uploaded to GitHub.
+```bash
+bash install-termux.sh
+```
+
+Close and reopen Termux. Then use:
+
+| Command | Action |
+|---|---|
+| `bot` | Show command menu |
+| `bot start` | Start the dashboard and bot |
+| `bot stop` | Stop it |
+| `bot restart` | Restart it |
+| `bot update` | Pull GitHub changes, install dependencies, and restart if it was running |
+| `bot status` | Check whether it is running |
+| `bot logs` | Follow live logs |
+
+Dashboard: http://127.0.0.1:3000
+
+The controller stores runtime logs in `logs/termux.log` and its process ID in `.bot.pid`. Keep `.env`, `data/`, `users/`, WhatsApp session files, passwords, and API keys local; never commit them.
+
+## Manual setup
+
+```bash
+git pull
+npm install
+npm start
+```
 
 ## Important limitations and safety
 
-- WhatsApp integration uses the unofficial Baileys WhatsApp Web library, not the official WhatsApp Business API. Account restrictions or service interruptions are possible; use at your own risk.
-- This is an early implementation. Test each feature with your own WhatsApp account/group before relying on it.
-- AI-generated Shayari is sent as the image caption. The current build does not burn text into the photo pixels.
-- Auto Reply uses a basic text/format heuristic to identify Shayari-like posts; it is not OCR and may miss image-only posts or misclassify text.
-- The 3-in-10 Auto Reply rule is process-memory based and resets when the server restarts.
-- Folder selection depends on browser support for directory uploads.
+- WhatsApp integration uses the unofficial Baileys WhatsApp Web library, not the official WhatsApp Business API. Account restrictions or service interruptions are possible.
 - Termux/Android battery management may stop the server; continuous 24/7 uptime is not guaranteed.
-- Keep the dashboard local. Do not expose it to the public internet without additional hardening, HTTPS, rate limiting, and review.
-- Never commit .env, data/, users/, WhatsApp session files, passwords, or API keys.
+- Keep the dashboard local. Do not expose it publicly without additional hardening, HTTPS, rate limiting, and review.
