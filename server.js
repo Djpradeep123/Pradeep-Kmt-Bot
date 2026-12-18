@@ -735,8 +735,8 @@ async function scheduledPost(uid,mode){
   if(moodInstruction)fullPrompt+="\n\nUSER MOOD / THEME: "+moodInstruction+". Fit this theme naturally without sacrificing quality.";
   const historyData=readData(uid);
   const history=Array.isArray(historyData.settings?.autoPosting?.aiCaptionHistory)?historyData.settings.autoPosting.aiCaptionHistory:[];
-  const norm=value=>String(value||"").toLowerCase().replace(/[\\p{Extended_Pictographic}\\uFE0F]/gu," ").replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
-  const tokenSet=value=>new Set(norm(value).split(/\\s+/).filter(word=>word.length>1));
+  const norm=value=>String(value||"").toLowerCase().replace(/[\p{Extended_Pictographic}\uFE0F]/gu," ").replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  const tokenSet=value=>new Set(norm(value).split(/\s+/).filter(word=>word.length>1));
   const isRecentDuplicate=value=>{
    const key=norm(value);if(!key)return true;
    const words=tokenSet(key);
@@ -750,18 +750,18 @@ async function scheduledPost(uid,mode){
     return dice>=0.72||containment>=0.88;
    });
   };
-  const recentExamples=history.slice(-40).join("\\n---\\n");
-  if(recentExamples)fullPrompt+="\\n\\nSTRICT ORIGINALITY — NEVER REPEAT OR PARAPHRASE THESE PREVIOUSLY POSTED CAPTIONS. Create a genuinely different idea, wording, imagery and ending.\\n"+recentExamples;
+  const recentExamples=history.slice(-40).join("\n---\n");
+  if(recentExamples)fullPrompt+="\n\nSTRICT ORIGINALITY — NEVER REPEAT OR PARAPHRASE THESE PREVIOUSLY POSTED CAPTIONS. Create a genuinely different idea, wording, imagery and ending.\n"+recentExamples;
   let captionAccepted=false;
   for(let attempt=1;attempt<=4;attempt++){
    const generationStartedAt=Date.now();
-   const prompt=attempt===1?fullPrompt:fullPrompt+"\\n\\nThis is originality retry "+attempt+". Your previous draft was too similar to something already posted. Change the central idea, situation, wording, imagery and ending completely. Do not merely swap synonyms. Make the new piece natural, coherent, memorable and genuinely entertaining/moving. Return a wholly new piece.";
+   const prompt=attempt===1?fullPrompt:fullPrompt+"\n\nThis is originality retry "+attempt+". Your previous draft was too similar to something already posted. Change the central idea, situation, wording, imagery and ending completely. Do not merely swap synonyms. Make the new piece natural, coherent, memorable and genuinely entertaining/moving. Return a wholly new piece.";
    const generated=await geminiText(uid,prompt,null,null);
    termLog("INFO","AI timing · text-only original "+selectedTurn+" generation "+((Date.now()-generationStartedAt)/1000).toFixed(2)+"s · attempt "+attempt+" · user "+uid);
    let candidate=String(generated||"").trim();
    if(!candidate)throw new Error("Gemini returned empty AI content; photo kept for retry.");
-   if(candidate.includes("\\uFFFD"))throw new Error("AI content has invalid text; photo kept for retry.");
-   candidate=candidate.replace(/[ \\t]+\\n/g,"\\n").replace(/\\n{3,}/g,"\\n\\n").trim();
+   if(candidate.includes("\uFFFD"))throw new Error("AI content has invalid text; photo kept for retry.");
+   candidate=candidate.replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
    if(isRecentDuplicate(candidate)){
     termLog("WARN","AI duplicate rejected before posting · "+selectedTurn+" · attempt "+attempt+" · user "+uid);
     continue;
