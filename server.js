@@ -915,7 +915,7 @@ function resetScheduler(uid,runImmediately=false){
      logPostSkip(uid,mode,"Temporary network/API connection failure; retrying in 30 seconds. Photo remains available for retry.");
      termLog("WARN","AI temporary network failure · retrying in 30 seconds · "+e.message);
     }else stopPostingMode(uid,mode,e.message||"Posting failed.");
-    termLog("ERROR",mode+" posting failed · user "+uid+" · "+e.message);
+    termLog("ERROR",mode+" posting failed · user "+uid+" · "+(e.stack||e.message||String(e)));
    }
   }finally{
    activePostingCycles.delete(uid);
