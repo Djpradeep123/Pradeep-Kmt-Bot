@@ -805,36 +805,46 @@ async function scheduledPost(uid,mode){
   termLog("ERROR",mode.toUpperCase()+" skipped selected group · bot not joined or group unavailable · "+groupId);
   return false;
  });
- // Keep photos available until delivery succeeds; successful posts are deleted below.
+ // Start selected-group sends together instead of waiting for each group sequentially.
  let sent=0,failed=groups.length-eligible.length;
- for(const groupId of eligible){
-  if(!isPostingModeEnabled(uid,mode)){termLog("INFO",mode.toUpperCase()+" posting stopped; remaining groups skipped · user "+uid);break;}
-  try{
-   const groupSendStartedAt=Date.now();
-   const replyQueue=pendingPostReplies.get(uid),pendingReply=replyQueue?.get(groupId)?.[0]||null;
-   const sentMessage=pendingReply
-    ?await sock.sendMessage(groupId,{image:buf,caption},{quoted:pendingReply.message})
-    :await sock.sendMessage(groupId,{image:buf,caption});
-   if(sentMessage?.key?.id){
-    const saved=readData(uid);saved.settings=saved.settings||{};saved.settings.autoPosting=saved.settings.autoPosting||{};
-    const ids=Array.isArray(saved.settings.autoPosting.ownPhotoPostIds)?saved.settings.autoPosting.ownPhotoPostIds:[];
-    ids.push({groupId,messageId:sentMessage.key.id,mode,createdAt:Date.now()});
-    saved.settings.autoPosting.ownPhotoPostIds=ids.slice(-200);writeData(uid,saved);
-   }
-   if(pendingReply&&sentMessage?.key?.id){
-    const list=replyQueue.get(groupId)||[];replyQueue.set(groupId,list.filter(x=>x.messageId!==pendingReply.messageId));
-    if(!replyQueue.get(groupId).length)replyQueue.delete(groupId);
-    if(!replyQueue.size)pendingPostReplies.delete(uid);
-    termLog("BOT","Scheduled "+mode.toUpperCase()+" photo posted as quoted shayari reply · "+groupId+" · user "+uid);
-   }
-   termLog("INFO","Post timing · WhatsApp send "+((Date.now()-groupSendStartedAt)/1000).toFixed(2)+"s · group "+groupId);
-   sent++;
-   termLog("BOT",mode.toUpperCase()+" post accepted for group "+groupId+" ("+sent+"/"+groups.length+")");
-  }catch(e){
+ const sendStartedAt=Date.now();
+ const sendResults=await Promise.allSettled(eligible.map(async groupId=>{
+  if(!isPostingModeEnabled(uid,mode))throw new Error("Posting mode was stopped before send.");
+  const groupSendStartedAt=Date.now();
+  const replyQueue=pendingPostReplies.get(uid),pendingReply=replyQueue?.get(groupId)?.[0]||null;
+  const sentMessage=pendingReply
+   ?await sock.sendMessage(groupId,{image:buf,caption},{quoted:pendingReply.message})
+   :await sock.sendMessage(groupId,{image:buf,caption});
+  return {groupId,sentMessage,pendingReply,replyQueue,elapsedMs:Date.now()-groupSendStartedAt};
+ }));
+ const successfulPostIds=[];
+ for(let index=0;index<sendResults.length;index++){
+  const result=sendResults[index],groupId=eligible[index];
+  if(result.status==="rejected"){
    failed++;
-   termLog("ERROR",mode.toUpperCase()+" group send failed · "+groupId+" · "+(e.message||String(e)));
+   termLog("ERROR",mode.toUpperCase()+" group send failed · "+groupId+" · "+(result.reason?.message||String(result.reason)));
+   continue;
   }
+  const {sentMessage,pendingReply,replyQueue,elapsedMs}=result.value;
+  sent++;
+  if(sentMessage?.key?.id)successfulPostIds.push({groupId,messageId:sentMessage.key.id,mode,createdAt:Date.now()});
+  if(pendingReply&&sentMessage?.key?.id){
+   const list=replyQueue.get(groupId)||[];
+   replyQueue.set(groupId,list.filter(x=>x.messageId!==pendingReply.messageId));
+   if(!replyQueue.get(groupId).length)replyQueue.delete(groupId);
+   if(!replyQueue.size)pendingPostReplies.delete(uid);
+   termLog("BOT","Scheduled "+mode.toUpperCase()+" photo posted as quoted shayari reply · "+groupId+" · user "+uid);
+  }
+  termLog("INFO","Post timing · WhatsApp send "+(elapsedMs/1000).toFixed(2)+"s · group "+groupId);
+  termLog("BOT",mode.toUpperCase()+" post accepted for group "+groupId+" ("+sent+"/"+groups.length+")");
  }
+ if(successfulPostIds.length){
+  const saved=readData(uid);saved.settings=saved.settings||{};saved.settings.autoPosting=saved.settings.autoPosting||{};
+  const ids=Array.isArray(saved.settings.autoPosting.ownPhotoPostIds)?saved.settings.autoPosting.ownPhotoPostIds:[];
+  saved.settings.autoPosting.ownPhotoPostIds=ids.concat(successfulPostIds).slice(-200);
+  writeData(uid,saved);
+ }
+ termLog("INFO","Parallel group send window · "+((Date.now()-sendStartedAt)/1000).toFixed(2)+"s · selected "+eligible.length+" groups · user "+uid);
  if(sent>0){
   const photoDeleted=removePostedPhoto(uid,photo);
   if(photoDeleted)termLog("INFO","Used photo permanently deleted from Photo Studio after successful posting · "+photo+" · user "+uid);
