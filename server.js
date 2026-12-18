@@ -641,7 +641,16 @@ async function handleIncoming(uid,ev){
    if(!activeLists.length){termLog("WARN","AI Auto Reply skipped · activate at least one Comment List for style reference · user "+uid);continue;}
    const postText=String(textBody||"").replace(/\s+/g," ").trim().slice(0,2500);
    const styleSamples=comments.slice(0,20).map((x,i)=>(i+1)+". "+x.replace(/\s+/g," ").slice(0,220)).join("\n");
-   const prompt="You write one short, thoughtful WhatsApp group comment in Hindi or natural Hinglish in response to the user's post. Read and understand the post before replying.\nPOST TO RESPOND TO:\n"+postText+"\\n\nSTYLE REFERENCES FROM THE USER'S ACTIVATED COMMENT LISTS (learn tone, length, vocabulary and emoji density; do not copy any reference verbatim):\n"+styleSamples+"\\n\nRules: Return only one original comment, preferably one line and usually 6-18 words. Make it specifically relevant to the post's meaning and emotion. Avoid generic praise, repeated phrases, hashtags, explanations, quotation marks, and mentioning AI. Do not invent personal facts or assume a relationship. Use respectful, friendly community language. If the post is sad, respond gently; if romantic, respond warmly without becoming intimate; if funny, be playful. Match the reference style naturally.";
+   const prompt=[
+    "You write one short, thoughtful WhatsApp group comment in Hindi or natural Hinglish in response to the user's post. Read and understand the post before replying.",
+    "POST TO RESPOND TO:",
+    postText,
+    "",
+    "STYLE REFERENCES FROM THE USER'S ACTIVATED COMMENT LISTS (learn tone, length, vocabulary and emoji density; do not copy any reference verbatim):",
+    styleSamples,
+    "",
+    "Rules: Return only one original comment, preferably one line and usually 6-18 words. Make it specifically relevant to the post's meaning and emotion. Avoid generic praise, repeated phrases, hashtags, explanations, quotation marks, and mentioning AI. Do not invent personal facts or assume a relationship. Use respectful, friendly community language. If the post is sad, respond gently; if romantic, respond warmly without becoming intimate; if funny, be playful. Match the reference style naturally."
+   ].join("\\n")
    try{comment=String(await geminiText(uid,prompt,null,null,undefined,120,0.75)).replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").replace(/\s+/g," ").trim().slice(0,500);}
    catch(e){termLog("WARN","AI Auto Reply generation failed; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
    if(!comment){termLog("WARN","AI Auto Reply returned empty text; no normal comment fallback used · user "+uid);continue;}
