@@ -75,11 +75,20 @@ app.use((req,res,next)=>{
 });
 app.use(express.static(path.join(ROOT,"public")));
 
+const termGroupLabels=new Map();
+function compactTermMessage(value){
+ let message=String(value??"").replace(/\\r?\\n/g," ").replace(/\\s+/g," ").trim();
+ message=message.replace(/\\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\b/gi,"user");
+ message=message.replace(/\\b(\\d{8,})@(g\\.us|s\\.whatsapp\\.net)\\b/gi,(match)=>{if(!termGroupLabels.has(match))termGroupLabels.set(match,"Group "+(termGroupLabels.size+1));return termGroupLabels.get(match);});
+ message=message.replace(/\\b[0-9a-f]{8}-[0-9a-f-]{20,}\\.(?:jpe?g|png|webp)\\b/gi,"photo");
+ message=message.replace(/\\b(?:[A-Za-z0-9_-]{28,})\\.(?:jpe?g|png|webp)\\b/gi,"photo");
+ return message.length>66?message.slice(0,63)+"...":message;
+}
 function termLog(level,message){
- const colors={INFO:"\x1b[36m",OK:"\x1b[32m",WARN:"\x1b[33m",ERROR:"\x1b[31m",BOT:"\x1b[35m"};
- const reset="\x1b[0m",time=new Date().toLocaleTimeString("en-IN",{hour12:false});
+ const colors={INFO:"\\x1b[36m",OK:"\\x1b[32m",WARN:"\\x1b[33m",ERROR:"\\x1b[31m",BOT:"\\x1b[35m"};
+ const reset="\\x1b[0m",time=new Date().toLocaleTimeString("en-IN",{hour12:false});
  const label=String(level||"INFO").toUpperCase();
- console.log("\x1b[90m["+time+"]\x1b[0m "+(colors[label]||colors.INFO)+"["+label+"]"+reset+" "+message);
+ console.log("\\x1b[90m["+time+"]\\x1b[0m "+(colors[label]||colors.INFO)+"["+label+"]"+reset+" "+compactTermMessage(message));
 }
 function termBanner(){
  const line="═".repeat(54);
