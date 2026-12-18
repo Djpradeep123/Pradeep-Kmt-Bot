@@ -628,12 +628,12 @@ async function handleIncoming(uid,ev){
  for(const m of ev.messages||[]){
   const key=m.key||{},jid=key.remoteJid||"";if(!jid.endsWith("@g.us")||key.fromMe||scheduledReplyIds.has(key.id))continue;
   if(!Array.isArray(cfg.groupIds)||!cfg.groupIds.includes(jid))continue;
-  const msg=m.message||{},textBody=msg.conversation||msg.extendedTextMessage?.text||msg.imageMessage?.caption||msg.videoMessage?.caption||"";
+  const msg=unwrapWhatsAppMessage(m.message||{}),textBody=msg.conversation||msg.extendedTextMessage?.text||msg.imageMessage?.caption||msg.videoMessage?.caption||msg.documentMessage?.caption||"";
   const commentMode=settings.autoReply?.commentMode==="ai"?"ai":"normal";
   if(!isLikelyShayari(textBody)&&!(commentMode==="ai"&&msg.imageMessage))continue;
   const mid=key.id||crypto.createHash("sha1").update(jid+textBody).digest("hex");
   const seenKey=uid+":"+mid;if(replySeen.has(seenKey))continue;replySeen.add(seenKey);
-  const senderId=String(key.participant||m.participant||"").replace(/:\\d+(?=@)/,"");
+  const senderId=String(key.participant||m.participant||"").replace(/:\d+(?=@)/,"");
   const senderKey=senderId?uid+":"+senderId:"";
   const repliedSenders=replyCommentedSenders.get(uid)||new Set();
   if(senderKey&&repliedSenders.has(senderKey))continue;
