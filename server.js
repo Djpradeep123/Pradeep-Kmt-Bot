@@ -41,7 +41,9 @@ const activePostingCycles = new Set();
 const schedulerGeneration = new Map();
 const replySeen = new Set();
 const pendingPostReplies = new Map();
-const replyCounters = new Map();
+const replyCommentedSenders = new Map();
+const autoReplySendQueues = new Map();
+const autoReplyLastSentAt = new Map();
 const postSkipNotices = new Map();
 // In-memory photo counters are scoped to one WhatsApp connection; reconnect starts a fresh session.
 const photoPostingSessions = new Map();
@@ -273,7 +275,7 @@ function addEmojiAfterWordPairs(text,kind="shayari",mood=""){
   return out.join(" ");
  }).join("\n");
 }
-function isLikelyShayari(text){const t=String(text||"").trim();return t.length>=20&&(t.includes("\n")||t.split(/[.!?।]/).filter(x=>x.trim()).length>=2||/[❤️💔🌹🥀✨]/u.test(t));}
+function isLikelyShayari(text){const t=String(text||"").trim();if(t.length<18)return false;const words=t.split(/\s+/).filter(Boolean);return t.includes("\n")||t.split(/[.!?।]/).filter(x=>x.trim()).length>=2||/[❤️💔🌹🥀✨]/u.test(t)||words.length>=4;}
 
 const selfChatPhotoImports = new Map();
 const selfChatPhotoFlushTimers = new Map();
@@ -614,7 +616,7 @@ async function handleIncoming(uid,ev){
   const body=unwrapWhatsAppMessage(m.message||{});
   const contexts=[body.extendedTextMessage?.contextInfo,body.imageMessage?.contextInfo,body.videoMessage?.contextInfo,body.documentMessage?.contextInfo].filter(Boolean);
   const context=contexts.find(x=>x.stanzaId)||null;
-  if(!context?.stanzaId||!ownPostIds.some(x=>x.groupId===jid&&x.messageId===context.stanzaId))continue;
+  if(cfg.enabled||!context?.stanzaId||!ownPostIds.some(x=>x.groupId===jid&&x.messageId===context.stanzaId))continue;
   const replyText=String(body.conversation||body.extendedTextMessage?.text||body.imageMessage?.caption||body.videoMessage?.caption||body.documentMessage?.caption||"").trim();
   if(!isLikelyShayari(replyText))continue;
   const mid=String(key.id||"");if(!mid)continue;
@@ -631,8 +633,10 @@ async function handleIncoming(uid,ev){
   if(!isLikelyShayari(textBody)&&!(commentMode==="ai"&&msg.imageMessage))continue;
   const mid=key.id||crypto.createHash("sha1").update(jid+textBody).digest("hex");
   const seenKey=uid+":"+mid;if(replySeen.has(seenKey))continue;replySeen.add(seenKey);
-  const counter=(replyCounters.get(uid)||0)+1;replyCounters.set(uid,counter);
-  if(counter%10>3)continue;
+  const senderId=String(key.participant||m.participant||"").replace(/:\\d+(?=@)/,"");
+  const senderKey=senderId?uid+":"+senderId:"";
+  const repliedSenders=replyCommentedSenders.get(uid)||new Set();
+  if(senderKey&&repliedSenders.has(senderKey))continue;
   const managedLists=Array.isArray(settings.autoReply?.commentLists)?settings.autoReply.commentLists:null;
   const activeLists=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)&&list.comments.length):[];
   const comments=managedLists?activeLists.flatMap(list=>list.comments.map(x=>String(x).trim()).filter(Boolean)):(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
@@ -673,13 +677,26 @@ async function handleIncoming(uid,ev){
   }
   const commentFormat=String(settings.autoReply?.commentFormat||"").toUpperCase();
   const formattedComment=/^(B|I|M|F|Q|H|N)$/.test(commentFormat)?applySelfChatFormat(comment,commentFormat):comment;
-  await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
-  if(commentMode==="normal"){
-   data.settings=data.settings||{};data.settings.autoReply=data.settings.autoReply||{};
-   data.settings.autoReply.commentCursor=(commentIndex+1)%comments.length;
-   data.settings.autoReply.commentCycleKey=cycleKey;writeData(uid,data);
+  const previousReply=autoReplySendQueues.get(uid)||Promise.resolve();
+  let releaseReply;const queuedReply=new Promise(resolve=>{releaseReply=resolve;});
+  autoReplySendQueues.set(uid,queuedReply);
+  await previousReply;
+  try{
+   const lastReplyAt=autoReplyLastSentAt.get(uid)||0;
+   if(lastReplyAt)await new Promise(resolve=>setTimeout(resolve,10000+Math.floor(Math.random()*2001)));
+   if(senderKey&&(replyCommentedSenders.get(uid)||new Set()).has(senderKey))continue;
+   await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
+   autoReplyLastSentAt.set(uid,Date.now());
+   if(senderKey){const sentBy=replyCommentedSenders.get(uid)||new Set();sentBy.add(senderKey);replyCommentedSenders.set(uid,sentBy);}
+   if(commentMode==="normal"){
+    data.settings=data.settings||{};data.settings.autoReply=data.settings.autoReply||{};
+    data.settings.autoReply.commentCursor=(commentIndex+1)%comments.length;
+    data.settings.autoReply.commentCycleKey=cycleKey;writeData(uid,data);
+   }
+   termLog("BOT",(commentMode==="ai"?"AI":"Normal")+" Auto Reply sent · user "+uid);
+  }finally{
+   releaseReply();if(autoReplySendQueues.get(uid)===queuedReply)autoReplySendQueues.delete(uid);
   }
-  termLog("BOT",(commentMode==="ai"?"AI":"Normal")+" Auto Reply sent · user "+uid);
  }
 }
 const geminiRuntimeStatus=new Map();
