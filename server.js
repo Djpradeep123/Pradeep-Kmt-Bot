@@ -542,10 +542,27 @@ async function handleIncoming(uid,ev){
   }
   if(!command)continue;
   if(await handleSelfChatPostingCommand(uid,command,waSocket,jid,m))continue;
+  if(/^CM$/i.test(command)){
+   selfChatFormatPending.set(uid,"comments");
+   const current=readData(uid).settings?.autoReply?.commentFormat||"PLAIN";
+   const ack=["👑 *PRADEEP KMT • COMMENT FORMAT MODE*","✅ अब B / I / M / F / Q / H / N में से कोई एक भेजें।","🔒 यह फॉर्मेट सिर्फ Auto Reply के Comments पर लागू होगा।","📌 अभी Comment Format: *"+current+"*","ℹ️ बिना CM भेजे B/I/M/F/Q/H/N भेजने पर पुराना Group Post Format ही बदलेगा।"].join("\n");
+   try{await waSocket.sendMessage(jid,{text:ack},{quoted:m});}catch(e){termLog("ERROR","Comment format mode acknowledgement failed · "+e.message);}
+   continue;
+  }
   if(/^(B|I|M|F|Q|H|N)$/i.test(command)){
    const mode=command.toUpperCase();
-   setSharedPostFormat(mode);
    const labels={B:"Bold",I:"Italic + Smart Highlight",M:"Monospace",F:"Inline Frame",Q:"Quote + Smart Highlight",H:"Smart Highlight",N:"Single Line Frame"};
+   const pendingScope=selfChatFormatPending.get(uid);
+   if(pendingScope==="comments"){
+    selfChatFormatPending.delete(uid);
+    const d=readData(uid);d.settings=d.settings||{};d.settings.autoReply=d.settings.autoReply||{};d.settings.autoReply.commentFormat=mode;writeData(uid,d);
+    const sample="बहुत खूबसूरत अंदाज़ है आपका।";
+    const ack=["👑 *PRADEEP KMT • COMMENT FORMAT ON*","✅ *ACTIVE: "+mode+" — "+labels[mode]+"*","✨ *Example:*",applySelfChatFormat(sample,mode),"🔒 अब यह Format सिर्फ Auto Reply के Comments में लगेगा।","📌 नया Format बदलने के लिए Self Chat में फिर *CM* भेजें, फिर B/I/M/F/Q/H/N भेजें।","📝 Group Post का Format इससे नहीं बदलेगा।"].join("\n");
+    try{await waSocket.sendMessage(jid,{text:ack},{quoted:m});}catch(e){termLog("ERROR","Comment format acknowledgement failed · "+e.message);}
+    termLog("OK","Auto Reply comment format changed · "+mode+" · account "+uid);
+    continue;
+   }
+   setSharedPostFormat(mode);
    const demo=applySelfChatFormat("कुछ यादें दिल के बहुत करीब होती हैं।",mode);
    const sample="कुछ यादें दिल के बहुत करीब होती हैं।";
    const ack=[
@@ -567,7 +584,7 @@ async function handleIncoming(uid,ev){
     "🔒 यह फॉर्मेट आपके WhatsApp के AI + Manual Posts पर लागू है।",
     "👑 *PRADEEP KMT*"
    ].join("\n");
-   if(readStore().users.find(x=>x.id===uid)?.role==="admin"){try{await waSocket.sendMessage(jid,{text:ack},{quoted:m});}catch(e){termLog("ERROR","Self-chat format acknowledgement failed · "+e.message);}}
+   try{await waSocket.sendMessage(jid,{text:ack},{quoted:m});}catch(e){termLog("ERROR","Self-chat format acknowledgement failed · "+e.message);}
    termLog("OK","Shared group post format changed · "+mode+" · account "+uid);
    continue;
   }
@@ -624,7 +641,9 @@ async function handleIncoming(uid,ev){
   const savedCycle=settings.autoReply?.commentCycleKey||"";
   const commentIndex=savedCycle===cycleKey?Math.max(0,savedCursor)%comments.length:0;
   const comment=comments[commentIndex];
-  await waSocket.sendMessage(jid,{text:comment},{quoted:m});
+  const commentFormat=String(settings.autoReply?.commentFormat||"").toUpperCase();
+  const formattedComment=/^(B|I|M|F|Q|H|N)$/.test(commentFormat)?applySelfChatFormat(comment,commentFormat):comment;
+  await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
   data.settings=data.settings||{};
   data.settings.autoReply=data.settings.autoReply||{};
   data.settings.autoReply.commentCursor=(commentIndex+1)%comments.length;
