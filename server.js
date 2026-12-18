@@ -739,11 +739,12 @@ async function scheduledPost(uid,mode){
  let photo=null,buf=null,caption="",chosenItem=null,aiCaptionVerbatim=false,aiAdvanceTurn=null,aiCaptionType="shayari";
  if(mode==="manual"){
   chosenItem=choose(manualItems);if(!chosenItem)return;
-  photo=choose(photos);buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));caption=String(chosenItem.text||"").trim();
+  photo=choose(photos);buf=fs.readFileSync(path.join(galleryDir(uid),photo));caption=String(chosenItem.text||"").trim();
  }else{
   // Generate the writing independently; the selected photo is attachment-only and is never sent to Gemini.
   photo=choose(photos);
-  buf=await normalizeWhatsAppImage(fs.readFileSync(path.join(galleryDir(uid),photo)));
+  // Photo Studio stores images pre-normalized as JPEG; reuse the prepared bytes instead of re-encoding every cycle.
+  buf=fs.readFileSync(path.join(galleryDir(uid),photo));
   const contentMode=["shayari","jokes","mix"].includes(cfg.aiContentMode)?cfg.aiContentMode:"mix";
   const moodInstruction=String(cfg.aiMoodTag||"").trim().slice(0,180);
   const selectedTurn=contentMode==="mix"?(cfg.aiCaptionTurn==="jokes"?"jokes":"shayari"):contentMode;
