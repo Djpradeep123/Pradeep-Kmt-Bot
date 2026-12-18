@@ -810,7 +810,7 @@ async function scheduledPost(uid,mode){
    const captionHistory=Array.isArray(historySaved.settings.autoPosting.aiCaptionHistory)
      ?historySaved.settings.autoPosting.aiCaptionHistory:[];
    captionHistory.push(caption);
-   historySaved.settings.autoPosting.aiCaptionHistory=captionHistory.slice(-30);
+   historySaved.settings.autoPosting.aiCaptionHistory=captionHistory.slice(-200);
    writeData(uid,historySaved);
   }
   if(mode==="ai"&&aiAdvanceTurn){
