@@ -650,7 +650,7 @@ async function handleIncoming(uid,ev){
     styleSamples,
     "",
     "Rules: Return only one original comment, preferably one line and usually 6-18 words. Make it specifically relevant to the post's meaning and emotion. Avoid generic praise, repeated phrases, hashtags, explanations, quotation marks, and mentioning AI. Do not invent personal facts or assume a relationship. Use respectful, friendly community language. If the post is sad, respond gently; if romantic, respond warmly without becoming intimate; if funny, be playful. Match the reference style naturally."
-   ].join("\\n")
+   ].join(String.fromCharCode(10));
    try{comment=String(await geminiText(uid,prompt,null,null,undefined,120,0.75)).replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").replace(/\s+/g," ").trim().slice(0,500);}
    catch(e){termLog("WARN","AI Auto Reply generation failed; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
    if(!comment){termLog("WARN","AI Auto Reply returned empty text; no normal comment fallback used · user "+uid);continue;}
