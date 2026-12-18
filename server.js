@@ -627,7 +627,8 @@ async function handleIncoming(uid,ev){
   const key=m.key||{},jid=key.remoteJid||"";if(!jid.endsWith("@g.us")||key.fromMe||scheduledReplyIds.has(key.id))continue;
   if(!Array.isArray(cfg.groupIds)||!cfg.groupIds.includes(jid))continue;
   const msg=m.message||{},textBody=msg.conversation||msg.extendedTextMessage?.text||msg.imageMessage?.caption||msg.videoMessage?.caption||"";
-  if(!isLikelyShayari(textBody))continue;
+  const commentMode=settings.autoReply?.commentMode==="ai"?"ai":"normal";
+  if(!isLikelyShayari(textBody)&&!(commentMode==="ai"&&msg.imageMessage))continue;
   const mid=key.id||crypto.createHash("sha1").update(jid+textBody).digest("hex");
   const seenKey=uid+":"+mid;if(replySeen.has(seenKey))continue;replySeen.add(seenKey);
   const counter=(replyCounters.get(uid)||0)+1;replyCounters.set(uid,counter);
@@ -635,11 +636,18 @@ async function handleIncoming(uid,ev){
   const managedLists=Array.isArray(settings.autoReply?.commentLists)?settings.autoReply.commentLists:null;
   const activeLists=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)&&list.comments.length):[];
   const comments=managedLists?activeLists.flatMap(list=>list.comments.map(x=>String(x).trim()).filter(Boolean)):(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
-  const commentMode=settings.autoReply?.commentMode==="ai"?"ai":"normal";
   let comment="",commentIndex=0,cycleKey="";
   if(commentMode==="ai"){
    if(!activeLists.length){termLog("WARN","AI Auto Reply skipped · activate at least one Comment List for style reference · user "+uid);continue;}
-   const postText=String(textBody||"").replace(/\s+/g," ").trim().slice(0,2500);
+   let replyImageBuffer=null,replyImageMime=msg.imageMessage?.mimetype||"image/jpeg";
+   if(msg.imageMessage){
+    try{
+     const baileys=await import("@whiskeysockets/baileys");
+     replyImageBuffer=await baileys.downloadMediaMessage(m,"buffer",{},{logger:pino({level:"silent"}),reuploadRequest:waSocket.updateMediaMessage});
+     if(!Buffer.isBuffer(replyImageBuffer)||!replyImageBuffer.length||replyImageBuffer.length>12*1024*1024)throw new Error("Image is empty or exceeds 12 MB.");
+    }catch(e){termLog("WARN","AI Auto Reply could not read attached image; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
+   }
+   const postText=String(textBody||"(No caption: inspect the attached image and any readable text in it.)").replace(/\s+/g," ").trim().slice(0,2500);
    const styleSamples=comments.slice(0,20).map((x,i)=>(i+1)+". "+x.replace(/\s+/g," ").slice(0,220)).join("\n");
    const prompt=[
     "You write one short, thoughtful WhatsApp group comment in Hindi or natural Hinglish in response to the user's post. Read and understand the post before replying.",
@@ -651,7 +659,7 @@ async function handleIncoming(uid,ev){
     "",
     "Rules: Return only one original comment, preferably one line and usually 6-18 words. Make it specifically relevant to the post's meaning and emotion. Avoid generic praise, repeated phrases, hashtags, explanations, quotation marks, and mentioning AI. Do not invent personal facts or assume a relationship. Use respectful, friendly community language. If the post is sad, respond gently; if romantic, respond warmly without becoming intimate; if funny, be playful. Match the reference style naturally."
    ].join(String.fromCharCode(10));
-   try{comment=String(await geminiText(uid,prompt,null,null,undefined,120,0.75)).replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").replace(/\s+/g," ").trim().slice(0,500);}
+   try{comment=String(await geminiText(uid,prompt,replyImageBuffer,replyImageMime,undefined,120,0.75)).replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").replace(/\s+/g," ").trim().slice(0,500);}
    catch(e){termLog("WARN","AI Auto Reply generation failed; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
    if(!comment){termLog("WARN","AI Auto Reply returned empty text; no normal comment fallback used · user "+uid);continue;}
   }else{
