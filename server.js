@@ -629,10 +629,15 @@ async function handleIncoming(uid,ev){
   const queue=pendingPostReplies.get(uid)||new Map(),items=queue.get(jid)||[];
   if(items.length<20){items.push({message:m,messageId:mid});queue.set(jid,items);pendingPostReplies.set(uid,queue);termLog("INFO","Eligible shayari reply queued for next scheduled photo post · "+jid+" · user "+uid);}
  }
+ const autoReplyGroups=Array.isArray(cfg.groupIds)?cfg.groupIds:[];
+ termLog("INFO","Auto Reply runtime status · enabled="+!!cfg.enabled+" · selectedGroups="+autoReplyGroups.length+" · mode="+(settings.autoReply?.commentMode==="ai"?"ai":"normal")+" · user "+uid);
  if(!cfg.enabled)return;
  for(const m of ev.messages||[]){
-  const key=m.key||{},jid=key.remoteJid||"";if(!jid.endsWith("@g.us")||key.fromMe||scheduledReplyIds.has(key.id))continue;
-  if(!Array.isArray(cfg.groupIds)||!cfg.groupIds.includes(jid))continue;
+  const key=m.key||{},jid=key.remoteJid||"";
+  if(!jid.endsWith("@g.us")||key.fromMe||scheduledReplyIds.has(key.id))continue;
+  const groupSelected=autoReplyGroups.includes(jid);
+  termLog("INFO","Auto Reply group gate · selected="+groupSelected+" · group="+jid+" · upsertType="+String(ev.type||"unknown")+" · user "+uid);
+  if(!groupSelected)continue;
   const msg=unwrapWhatsAppMessage(m.message||{}),textBody=msg.conversation||msg.extendedTextMessage?.text||msg.imageMessage?.caption||msg.videoMessage?.caption||msg.documentMessage?.caption||"";
   const commentMode=settings.autoReply?.commentMode==="ai"?"ai":"normal";
   termLog("INFO","Auto Reply inspected selected-group message · mode="+commentMode+" · textChars="+String(textBody).length+" · image="+!!msg.imageMessage+" · user "+uid);
