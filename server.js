@@ -444,7 +444,7 @@ function importedTextSimilarityFromGrams(a,b){
 }
 function importTextContent(uid,entries){
  const d=readData(uid);d.shayari=Array.isArray(d.shayari)?d.shayari:[];d.jokes=Array.isArray(d.jokes)?d.jokes:[];
- d.settings=d.settings||{};d.settings.autoReply=d.settings.autoReply||{};const comments=Array.isArray(d.settings.autoReply.comments)?d.settings.autoReply.comments:[];
+ d.settings=d.settings||{};d.settings.autoReply=d.settings.autoReply||{};const autoReplyCfg=d.settings.autoReply,comments=Array.isArray(autoReplyCfg.comments)?autoReplyCfg.comments:[],importedComments=[];migrateLegacyCommentLists(autoReplyCfg);
  const result={shayari:0,jokes:0,comments:0,duplicates:0,unclassified:0,failed:0};
  const seen=new Set(),indexed=[],postings=new Map();
  const addIndex=value=>{
@@ -453,7 +453,7 @@ function importTextContent(uid,entries){
   for(const gram of record.grams){let set=postings.get(gram);if(!set)postings.set(gram,set=new Set());set.add(idx);}
   seen.add(normalized);
  };
- for(const x of [...d.shayari,...d.jokes,...comments])addIndex(typeof x==="string"?x:x?.text||x?.content||"");
+ for(const x of [...d.shayari,...d.jokes,...comments,...(autoReplyCfg.commentLists||[]).flatMap(list=>list.comments||[])])addIndex(typeof x==="string"?x:x?.text||x?.content||"");
  for(const raw of entries){
   const item=String(raw||"").trim();if(!item){result.failed++;continue;}
   const normalized=normalizeImportedText(item);
@@ -472,10 +472,11 @@ function importTextContent(uid,entries){
   else if(type==="comments"){
    if(item.length>180){result.unclassified++;continue;}
    if(comments.length>=1000){result.failed++;continue;}
-   comments.push(item);d.settings.autoReply.comments=comments;
+   comments.push(item);d.settings.autoReply.comments=comments;importedComments.push(item);
   }
   result[type]++;addIndex(item);
  }
+ if(importedComments.length)appendCommentLibraryLists(autoReplyCfg,importedComments,false);
  writeData(uid,d);return result;
 }
 async function handleSelfChatTextDocumentImport(uid,m,sock){
@@ -594,7 +595,7 @@ async function handleIncoming(uid,ev){
   if(/^wm\s+off$/i.test(command)){data.settings.watermarkEnabled=false;changed=true;}
   else if(/^wm\s+on$/i.test(command)){data.settings.watermarkEnabled=true;changed=true;}
   else if(/^wm\s*:\s*/i.test(command)){data.settings.watermark=command.replace(/^wm\s*:\s*/i,"").slice(0,80);data.settings.watermarkEnabled=true;changed=true;}
-  else if(/^comment\s+add\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};const list=data.settings.autoReply.comments=data.settings.autoReply.comments||[];const seen=new Set(list.map(x=>String(x).trim().normalize("NFKC").toLocaleLowerCase("hi-IN")));for(const line of command.replace(/^comment\s+add\s*:\s*/i,"").split(/\r?\n/)){const item=line.trim();if(!item||item.length>180)continue;const key=item.normalize("NFKC").toLocaleLowerCase("hi-IN");if(!seen.has(key)&&list.length<500){seen.add(key);list.push(item);}}changed=true;}
+  else if(/^comment\s+add\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};const cfg=data.settings.autoReply,list=cfg.comments=cfg.comments||[],fresh=[];const seen=new Set(list.map(x=>String(x).trim().normalize("NFKC").toLocaleLowerCase("hi-IN")));for(const line of command.replace(/^comment\s+add\s*:\s*/i,"").split(/\r?\n/)){const item=line.trim();if(!item||item.length>4000)continue;const key=item.normalize("NFKC").toLocaleLowerCase("hi-IN");if(!seen.has(key)&&list.length<1000){seen.add(key);list.push(item);fresh.push(item);}}if(fresh.length)appendCommentLibraryLists(cfg,fresh,false);changed=true;}
   else if(/^comment\s+remove\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=(data.settings.autoReply.comments||[]).filter(x=>x!==command.replace(/^comment\s+remove\s*:\s*/i,"").trim());changed=true;}
   else if(/^comment\s+clear$/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=[];changed=true;}
   if(changed){
@@ -1461,11 +1462,21 @@ app.post("/api/post/send",async(req,res)=>{
 });
 app.get("/api/settings",(req,res)=>res.json(readData(req.controlUserId).settings||{}));
 function migrateLegacyCommentLists(cfg){
- if(Array.isArray(cfg.commentLists))return cfg.commentLists;
+ cfg.commentLists=Array.isArray(cfg.commentLists)?cfg.commentLists:[];
+ if(cfg.commentListsMigratedLegacy)return cfg.commentLists;
  const legacy=Array.isArray(cfg.comments)?cfg.comments.map(x=>String(x).trim()).filter(x=>x&&x.length<=4000):[];
- cfg.commentLists=[];
- for(let i=0;i<legacy.length;i+=20)cfg.commentLists.push({id:crypto.randomUUID(),name:"Comment List "+String(cfg.commentLists.length+1).padStart(2,"0"),active:true,comments:legacy.slice(i,i+20),createdAt:Date.now()});
+ const seen=new Set(cfg.commentLists.flatMap(list=>Array.isArray(list.comments)?list.comments:[]).map(x=>String(x).normalize("NFKC").toLocaleLowerCase("hi-IN")));
+ const missing=legacy.filter(x=>{const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;});
+ for(let i=0;i<missing.length;i+=20)cfg.commentLists.push({id:crypto.randomUUID(),name:"Comment List "+String(cfg.commentLists.length+1).padStart(2,"0"),active:true,comments:missing.slice(i,i+20),createdAt:Date.now()});
+ cfg.commentListsMigratedLegacy=true;
  return cfg.commentLists;
+}
+function appendCommentLibraryLists(cfg,entries,active=false){
+ const lists=migrateLegacyCommentLists(cfg),seen=new Set(lists.flatMap(list=>Array.isArray(list.comments)?list.comments:[]).map(x=>String(x).normalize("NFKC").toLocaleLowerCase("hi-IN")));
+ const fresh=[];
+ for(const raw of entries||[]){const item=String(raw||"").trim();if(!item||item.length>4000)continue;const key=item.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(key))continue;seen.add(key);fresh.push(item);}
+ for(let i=0;i<fresh.length&&lists.length<500;i+=20)lists.push({id:crypto.randomUUID(),name:"Comment List "+String(lists.length+1).padStart(2,"0"),active:!!active,comments:fresh.slice(i,i+20),createdAt:Date.now()});
+ cfg.commentLists=lists;return fresh.length;
 }
 app.get("/api/auto-reply/comment-lists",(req,res)=>{
  const d=readData(req.controlUserId);d.settings=d.settings||{};d.settings.autoReply=d.settings.autoReply||{};
