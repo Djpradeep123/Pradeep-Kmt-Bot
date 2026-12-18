@@ -4,9 +4,9 @@ const {
   EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle
 } = require("discord.js");
 
-const { DISCORD_BOT_TOKEN, DISCORD_CLIENT_ID, DISCORD_GUILD_ID } = process.env;
-if (!DISCORD_BOT_TOKEN || !DISCORD_CLIENT_ID || !DISCORD_GUILD_ID) {
-  console.error("Missing Discord configuration. Copy .env.example to .env and fill the values locally.");
+const { DISCORD_BOT_TOKEN, DISCORD_CLIENT_ID, DISCORD_GUILD_ID, DISCORD_OWNER_ID } = process.env;
+if (!DISCORD_BOT_TOKEN || !DISCORD_CLIENT_ID || !DISCORD_GUILD_ID || !DISCORD_OWNER_ID) {
+  console.error("Missing Discord configuration. Copy .env.example to .env and fill the values locally, including DISCORD_OWNER_ID.");
   process.exit(1);
 }
 
@@ -47,6 +47,10 @@ function makePanel() {
 client.once("ready", () => console.log(`Discord control panel online as ${client.user.tag}`));
 client.on("interactionCreate", async interaction => {
   if (!interaction.isChatInputCommand()) return;
+  if (interaction.user.id !== DISCORD_OWNER_ID) {
+    await interaction.reply({ content: "⛔ This control panel is restricted to its configured owner.", ephemeral: true });
+    return;
+  }
   if (interaction.commandName === "panel") {
     await interaction.reply({ ...makePanel(), ephemeral: true });
   } else if (interaction.commandName === "help") {
