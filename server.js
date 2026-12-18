@@ -639,16 +639,16 @@ async function handleIncoming(uid,ev){
   let comment="",commentIndex=0,cycleKey="";
   if(commentMode==="ai"){
    if(!activeLists.length){termLog("WARN","AI Auto Reply skipped · activate at least one Comment List for style reference · user "+uid);continue;}
-   const postText=String(textBody||"").replace(/\\s+/g," ").trim().slice(0,2500);
-   const styleSamples=comments.slice(0,20).map((x,i)=>(i+1)+". "+x.replace(/\\s+/g," ").slice(0,220)).join("\\n");
-   const prompt="You write one short, thoughtful WhatsApp group comment in Hindi or natural Hinglish in response to the user's post. Read and understand the post before replying.\nPOST TO RESPOND TO:\\n"+postText+"\\n\nSTYLE REFERENCES FROM THE USER'S ACTIVATED COMMENT LISTS (learn tone, length, vocabulary and emoji density; do not copy any reference verbatim):\\n"+styleSamples+"\\n\nRules: Return only one original comment, preferably one line and usually 6-18 words. Make it specifically relevant to the post's meaning and emotion. Avoid generic praise, repeated phrases, hashtags, explanations, quotation marks, and mentioning AI. Do not invent personal facts or assume a relationship. Use respectful, friendly community language. If the post is sad, respond gently; if romantic, respond warmly without becoming intimate; if funny, be playful. Match the reference style naturally.";
-   try{comment=String(await geminiText(uid,prompt,null,null,undefined,120,0.75)).replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").replace(/\\s+/g," ").trim().slice(0,500);}
+   const postText=String(textBody||"").replace(/\s+/g," ").trim().slice(0,2500);
+   const styleSamples=comments.slice(0,20).map((x,i)=>(i+1)+". "+x.replace(/\s+/g," ").slice(0,220)).join("\n");
+   const prompt="You write one short, thoughtful WhatsApp group comment in Hindi or natural Hinglish in response to the user's post. Read and understand the post before replying.\nPOST TO RESPOND TO:\n"+postText+"\\n\nSTYLE REFERENCES FROM THE USER'S ACTIVATED COMMENT LISTS (learn tone, length, vocabulary and emoji density; do not copy any reference verbatim):\n"+styleSamples+"\\n\nRules: Return only one original comment, preferably one line and usually 6-18 words. Make it specifically relevant to the post's meaning and emotion. Avoid generic praise, repeated phrases, hashtags, explanations, quotation marks, and mentioning AI. Do not invent personal facts or assume a relationship. Use respectful, friendly community language. If the post is sad, respond gently; if romantic, respond warmly without becoming intimate; if funny, be playful. Match the reference style naturally.";
+   try{comment=String(await geminiText(uid,prompt,null,null,undefined,120,0.75)).replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").replace(/\s+/g," ").trim().slice(0,500);}
    catch(e){termLog("WARN","AI Auto Reply generation failed; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
    if(!comment){termLog("WARN","AI Auto Reply returned empty text; no normal comment fallback used · user "+uid);continue;}
   }else{
    if(!comments.length)continue;
    // Normal mode cycles through every saved comment without repeating until the list is exhausted.
-   cycleKey=crypto.createHash("sha1").update(comments.join("\\n")).digest("hex");
+   cycleKey=crypto.createHash("sha1").update(comments.join("\n")).digest("hex");
    const savedCursor=Number(settings.autoReply?.commentCursor)||0;
    const savedCycle=settings.autoReply?.commentCycleKey||"";
    commentIndex=savedCycle===cycleKey?Math.max(0,savedCursor)%comments.length:0;
@@ -1712,7 +1712,7 @@ if(page==="ai-content") {
   const mode=["shayari","jokes","mix"].includes(cfg.aiContentMode)?cfg.aiContentMode:"mix";
   const modeName={shayari:"🌹 Only Shayari",jokes:"😂 Only Jokes",mix:"🌹😂 Mix Mode"}[mode];
   return {
-   text:["🎨 AI PHOTO CONTENT SETTINGS","","Current Mode: "+modeName,"Gallery की फोटो के आधार पर नया content बनेगा।"].join("\\n"),
+   text:["🎨 AI PHOTO CONTENT SETTINGS","","Current Mode: "+modeName,"Gallery की फोटो के आधार पर नया content बनेगा।"].join("\n"),
    keyboard:[
     [{text:mode==="shayari"?"✅ Only Shayari":"🌹 Only Shayari",callback_data:"ai:mode:shayari"}],
     [{text:mode==="jokes"?"✅ Only Jokes":"😂 Only Jokes",callback_data:"ai:mode:jokes"}],
