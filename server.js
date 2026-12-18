@@ -733,23 +733,42 @@ async function scheduledPost(uid,mode){
   const writingBrief=selectedTurn==="jokes"?"Write ONE genuinely funny, original Hindi joke in 2 or 3 short lines. Build it like a real joke: (1) a believable, instantly understandable setup, (2) a clear expectation, then (3) a surprising but logical punchline that directly pays off the setup. The punchline must be the strongest line and should make a reader smile or laugh; a random sentence is NOT a punchline. Use conversational, natural Hindi that people actually say. Keep the situation specific and relatable. Avoid explaining the joke, unrelated twists, weak wordplay, stale WhatsApp forwards, predictable templates and artificial dialogue.":"Write original, memorable Hindi shayari in EXACTLY TWO meaningful lines. The two lines must belong together: line one should create an emotion, image or thought, and line two should complete it with a satisfying emotional turn or insight. Give the lines natural rhythm and a pleasing sound connection; use a clear, graceful rhyme where it comes naturally, but NEVER sacrifice meaning or grammar just to force matching end-words. Choose precise, beautiful everyday Hindi words, not awkward vocabulary inserted only for rhyme. Make it feel heartfelt and recitable aloud, with a strong closing phrase. Avoid generic AI-style openings, clichés, filler, mixed metaphors and disconnected lines."
   let fullPrompt="You are a skilled Hindi poet and comedy writer, not a caption filler. Create one polished, original piece in the selected category and theme. First compose the writing itself; only after the wording is complete, add 3–4 relevant emojis tastefully. "+writingBrief+" Before answering, silently review and rewrite your draft: check that every word is natural Hindi, grammar is correct, lines connect logically, rhythm sounds smooth when read aloud, and no phrase exists only to force a rhyme. For jokes, verify that the final punchline clearly follows from and surprises the setup; if it is not genuinely funny, rewrite it. For shayari, verify that both lines form one complete thought and sound pleasing together; if the rhyme feels forced, rewrite with better words. Do not show this review. Use natural Devanagari Hindi and complete words. Do not refer to, describe, interpret, inspect or infer anything from any photo or image. The photo is only an unrelated attachment for the WhatsApp post. Do not mention an image. Respect the exact line count: shayari exactly 2 lines; joke 2–3 short lines. No heading, explanation, numbering or labels. Include THREE to FOUR relevant, tasteful emojis in every caption, placed at natural line ends or pauses—not between words. Do not use emoji chains or repeat the same emoji. Return only the finished content.";
   if(moodInstruction)fullPrompt+="\n\nUSER MOOD / THEME: "+moodInstruction+". Fit this theme naturally without sacrificing quality.";
-  const generationStartedAt=Date.now();
-  const generated=await geminiText(uid,fullPrompt,null,null);
-  termLog("INFO","AI timing · text-only original "+selectedTurn+" generation "+((Date.now()-generationStartedAt)/1000).toFixed(2)+"s · user "+uid);
-  caption=String(generated||"").trim();
-  if(!caption)throw new Error("Gemini returned empty AI content; photo kept for retry.");
-  if(caption.includes("\uFFFD"))throw new Error("AI content has invalid text; photo kept for retry.");
-  caption=caption.replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
-  caption=caption.replace(/[ \t]+\n/g,"\n").trim();
   const historyData=readData(uid);
   const history=Array.isArray(historyData.settings?.autoPosting?.aiCaptionHistory)?historyData.settings.autoPosting.aiCaptionHistory:[];
-  const norm=value=>String(value||"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
-  const currentKey=norm(caption);
-  const repeated=history.some(item=>{const oldKey=norm(item);if(!oldKey||!currentKey)return false;if(oldKey===currentKey)return true;const a=new Set(oldKey.split(/\s+/)),b=new Set(currentKey.split(/\s+/));let common=0;for(const word of a)if(b.has(word))common++;return common/Math.max(a.size,b.size)>=0.82;});
-  if(repeated){
-   const retryPrompt="Write a completely fresh, high-quality Hindi "+(selectedTurn==="jokes"?"joke":"shayari")+". Do not reuse the wording, setup, punchline, imagery or central idea from recent examples. "+writingBrief+" Theme: "+(moodInstruction||"natural and expressive")+". Silently review and rewrite before answering: natural Hindi, correct grammar, connected lines, smooth spoken rhythm, meaningful wording; for jokes the punchline must logically pay off the setup, and for shayari both lines must complete one thought with a natural sound/rhyme connection. Do not force rhyme. Add THREE to FOUR relevant tasteful emojis only after composing the words, at natural pauses or line ends; never between words, no emoji chains or repeated emojis. Return only the finished content.\n\nAvoid these recent examples:\n"+history.slice(-12).join("\n---\n")+"\n\nReplace this repeated content:\n"+caption;
-   try{const alternate=String(await geminiText(uid,retryPrompt,null,null)||"").trim();if(alternate)caption=alternate.replace(/[ \t]+\n/g,"\n").trim();}catch(e){termLog("WARN","Fresh text-only retry unavailable; keeping first caption · "+e.message);}
+  const norm=value=>String(value||"").toLowerCase().replace(/[\\p{Extended_Pictographic}\\uFE0F]/gu," ").replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
+  const tokenSet=value=>new Set(norm(value).split(/\\s+/).filter(word=>word.length>1));
+  const isRecentDuplicate=value=>{
+   const key=norm(value);if(!key)return true;
+   const words=tokenSet(key);
+   return history.some(item=>{
+    const oldKey=norm(item);if(!oldKey)return false;
+    if(oldKey===key)return true;
+    const oldWords=tokenSet(oldKey);if(!oldWords.size||!words.size)return false;
+    let common=0;for(const word of words)if(oldWords.has(word))common++;
+    const dice=(2*common)/(words.size+oldWords.size);
+    const shorter=Math.min(words.size,oldWords.size),containment=shorter?common/shorter:0;
+    return dice>=0.72||containment>=0.88;
+   });
+  };
+  const recentExamples=history.slice(-40).join("\\n---\\n");
+  if(recentExamples)fullPrompt+="\\n\\nSTRICT ORIGINALITY — NEVER REPEAT OR PARAPHRASE THESE PREVIOUSLY POSTED CAPTIONS. Create a genuinely different idea, wording, imagery and ending.\\n"+recentExamples;
+  let captionAccepted=false;
+  for(let attempt=1;attempt<=4;attempt++){
+   const generationStartedAt=Date.now();
+   const prompt=attempt===1?fullPrompt:fullPrompt+"\\n\\nThis is originality retry "+attempt+". Your previous draft was too similar to something already posted. Change the central idea, situation, wording, imagery and ending completely. Do not merely swap synonyms. Make the new piece natural, coherent, memorable and genuinely entertaining/moving. Return a wholly new piece.";
+   const generated=await geminiText(uid,prompt,null,null);
+   termLog("INFO","AI timing · text-only original "+selectedTurn+" generation "+((Date.now()-generationStartedAt)/1000).toFixed(2)+"s · attempt "+attempt+" · user "+uid);
+   let candidate=String(generated||"").trim();
+   if(!candidate)throw new Error("Gemini returned empty AI content; photo kept for retry.");
+   if(candidate.includes("\\uFFFD"))throw new Error("AI content has invalid text; photo kept for retry.");
+   candidate=candidate.replace(/[ \\t]+\\n/g,"\\n").replace(/\\n{3,}/g,"\\n\\n").trim();
+   if(isRecentDuplicate(candidate)){
+    termLog("WARN","AI duplicate rejected before posting · "+selectedTurn+" · attempt "+attempt+" · user "+uid);
+    continue;
+   }
+   caption=candidate;captionAccepted=true;break;
   }
+  if(!captionAccepted)throw new Error("AI generated repeated or near-duplicate content four times. Nothing was posted; photo kept in Gallery. Try the next cycle later.");
   termLog("INFO","AI original text ready · "+aiCaptionType+" · photo not analyzed · user "+uid);
  }
  if(!isPostingModeEnabled(uid,mode)){termLog("INFO",mode.toUpperCase()+" posting cancelled before delivery · user "+uid);return;}
