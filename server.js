@@ -165,7 +165,9 @@ sock.pairingReady.catch(()=>{}); // Prevent unhandled rejection when WhatsApp di
  sock.ev.on("creds.update",saveCreds);
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
-  if(u.connection==="open"){sock.__connecting=false;beginPhotoPostingSession(uid);cancelWhatsAppReconnect(uid);setTimeout(()=>{void flushPendingSelfChatReports(uid);},6500);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
+  if(u.connection==="open"){sock.__connecting=false;beginPhotoPostingSession(uid);cancelWhatsAppReconnect(uid);
+   // A newly linked/reconnected WhatsApp number must not inherit the previous group's cached list.
+   const groupData=readData(uid);groupData.settings=groupData.settings||{};delete groupData.settings.participatingGroupsCache;writeData(uid,groupData);setTimeout(()=>{void flushPendingSelfChatReports(uid);},6500);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
    if(suppressWelcomeForUid.has(uid)&&!state.creds.registered){termLog("INFO","New-number pairing is not complete yet · Self Chat welcome will wait.");}
     else{
    const welcomeBase=["👑 *PRADEEP KMT  |  BOT CONNECTED*","🟢 WhatsApp is online. Your Creator Studio is ready."].join("\n");
@@ -704,22 +706,24 @@ async function getParticipatingGroups(uid,sock,forceRefresh=false){
  const data=readData(uid);data.settings=data.settings||{};
  const saved=data.settings.participatingGroupsCache;
  const now=Date.now();
- const validSaved=saved&&Array.isArray(saved.groups)&&saved.groups.length&&Number.isFinite(Number(saved.savedAt));
+ const validSaved=saved&&Array.isArray(saved.groups)&&Number.isFinite(Number(saved.savedAt));
  if(!forceRefresh&&validSaved&&now-Number(saved.savedAt)<GROUP_LIST_CACHE_TTL_MS)return Object.fromEntries(saved.groups.map(g=>[g.id,g]));
+ if(!sock?.user)throw new Error("WhatsApp is not fully connected yet. Wait for the account to show Online, then refresh groups.");
  if(groupListFetches.has(uid))return groupListFetches.get(uid);
  const task=(async()=>{
   try{
    if(typeof sock?.groupFetchAllParticipating!=="function")throw new Error("WhatsApp group-list method unavailable");
    const raw=await sock.groupFetchAllParticipating();
    const groups=Object.entries(raw||{}).map(([id,g])=>({id,name:g.subject||g.name||"WhatsApp group",participants:Array.isArray(g.participants)?g.participants.length:0}));
-   if(!groups.length&&validSaved)return Object.fromEntries(saved.groups.map(g=>[g.id,g]));
+   // A forced refresh must never silently replace a fresh WhatsApp response with stale saved groups.
+   if(!groups.length&&validSaved&&!forceRefresh)return Object.fromEntries(saved.groups.map(g=>[g.id,g]));
    data.settings.participatingGroupsCache={groups,savedAt:Date.now()};
    writeData(uid,data);
    participatingGroupCache.set(uid,{groups,savedAt:Date.now()});
-   termLog("INFO","WhatsApp group list cached · user "+uid+" · groups="+groups.length);
+   termLog("INFO","WhatsApp group list refreshed · user "+uid+" · groups="+groups.length);
    return raw||{};
   }catch(e){
-   if(validSaved){
+   if(validSaved&&!forceRefresh){
     termLog("WARN","Using saved WhatsApp group list; refresh limited · user "+uid+" · "+(e.message||String(e)));
     return Object.fromEntries(saved.groups.map(g=>[g.id,g]));
    }
@@ -1239,7 +1243,7 @@ app.get("/api/groups",async(req,res)=>{
   const raw=await getParticipatingGroups(uid,sock,forceRefresh);
   const list=Object.entries(raw||{}).map(([id,g])=>({id,name:g.subject||g.name||"WhatsApp group",participants:Array.isArray(g.participants)?g.participants.length:0})).sort((a,b)=>a.name.localeCompare(b.name));
   participatingGroupCache.set(uid,{groups:list,savedAt:Date.now()});
-  res.json({ok:true,connected:true,userId:uid,count:list.length,groups:list,cached:true,message:list.length?"Saved WhatsApp groups loaded.":"No participating groups were returned for this account."});
+  res.json({ok:true,connected:true,userId:uid,count:list.length,groups:list,cached:!forceRefresh,message:list.length?(forceRefresh?"WhatsApp groups refreshed successfully.":"Saved WhatsApp groups loaded."):"WhatsApp returned no participating groups for this account. If this number was just connected, wait until it is fully Online and refresh again."});
  }catch(e){
   termLog("WARN","Group list unavailable · user "+uid+" · "+(e.message||String(e)));
   res.status(429).json({ok:false,connected:!!sock.user,userId:uid,error:"WhatsApp has temporarily rate-limited the first group-list request. The app will reuse saved groups and avoid repeated requests; wait for WhatsApp to allow a fresh list."});
