@@ -633,24 +633,36 @@ async function handleIncoming(uid,ev){
   const counter=(replyCounters.get(uid)||0)+1;replyCounters.set(uid,counter);
   if(counter%10>3)continue;
   const managedLists=Array.isArray(settings.autoReply?.commentLists)?settings.autoReply.commentLists:null;
-  const comments=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)).flatMap(list=>list.comments.map(x=>String(x).trim()).filter(Boolean)):(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
-  if(!comments.length)continue;
-  // Use every saved comment in order, without repeating until the full list is exhausted.
-  // The comment cursor is stored in this account's own settings.
-  const cycleKey=crypto.createHash("sha1").update(comments.join("\\n")).digest("hex");
-  const savedCursor=Number(settings.autoReply?.commentCursor)||0;
-  const savedCycle=settings.autoReply?.commentCycleKey||"";
-  const commentIndex=savedCycle===cycleKey?Math.max(0,savedCursor)%comments.length:0;
-  const comment=comments[commentIndex];
+  const activeLists=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)&&list.comments.length):[];
+  const comments=managedLists?activeLists.flatMap(list=>list.comments.map(x=>String(x).trim()).filter(Boolean)):(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
+  const commentMode=settings.autoReply?.commentMode==="ai"?"ai":"normal";
+  let comment="",commentIndex=0,cycleKey="";
+  if(commentMode==="ai"){
+   if(!activeLists.length){termLog("WARN","AI Auto Reply skipped · activate at least one Comment List for style reference · user "+uid);continue;}
+   const postText=String(textBody||"").replace(/\\s+/g," ").trim().slice(0,2500);
+   const styleSamples=comments.slice(0,20).map((x,i)=>(i+1)+". "+x.replace(/\\s+/g," ").slice(0,220)).join("\\n");
+   const prompt="You write one short, thoughtful WhatsApp group comment in Hindi or natural Hinglish in response to the user's post. Read and understand the post before replying.\nPOST TO RESPOND TO:\\n"+postText+"\\n\nSTYLE REFERENCES FROM THE USER'S ACTIVATED COMMENT LISTS (learn tone, length, vocabulary and emoji density; do not copy any reference verbatim):\\n"+styleSamples+"\\n\nRules: Return only one original comment, preferably one line and usually 6-18 words. Make it specifically relevant to the post's meaning and emotion. Avoid generic praise, repeated phrases, hashtags, explanations, quotation marks, and mentioning AI. Do not invent personal facts or assume a relationship. Use respectful, friendly community language. If the post is sad, respond gently; if romantic, respond warmly without becoming intimate; if funny, be playful. Match the reference style naturally.";
+   try{comment=String(await geminiText(uid,prompt,null,null,undefined,120,0.75)).replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").replace(/\\s+/g," ").trim().slice(0,500);}
+   catch(e){termLog("WARN","AI Auto Reply generation failed; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
+   if(!comment){termLog("WARN","AI Auto Reply returned empty text; no normal comment fallback used · user "+uid);continue;}
+  }else{
+   if(!comments.length)continue;
+   // Normal mode cycles through every saved comment without repeating until the list is exhausted.
+   cycleKey=crypto.createHash("sha1").update(comments.join("\\n")).digest("hex");
+   const savedCursor=Number(settings.autoReply?.commentCursor)||0;
+   const savedCycle=settings.autoReply?.commentCycleKey||"";
+   commentIndex=savedCycle===cycleKey?Math.max(0,savedCursor)%comments.length:0;
+   comment=comments[commentIndex];
+  }
   const commentFormat=String(settings.autoReply?.commentFormat||"").toUpperCase();
   const formattedComment=/^(B|I|M|F|Q|H|N)$/.test(commentFormat)?applySelfChatFormat(comment,commentFormat):comment;
   await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
-  data.settings=data.settings||{};
-  data.settings.autoReply=data.settings.autoReply||{};
-  data.settings.autoReply.commentCursor=(commentIndex+1)%comments.length;
-  data.settings.autoReply.commentCycleKey=cycleKey;
-  writeData(uid,data);
-  termLog("BOT","Auto reply sent · comment "+(commentIndex+1)+"/"+comments.length+" · user "+uid);
+  if(commentMode==="normal"){
+   data.settings=data.settings||{};data.settings.autoReply=data.settings.autoReply||{};
+   data.settings.autoReply.commentCursor=(commentIndex+1)%comments.length;
+   data.settings.autoReply.commentCycleKey=cycleKey;writeData(uid,data);
+  }
+  termLog("BOT",(commentMode==="ai"?"AI":"Normal")+" Auto Reply sent · user "+uid);
  }
 }
 const geminiRuntimeStatus=new Map();
@@ -1454,7 +1466,7 @@ app.put("/api/settings",(req,res)=>{
   const a=incoming.autoPosting;const rawSeconds=Number(a.intervalSeconds);const manualEnabled=typeof a.manualEnabled==="boolean"?a.manualEnabled:!!d.settings.autoPosting?.manualEnabled;const aiEnabled=typeof a.aiEnabled==="boolean"?a.aiEnabled:!!d.settings.autoPosting?.aiEnabled;d.settings.autoPosting={...d.settings.autoPosting,enabled:manualEnabled||aiEnabled,manualEnabled,aiEnabled,intervalSeconds:Number.isFinite(rawSeconds)?Math.max(0,Math.min(20,rawSeconds)):0,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[]};if(a.manualEnabled===true){delete d.settings.autoPosting.manualStopReason;delete d.settings.autoPosting.manualStoppedAt;}if(a.aiEnabled===true){delete d.settings.autoPosting.aiStopReason;delete d.settings.autoPosting.aiStoppedAt;}delete d.settings.autoPosting.intervalMinutes;
  }
  if(incoming.autoReply&&typeof incoming.autoReply==="object"){
-  const a=incoming.autoReply;d.settings.autoReply={...d.settings.autoReply,enabled:!!a.enabled,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?(()=>{const seen=new Set();return a.comments.map(x=>String(x).trim()).filter(x=>{if(!x||x.length>4000)return false;const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;}).slice(0,500);})():(d.settings.autoReply?.comments||[])};
+  const a=incoming.autoReply;d.settings.autoReply={...d.settings.autoReply,enabled:!!a.enabled,commentMode:a.commentMode==="ai"?"ai":"normal",groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?(()=>{const seen=new Set();return a.comments.map(x=>String(x).trim()).filter(x=>{if(!x||x.length>4000)return false;const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;}).slice(0,500);})():(d.settings.autoReply?.comments||[])};
  }
 
  writeData(req.controlUserId,d);
