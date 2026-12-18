@@ -40,6 +40,7 @@ const timers = new Map();
 const activePostingCycles = new Set();
 const schedulerGeneration = new Map();
 const replySeen = new Set();
+const pendingPostReplies = new Map();
 const replyCounters = new Map();
 const postSkipNotices = new Map();
 // In-memory photo counters are scoped to one WhatsApp connection; reconnect starts a fresh session.
@@ -574,8 +575,25 @@ async function handleIncoming(uid,ev){
    }
   }
  }
- if(!cfg.enabled)return;
  if(!waSocket?.user)return;
+ const postingCfg=readData(uid).settings?.autoPosting||{};
+ const selectedPostingGroups=Array.isArray(postingCfg.groupIds)?postingCfg.groupIds:[];
+ const ownPostIds=Array.isArray(postingCfg.ownPhotoPostIds)?postingCfg.ownPhotoPostIds:[];
+ for(const m of ev.messages||[]){
+  const key=m.key||{},jid=key.remoteJid||"";
+  if(!jid.endsWith("@g.us")||key.fromMe||!selectedPostingGroups.includes(jid))continue;
+  const body=unwrapWhatsAppMessage(m.message||{});
+  const contexts=[body.extendedTextMessage?.contextInfo,body.imageMessage?.contextInfo,body.videoMessage?.contextInfo,body.documentMessage?.contextInfo].filter(Boolean);
+  const context=contexts.find(x=>x.stanzaId)||null;
+  if(!context?.stanzaId||!ownPostIds.some(x=>x.groupId===jid&&x.messageId===context.stanzaId))continue;
+  const replyText=String(body.conversation||body.extendedTextMessage?.text||body.imageMessage?.caption||body.videoMessage?.caption||body.documentMessage?.caption||"").trim();
+  if(!isLikelyShayari(replyText))continue;
+  const mid=String(key.id||"");if(!mid)continue;
+  const seenKey=uid+":post-reply:"+mid;if(replySeen.has(seenKey))continue;replySeen.add(seenKey);
+  const queue=pendingPostReplies.get(uid)||new Map(),items=queue.get(jid)||[];
+  if(items.length<20){items.push({message:m,messageId:mid});queue.set(jid,items);pendingPostReplies.set(uid,queue);termLog("INFO","Eligible shayari reply queued for next scheduled photo post · "+jid+" · user "+uid);}
+ }
+ if(!cfg.enabled)return;
  for(const m of ev.messages||[]){
   const key=m.key||{},jid=key.remoteJid||"";if(!jid.endsWith("@g.us")||key.fromMe)continue;
   if(!Array.isArray(cfg.groupIds)||!cfg.groupIds.includes(jid))continue;
@@ -792,7 +810,22 @@ async function scheduledPost(uid,mode){
   if(!isPostingModeEnabled(uid,mode)){termLog("INFO",mode.toUpperCase()+" posting stopped; remaining groups skipped · user "+uid);break;}
   try{
    const groupSendStartedAt=Date.now();
-   await sock.sendMessage(groupId,{image:buf,caption});
+   const replyQueue=pendingPostReplies.get(uid),pendingReply=replyQueue?.get(groupId)?.[0]||null;
+   const sentMessage=pendingReply
+    ?await sock.sendMessage(groupId,{image:buf,caption},{quoted:pendingReply.message})
+    :await sock.sendMessage(groupId,{image:buf,caption});
+   if(sentMessage?.key?.id){
+    const saved=readData(uid);saved.settings=saved.settings||{};saved.settings.autoPosting=saved.settings.autoPosting||{};
+    const ids=Array.isArray(saved.settings.autoPosting.ownPhotoPostIds)?saved.settings.autoPosting.ownPhotoPostIds:[];
+    ids.push({groupId,messageId:sentMessage.key.id,mode,createdAt:Date.now()});
+    saved.settings.autoPosting.ownPhotoPostIds=ids.slice(-200);writeData(uid,saved);
+   }
+   if(pendingReply&&sentMessage?.key?.id){
+    const list=replyQueue.get(groupId)||[];replyQueue.set(groupId,list.filter(x=>x.messageId!==pendingReply.messageId));
+    if(!replyQueue.get(groupId).length)replyQueue.delete(groupId);
+    if(!replyQueue.size)pendingPostReplies.delete(uid);
+    termLog("BOT","Scheduled "+mode.toUpperCase()+" photo posted as quoted shayari reply · "+groupId+" · user "+uid);
+   }
    termLog("INFO","Post timing · WhatsApp send "+((Date.now()-groupSendStartedAt)/1000).toFixed(2)+"s · group "+groupId);
    sent++;
    termLog("BOT",mode.toUpperCase()+" post accepted for group "+groupId+" ("+sent+"/"+groups.length+")");
