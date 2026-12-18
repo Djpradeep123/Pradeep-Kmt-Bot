@@ -896,9 +896,9 @@ async function scheduledPost(uid,mode){
    }
   }
  }else{
-  logPostSkip(uid,mode,"Photo was accepted by "+sent+"/"+groups.length+" selected groups. It remains in Photo Studio because at least one group failed; retry the incomplete delivery before treating this photo as completed.");
+  logPostSkip(uid,mode,"Photo was accepted by "+sent+"/"+groups.length+" selected groups. It remains in Photo Studio because at least one group failed.");
  }
- termLog("OK",mode.toUpperCase()+" posting cycle finished · accepted "+sent+" groups · failed "+failed+" · used photo deleted after successful delivery · user "+uid);
+ termLog("OK",mode.toUpperCase()+" posting cycle finished · accepted "+sent+" groups · failed "+failed+" · "+(sent===groups.length&&failed===0?"photo deleted after all selected groups accepted":"photo retained in Photo Studio because delivery was incomplete")+" · user "+uid);
 }
 async function normalizeWhatsAppImage(input){
  let source=Buffer.isBuffer(input)?input:Buffer.from(input);
