@@ -1201,7 +1201,8 @@ const participatingGroupCache=new Map();
 app.get("/api/groups",async(req,res)=>{
  const uid=req.controlUserId||req.user?.id,sock=requireWA(req,res);if(!sock)return;
  try{
-  const raw=await getParticipatingGroups(uid,sock);
+  const forceRefresh=String(req.query.refresh||"")==="1";
+  const raw=await getParticipatingGroups(uid,sock,forceRefresh);
   const list=Object.entries(raw||{}).map(([id,g])=>({id,name:g.subject||g.name||"WhatsApp group",participants:Array.isArray(g.participants)?g.participants.length:0})).sort((a,b)=>a.name.localeCompare(b.name));
   participatingGroupCache.set(uid,{groups:list,savedAt:Date.now()});
   res.json({ok:true,connected:true,userId:uid,count:list.length,groups:list,cached:true,message:list.length?"Saved WhatsApp groups loaded.":"No participating groups were returned for this account."});
