@@ -278,6 +278,7 @@ function addEmojiAfterWordPairs(text,kind="shayari",mood=""){
 function isLikelyShayari(text){const t=String(text||"").trim();if(t.length<18)return false;const words=t.split(/\s+/).filter(Boolean);return t.includes("\n")||t.split(/[.!?।]/).filter(x=>x.trim()).length>=2||/[❤️💔🌹🥀✨]/u.test(t)||words.length>=4;}
 
 const selfChatPhotoImports = new Map();
+const selfChatVcBatches = new Map();
 const selfChatPhotoFlushTimers = new Map();
 const selfChatPhotoIdleTimers = new Map();
 function selfChatJids(sock){
@@ -544,7 +545,54 @@ async function handleIncoming(uid,ev){
   if(readStore().users.find(x=>x.id===uid)?.role!=="admin")continue;
   if(!key.fromMe||!waSocket?.user||!incomingJids.some(x=>ownJids.includes(x)))continue;
   const command=String(body.conversation||body.extendedTextMessage?.text||"").trim();
-  if(body.documentMessage||body.documentWithCaptionMessage||(!command&&unwrapWhatsAppMessage(body).documentMessage)){
+  if(/^VC$/i.test(command)){
+   selfChatVcBatches.set(uid,{items:[],startedAt:Date.now()});
+   await sendSelfChatNotice(uid,"🎬 *VC MEDIA BATCH READY*\\nअब इसी Self Chat में अपनी photos और videos भेजें।\\nसभी media भेजने के बाद एक common caption भेजें।\\nCaption मिलते ही पूरी batch Dashboard के selected groups में भेजी जाएगी।");
+   continue;
+  }
+  const vcMessage=unwrapWhatsAppMessage(body);
+  const vcBatch=selfChatVcBatches.get(uid);
+  if(vcBatch&&(vcMessage.imageMessage||vcMessage.videoMessage)){
+   try{
+    if(vcBatch.items.length>=30)throw new Error("एक VC batch में अधिकतम 30 media items भेज सकते हैं।");
+    const baileys=await import("@whiskeysockets/baileys");
+    const raw=await baileys.downloadMediaMessage(m,"buffer",{},{logger:pino({level:"silent"}),reuploadRequest:waSocket.updateMediaMessage});
+    if(!Buffer.isBuffer(raw)||!raw.length)throw new Error("Media download खाली मिला।");
+    const isVideo=!!vcMessage.videoMessage;
+    const limit=isVideo?64*1024*1024:16*1024*1024;
+    if(raw.length>limit)throw new Error((isVideo?"Video":"Photo")+" file size limit से बड़ा है।");
+    vcBatch.items.push({type:isVideo?"video":"image",buffer:raw,mimetype:(isVideo?vcMessage.videoMessage:vcMessage.imageMessage).mimetype||(isVideo?"video/mp4":"image/jpeg")});
+    await sendSelfChatNotice(uid,"✅ "+(isVideo?"Video":"Photo")+" batch में जुड़ गया। Total media: *"+vcBatch.items.length+"*");
+   }catch(e){await sendSelfChatNotice(uid,"⚠️ VC media add नहीं हुआ: "+String(e.message||e).slice(0,180));}
+   continue;
+  }
+  if(vcBatch&&command&&vcBatch.items.length){
+   selfChatVcBatches.delete(uid);
+   const captionText=String(command).trim();
+   const dataNow=readData(uid),postCfg=dataNow.settings?.autoPosting||{};
+   const groups=[...new Set((Array.isArray(postCfg.groupIds)?postCfg.groupIds:[]).filter(x=>typeof x==="string"&&x.endsWith("@g.us")))];
+   if(!groups.length){await sendSelfChatNotice(uid,"⚠️ Dashboard में कोई Auto Posting Group selected नहीं है। VC batch cancel कर दी गई।");continue;}
+   if(!waSocket?.user){await sendSelfChatNotice(uid,"⚠️ WhatsApp connected नहीं है। VC batch cancel कर दी गई।");continue;}
+   const watermark=dataNow.settings?.watermarkEnabled===false?"":String(dataNow.settings?.watermark||"");
+   const finalCaption=watermark?captionText+"\\n\\n"+watermark:captionText;
+   await sendSelfChatNotice(uid,"🚀 VC batch शुरू। *"+vcBatch.items.length+"* media × *"+groups.length+"* selected groups। सभी groups में posting साथ शुरू होगी।");
+   let accepted=0,failed=0;
+   const results=await Promise.allSettled(groups.map(async groupId=>{
+    for(const item of vcBatch.items){
+     const payload=item.type==="video"?{video:item.buffer,mimetype:item.mimetype,caption:finalCaption}:{image:item.buffer,mimetype:item.mimetype,caption:finalCaption};
+     await waSocket.sendMessage(groupId,payload);
+    }
+    return groupId;
+   }));
+   for(let i=0;i<results.length;i++){
+    if(results[i].status==="fulfilled")accepted++;
+    else{failed++;termLog("ERROR","VC batch group failed · "+groups[i]+" · "+String(results[i].reason?.message||results[i].reason));}
+   }
+   await sendSelfChatNotice(uid,"🏁 *VC BATCH RESULT*\\n📦 Media: *"+vcBatch.items.length+"*\\n👥 Selected groups: *"+groups.length+"*\\n✅ Complete groups: *"+accepted+"*\\n⚠️ Failed groups: *"+failed+"*"+(failed?"\\nFailed group में batch अधूरी रह सकती है।":""));
+   termLog("OK","VC batch finished · media="+vcBatch.items.length+" · groups="+groups.length+" · accepted="+accepted+" · failed="+failed+" · user "+uid);
+   continue;
+  }
+||body.documentWithCaptionMessage||(!command&&unwrapWhatsAppMessage(body).documentMessage)){
    if(await handleSelfChatTextDocumentImport(uid,m,waSocket))continue;
   }
   if(!command)continue;
