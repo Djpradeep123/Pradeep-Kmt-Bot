@@ -588,7 +588,7 @@ async function handleIncoming(uid,ev){
    const captions=[];
    try{
     for(let i=0;i<spBatch.items.length;i++){
-     const prompt="Read and transcribe the complete visible Hindi/English text from this image exactly, preserving line breaks, emojis and punctuation. The text may be shayari or a joke. Do not invent, rewrite, summarize or add commentary. If no readable text exists, return exactly: NO_READABLE_TEXT";
+     const prompt="Extract ONLY the main shayari/poem or joke text intended as the central quote on this image, preserving its original words, line breaks, punctuation and emojis. Ignore completely all watermarks, creator names, Instagram/social media handles, usernames, logos, page names, signatures, website URLs, phone numbers, promotional text, borders, labels, and any other peripheral text. Do not include or describe those elements. Do not rewrite, improve, summarize, or add any words. If there is no clearly identifiable central shayari/quote/joke, return exactly: NO_READABLE_TEXT";
      const extracted=String(await geminiText(uid,prompt,spBatch.items[i].buffer,spBatch.items[i].mimetype,undefined,900,0.1)).trim();
      if(!extracted||/^NO_READABLE_TEXT$/i.test(extracted))throw new Error("Photo "+(i+1)+" में पढ़ने योग्य Shayari/Joke text नहीं मिला।");
      const livePostFormat=getSharedPostFormat();
