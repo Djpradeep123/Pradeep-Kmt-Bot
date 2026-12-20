@@ -562,14 +562,16 @@ async function handleIncoming(uid,ev){
     const limit=isVideo?64*1024*1024:16*1024*1024;
     if(raw.length>limit)throw new Error((isVideo?"Video":"Photo")+" file size limit से बड़ा है।");
     vcBatch.items.push({type:isVideo?"video":"image",buffer:raw,mimetype:(isVideo?vcMessage.videoMessage:vcMessage.imageMessage).mimetype||(isVideo?"video/mp4":"image/jpeg")});
-    await sendSelfChatNotice(uid,"✅ "+(isVideo?"Video":"Photo")+" batch में जुड़ गया। Total media: *"+vcBatch.items.length+"*\\nपूरा होने पर *DONE* भेजें।");
+    // Keep VC media temporary in memory only; do not import it into Gallery or send per-item notices.
    }catch(e){await sendSelfChatNotice(uid,"⚠️ VC media add नहीं हुआ: "+String(e.message||e).slice(0,180));}
    continue;
   }
   if(vcBatch&&vcBatch.stage==="media"&&/^DONE$/i.test(command)){
    if(!vcBatch.items.length){await sendSelfChatNotice(uid,"⚠️ अभी कोई photo/video नहीं मिली। पहले media भेजें।");continue;}
    vcBatch.stage="watermark";
-   await sendSelfChatNotice(uid,"🖋️ *WATERMARK भेजें*\\nअब अपना पूरा watermark/text भेजें। यह हर photo और video के caption में लगेगा। भेजते ही posting शुरू हो जाएगी।");
+   const photoCount=vcBatch.items.filter(x=>x.type==="image").length;
+   const videoCount=vcBatch.items.filter(x=>x.type==="video").length;
+   await sendSelfChatNotice(uid,"📦 *VC MEDIA RECEIVED*\\n📸 Photos: *"+photoCount+"*\\n🎬 Videos: *"+videoCount+"*\\n📁 Total media: *"+vcBatch.items.length+"*\\n\\n🖋️ *अब कौन-सा WATERMARK लगाना है?*\\nअपना पूरा watermark/text भेजें। वही हर photo और video के caption में लगेगा।");
    continue;
   }
   if(vcBatch&&vcBatch.stage==="watermark"&&command){
