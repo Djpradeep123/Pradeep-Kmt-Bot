@@ -279,6 +279,7 @@ function isLikelyShayari(text){const t=String(text||"").trim();if(t.length<18)re
 
 const selfChatPhotoImports = new Map();
 const selfChatVcBatches = new Map();
+const selfChatSpBatches = new Map();
 const processedSelfChatMessageIds = new Map();
 const selfChatBotSentMessageIds = new Map();
 const selfChatPhotoFlushTimers = new Map();
@@ -558,6 +559,67 @@ async function handleIncoming(uid,ev){
   if(readStore().users.find(x=>x.id===uid)?.role!=="admin")continue;
   if(!key.fromMe||!waSocket?.user||!incomingJids.some(x=>ownJids.includes(x)))continue;
   const command=String(body.conversation||body.extendedTextMessage?.text||"").trim();
+  if(/^SP$/i.test(command)){
+   selfChatSpBatches.set(uid,{items:[],stage:"media",startedAt:Date.now()});
+   await sendSelfChatNotice(uid,"🖼️ *SP PHOTO BATCH READY*\nअब अपनी photos भेजें। फोटो पूरी होने के बाद *DONE* भेजें।\nफोटो Gallery में add नहीं होंगी।");
+   continue;
+  }
+  const spBatch=selfChatSpBatches.get(uid);
+  if(spBatch&&spBatch.stage==="media"&&unwrapWhatsAppMessage(body).imageMessage){
+   try{
+    if(spBatch.items.length>=30)throw new Error("एक SP batch में अधिकतम 30 photos भेज सकते हैं।");
+    const baileys=await import("@whiskeysockets/baileys");
+    const raw=await baileys.downloadMediaMessage(m,"buffer",{},{logger:pino({level:"silent"}),reuploadRequest:waSocket.updateMediaMessage});
+    if(!Buffer.isBuffer(raw)||!raw.length)throw new Error("Photo download खाली मिला।");
+    if(raw.length>16*1024*1024)throw new Error("Photo file size 16 MB से बड़ा है।");
+    spBatch.items.push({buffer:raw,mimetype:unwrapWhatsAppMessage(body).imageMessage.mimetype||"image/jpeg"});
+   }catch(e){await sendSelfChatNotice(uid,"⚠️ SP photo add नहीं हुई: "+String(e.message||e).slice(0,180));}
+   continue;
+  }
+  if(spBatch&&spBatch.stage==="media"&&/^DONE$/i.test(command)){
+   if(!spBatch.items.length){await sendSelfChatNotice(uid,"⚠️ अभी कोई photo नहीं मिली। पहले photos भेजें।");continue;}
+   spBatch.stage="processing";
+   const dataNow=readData(uid),spCfg=dataNow.settings?.autoPosting||{};
+   const groups=[...new Set((Array.isArray(spCfg.groupIds)?spCfg.groupIds:[]).filter(x=>typeof x==="string"&&x.endsWith("@g.us")))];
+   if(!groups.length){selfChatSpBatches.delete(uid);await sendSelfChatNotice(uid,"⚠️ LIVE POSTING में कोई group selected नहीं है। SP batch cancel कर दी गई।");continue;}
+   const watermark=dataNow.settings?.watermarkEnabled===false?"":String(dataNow.settings?.watermark||"").trim();
+   if(!getGeminiKeys(uid).length){selfChatSpBatches.delete(uid);await sendSelfChatNotice(uid,"❌ SP POSTING रुकी: Gemini API Key नहीं मिली। Dashboard में Gemini API Key जोड़कर दोबारा SP शुरू करें।");continue;}
+   await sendSelfChatNotice(uid,"🤖 "+spBatch.items.length+" photos के text को AI पढ़ रहा है। Key में error आया तो कोई पोस्ट नहीं जाएगी।");
+   const captions=[];
+   try{
+    for(let i=0;i<spBatch.items.length;i++){
+     const prompt="Read and transcribe the complete visible Hindi/English text from this image exactly, preserving line breaks, emojis and punctuation. The text may be shayari or a joke. Do not invent, rewrite, summarize or add commentary. If no readable text exists, return exactly: NO_READABLE_TEXT";
+     const extracted=String(await geminiText(uid,prompt,spBatch.items[i].buffer,spBatch.items[i].mimetype,undefined,900,0.1)).trim();
+     if(!extracted||/^NO_READABLE_TEXT$/i.test(extracted))throw new Error("Photo "+(i+1)+" में पढ़ने योग्य Shayari/Joke text नहीं मिला।");
+     captions.push(extracted+(watermark?"\n\n"+watermark:""));
+    }
+   }catch(e){
+    selfChatSpBatches.delete(uid);
+    const message=String(e.message||e).slice(0,700);
+    await sendSelfChatNotice(uid,"❌ *SP POSTING CANCELLED*\nAI से सभी photos का caption तैयार नहीं हुआ, इसलिए एक भी पोस्ट नहीं भेजी गई।\n\n*Error:* "+message+"\n\nGemini API Key/Quota ठीक करके फिर SP शुरू करें।");
+    termLog("ERROR","SP AI caption preparation failed; no posts sent · "+message+" · user "+uid);
+    continue;
+   }
+   await sendSelfChatNotice(uid,"✅ AI captions तैयार। अब "+(spBatch.items.length*groups.length)+" अलग posts भेजी जाएँगी ("+spBatch.items.length+" photos × "+groups.length+" LIVE POSTING groups)।");
+   let sentPosts=0,failedPosts=0;
+   for(const groupId of groups){
+    for(let mediaIndex=0;mediaIndex<spBatch.items.length;mediaIndex++){
+     const item=spBatch.items[mediaIndex],caption=captions[mediaIndex];
+     let delivered=false,lastError=null;
+     for(let attempt=1;attempt<=5;attempt++){
+      try{if(!waSocket?.user)throw new Error("WhatsApp disconnected during SP posting.");await waSocket.sendMessage(groupId,{image:item.buffer,mimetype:item.mimetype,caption});delivered=true;sentPosts++;break;}
+      catch(e){lastError=e;if(attempt<5)await new Promise(resolve=>setTimeout(resolve,Math.min(30000,2000*Math.pow(2,attempt-1))));}
+     }
+     if(!delivered){failedPosts++;termLog("ERROR","SP post failed after retries · "+groupId+" · photo "+(mediaIndex+1)+" · "+String(lastError?.message||lastError));}
+     if(delivered)await new Promise(resolve=>setTimeout(resolve,1200));
+    }
+   }
+   const expected=spBatch.items.length*groups.length;
+   selfChatSpBatches.delete(uid);
+   await sendSelfChatNotice(uid,"🏁 *SP BATCH RESULT*\n📸 Photos: *"+spBatch.items.length+"*\n👥 LIVE POSTING groups: *"+groups.length+"*\n📨 Expected posts: *"+expected+"*\n✅ Sent: *"+sentPosts+"*\n⚠️ Failed after 5 retries: *"+failedPosts+"*");
+   termLog("OK","SP batch finished · photos="+spBatch.items.length+" · groups="+groups.length+" · sent="+sentPosts+" · failed="+failedPosts+" · user "+uid);
+   continue;
+  }
   if(/^VC$/i.test(command)){
    selfChatVcBatches.set(uid,{items:[],stage:"media",startedAt:Date.now()});
    await sendSelfChatNotice(uid,"🎬 *VC MEDIA BATCH READY*\nअब अपनी सभी photos और videos भेजें।\nMedia पूरी होने के बाद *DONE* भेजें।");
