@@ -598,7 +598,7 @@ async function handleIncoming(uid,ev){
   let changed=false;
   if(/^wm\s+off$/i.test(command)){data.settings.watermarkEnabled=false;changed=true;}
   else if(/^wm\s+on$/i.test(command)){data.settings.watermarkEnabled=true;changed=true;}
-  else if(/^wm\s*:\s*/i.test(command)){data.settings.watermark=command.replace(/^wm\s*:\s*/i,"").slice(0,80);data.settings.watermarkEnabled=true;changed=true;}
+  else if(/^wm\s*:\s*/i.test(command)){data.settings.watermark=command.replace(/^wm\s*:\s*/i,"").slice(0,500);data.settings.watermarkEnabled=true;changed=true;}
   else if(/^comment\s+add\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};const cfg=data.settings.autoReply,list=cfg.comments=cfg.comments||[],fresh=[];const seen=new Set(list.map(x=>String(x).trim().normalize("NFKC").toLocaleLowerCase("hi-IN")));for(const line of command.replace(/^comment\s+add\s*:\s*/i,"").split(/\r?\n/)){const item=line.trim();if(!item||item.length>4000)continue;const key=item.normalize("NFKC").toLocaleLowerCase("hi-IN");if(!seen.has(key)&&list.length<1000){seen.add(key);list.push(item);fresh.push(item);}}if(fresh.length)appendCommentLibraryLists(cfg,fresh,false);changed=true;}
   else if(/^comment\s+remove\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=(data.settings.autoReply.comments||[]).filter(x=>x!==command.replace(/^comment\s+remove\s*:\s*/i,"").trim());changed=true;}
   else if(/^comment\s+clear$/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=[];changed=true;}
@@ -1543,7 +1543,7 @@ app.put("/api/settings",(req,res)=>{
  const previousPosting=d.settings?.autoPosting||{};
  const previousManual=!!previousPosting.manualEnabled,previousAI=!!previousPosting.aiEnabled;
  if(incoming.autoPosting&&typeof incoming.autoPosting==="object")termLog("INFO","Posting settings request · user "+req.controlUserId+" · manual="+!!incoming.autoPosting.manualEnabled+" · ai="+!!incoming.autoPosting.aiEnabled+" · groups="+(Array.isArray(incoming.autoPosting.groupIds)?incoming.autoPosting.groupIds.length:0));
- if(incoming.watermark!==undefined)d.settings.watermark=String(incoming.watermark).slice(0,80);
+ if(incoming.watermark!==undefined)d.settings.watermark=String(incoming.watermark).slice(0,500);
  if(typeof incoming.watermarkEnabled==="boolean")d.settings.watermarkEnabled=incoming.watermarkEnabled;
  if(incoming.autoPosting&&typeof incoming.autoPosting==="object"){
   const a=incoming.autoPosting;const rawSeconds=Number(a.intervalSeconds);const manualEnabled=typeof a.manualEnabled==="boolean"?a.manualEnabled:!!d.settings.autoPosting?.manualEnabled;const aiEnabled=typeof a.aiEnabled==="boolean"?a.aiEnabled:!!d.settings.autoPosting?.aiEnabled;d.settings.autoPosting={...d.settings.autoPosting,enabled:manualEnabled||aiEnabled,manualEnabled,aiEnabled,intervalSeconds:Number.isFinite(rawSeconds)?Math.max(0,Math.min(20,rawSeconds)):0,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[]};if(a.manualEnabled===true){delete d.settings.autoPosting.manualStopReason;delete d.settings.autoPosting.manualStoppedAt;}if(a.aiEnabled===true){delete d.settings.autoPosting.aiStopReason;delete d.settings.autoPosting.aiStoppedAt;}delete d.settings.autoPosting.intervalMinutes;
