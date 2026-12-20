@@ -280,6 +280,7 @@ function isLikelyShayari(text){const t=String(text||"").trim();if(t.length<18)re
 const selfChatPhotoImports = new Map();
 const selfChatVcBatches = new Map();
 const processedSelfChatMessageIds = new Map();
+const selfChatBotSentMessageIds = new Map();
 const selfChatPhotoFlushTimers = new Map();
 const selfChatPhotoIdleTimers = new Map();
 function selfChatJids(sock){
@@ -289,8 +290,14 @@ function selfChatJids(sock){
 async function sendSelfChatNotice(uid,text){
  const sock=sockets.get(uid);if(!sock?.user)return false;
  for(const target of selfChatJids(sock)){
-  try{const sent=await sock.sendMessage(target,{text});if(sent?.key?.id)return true;}
-  catch(e){termLog("WARN","Self Chat notice send failed · "+e.message);}
+  try{
+   const sent=await sock.sendMessage(target,{text});
+   if(sent?.key?.id){
+    let ids=selfChatBotSentMessageIds.get(uid);if(!ids){ids=new Set();selfChatBotSentMessageIds.set(uid,ids);}
+    ids.add(sent.key.id);if(ids.size>5000)selfChatBotSentMessageIds.set(uid,new Set([...ids].slice(-2500)));
+    return true;
+   }
+  }catch(e){termLog("WARN","Self Chat notice send failed · "+e.message);}
  }
  return false;
 }
@@ -540,6 +547,9 @@ async function handleIncoming(uid,ev){
  // Owner self-chat commands: "wm: text", "wm off", "wm on", "comment add: text".
  for(const m of ev.messages||[]){
   const key=m.key||{},body=m.message||{},jid=key.remoteJid||"";
+  // Ignore messages authored by this bot; otherwise its own prompts can be mistaken for the user's watermark and recurse forever.
+  const botSent=selfChatBotSentMessageIds.get(uid);
+  if(key.id&&botSent?.has(key.id)){botSent.delete(key.id);continue;}
   // Baileys can emit the same self-chat message in multiple upsert events; process each ID once.
   if(key.id){let seen=processedSelfChatMessageIds.get(uid);if(!seen){seen=new Set();processedSelfChatMessageIds.set(uid,seen);}if(seen.has(key.id))continue;seen.add(key.id);if(seen.size>5000)processedSelfChatMessageIds.set(uid,new Set([...seen].slice(-2500)));}
   const normalizeJid=value=>String(value||"").replace(/:\d+(?=@)/,"");
