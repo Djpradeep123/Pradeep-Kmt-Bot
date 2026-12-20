@@ -914,7 +914,7 @@ async function scheduledPost(uid,mode){
  const postFormat=getSharedPostFormat();
  if(postFormat&&!aiCaptionVerbatim)caption=applySelfChatFormat(caption,postFormat);
  const wm=data.settings?.watermarkEnabled===false?"":String(data.settings?.watermark||"Pradeep kmt");
- if(wm&&!aiCaptionVerbatim)caption=caption+"\n\n"+wm;
+ if(wm)caption=caption+"\n\n"+wm;
  let participating={};
  try{participating=await getParticipatingGroups(uid,sock);}
  catch(e){termLog("ERROR",mode.toUpperCase()+" could not load cached WhatsApp groups · "+e.message);}
