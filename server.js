@@ -529,7 +529,7 @@ async function handleSelfChatPostingCommand(uid,command,waSocket,jid,m){
 }
 
 async function handleIncoming(uid,ev){
- if(ev?.type!=="notify"){termLog("INFO","Auto Reply ignored non-notify WhatsApp event · type="+String(ev?.type||"unknown")+" · user "+uid);return;}
+ if(ev?.type!=="notify")return;
  const waSocket=sockets.get(uid);
  await handleSelfChatPhotoImport(uid,ev,waSocket);
  const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
@@ -631,7 +631,7 @@ async function handleIncoming(uid,ev){
   if(items.length<20){items.push({message:m,messageId:mid});queue.set(jid,items);pendingPostReplies.set(uid,queue);termLog("INFO","Eligible shayari reply queued for next scheduled photo post · "+jid+" · user "+uid);}
  }
  const autoReplyGroups=Array.isArray(cfg.groupIds)?cfg.groupIds:[];
- termLog("INFO","Auto Reply runtime status · enabled="+!!cfg.enabled+" · selectedGroups="+autoReplyGroups.length+" · mode="+(settings.autoReply?.commentMode==="ai"?"ai":"normal")+" · user "+uid);
+
  if(!cfg.enabled)return;
  for(const m of ev.messages||[]){
   const key=m.key||{},jid=key.remoteJid||"";
@@ -640,7 +640,7 @@ async function handleIncoming(uid,ev){
   if(!groupSelected)continue;
   const msg=unwrapWhatsAppMessage(m.message||{}),textBody=msg.conversation||msg.extendedTextMessage?.text||msg.imageMessage?.caption||msg.videoMessage?.caption||msg.documentMessage?.caption||"";
   const commentMode=settings.autoReply?.commentMode==="ai"?"ai":"normal";
-  termLog("INFO","Auto Reply inspected selected-group message · mode="+commentMode+" · textChars="+String(textBody).length+" · image="+!!msg.imageMessage+" · user "+uid);
+
   if(!isLikelyShayari(textBody)&&!(commentMode==="ai"&&msg.imageMessage))continue;
   const mid=String(key.id||"");
   if(!mid){termLog("WARN","Auto Reply skipped · WhatsApp message ID missing; refusing unsafe dedupe fallback · user "+uid);continue;}
