@@ -648,6 +648,12 @@ async function handleIncoming(uid,ev){
   const senderKey=senderId?uid+":"+senderId:"";
   const repliedSenders=replyCommentedSenders.get(uid)||new Set();
   if(senderKey&&repliedSenders.has(senderKey)){termLog("INFO","Auto Reply skipped · sender already received a comment · user "+uid);continue;}
+  // Shared Normal + AI reply ratio: send on 3 of every 15 eligible posts.
+  const replySettings=data.settings.autoReply=data.settings.autoReply||{};
+  const ratioCursor=((Number(replySettings.replyRatioCursor)||0)%15)+1;
+  replySettings.replyRatioCursor=ratioCursor;
+  writeData(uid,data);
+  if(ratioCursor%5!==0){termLog("INFO","Auto Reply skipped by 3-of-15 ratio · eligible post "+ratioCursor+"/15 · user "+uid);continue;}
   const managedLists=Array.isArray(settings.autoReply?.commentLists)?settings.autoReply.commentLists:null;
   const activeLists=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)&&list.comments.length):[];
   const comments=managedLists?activeLists.flatMap(list=>list.comments.map(x=>String(x).trim()).filter(Boolean)):(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
