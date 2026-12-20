@@ -630,30 +630,27 @@ async function handleIncoming(uid,ev){
   if(items.length<20){items.push({message:m,messageId:mid});queue.set(jid,items);pendingPostReplies.set(uid,queue);termLog("INFO","Eligible shayari reply queued for next scheduled photo post · "+jid+" · user "+uid);}
  }
  const autoReplyGroups=Array.isArray(cfg.groupIds)?cfg.groupIds:[];
- termLog("INFO","Auto Reply runtime status · enabled="+!!cfg.enabled+" · selectedGroups="+autoReplyGroups.length+" · mode="+(settings.autoReply?.commentMode==="ai"?"ai":"normal")+" · user "+uid);
  if(!cfg.enabled)return;
  for(const m of ev.messages||[]){
   const key=m.key||{},jid=key.remoteJid||"";
   if(!jid.endsWith("@g.us")||key.fromMe||scheduledReplyIds.has(key.id))continue;
   const groupSelected=autoReplyGroups.includes(jid);
-  termLog("INFO","Auto Reply group gate · selected="+groupSelected+" · group="+jid+" · upsertType="+String(ev.type||"unknown")+" · user "+uid);
   if(!groupSelected)continue;
   const msg=unwrapWhatsAppMessage(m.message||{}),textBody=msg.conversation||msg.extendedTextMessage?.text||msg.imageMessage?.caption||msg.videoMessage?.caption||msg.documentMessage?.caption||"";
   const commentMode=settings.autoReply?.commentMode==="ai"?"ai":"normal";
-  termLog("INFO","Auto Reply inspected selected-group message · mode="+commentMode+" · textChars="+String(textBody).length+" · image="+!!msg.imageMessage+" · user "+uid);
-  if(!isLikelyShayari(textBody)&&!(commentMode==="ai"&&msg.imageMessage)){termLog("INFO","Auto Reply skipped · message did not pass Shayari/caption filter · user "+uid);continue;}
+  if(!isLikelyShayari(textBody)&&!(commentMode==="ai"&&msg.imageMessage))continue;
   const mid=key.id||crypto.createHash("sha1").update(jid+textBody).digest("hex");
   const seenKey=uid+":"+mid;if(replySeen.has(seenKey))continue;replySeen.add(seenKey);
   const senderId=String(key.participant||m.participant||"").replace(/:\d+(?=@)/,"");
   const senderKey=senderId?uid+":"+senderId:"";
   const repliedSenders=replyCommentedSenders.get(uid)||new Set();
-  if(senderKey&&repliedSenders.has(senderKey)){termLog("INFO","Auto Reply skipped · sender already received a comment · user "+uid);continue;}
+  if(senderKey&&repliedSenders.has(senderKey))continue;
   // Shared Normal + AI reply ratio: send on 3 of every 15 eligible posts.
   const replySettings=data.settings.autoReply=data.settings.autoReply||{};
   const ratioCursor=((Number(replySettings.replyRatioCursor)||0)%15)+1;
   replySettings.replyRatioCursor=ratioCursor;
   writeData(uid,data);
-  if(ratioCursor%5!==0){termLog("INFO","Auto Reply skipped by 3-of-15 ratio · eligible post "+ratioCursor+"/15 · user "+uid);continue;}
+  if(ratioCursor%5!==0)continue;
   const managedLists=Array.isArray(settings.autoReply?.commentLists)?settings.autoReply.commentLists:null;
   const activeLists=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)&&list.comments.length):[];
   const comments=managedLists?activeLists.flatMap(list=>list.comments.map(x=>String(x).trim()).filter(Boolean)):(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
