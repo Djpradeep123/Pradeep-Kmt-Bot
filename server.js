@@ -602,18 +602,20 @@ async function handleIncoming(uid,ev){
    }
    await sendSelfChatNotice(uid,"✅ AI captions तैयार। अब "+(spBatch.items.length*groups.length)+" अलग posts भेजी जाएँगी ("+spBatch.items.length+" photos × "+groups.length+" LIVE POSTING groups)।");
    let sentPosts=0,failedPosts=0;
-   for(const groupId of groups){
+   const groupResults=await Promise.allSettled(groups.map(async(groupId,groupIndex)=>{
     for(let mediaIndex=0;mediaIndex<spBatch.items.length;mediaIndex++){
      const item=spBatch.items[mediaIndex],caption=captions[mediaIndex];
      let delivered=false,lastError=null;
      for(let attempt=1;attempt<=5;attempt++){
       try{if(!waSocket?.user)throw new Error("WhatsApp disconnected during SP posting.");await waSocket.sendMessage(groupId,{image:item.buffer,mimetype:item.mimetype,caption});delivered=true;sentPosts++;break;}
-      catch(e){lastError=e;if(attempt<5)await new Promise(resolve=>setTimeout(resolve,Math.min(30000,2000*Math.pow(2,attempt-1))));}
+      catch(e){lastError=e;if(attempt<5){termLog("WARN","SP retry "+attempt+"/5 · group "+groupId+" · photo "+(mediaIndex+1)+" · "+String(e.message||e));await new Promise(resolve=>setTimeout(resolve,Math.min(30000,2000*Math.pow(2,attempt-1))));}}
      }
      if(!delivered){failedPosts++;termLog("ERROR","SP post failed after retries · "+groupId+" · photo "+(mediaIndex+1)+" · "+String(lastError?.message||lastError));}
      if(delivered)await new Promise(resolve=>setTimeout(resolve,1200));
     }
-   }
+    return groupId;
+   }));
+   groupResults.forEach((result,index)=>{if(result.status==="rejected"){failedPosts+=spBatch.items.length;termLog("ERROR","SP group task failed · "+groups[index]+" · "+String(result.reason?.message||result.reason));}});
    const expected=spBatch.items.length*groups.length;
    selfChatSpBatches.delete(uid);
    await sendSelfChatNotice(uid,"🏁 *SP BATCH RESULT*\n📸 Photos: *"+spBatch.items.length+"*\n👥 LIVE POSTING groups: *"+groups.length+"*\n📨 Expected posts: *"+expected+"*\n✅ Sent: *"+sentPosts+"*\n⚠️ Failed after 5 retries: *"+failedPosts+"*");
@@ -662,35 +664,22 @@ async function handleIncoming(uid,ev){
     await sendSelfChatNotice(uid,"🚀 VC POSTING शुरू: *"+vcBatch.items.length+"* media × *"+groups.length+"* LIVE POSTING groups।");
     let sentPosts=0,failedPosts=0;
     const failedDetails=[];
-    // Send one group at a time and retry each media item on transient errors.
-    for(const groupId of groups){
+    // Start all selected groups together; preserve item order within each group.
+    const groupResults=await Promise.allSettled(groups.map(async(groupId,groupIndex)=>{
      for(let mediaIndex=0;mediaIndex<vcBatch.items.length;mediaIndex++){
       const item=vcBatch.items[mediaIndex];
       const payload=item.type==="video"?{video:item.buffer,mimetype:item.mimetype,caption:finalCaption}:{image:item.buffer,mimetype:item.mimetype,caption:finalCaption};
       let delivered=false,lastError=null;
       for(let attempt=1;attempt<=5;attempt++){
-       try{
-        if(!waSocket?.user)throw new Error("WhatsApp disconnected during VC posting.");
-        await waSocket.sendMessage(groupId,payload);
-        delivered=true;sentPosts++;break;
-       }catch(e){
-        lastError=e;
-        if(attempt<5){
-         const waitMs=Math.min(30000,2000*Math.pow(2,attempt-1));
-         termLog("WARN","VC retry "+attempt+"/5 · group "+groupId+" · media "+(mediaIndex+1)+" · "+String(e.message||e));
-         await new Promise(resolve=>setTimeout(resolve,waitMs));
-        }
-       }
+       try{if(!waSocket?.user)throw new Error("WhatsApp disconnected during VC posting.");await waSocket.sendMessage(groupId,payload);delivered=true;sentPosts++;break;}
+       catch(e){lastError=e;if(attempt<5){termLog("WARN","VC retry "+attempt+"/5 · group "+groupId+" · media "+(mediaIndex+1)+" · "+String(e.message||e));await new Promise(resolve=>setTimeout(resolve,Math.min(30000,2000*Math.pow(2,attempt-1))));}}
       }
-      if(!delivered){
-       failedPosts++;
-       failedDetails.push("Group "+(groups.indexOf(groupId)+1)+" · Media "+(mediaIndex+1));
-       termLog("ERROR","VC media permanently failed · "+groupId+" · media "+(mediaIndex+1)+" · "+String(lastError?.message||lastError));
-      }
-      // A small pacing gap avoids a burst of back-to-back sends.
+      if(!delivered){failedPosts++;failedDetails.push("Group "+(groupIndex+1)+" · Media "+(mediaIndex+1));termLog("ERROR","VC media failed after retries · "+groupId+" · media "+(mediaIndex+1)+" · "+String(lastError?.message||lastError));}
       if(delivered)await new Promise(resolve=>setTimeout(resolve,1200));
      }
-    }
+     return groupId;
+    }));
+    groupResults.forEach((result,index)=>{if(result.status==="rejected"){failedPosts+=vcBatch.items.length;failedDetails.push("Group "+(index+1)+" · send task error");termLog("ERROR","VC group task failed · "+groups[index]+" · "+String(result.reason?.message||result.reason));}});
     const expectedPosts=vcBatch.items.length*groups.length;
     const complete=failedPosts===0;
     await sendSelfChatNotice(uid,"🏁 *VC BATCH RESULT*\n📦 Media: *"+vcBatch.items.length+"*\n👥 LIVE POSTING groups: *"+groups.length+"*\n📨 Expected posts: *"+expectedPosts+"*\n✅ Sent successfully: *"+sentPosts+"*\n⚠️ Failed posts after 5 retries: *"+failedPosts+"*"+(complete?"\n🎉 सभी selected groups में पूरी batch भेजी गई।": "\n❗कुछ पोस्ट अभी नहीं भेजी जा सकीं:\n"+failedDetails.slice(0,20).join("\n")));
