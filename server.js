@@ -647,10 +647,13 @@ async function handleIncoming(uid,ev){
   if(senderKey&&repliedSenders.has(senderKey))continue;
   // Shared Normal + AI reply ratio: send on 3 of every 15 eligible posts.
   const replySettings=data.settings.autoReply=data.settings.autoReply||{};
-  const ratioCursor=((Number(replySettings.replyRatioCursor)||0)%15)+1;
+  const ratioTotal=Math.max(1,Math.min(1000,Math.floor(Number(replySettings.replyRatioTotal)||15)));
+  const ratioReplies=Math.max(0,Math.min(ratioTotal,Math.floor(Number(replySettings.replyRatioReplies)??3)));
+  const ratioCursor=((Number(replySettings.replyRatioCursor)||0)%ratioTotal)+1;
   replySettings.replyRatioCursor=ratioCursor;
   writeData(uid,data);
-  if(ratioCursor%5!==0)continue;
+  const shouldReply=Math.ceil(ratioCursor*ratioReplies/ratioTotal)>Math.ceil((ratioCursor-1)*ratioReplies/ratioTotal);
+  if(!shouldReply)continue;
   const managedLists=Array.isArray(settings.autoReply?.commentLists)?settings.autoReply.commentLists:null;
   const activeLists=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)&&list.comments.length):[];
   const comments=managedLists?activeLists.flatMap(list=>list.comments.map(x=>String(x).trim()).filter(Boolean)):(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
@@ -1545,7 +1548,7 @@ app.put("/api/settings",(req,res)=>{
   const a=incoming.autoPosting;const rawSeconds=Number(a.intervalSeconds);const manualEnabled=typeof a.manualEnabled==="boolean"?a.manualEnabled:!!d.settings.autoPosting?.manualEnabled;const aiEnabled=typeof a.aiEnabled==="boolean"?a.aiEnabled:!!d.settings.autoPosting?.aiEnabled;d.settings.autoPosting={...d.settings.autoPosting,enabled:manualEnabled||aiEnabled,manualEnabled,aiEnabled,intervalSeconds:Number.isFinite(rawSeconds)?Math.max(0,Math.min(20,rawSeconds)):0,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[]};if(a.manualEnabled===true){delete d.settings.autoPosting.manualStopReason;delete d.settings.autoPosting.manualStoppedAt;}if(a.aiEnabled===true){delete d.settings.autoPosting.aiStopReason;delete d.settings.autoPosting.aiStoppedAt;}delete d.settings.autoPosting.intervalMinutes;
  }
  if(incoming.autoReply&&typeof incoming.autoReply==="object"){
-  const a=incoming.autoReply;d.settings.autoReply={...d.settings.autoReply,enabled:!!a.enabled,commentMode:a.commentMode==="ai"?"ai":"normal",groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?(()=>{const seen=new Set();return a.comments.map(x=>String(x).trim()).filter(x=>{if(!x||x.length>4000)return false;const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;}).slice(0,500);})():(d.settings.autoReply?.comments||[])};
+  const a=incoming.autoReply;d.settings.autoReply={...d.settings.autoReply,enabled:!!a.enabled,commentMode:a.commentMode==="ai"?"ai":"normal",replyRatioTotal:Number.isFinite(Number(a.replyRatioTotal))?Math.max(1,Math.min(1000,Math.floor(Number(a.replyRatioTotal)))):(Number(d.settings.autoReply?.replyRatioTotal)||15),replyRatioReplies:Number.isFinite(Number(a.replyRatioReplies))?Math.max(0,Math.min(Math.max(1,Math.min(1000,Math.floor(Number(a.replyRatioTotal)||15))),Math.floor(Number(a.replyRatioReplies)))):(Number(d.settings.autoReply?.replyRatioReplies)||3),groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?(()=>{const seen=new Set();return a.comments.map(x=>String(x).trim()).filter(x=>{if(!x||x.length>4000)return false;const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;}).slice(0,500);})():(d.settings.autoReply?.comments||[])};
  }
 
  writeData(req.controlUserId,d);
