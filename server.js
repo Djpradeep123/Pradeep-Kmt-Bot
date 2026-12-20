@@ -542,7 +542,7 @@ async function handleIncoming(uid,ev){
   const key=m.key||{},body=m.message||{},jid=key.remoteJid||"";
   // Baileys can emit the same self-chat message in multiple upsert events; process each ID once.
   if(key.id){let seen=processedSelfChatMessageIds.get(uid);if(!seen){seen=new Set();processedSelfChatMessageIds.set(uid,seen);}if(seen.has(key.id))continue;seen.add(key.id);if(seen.size>5000)processedSelfChatMessageIds.set(uid,new Set([...seen].slice(-2500)));}
-  const normalizeJid=value=>String(value||"").replace(/:\\d+(?=@)/,"");
+  const normalizeJid=value=>String(value||"").replace(/:\d+(?=@)/,"");
   const ownJids=[normalizeJid(waSocket?.user?.id),normalizeJid(waSocket?.user?.lid)].filter(Boolean);
   const incomingJids=[normalizeJid(jid),normalizeJid(key.remoteJidAlt)].filter(Boolean);
   if(readStore().users.find(x=>x.id===uid)?.role!=="admin")continue;
