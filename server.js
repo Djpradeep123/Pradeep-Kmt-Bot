@@ -40,7 +40,6 @@ const timers = new Map();
 const activePostingCycles = new Set();
 const schedulerGeneration = new Map();
 const replySeen = new Set();
-const replyInFlight = new Set();
 const pendingPostReplies = new Map();
 const replyCommentedSenders = new Map();
 const autoReplySendQueues = new Map();
@@ -529,8 +528,8 @@ async function handleSelfChatPostingCommand(uid,command,waSocket,jid,m){
 }
 
 async function handleIncoming(uid,ev){
- if(ev?.type!=="notify")return;
  const waSocket=sockets.get(uid);
+ termLog("INFO","WhatsApp incoming event · messages="+(ev.messages||[]).length+" · user "+uid);
  await handleSelfChatPhotoImport(uid,ev,waSocket);
  const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
  const previousListCount=Array.isArray(cfg.commentLists)?cfg.commentLists.length:0;
@@ -631,39 +630,60 @@ async function handleIncoming(uid,ev){
   if(items.length<20){items.push({message:m,messageId:mid});queue.set(jid,items);pendingPostReplies.set(uid,queue);termLog("INFO","Eligible shayari reply queued for next scheduled photo post · "+jid+" · user "+uid);}
  }
  const autoReplyGroups=Array.isArray(cfg.groupIds)?cfg.groupIds:[];
-
+ termLog("INFO","Auto Reply runtime status · enabled="+!!cfg.enabled+" · selectedGroups="+autoReplyGroups.length+" · mode="+(settings.autoReply?.commentMode==="ai"?"ai":"normal")+" · user "+uid);
  if(!cfg.enabled)return;
  for(const m of ev.messages||[]){
   const key=m.key||{},jid=key.remoteJid||"";
   if(!jid.endsWith("@g.us")||key.fromMe||scheduledReplyIds.has(key.id))continue;
   const groupSelected=autoReplyGroups.includes(jid);
+  termLog("INFO","Auto Reply group gate · selected="+groupSelected+" · group="+jid+" · upsertType="+String(ev.type||"unknown")+" · user "+uid);
   if(!groupSelected)continue;
   const msg=unwrapWhatsAppMessage(m.message||{}),textBody=msg.conversation||msg.extendedTextMessage?.text||msg.imageMessage?.caption||msg.videoMessage?.caption||msg.documentMessage?.caption||"";
   const commentMode=settings.autoReply?.commentMode==="ai"?"ai":"normal";
-
-  if(!isLikelyShayari(textBody)&&!(commentMode==="ai"&&msg.imageMessage))continue;
-  const mid=String(key.id||"");
-  if(!mid){termLog("WARN","Auto Reply skipped · WhatsApp message ID missing; refusing unsafe dedupe fallback · user "+uid);continue;}
-  const seenKey=uid+":"+jid+":"+mid;
-  const persistedIds=Array.isArray(cfg.replyMessageIds)?cfg.replyMessageIds:[];
-  if(replySeen.has(seenKey)||persistedIds.includes(seenKey)||replyInFlight.has(seenKey))continue;
-  replyInFlight.add(seenKey);
+  termLog("INFO","Auto Reply inspected selected-group message · mode="+commentMode+" · textChars="+String(textBody).length+" · image="+!!msg.imageMessage+" · user "+uid);
+  if(!isLikelyShayari(textBody)&&!(commentMode==="ai"&&msg.imageMessage)){termLog("INFO","Auto Reply skipped · message did not pass Shayari/caption filter · user "+uid);continue;}
+  const mid=key.id||crypto.createHash("sha1").update(jid+textBody).digest("hex");
+  const seenKey=uid+":"+mid;if(replySeen.has(seenKey))continue;replySeen.add(seenKey);
+  const senderId=String(key.participant||m.participant||"").replace(/:\d+(?=@)/,"");
+  const senderKey=senderId?uid+":"+senderId:"";
+  const repliedSenders=replyCommentedSenders.get(uid)||new Set();
+  if(senderKey&&repliedSenders.has(senderKey)){termLog("INFO","Auto Reply skipped · sender already received a comment · user "+uid);continue;}
   const managedLists=Array.isArray(settings.autoReply?.commentLists)?settings.autoReply.commentLists:null;
   const activeLists=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)&&list.comments.length):[];
   const comments=managedLists?activeLists.flatMap(list=>list.comments.map(x=>String(x).trim()).filter(Boolean)):(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
   let comment="",commentIndex=0,cycleKey="";
   if(commentMode==="ai"){
-   if(!activeLists.length){replyInFlight.delete(seenKey);termLog("WARN","AI Auto Reply skipped · activate at least one Comment List for style reference · user "+uid);continue;}
+   if(!activeLists.length){termLog("WARN","AI Auto Reply skipped · activate at least one Comment List for style reference · user "+uid);continue;}
    let replyImageBuffer=null,replyImageMime=msg.imageMessage?.mimetype||"image/jpeg";
    if(msg.imageMessage){
     try{
      const baileys=await import("@whiskeysockets/baileys");
      replyImageBuffer=await baileys.downloadMediaMessage(m,"buffer",{},{logger:pino({level:"silent"}),reuploadRequest:waSocket.updateMediaMessage});
      if(!Buffer.isBuffer(replyImageBuffer)||!replyImageBuffer.length||replyImageBuffer.length>12*1024*1024)throw new Error("Image is empty or exceeds 12 MB.");
-    }catch(e){replyInFlight.delete(seenKey);termLog("WARN","AI Auto Reply could not read attached image; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
+    }catch(e){termLog("WARN","AI Auto Reply could not read attached image; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
    }
    const postText=String(textBody||"(No caption: inspect the attached image and any readable text in it.)").replace(/\s+/g," ").trim().slice(0,2500);
-   const styleSamples=comments.slice(0,12).map((x,i)=>(i+1)+". "+String(x).replace(/\\s+/g," ").trim().slice(0,220)).join("\n");
+   const styleSamples=comments.slice(0,20).map((x,i)=>{
+    const visual=Array.from(String(x)).map(ch=>{
+     const cp=ch.codePointAt(0);
+     if(/\p{L}/u.test(ch)){
+      if(cp>=0x1D400&&cp<=0x1D433)return cp<0x1D41A?"𝐀":"𝐚";
+      if(cp>=0x1D434&&cp<=0x1D467)return cp<0x1D44E?"𝐴":"𝑎";
+      if(cp>=0x1D468&&cp<=0x1D49B)return cp<0x1D482?"𝑨":"𝒂";
+      if(cp>=0x1D504&&cp<=0x1D537)return cp<0x1D51A?"𝔄":"𝔞";
+      if(cp>=0x1D538&&cp<=0x1D56B)return cp<0x1D54E?"𝔸":"𝕒";
+      if(cp>=0x1D5A0&&cp<=0x1D5D3)return cp<0x1D5BA?"𝖠":"𝖺";
+      if(cp>=0x1D5D4&&cp<=0x1D607)return cp<0x1D5EE?"𝗔":"𝗮";
+      if(cp>=0x1D608&&cp<=0x1D63B)return cp<0x1D622?"𝘈":"𝘢";
+      if(cp>=0x1D63C&&cp<=0x1D66F)return cp<0x1D656?"𝘼":"𝙖";
+      if(cp>=0x1D670&&cp<=0x1D6A3)return cp<0x1D68A?"𝙰":"𝚊";
+      if(cp>=0x1D00&&cp<=0x1D7F)return "ᴀ";
+      return cp>=0x0900&&cp<=0x097F?"क":"x";
+     }
+     return /\p{N}/u.test(ch)?"0":ch;
+    }).join("");
+    return (i+1)+". "+visual.slice(0,220);
+   }).join("\n");
    const prompt=[
     "You write one short, thoughtful WhatsApp group comment in Hindi or natural Hinglish in response to the user's post. Read and understand the post before replying.",
     "POST TO RESPOND TO:",
@@ -672,13 +692,13 @@ async function handleIncoming(uid,ev){
     "STYLE-ONLY SAMPLES FROM THE USER'S ACTIVATED COMMENT LISTS (use these strictly as visual formatting examples, never as content or meaning references):",
     styleSamples,
     "",
-    "STRICT STYLE RULE: Use the active Normal Mode comments ONLY as visual style references. Match their actual visible Unicode font/glyph style, decorative framing, symbols, emoji type and placement, punctuation, spacing, and line-break pattern as closely as practical. Do not copy or paraphrase their wording or meaning. Write a fresh comment that directly responds to the current POST. Keep the same overall length and visual density as the style samples. If the samples use a consistent format, reproduce that format. Return one original, relevant comment in Hindi or natural Hinglish. Avoid generic praise, hashtags, explanations, quotation marks, and mentioning AI. Do not invent personal facts or assume a relationship. Use respectful, friendly community language."
+    "STRICT STYLE-ONLY RULE: The active comments are NOT content references, reply suggestions, examples of what to say, or semantic/context references. Do NOT copy, paraphrase, reuse, imitate, or borrow their words, phrases, vocabulary, expressions, ideas, meanings, topics, emotions, or message structure. Ignore what the sample comments are saying. Learn ONLY the visual writing appearance: Unicode font/glyph style, decorative symbols, emoji choice and approximate frequency/placement, punctuation appearance, spacing, and line-break pattern. Write the actual comment entirely from your understanding of the current POST, not from the samples. Return one fresh, original, post-specific comment in Hindi or natural Hinglish, usually 6-18 words. Keep the same kind of visual font and emoji styling as the samples where practical, but use wording and meaning that directly respond to this post. Avoid generic praise, repeated phrases, hashtags, explanations, quotation marks, and mentioning AI. Do not invent personal facts or assume a relationship. Use respectful, friendly community language."
    ].join(String.fromCharCode(10));
    try{comment=String(await geminiText(uid,prompt,replyImageBuffer,replyImageMime,undefined,120,0.75)).replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim().slice(0,500);}
-   catch(e){replyInFlight.delete(seenKey);termLog("WARN","AI Auto Reply generation failed; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
-   if(!comment){replyInFlight.delete(seenKey);termLog("WARN","AI Auto Reply returned empty text; no normal comment fallback used · user "+uid);continue;}
+   catch(e){termLog("WARN","AI Auto Reply generation failed; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
+   if(!comment){termLog("WARN","AI Auto Reply returned empty text; no normal comment fallback used · user "+uid);continue;}
   }else{
-   if(!comments.length){replyInFlight.delete(seenKey);continue;}
+   if(!comments.length)continue;
    // Normal mode cycles through every saved comment without repeating until the list is exhausted.
    cycleKey=crypto.createHash("sha1").update(comments.join("\n")).digest("hex");
    const savedCursor=Number(settings.autoReply?.commentCursor)||0;
@@ -695,33 +715,21 @@ async function handleIncoming(uid,ev){
   try{
    const lastReplyAt=autoReplyLastSentAt.get(uid)||0;
    if(lastReplyAt)await new Promise(resolve=>setTimeout(resolve,10000+Math.floor(Math.random()*2001)));
+   if(senderKey&&(replyCommentedSenders.get(uid)||new Set()).has(senderKey))continue;
    await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
    autoReplyLastSentAt.set(uid,Date.now());
-   const fresh=readData(uid);fresh.settings=fresh.settings||{};fresh.settings.autoReply=fresh.settings.autoReply||{};
-   const freshCfg=fresh.settings.autoReply;
-   const ids=Array.isArray(freshCfg.replyMessageIds)?freshCfg.replyMessageIds:[];
-   freshCfg.replyMessageIds=[...ids.filter(x=>x!==seenKey),seenKey].slice(-200);
+   if(senderKey){const sentBy=replyCommentedSenders.get(uid)||new Set();sentBy.add(senderKey);replyCommentedSenders.set(uid,sentBy);}
    if(commentMode==="normal"){
-    freshCfg.commentCursor=(commentIndex+1)%comments.length;
-    freshCfg.commentCycleKey=cycleKey;
+    data.settings=data.settings||{};data.settings.autoReply=data.settings.autoReply||{};
+    data.settings.autoReply.commentCursor=(commentIndex+1)%comments.length;
+    data.settings.autoReply.commentCycleKey=cycleKey;writeData(uid,data);
    }
-   writeData(uid,fresh);
-   replySeen.add(seenKey);
-   termLog("BOT",(commentMode==="ai"?"AI":"Normal")+" Auto Reply sent · group="+jid+" · message="+mid+" · user "+uid);
-  }catch(sendError){
-   const fresh=readData(uid);fresh.settings=fresh.settings||{};fresh.settings.autoReply=fresh.settings.autoReply||{};
-   fresh.settings.autoReply.enabled=false;
-   fresh.settings.autoReply.lastStopReason="Send error: "+String(sendError?.message||sendError).slice(0,240);
-   fresh.settings.autoReply.lastStoppedAt=new Date().toISOString();
-   writeData(uid,fresh);
-   termLog("ERROR","Auto Reply safety pause activated after send failure · group="+jid+" · message="+mid+" · "+String(sendError?.message||sendError)+" · user "+uid);
-   break;
+   termLog("BOT",(commentMode==="ai"?"AI":"Normal")+" Auto Reply sent · user "+uid);
   }finally{
-   replyInFlight.delete(seenKey);
    releaseReply();if(autoReplySendQueues.get(uid)===queuedReply)autoReplySendQueues.delete(uid);
   }
-  }
  }
+}
 const geminiRuntimeStatus=new Map();
 const geminiNextRequestAt=new Map();
 const geminiQueues=new Map();
