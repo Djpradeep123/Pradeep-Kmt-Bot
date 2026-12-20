@@ -531,7 +531,6 @@ async function handleSelfChatPostingCommand(uid,command,waSocket,jid,m){
 async function handleIncoming(uid,ev){
  if(ev?.type!=="notify"){termLog("INFO","Auto Reply ignored non-notify WhatsApp event · type="+String(ev?.type||"unknown")+" · user "+uid);return;}
  const waSocket=sockets.get(uid);
- termLog("INFO","WhatsApp incoming event · messages="+(ev.messages||[]).length+" · user "+uid);
  await handleSelfChatPhotoImport(uid,ev,waSocket);
  const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
  const previousListCount=Array.isArray(cfg.commentLists)?cfg.commentLists.length:0;
@@ -638,12 +637,11 @@ async function handleIncoming(uid,ev){
   const key=m.key||{},jid=key.remoteJid||"";
   if(!jid.endsWith("@g.us")||key.fromMe||scheduledReplyIds.has(key.id))continue;
   const groupSelected=autoReplyGroups.includes(jid);
-  termLog("INFO","Auto Reply group gate · selected="+groupSelected+" · group="+jid+" · upsertType="+String(ev.type||"unknown")+" · user "+uid);
   if(!groupSelected)continue;
   const msg=unwrapWhatsAppMessage(m.message||{}),textBody=msg.conversation||msg.extendedTextMessage?.text||msg.imageMessage?.caption||msg.videoMessage?.caption||msg.documentMessage?.caption||"";
   const commentMode=settings.autoReply?.commentMode==="ai"?"ai":"normal";
   termLog("INFO","Auto Reply inspected selected-group message · mode="+commentMode+" · textChars="+String(textBody).length+" · image="+!!msg.imageMessage+" · user "+uid);
-  if(!isLikelyShayari(textBody)&&!(commentMode==="ai"&&msg.imageMessage)){termLog("INFO","Auto Reply skipped · message did not pass Shayari/caption filter · user "+uid);continue;}
+  if(!isLikelyShayari(textBody)&&!(commentMode==="ai"&&msg.imageMessage))continue;
   const mid=String(key.id||"");
   if(!mid){termLog("WARN","Auto Reply skipped · WhatsApp message ID missing; refusing unsafe dedupe fallback · user "+uid);continue;}
   const seenKey=uid+":"+jid+":"+mid;
@@ -722,7 +720,7 @@ async function handleIncoming(uid,ev){
    const fresh=readData(uid);fresh.settings=fresh.settings||{};fresh.settings.autoReply=fresh.settings.autoReply||{};
    const freshCfg=fresh.settings.autoReply;
    const ids=Array.isArray(freshCfg.replyMessageIds)?freshCfg.replyMessageIds:[];
-   freshCfg.replyMessageIds=[...ids.filter(x=>x!==seenKey),seenKey].slice(-500);
+   freshCfg.replyMessageIds=[...ids.filter(x=>x!==seenKey),seenKey].slice(-200);
    if(commentMode==="normal"){
     freshCfg.commentCursor=(commentIndex+1)%comments.length;
     freshCfg.commentCycleKey=cycleKey;
