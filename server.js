@@ -40,6 +40,7 @@ const timers = new Map();
 const activePostingCycles = new Set();
 const schedulerGeneration = new Map();
 const replySeen = new Set();
+const replyInFlight = new Set();
 const pendingPostReplies = new Map();
 const replyCommentedSenders = new Map();
 const autoReplySendQueues = new Map();
@@ -528,6 +529,7 @@ async function handleSelfChatPostingCommand(uid,command,waSocket,jid,m){
 }
 
 async function handleIncoming(uid,ev){
+ if(ev?.type!=="notify"){termLog("INFO","Auto Reply ignored non-notify WhatsApp event · type="+String(ev?.type||"unknown")+" · user "+uid);return;}
  const waSocket=sockets.get(uid);
  termLog("INFO","WhatsApp incoming event · messages="+(ev.messages||[]).length+" · user "+uid);
  await handleSelfChatPhotoImport(uid,ev,waSocket);
@@ -642,12 +644,12 @@ async function handleIncoming(uid,ev){
   const commentMode=settings.autoReply?.commentMode==="ai"?"ai":"normal";
   termLog("INFO","Auto Reply inspected selected-group message · mode="+commentMode+" · textChars="+String(textBody).length+" · image="+!!msg.imageMessage+" · user "+uid);
   if(!isLikelyShayari(textBody)&&!(commentMode==="ai"&&msg.imageMessage)){termLog("INFO","Auto Reply skipped · message did not pass Shayari/caption filter · user "+uid);continue;}
-  const mid=key.id||crypto.createHash("sha1").update(jid+textBody).digest("hex");
-  const seenKey=uid+":"+mid;if(replySeen.has(seenKey))continue;replySeen.add(seenKey);
-  const senderId=String(key.participant||m.participant||"").replace(/:\d+(?=@)/,"");
-  const senderKey=senderId?uid+":"+senderId:"";
-  const repliedSenders=replyCommentedSenders.get(uid)||new Set();
-  if(senderKey&&repliedSenders.has(senderKey)){termLog("INFO","Auto Reply skipped · sender already received a comment · user "+uid);continue;}
+  const mid=String(key.id||"");
+  if(!mid){termLog("WARN","Auto Reply skipped · WhatsApp message ID missing; refusing unsafe dedupe fallback · user "+uid);continue;}
+  const seenKey=uid+":"+jid+":"+mid;
+  const persistedIds=Array.isArray(cfg.replyMessageIds)?cfg.replyMessageIds:[];
+  if(replySeen.has(seenKey)||persistedIds.includes(seenKey)||replyInFlight.has(seenKey))continue;
+  replyInFlight.add(seenKey);
   const managedLists=Array.isArray(settings.autoReply?.commentLists)?settings.autoReply.commentLists:null;
   const activeLists=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)&&list.comments.length):[];
   const comments=managedLists?activeLists.flatMap(list=>list.comments.map(x=>String(x).trim()).filter(Boolean)):(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
@@ -715,18 +717,31 @@ async function handleIncoming(uid,ev){
   try{
    const lastReplyAt=autoReplyLastSentAt.get(uid)||0;
    if(lastReplyAt)await new Promise(resolve=>setTimeout(resolve,10000+Math.floor(Math.random()*2001)));
-   if(senderKey&&(replyCommentedSenders.get(uid)||new Set()).has(senderKey))continue;
    await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
    autoReplyLastSentAt.set(uid,Date.now());
-   if(senderKey){const sentBy=replyCommentedSenders.get(uid)||new Set();sentBy.add(senderKey);replyCommentedSenders.set(uid,sentBy);}
+   const fresh=readData(uid);fresh.settings=fresh.settings||{};fresh.settings.autoReply=fresh.settings.autoReply||{};
+   const freshCfg=fresh.settings.autoReply;
+   const ids=Array.isArray(freshCfg.replyMessageIds)?freshCfg.replyMessageIds:[];
+   freshCfg.replyMessageIds=[...ids.filter(x=>x!==seenKey),seenKey].slice(-500);
    if(commentMode==="normal"){
-    data.settings=data.settings||{};data.settings.autoReply=data.settings.autoReply||{};
-    data.settings.autoReply.commentCursor=(commentIndex+1)%comments.length;
-    data.settings.autoReply.commentCycleKey=cycleKey;writeData(uid,data);
+    freshCfg.commentCursor=(commentIndex+1)%comments.length;
+    freshCfg.commentCycleKey=cycleKey;
    }
-   termLog("BOT",(commentMode==="ai"?"AI":"Normal")+" Auto Reply sent · user "+uid);
+   writeData(uid,fresh);
+   replySeen.add(seenKey);
+   termLog("BOT",(commentMode==="ai"?"AI":"Normal")+" Auto Reply sent · group="+jid+" · message="+mid+" · user "+uid);
+  }catch(sendError){
+   const fresh=readData(uid);fresh.settings=fresh.settings||{};fresh.settings.autoReply=fresh.settings.autoReply||{};
+   fresh.settings.autoReply.enabled=false;
+   fresh.settings.autoReply.lastStopReason="Send error: "+String(sendError?.message||sendError).slice(0,240);
+   fresh.settings.autoReply.lastStoppedAt=new Date().toISOString();
+   writeData(uid,fresh);
+   termLog("ERROR","Auto Reply safety pause activated after send failure · group="+jid+" · message="+mid+" · "+String(sendError?.message||sendError)+" · user "+uid);
+   break;
   }finally{
+   replyInFlight.delete(seenKey);
    releaseReply();if(autoReplySendQueues.get(uid)===queuedReply)autoReplySendQueues.delete(uid);
+  }
   }
  }
 }
