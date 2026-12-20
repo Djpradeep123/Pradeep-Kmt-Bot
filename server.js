@@ -279,6 +279,7 @@ function isLikelyShayari(text){const t=String(text||"").trim();if(t.length<18)re
 
 const selfChatPhotoImports = new Map();
 const selfChatVcBatches = new Map();
+const processedSelfChatMessageIds = new Map();
 const selfChatPhotoFlushTimers = new Map();
 const selfChatPhotoIdleTimers = new Map();
 function selfChatJids(sock){
@@ -539,7 +540,9 @@ async function handleIncoming(uid,ev){
  // Owner self-chat commands: "wm: text", "wm off", "wm on", "comment add: text".
  for(const m of ev.messages||[]){
   const key=m.key||{},body=m.message||{},jid=key.remoteJid||"";
-  const normalizeJid=value=>String(value||"").replace(/:\d+(?=@)/,"");
+  // Baileys can emit the same self-chat message in multiple upsert events; process each ID once.
+  if(key.id){let seen=processedSelfChatMessageIds.get(uid);if(!seen){seen=new Set();processedSelfChatMessageIds.set(uid,seen);}if(seen.has(key.id))continue;seen.add(key.id);if(seen.size>5000)processedSelfChatMessageIds.set(uid,new Set([...seen].slice(-2500)));}
+  const normalizeJid=value=>String(value||"").replace(/:\\d+(?=@)/,"");
   const ownJids=[normalizeJid(waSocket?.user?.id),normalizeJid(waSocket?.user?.lid)].filter(Boolean);
   const incomingJids=[normalizeJid(jid),normalizeJid(key.remoteJidAlt)].filter(Boolean);
   if(readStore().users.find(x=>x.id===uid)?.role!=="admin")continue;
