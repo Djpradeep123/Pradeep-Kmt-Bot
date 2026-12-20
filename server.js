@@ -547,7 +547,7 @@ async function handleIncoming(uid,ev){
   const command=String(body.conversation||body.extendedTextMessage?.text||"").trim();
   if(/^VC$/i.test(command)){
    selfChatVcBatches.set(uid,{items:[],stage:"media",startedAt:Date.now()});
-   await sendSelfChatNotice(uid,"🎬 *VC MEDIA BATCH READY*\\nअब अपनी सभी photos और videos भेजें।\\nMedia पूरी होने के बाद *DONE* भेजें। फिर मैं आपसे watermark मांगूँगा।");
+   await sendSelfChatNotice(uid,"🎬 *VC MEDIA BATCH READY*\nअब अपनी सभी photos और videos भेजें।\nMedia पूरी होने के बाद *DONE* भेजें।");
    continue;
   }
   const vcMessage=unwrapWhatsAppMessage(body);
