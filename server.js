@@ -655,14 +655,14 @@ async function handleIncoming(uid,ev){
   const comments=managedLists?activeLists.flatMap(list=>list.comments.map(x=>String(x).trim()).filter(Boolean)):(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
   let comment="",commentIndex=0,cycleKey="";
   if(commentMode==="ai"){
-   if(!activeLists.length){termLog("WARN","AI Auto Reply skipped · activate at least one Comment List for style reference · user "+uid);continue;}
+   if(!activeLists.length){replyInFlight.delete(seenKey);termLog("WARN","AI Auto Reply skipped · activate at least one Comment List for style reference · user "+uid);continue;}
    let replyImageBuffer=null,replyImageMime=msg.imageMessage?.mimetype||"image/jpeg";
    if(msg.imageMessage){
     try{
      const baileys=await import("@whiskeysockets/baileys");
      replyImageBuffer=await baileys.downloadMediaMessage(m,"buffer",{},{logger:pino({level:"silent"}),reuploadRequest:waSocket.updateMediaMessage});
      if(!Buffer.isBuffer(replyImageBuffer)||!replyImageBuffer.length||replyImageBuffer.length>12*1024*1024)throw new Error("Image is empty or exceeds 12 MB.");
-    }catch(e){termLog("WARN","AI Auto Reply could not read attached image; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
+    }catch(e){replyInFlight.delete(seenKey);termLog("WARN","AI Auto Reply could not read attached image; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
    }
    const postText=String(textBody||"(No caption: inspect the attached image and any readable text in it.)").replace(/\s+/g," ").trim().slice(0,2500);
    const styleSamples=comments.slice(0,20).map((x,i)=>{
@@ -697,10 +697,10 @@ async function handleIncoming(uid,ev){
     "STRICT STYLE-ONLY RULE: The active comments are NOT content references, reply suggestions, examples of what to say, or semantic/context references. Do NOT copy, paraphrase, reuse, imitate, or borrow their words, phrases, vocabulary, expressions, ideas, meanings, topics, emotions, or message structure. Ignore what the sample comments are saying. Learn ONLY the visual writing appearance: Unicode font/glyph style, decorative symbols, emoji choice and approximate frequency/placement, punctuation appearance, spacing, and line-break pattern. Write the actual comment entirely from your understanding of the current POST, not from the samples. Return one fresh, original, post-specific comment in Hindi or natural Hinglish, usually 6-18 words. Keep the same kind of visual font and emoji styling as the samples where practical, but use wording and meaning that directly respond to this post. Avoid generic praise, repeated phrases, hashtags, explanations, quotation marks, and mentioning AI. Do not invent personal facts or assume a relationship. Use respectful, friendly community language."
    ].join(String.fromCharCode(10));
    try{comment=String(await geminiText(uid,prompt,replyImageBuffer,replyImageMime,undefined,120,0.75)).replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim().slice(0,500);}
-   catch(e){termLog("WARN","AI Auto Reply generation failed; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
-   if(!comment){termLog("WARN","AI Auto Reply returned empty text; no normal comment fallback used · user "+uid);continue;}
+   catch(e){replyInFlight.delete(seenKey);termLog("WARN","AI Auto Reply generation failed; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
+   if(!comment){replyInFlight.delete(seenKey);termLog("WARN","AI Auto Reply returned empty text; no normal comment fallback used · user "+uid);continue;}
   }else{
-   if(!comments.length)continue;
+   if(!comments.length){replyInFlight.delete(seenKey);continue;}
    // Normal mode cycles through every saved comment without repeating until the list is exhausted.
    cycleKey=crypto.createHash("sha1").update(comments.join("\n")).digest("hex");
    const savedCursor=Number(settings.autoReply?.commentCursor)||0;
