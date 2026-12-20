@@ -663,27 +663,7 @@ async function handleIncoming(uid,ev){
     }catch(e){replyInFlight.delete(seenKey);termLog("WARN","AI Auto Reply could not read attached image; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
    }
    const postText=String(textBody||"(No caption: inspect the attached image and any readable text in it.)").replace(/\s+/g," ").trim().slice(0,2500);
-   const styleSamples=comments.slice(0,20).map((x,i)=>{
-    const visual=Array.from(String(x)).map(ch=>{
-     const cp=ch.codePointAt(0);
-     if(/\p{L}/u.test(ch)){
-      if(cp>=0x1D400&&cp<=0x1D433)return cp<0x1D41A?"𝐀":"𝐚";
-      if(cp>=0x1D434&&cp<=0x1D467)return cp<0x1D44E?"𝐴":"𝑎";
-      if(cp>=0x1D468&&cp<=0x1D49B)return cp<0x1D482?"𝑨":"𝒂";
-      if(cp>=0x1D504&&cp<=0x1D537)return cp<0x1D51A?"𝔄":"𝔞";
-      if(cp>=0x1D538&&cp<=0x1D56B)return cp<0x1D54E?"𝔸":"𝕒";
-      if(cp>=0x1D5A0&&cp<=0x1D5D3)return cp<0x1D5BA?"𝖠":"𝖺";
-      if(cp>=0x1D5D4&&cp<=0x1D607)return cp<0x1D5EE?"𝗔":"𝗮";
-      if(cp>=0x1D608&&cp<=0x1D63B)return cp<0x1D622?"𝘈":"𝘢";
-      if(cp>=0x1D63C&&cp<=0x1D66F)return cp<0x1D656?"𝘼":"𝙖";
-      if(cp>=0x1D670&&cp<=0x1D6A3)return cp<0x1D68A?"𝙰":"𝚊";
-      if(cp>=0x1D00&&cp<=0x1D7F)return "ᴀ";
-      return cp>=0x0900&&cp<=0x097F?"क":"x";
-     }
-     return /\p{N}/u.test(ch)?"0":ch;
-    }).join("");
-    return (i+1)+". "+visual.slice(0,220);
-   }).join("\n");
+   const styleSamples=comments.slice(0,12).map((x,i)=>(i+1)+". "+String(x).replace(/\\s+/g," ").trim().slice(0,220)).join("\n");
    const prompt=[
     "You write one short, thoughtful WhatsApp group comment in Hindi or natural Hinglish in response to the user's post. Read and understand the post before replying.",
     "POST TO RESPOND TO:",
@@ -692,7 +672,7 @@ async function handleIncoming(uid,ev){
     "STYLE-ONLY SAMPLES FROM THE USER'S ACTIVATED COMMENT LISTS (use these strictly as visual formatting examples, never as content or meaning references):",
     styleSamples,
     "",
-    "STRICT STYLE-ONLY RULE: The active comments are NOT content references, reply suggestions, examples of what to say, or semantic/context references. Do NOT copy, paraphrase, reuse, imitate, or borrow their words, phrases, vocabulary, expressions, ideas, meanings, topics, emotions, or message structure. Ignore what the sample comments are saying. Learn ONLY the visual writing appearance: Unicode font/glyph style, decorative symbols, emoji choice and approximate frequency/placement, punctuation appearance, spacing, and line-break pattern. Write the actual comment entirely from your understanding of the current POST, not from the samples. Return one fresh, original, post-specific comment in Hindi or natural Hinglish, usually 6-18 words. Keep the same kind of visual font and emoji styling as the samples where practical, but use wording and meaning that directly respond to this post. Avoid generic praise, repeated phrases, hashtags, explanations, quotation marks, and mentioning AI. Do not invent personal facts or assume a relationship. Use respectful, friendly community language."
+    "STRICT STYLE RULE: Use the active Normal Mode comments ONLY as visual style references. Match their actual visible Unicode font/glyph style, decorative framing, symbols, emoji type and placement, punctuation, spacing, and line-break pattern as closely as practical. Do not copy or paraphrase their wording or meaning. Write a fresh comment that directly responds to the current POST. Keep the same overall length and visual density as the style samples. If the samples use a consistent format, reproduce that format. Return one original, relevant comment in Hindi or natural Hinglish. Avoid generic praise, hashtags, explanations, quotation marks, and mentioning AI. Do not invent personal facts or assume a relationship. Use respectful, friendly community language."
    ].join(String.fromCharCode(10));
    try{comment=String(await geminiText(uid,prompt,replyImageBuffer,replyImageMime,undefined,120,0.75)).replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim().slice(0,500);}
    catch(e){replyInFlight.delete(seenKey);termLog("WARN","AI Auto Reply generation failed; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
