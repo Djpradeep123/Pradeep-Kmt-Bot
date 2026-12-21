@@ -2176,13 +2176,18 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
  </section></div></div>
 <div id="liveContentModal" class="import-modal" onclick="if(event.target===this)closeLiveContentManager()"><div class="import-dialog"><div class="import-modal-head"><div><div class="eyebrow">INDEPENDENT LIVE POSTING MODULE</div><h2>Live Content Manager</h2></div><button class="btn" type="button" onclick="closeLiveContentManager()">Close ×</button></div><p class="muted small">हर नंबर एक अलग कंटेंट है। उस नंबर के नीचे की सभी लाइनें उसी एंट्री में रहेंगी। यह Library मौजूदा Shayari/Jokes Manager से अलग है।</p><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div class="card"><b id="liveShayariCount">0</b><div class="small muted">SHAYARI</div></div><div class="card"><b id="liveJokesCount">0</b><div class="small muted">JOKES</div></div></div><label for="liveContentPaste">NUMBERED CONTENT</label><textarea id="liveContentPaste" rows="10" placeholder="1.\nपहली शायरी या जोक की सभी लाइनें\nअगली लाइन भी इसी कंटेंट का हिस्सा है।\n\n2.\nदूसरा कंटेंट यहाँ लिखें।"></textarea><div class="row"><button class="btn primary" id="liveDetectBtn" type="button" onclick="detectLiveContent()">Detect Numbered Content</button><button class="btn" type="button" onclick="clearLiveContentDraft()">Clear</button></div><div id="liveDetectStats" class="muted small"></div><div id="liveDetectResults"></div><label for="livePhotoTitle">PHOTO TITLE (NAME TO WRITE ON THE SINGLE PHOTO)</label><input id="livePhotoTitle" maxlength="80" placeholder="यहाँ फोटो पर लिखने वाला नाम डालें"><button class="btn primary" type="button" id="liveSaveBtn" onclick="saveLiveContentDetected()" disabled>＋ Add Detected Content</button><p id="liveContentStatus" class="muted small"></p><p class="muted small">यहाँ जो कंटेंट सेव होगा, वह इस नए मॉड्यूल में अलग रहेगा। यह चरण कंटेंट Detect और Add करता है; फोटो डिजाइन और Live Groups में Send करने का चरण अभी अलग से जोड़ना बाकी है।</p>
 <div class="card" style="margin-top:14px;border:1px solid #b99b5a">
- <div class="eyebrow">POSTER STUDIO · CONTINUOUS SEND</div><h3 style="margin:6px 0">एक ही Background पर सभी Shayari</h3>
- <p class="muted small">Poster अपने आप बनेगा। हर नई Shayari उसी Background और चुने हुए नाम के साथ तैयार होगी। Groups वही होंगे जो Auto Posting में चुने हैं।</p>
- <label for="livePosterType">CONTENT CATEGORY</label><select id="livePosterType" style="width:100%"><option value="shayari">Shayari</option><option value="jokes">Jokes</option></select>
- <label for="livePosterStyle">POSTER DESIGN</label><select id="livePosterStyle" style="width:100%"><option value="royal">Royal Gold</option><option value="midnight">Midnight Blue</option><option value="rose">Rose Glow</option><option value="emerald">Emerald</option><option value="ivory">Ivory Luxury</option></select>
- <div class="row" style="gap:8px;margin-top:10px"><button class="btn" type="button" onclick="previewLivePoster()">Preview Poster</button><button class="btn primary" type="button" id="livePosterSendBtn" onclick="startLivePosterSend()">▶ SEND CONTINUOUS</button><button class="btn danger" type="button" id="livePosterStopBtn" onclick="stopLivePosterSend()" disabled>■ STOP</button></div>
+ <div class="eyebrow">POSTER STUDIO · SEND CONTROL</div><h3 style="margin:6px 0">अपना Poster Sample लगाएँ</h3>
+ <p class="muted small">एक sample/design image चुनें। उसी design पर हर Shayari/Joke का text लगेगा। नीचे से सभी या चुनी हुई पोस्ट भेजें।</p>
+ <label for="livePosterTemplate">POSTER SAMPLE IMAGE</label><input id="livePosterTemplate" type="file" accept="image/png,image/jpeg,image/webp" onchange="loadLivePosterTemplate(this)" style="width:100%">
+ <div id="livePosterTemplateName" class="muted small">अभी कोई sample image नहीं चुनी गई।</div>
+ <label for="livePosterType">CONTENT CATEGORY</label><select id="livePosterType" onchange="renderLivePosterQueue()" style="width:100%"><option value="shayari">Shayari</option><option value="jokes">Jokes</option></select>
+ <label for="livePhotoTitle">POSTER NAME / WATERMARK</label><input id="livePhotoTitle" maxlength="80" placeholder="नाम लिखें">
+ <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" type="button" onclick="previewLivePoster()">PREVIEW</button><button class="btn primary" type="button" onclick="startLivePosterSend('all')">SEND ALL</button><button class="btn primary" type="button" onclick="startLivePosterSend('selected')">SEND SELECTED</button><button class="btn danger" type="button" id="livePosterStopBtn" onclick="stopLivePosterSend()" disabled>■ STOP</button></div>
+ <div class="row" style="gap:8px;margin-top:8px"><button class="btn" type="button" onclick="selectAllLivePoster(true)">Select All</button><button class="btn" type="button" onclick="selectAllLivePoster(false)">Clear Selection</button></div>
+ <div id="livePosterQueue" style="margin-top:10px;max-height:260px;overflow:auto"></div>
  <div style="margin-top:12px;background:#080f20;border-radius:12px;padding:8px;text-align:center"><canvas id="livePosterCanvas" width="900" height="1100" style="width:min(100%,360px);height:auto;border-radius:8px;background:#17233b"></canvas></div>
- <p id="livePosterStatus" class="muted small">Preview बनाएँ। SEND करने पर चयनित category की पूरी saved list क्रम से जाएगी।</p>
+ <p id="livePosterStatus" class="muted small">Sample image चुनें, Preview देखें, फिर SEND ALL या SEND SELECTED दबाएँ।</p>
+</div>
 </div>
 </div></div><div id="importModal" class="import-modal" onclick="if(event.target===this)closeImportModal()"><div class="import-dialog"><div class="import-modal-head"><div><div class="eyebrow">CONTENT IMPORT</div><h2>Text Import</h2></div><button class="btn" onclick="closeImportModal()">Close ×</button></div><p class="muted small">Shayari और Jokes एक ही Content Library में Import होंगे। Numbering, Duplicate Detection और बाकी Import नियम लागू रहेंगे।</p><textarea id="mixedPaste" rows="9" placeholder="Paste Shayari and Jokes here..."></textarea><div class="row"><button class="btn primary" onclick="importPastedContent()">Import pasted content</button><button class="btn" onclick="clearMixedPaste()">Clear box</button></div><div class="card"><h3>Import from file</h3><p class="muted small">TXT / CSV / DOCX / XLSX</p><input id="bulkFile" type="file" accept=".txt,.csv,.docx,.xlsx,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button class="btn primary" onclick="importBulk()">Import file</button></div><div class="mini-actions"><span>Manage Saved Content</span><button class="btn" onclick="deleteLast('shayari')">Delete last Shayari</button><button class="btn danger" onclick="clearContent('shayari')">Clear All Shayari</button><button class="btn danger" onclick="clearContent('jokes')">Clear All Jokes</button></div><p class="muted small">Import results appear at the bottom of the dashboard.</p></div></div><div id="waPanel" class="wa-panel"><div class="wa-head"><div><div class="eyebrow">ACCOUNT CONNECTION</div><h2 id="pairingTitle">MY WHATSAPP · PAIRING</h2></div><button class="btn" onclick="closeWA()">×</button></div><p id="waStatus" class="tag">Disconnected</p><p id="waAccount" class="muted small">Connect your own number.</p><form id="pairForm" onsubmit="pairWhatsApp(event)"><label class="small" id="pairPhoneLabel">Your WhatsApp number with country code</label><input id="pairPhone" type="tel" inputmode="numeric" placeholder="91XXXXXXXXXX" minlength="7" maxlength="15" required><button class="btn primary" style="width:100%">Get Pairing Code</button></form><div id="pairCodeBox" class="card hidden"><div class="eyebrow">PAIRING CODE</div><h1 id="pairCode" style="letter-spacing:7px;text-align:center"></h1><button class="btn" onclick="copyPairCode()">Copy code</button><p class="muted small">WhatsApp → Linked devices → Link a device → Link with phone number instead.</p></div><p id="pairMessage" class="muted small"></p><div class="row"><button class="btn danger" onclick="changeWhatsAppNumber()">Change WhatsApp Number</button><button class="btn" onclick="disconnectWA()">Log out</button></div></div></div>
 <script>
@@ -2223,7 +2228,7 @@ let liveDetectedEntries=[];
 function openLiveContentManager(){document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));$("liveContentModal").classList.add("open");loadLiveContentManager();}
 function closeLiveContentManager(){$("liveContentModal").classList.remove("open");}
 function clearLiveContentDraft(){$("liveContentPaste").value="";liveDetectedEntries=[];$("liveDetectStats").textContent="";$("liveDetectResults").innerHTML="";$("liveSaveBtn").disabled=true;$("liveContentStatus").textContent="";}
-async function loadLiveContentManager(){try{const d=await api("/live-content-manager");window.livePosterCache=d;$("liveShayariCount").textContent=d.counts?.shayari||0;$("liveJokesCount").textContent=d.counts?.jokes||0;$("livePhotoTitle").value=d.photoTitle||"";}catch(e){$("liveContentStatus").textContent="Could not load: "+e.message;}}
+async function loadLiveContentManager(){try{const d=await api("/live-content-manager");window.livePosterCache=d;renderLivePosterQueue();$("liveShayariCount").textContent=d.counts?.shayari||0;$("liveJokesCount").textContent=d.counts?.jokes||0;$("livePhotoTitle").value=d.photoTitle||"";}catch(e){$("liveContentStatus").textContent="Could not load: "+e.message;}}
 async function detectLiveContent(){
  const text=$("liveContentPaste").value,btn=$("liveDetectBtn");if(!text.trim()){$("liveContentStatus").textContent="पहले numbered content paste करें।";return;}
  btn.disabled=true;btn.textContent="Detecting…";$("liveContentStatus").textContent="";
@@ -2240,41 +2245,75 @@ async function saveLiveContentDetected(){
  const items=liveDetectedEntries.filter(x=>["shayari","jokes"].includes(x.type)).map(x=>({text:x.text,type:x.type}));
  if(!items.length){$("liveContentStatus").textContent="Save करने के लिए कोई classified content नहीं है।";return;}
  const btn=$("liveSaveBtn");btn.disabled=true;btn.textContent="Saving…";
- try{const d=await api("/live-content-manager/save",{method:"POST",body:JSON.stringify({items,photoTitle:$("livePhotoTitle").value})});$("liveShayariCount").textContent=d.counts.shayari;$("liveJokesCount").textContent=d.counts.jokes;$("liveContentStatus").textContent="Saved · Shayari: "+d.addedShayari+" · Jokes: "+d.addedJokes+" · Duplicates skipped: "+d.duplicates+" · Review skipped: "+(d.skipped||0);$("liveSaveBtn").textContent="✓ Added";$("liveSaveBtn").disabled=true;liveDetectedEntries=[];$("liveDetectResults").innerHTML="";$("liveDetectStats").textContent="";$("liveContentPaste").value="";}catch(e){$("liveContentStatus").textContent="Save failed: "+e.message;btn.disabled=false;btn.textContent="＋ Add Detected Content";}
+ try{const d=await api("/live-content-manager/save",{method:"POST",body:JSON.stringify({items,photoTitle:$("livePhotoTitle").value})});window.livePosterCache=await api("/live-content-manager");renderLivePosterQueue();$("liveShayariCount").textContent=d.counts.shayari;$("liveJokesCount").textContent=d.counts.jokes;$("liveContentStatus").textContent="Saved · Shayari: "+d.addedShayari+" · Jokes: "+d.addedJokes+" · Duplicates skipped: "+d.duplicates+" · Review skipped: "+(d.skipped||0);$("liveSaveBtn").textContent="✓ Added";$("liveSaveBtn").disabled=true;liveDetectedEntries=[];$("liveDetectResults").innerHTML="";$("liveDetectStats").textContent="";$("liveContentPaste").value="";}catch(e){$("liveContentStatus").textContent="Save failed: "+e.message;btn.disabled=false;btn.textContent="＋ Add Detected Content";}
 }
-let livePosterRunning=false,livePosterStopRequested=false;
-function livePosterPalette(){const p=$("livePosterStyle").value;return ({royal:["#101827","#d8b66a","#f7edcf"],midnight:["#071426","#61c8e8","#f4f7ff"],rose:["#2b1423","#ed9ab6","#fff0f5"],emerald:["#082b26","#b7d8b4","#f4fff1"],ivory:["#eee5d5","#947345","#2b241b"]})[p]||["#101827","#d8b66a","#f7edcf"];}
-let livePosterBgImage=null,livePosterBgPromise=null;
-async function ensureLivePosterBackground(){
- if(livePosterBgImage)return livePosterBgImage;
- if(livePosterBgPromise)return livePosterBgPromise;
- livePosterBgPromise=(async()=>{
-  $("livePosterStatus").textContent="AI poster background बन रहा है…";
-  const r=await api("/live-content-manager/generate-background",{method:"POST",body:JSON.stringify({style:$("livePosterStyle").selectedOptions[0]?.text||"Royal luxury"}),timeoutMs:120000});
-  const img=new Image();img.src=r.image;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("Generated background image load नहीं हुई।"));});
-  livePosterBgImage=img;return img;
- })();
- try{return await livePosterBgPromise;}finally{livePosterBgPromise=null;}
+let livePosterRunning=false,livePosterStopRequested=false,livePosterTemplateImage=null,livePosterSelectedIds=new Set();
+function loadLivePosterTemplate(input){
+ const file=input.files&&input.files[0];if(!file)return;
+ if(!/^image\\/(png|jpeg|webp)$/.test(file.type)){input.value="";$("livePosterStatus").textContent="PNG, JPG या WEBP image चुनें।";return;}
+ if(file.size>8*1024*1024){input.value="";$("livePosterStatus").textContent="Poster sample 8 MB से छोटा होना चाहिए।";return;}
+ const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{livePosterTemplateImage=img;$("livePosterTemplateName").textContent="✓ "+file.name;previewLivePoster();};img.onerror=()=>{$("livePosterStatus").textContent="Image पढ़ी नहीं जा सकी।";};img.src=reader.result;};reader.readAsDataURL(file);
 }
-function drawLivePoster(text,style){
- const c=$("livePosterCanvas"),ctx=c.getContext("2d"),[bg,accent,fg]=livePosterPalette();
- ctx.clearRect(0,0,c.width,c.height);
- if(livePosterBgImage){const iw=livePosterBgImage.width,ih=livePosterBgImage.height,scale=Math.max(c.width/iw,c.height/ih),sw=c.width/scale,sh=c.height/scale;ctx.drawImage(livePosterBgImage,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,c.width,c.height);ctx.fillStyle="rgba(0,0,0,.34)";ctx.fillRect(0,0,c.width,c.height);}
- else{const g=ctx.createLinearGradient(0,0,c.width,c.height);g.addColorStop(0,bg);g.addColorStop(1,style==="ivory"?"#cfc0a8":"#26344a");ctx.fillStyle=g;ctx.fillRect(0,0,c.width,c.height);}
- ctx.strokeStyle=accent;ctx.lineWidth=5;ctx.strokeRect(42,42,816,1016);ctx.lineWidth=1.5;ctx.strokeRect(58,58,784,984);
- ctx.fillStyle=accent;ctx.font="700 26px Georgia,serif";ctx.textAlign="center";ctx.fillText("✦  WORDS THAT TOUCH THE SOUL  ✦",450,145);ctx.fillRect(260,180,380,2);
- const title=$("livePhotoTitle").value.trim()||"FUSION";ctx.fillStyle=accent;ctx.font="700 42px sans-serif";ctx.fillText(title.slice(0,34),450,255);
- ctx.fillStyle=fg;ctx.textAlign="center";let size=String(text||"").length>220?37:String(text||"").length>140?43:50;ctx.font="600 "+size+"px sans-serif";
- const words=String(text||"Preview Shayari yahan dikhegi").split(/\\s+/);let lines=[],line="";
- for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>690&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);
- const lineH=size*1.55,total=lines.length*lineH;let y=Math.max(390,(1100-total)/2);ctx.fillStyle=fg;
- for(const row of lines.slice(0,10)){ctx.fillText(row,450,y);y+=lineH;}
- ctx.fillStyle=accent;ctx.fillRect(340,930,220,2);ctx.font="24px sans-serif";ctx.fillText("✧  WITH LOVE  ✧",450,985);
+function livePosterPalette(){return {royal:["#101827","#d8b66a","#fff7e5"],midnight:["#071426","#61c8e8","#f4f7ff"],rose:["#2b1423","#ed9ab6","#fff0f5"],emerald:["#082b26","#b7d8b4","#f4fff1"],ivory:["#eee5d5","#947345","#2b241b"]}[ $("livePosterStyle")?.value||"royal"]||["#101827","#d8b66a","#fff7e5"];}
+function drawLivePoster(text){
+ const c=$("livePosterCanvas"),ctx=c.getContext("2d"),[bg,accent,fg]=livePosterPalette();ctx.clearRect(0,0,c.width,c.height);
+ if(!livePosterTemplateImage){ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle=accent;ctx.font="bold 32px sans-serif";ctx.textAlign="center";ctx.fillText("POSTER SAMPLE REQUIRED",450,550);return c.toDataURL("image/png");}
+ const iw=livePosterTemplateImage.width,ih=livePosterTemplateImage.height,scale=Math.max(c.width/iw,c.height/ih),sw=c.width/scale,sh=c.height/scale;
+ ctx.drawImage(livePosterTemplateImage,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,c.width,c.height);
+ const title=$("livePhotoTitle").value.trim();ctx.textAlign="center";
+ const panelY=350,panelH=430;ctx.fillStyle="rgba(0,0,0,.42)";ctx.fillRect(85,panelY,730,panelH);
+ ctx.fillStyle="#fff";ctx.font="600 48px sans-serif";
+ const words=String(text||"अपनी शायरी यहाँ लिखें").split(/\\s+/),lines=[];let line="";
+ for(const word of words){const next=line?line+" "+word:word;if(ctx.measureText(next).width>660&&line){lines.push(line);line=word;}else line=next;}if(line)lines.push(line);
+ const size=lines.length>8?34:lines.length>6?39:46;ctx.font="600 "+size+"px sans-serif";const lineH=size*1.55,total=Math.min(lines.length,10)*lineH;let y=panelY+(panelH-total)/2+size;
+ ctx.fillStyle="#fff";for(const row of lines.slice(0,10)){ctx.fillText(row,450,y);y+=lineH;}
+ if(title){ctx.fillStyle=accent;ctx.font="bold 34px sans-serif";ctx.fillText(title.slice(0,34),450,850);}
  return c.toDataURL("image/png");
 }
-async function previewLivePoster(){try{await ensureLivePosterBackground();}catch(e){$("livePosterStatus").textContent="AI Background नहीं बना: "+e.message;return;}const type=$("livePosterType").value,d=window.livePosterCache||{};const list=Array.isArray(d[type])?d[type]:[];const first=list[0],txt=typeof first==="string"?first:first?.text||"आपकी शायरी यहाँ दिखाई देगी";drawLivePoster(txt,$("livePosterStyle").value);$("livePosterStatus").textContent="Preview ready · "+list.length+" saved entries available.";}
-async function startLivePosterSend(){if(livePosterRunning)return;try{await ensureLivePosterBackground();}catch(e){$("livePosterStatus").textContent="AI Background नहीं बना: "+e.message;return;}const type=$("livePosterType").value;let d;try{d=await api("/live-content-manager");}catch(e){$("livePosterStatus").textContent=e.message;return;}const allList=Array.isArray(d[type])?d[type]:[],completed=new Set(d.completedIds||[]),list=allList.filter(x=>!completed.has(typeof x==="string"?x:x?.id));if(!list.length){$("livePosterStatus").textContent=allList.length?"इस category का सभी content भेजा जा चुका है।":"इस category में कोई saved content नहीं है। पहले ऊपर से Detect और Add करें।";return;}if(!confirm(list.length+" पोस्ट क्रम से selected Auto Posting groups में भेजें? WhatsApp की sending limits लागू रहेंगी।"))return;livePosterRunning=true;livePosterStopRequested=false;$("livePosterSendBtn").disabled=true;$("livePosterStopBtn").disabled=false;let sent=0,failed=0;try{for(let i=0;i<list.length;i++){if(livePosterStopRequested)break;const item=list[i],txt=typeof item==="string"?item:item?.text||"";const image=drawLivePoster(txt,$("livePosterStyle").value);$("livePosterStatus").textContent="Sending "+(i+1)+" / "+list.length+" · delivered items: "+sent;try{const r=await api("/live-content-manager/send-one",{method:"POST",body:JSON.stringify({image,caption:$("livePhotoTitle").value.trim()||"",entryId:typeof item==="string"?item:item?.id||""}),timeoutMs:120000});if(r.sent>0)sent++;else failed++;}catch(e){failed++;$("livePosterStatus").textContent="Entry "+(i+1)+" failed: "+e.message;}if(i<list.length-1&&!livePosterStopRequested)await new Promise(resolve=>setTimeout(resolve,8000));}}finally{livePosterRunning=false;$("livePosterSendBtn").disabled=false;$("livePosterStopBtn").disabled=true;$("livePosterStatus").textContent=(livePosterStopRequested?"Stopped":"Completed")+" · successful entries: "+sent+" · failed: "+failed+" · remaining: "+Math.max(0,list.length-sent-failed);}}
-function stopLivePosterSend(){livePosterStopRequested=true;$("livePosterStopBtn").disabled=true;$("livePosterStatus").textContent="STOP requested · current entry may finish sending; next entries will be paused.";}
+function renderLivePosterQueue(){
+ const type=$("livePosterType").value,d=window.livePosterCache||{},list=Array.isArray(d[type])?d[type]:[],el=$("livePosterQueue");
+ if(!list.length){el.innerHTML='<p class="muted small">इस category में saved content नहीं है। पहले ऊपर Detect और Add करें।</p>';return;}
+ el.innerHTML=list.map((x,i)=>{const id=typeof x==="string"?x:x?.id||String(i),txt=typeof x==="string"?x:x?.text||"";return '<label class="item" style="display:flex;gap:9px;align-items:flex-start;margin:6px 0"><input type="checkbox" data-live-poster-id="'+esc(id)+'" '+(livePosterSelectedIds.has(id)?"checked":"")+' onchange="toggleLivePosterItem(this)" style="width:auto;margin-top:4px"><span><b>'+(i+1)+'.</b> '+esc(txt)+'</span></label>';}).join("");
+}
+function toggleLivePosterItem(el){const id=el.dataset.livePosterId;if(el.checked)livePosterSelectedIds.add(id);else livePosterSelectedIds.delete(id);}
+function selectAllLivePoster(on){const d=window.livePosterCache||{},list=Array.isArray(d[$("livePosterType").value])?d[$("livePosterType").value]:[];for(let i=0;i<list.length;i++){const id=typeof list[i]==="string"?list[i]:list[i]?.id||String(i);if(on)livePosterSelectedIds.add(id);else livePosterSelectedIds.delete(id);}renderLivePosterQueue();}
+async function previewLivePoster(){
+ if(!livePosterTemplateImage){$("livePosterStatus").textContent="पहले Poster Sample Image चुनें।";return;}
+ const d=window.livePosterCache||{},list=Array.isArray(d[$("livePosterType").value])?d[$("livePosterType").value]:[],first=list[0],txt=typeof first==="string"?first:first?.text||"आपकी शायरी यहाँ दिखाई देगी";
+ drawLivePoster(txt);$("livePosterStatus").textContent="Preview तैयार है। यही design सभी चुनी हुई पोस्ट पर रहेगा।";
+}
+async function startLivePosterSend(mode){
+ if(livePosterRunning)return;
+ if(!livePosterTemplateImage){$("livePosterStatus").textContent="पहले Poster Sample Image चुनें।";return;}
+ let d;try{d=await api("/live-content-manager");window.livePosterCache=d;}catch(e){$("livePosterStatus").textContent=e.message;return;}
+ const type=$("livePosterType").value,all=Array.isArray(d[type])?d[type]:[],completed=new Set(d.completedIds||[]);
+ let list=all.filter((x,i)=>{const id=typeof x==="string"?x:x?.id||String(i);return !completed.has(id)&&(mode==="all"||livePosterSelectedIds.has(id));});
+ if(!list.length){$("livePosterStatus").textContent=mode==="selected"?"पहले कम-से-कम एक पोस्ट select करें।":"भेजने के लिए कोई बाकी पोस्ट नहीं है।";return;}
+ let settings={};try{settings=await api("/settings");}catch{}
+ const groups=Array.isArray(settings.autoPosting?.groupIds)?settings.autoPosting.groupIds:[];
+ if(!groups.length){$("livePosterStatus").textContent="पहले Auto Posting में अपने Groups select करें।";return;}
+ if(!confirm(list.length+" "+type.toUpperCase()+" पोस्ट को "+groups.length+" selected groups में भेजना है?"))return;
+ livePosterRunning=true;livePosterStopRequested=false;
+ $("livePosterStopBtn").disabled=false;
+ $("livePosterStatus").textContent="Sending शुरू…";
+ let sent=0,failed=0;
+ try{
+  for(let i=0;i<list.length;i++){
+   if(livePosterStopRequested)break;
+   const item=list[i],id=typeof item==="string"?item:item?.id||String(i),txt=typeof item==="string"?item:item?.text||"";
+   const image=drawLivePoster(txt);
+   $("livePosterStatus").textContent="पोस्ट "+(i+1)+"/"+list.length+" · सफल: "+sent+" · असफल: "+failed;
+   try{const r=await api("/live-content-manager/send-one",{method:"POST",body:JSON.stringify({image,caption:$("livePhotoTitle").value.trim(),entryId:id}),timeoutMs:180000});if(r.sent===groups.length){sent++;livePosterSelectedIds.delete(id);}else failed++;}
+   catch(e){failed++;$("livePosterStatus").textContent="पोस्ट "+(i+1)+" में समस्या: "+e.message;}
+   if(i<list.length-1&&!livePosterStopRequested)await new Promise(resolve=>setTimeout(resolve,8000));
+  }
+ }finally{
+  livePosterRunning=false;$("livePosterStopBtn").disabled=true;
+  $("livePosterStatus").textContent=(livePosterStopRequested?"STOP किया गया":"भेजना पूरा हुआ")+" · सफल: "+sent+" · असफल: "+failed+" · बाकी: "+Math.max(0,list.length-sent-failed);
+  try{const latest=await api("/live-content-manager");window.livePosterCache=latest;renderLivePosterQueue();}catch{}
+ }
+}
+function stopLivePosterSend(){livePosterStopRequested=true;$("livePosterStopBtn").disabled=true;$("livePosterStatus").textContent="STOP request मिल गई। अभी चल रही पोस्ट पूरी हो सकती है; अगली पोस्ट रुक जाएगी।"}
 function closeImportModal(){$("importModal").classList.remove("open");}function clearMixedPaste(){$("mixedPaste").value="";bulkClass=null;}
 function renderImportResult(target,result){
  const total=Number(result.total)||0,added=Number(result.added)||0,duplicates=Number(result.duplicates)||0;
