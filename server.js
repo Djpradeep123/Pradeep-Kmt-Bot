@@ -1456,6 +1456,23 @@ app.post("/api/live-content-manager/save",(req,res)=>{
  res.json({ok:true,addedShayari,addedJokes,duplicates,skipped,counts:{shayari:box.shayari.length,jokes:box.jokes.length,total:box.shayari.length+box.jokes.length},photoTitle:box.photoTitle});
 });
 
+app.post("/api/live-content-manager/send-one",async(req,res)=>{
+ const sock=requireWA(req,res);if(!sock)return;
+ const d=readData(req.controlUserId),cfg=d.settings?.autoPosting||{},groups=Array.isArray(cfg.groupIds)?cfg.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[];
+ if(!groups.length)return res.status(400).json({ok:false,error:"पहले Auto Posting settings में WhatsApp groups select करें।"});
+ const dataUrl=String(req.body?.image||""),match=dataUrl.match(/^data:image\/(png|jpeg|jpg);base64,([A-Za-z0-9+/=]+)$/);
+ if(!match)return res.status(400).json({ok:false,error:"Poster image invalid है।"});
+ const image=Buffer.from(match[2],"base64");if(!image.length||image.length>5*1024*1024)return res.status(413).json({ok:false,error:"Poster image 5 MB से कम रखें।"});
+ const caption=String(req.body?.caption||"").trim().slice(0,1200);
+ const results=[];for(const groupId of groups){
+  if(sockets.get(req.controlUserId)!==sock||!sock.user)break;
+  try{const sent=await sock.sendMessage(groupId,{image,caption});results.push({groupId,ok:!!sent?.key?.id});}
+  catch(e){results.push({groupId,ok:false,error:String(e?.message||e).slice(0,180)});}
+  if(groups.indexOf(groupId)!==groups.length-1)await new Promise(resolve=>setTimeout(resolve,2500));
+ }
+ const ok=results.filter(x=>x.ok).length;termLog(ok?"OK":"WARN","Live Content poster send · "+ok+"/"+groups.length+" groups · user "+req.controlUserId);
+ res.json({ok:ok>0,results,sent:ok,failed:results.length-ok,total:groups.length});
+});
 function splitContentEntries(raw){
  const source=String(raw||"").replace(/\r/g,"");
  const header=/^\s*(?:(?:shayari|शायरी)\s*(?:no\.?|number|नंबर|क्रमांक|#)?\s*[:#-]?\s*\d{1,5}|\d{1,5}\s*[-–:]?\s*(?:shayari|शायरी))\s*$/i;
