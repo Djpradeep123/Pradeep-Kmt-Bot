@@ -1412,6 +1412,50 @@ app.post("/api/whatsapp/change-number",async(req,res)=>{
  termLog("INFO","WhatsApp number reset · new pairing is ready · account "+uid);res.json({ok:true,message:"Old WhatsApp session cleared. Enter the new number and pair it now."});
 });
 app.get("/api/content",(req,res)=>res.json(readData(req.controlUserId)));
+
+app.get("/api/live-content-manager",(req,res)=>{
+ const d=readData(req.controlUserId),box=d.liveContentManager||{shayari:[],jokes:[],photoTitle:""};
+ const shayari=Array.isArray(box.shayari)?box.shayari:[],jokes=Array.isArray(box.jokes)?box.jokes:[];
+ res.json({ok:true,shayari,jokes,photoTitle:String(box.photoTitle||""),counts:{shayari:shayari.length,jokes:jokes.length,total:shayari.length+jokes.length}});
+});
+function splitLiveNumberedEntries(raw){
+ const source=String(raw||"").replace(/\r/g,""),lines=source.split("\n"),entries=[];let current="",started=false;
+ const inline=/^\s*(?:\(\d{1,5}\)|\d{1,5})\s*[.)、:-]\s*(.*)$/;
+ const standalone=/^\s*(?:\(\d{1,5}\)|\d{1,5})\s*[.)、:-]?\s*$/;
+ for(const line of lines){
+  const match=line.match(inline),isStandalone=standalone.test(line);
+  if(match||isStandalone){if(current.trim())entries.push(current.trim());current=match?match[1].trim():"";started=true;continue;}
+  if(!line.trim()){if(current)current+="\n";continue;}
+  if(current)current+="\n";current+=line.trim();
+ }
+ if(current.trim())entries.push(current.trim());
+ if(!started)return [];
+ return entries.filter(x=>x.length>=2&&x.length<=1800).slice(0,1000);
+}
+app.post("/api/live-content-manager/detect",(req,res)=>{
+ const raw=String(req.body?.text||"");if(!raw.trim())return res.status(400).json({ok:false,error:"पहले नंबर के साथ अपना कंटेंट पेस्ट करें।"});
+ const entries=splitLiveNumberedEntries(raw);if(!entries.length)return res.status(400).json({ok:false,error:"1., 2., 3. जैसे नंबर के नीचे कंटेंट लिखें। हर नंबर नई एंट्री शुरू करेगा।"});
+ const detected=entries.map((text,index)=>({number:index+1,text,type:classifyImportedText(text)}));
+ res.json({ok:true,detected,counts:{total:detected.length,shayari:detected.filter(x=>x.type==="shayari").length,jokes:detected.filter(x=>x.type==="jokes").length,unclassified:detected.filter(x=>!["shayari","jokes"].includes(x.type)).length}});
+});
+app.post("/api/live-content-manager/save",(req,res)=>{
+ const incoming=Array.isArray(req.body?.items)?req.body.items:[];if(!incoming.length||incoming.length>1000)return res.status(400).json({ok:false,error:"1 से 1000 कंटेंट एंट्री सेव करें।"});
+ const d=readData(req.controlUserId);d.liveContentManager=d.liveContentManager||{shayari:[],jokes:[],photoTitle:""};
+ const box=d.liveContentManager;box.shayari=Array.isArray(box.shayari)?box.shayari:[];box.jokes=Array.isArray(box.jokes)?box.jokes:[];
+ const seen=new Set([...box.shayari,...box.jokes].map(x=>normalizeImportedText(typeof x==="string"?x:x?.text||"")).filter(Boolean));
+ let addedShayari=0,addedJokes=0,duplicates=0,skipped=0;
+ for(const entry of incoming){
+  const text=String(entry?.text||"").trim(),type=String(entry?.type||"");
+  if(!text||text.length>1800||!["shayari","jokes"].includes(type)){skipped++;continue;}
+  const key=normalizeImportedText(text);if(!key){skipped++;continue;}if(seen.has(key)){duplicates++;continue;}
+  box[type].push({id:id(),text,createdAt:new Date().toISOString()});seen.add(key);
+  if(type==="shayari")addedShayari++;else addedJokes++;
+ }
+ if(req.body?.photoTitle!==undefined)box.photoTitle=String(req.body.photoTitle||"").trim().slice(0,80);
+ d.liveContentManager=box;writeData(req.controlUserId,d);
+ res.json({ok:true,addedShayari,addedJokes,duplicates,skipped,counts:{shayari:box.shayari.length,jokes:box.jokes.length,total:box.shayari.length+box.jokes.length},photoTitle:box.photoTitle});
+});
+
 function splitContentEntries(raw){
  const source=String(raw||"").replace(/\r/g,"");
  const header=/^\s*(?:(?:shayari|शायरी)\s*(?:no\.?|number|नंबर|क्रमांक|#)?\s*[:#-]?\s*\d{1,5}|\d{1,5}\s*[-–:]?\s*(?:shayari|शायरी))\s*$/i;
