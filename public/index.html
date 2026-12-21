@@ -2368,7 +2368,7 @@ async function startLivePosterSend(mode){
  const postingGapSeconds=Math.max(0,Math.min(20,Number.isFinite(configuredGap)?configuredGap:0));
  if(!groups.length){$("livePosterStatus").textContent="पहले Auto Posting में अपने Groups select करें।";return;}
  livePosterRunning=true;livePosterStopRequested=false;livePosterManagerActive=true;
- $("livePosterStartBtn").disabled=true;$("livePosterStopBtn").disabled=false;
+ const dashboardStart=document.querySelector(".live-content-control-buttons button[onclick=\"startLivePosterFromDashboard()\"]");const dashboardStop=document.querySelector(".live-content-control-buttons button[onclick=\"stopLivePosterSend()\"]");if(dashboardStart)dashboardStart.disabled=true;if(dashboardStop)dashboardStop.disabled=false;
  $("livePosterStatus").textContent="Direct Posting शुरू… · Live Posting Gap: "+postingGapSeconds+" sec";
  let sent=0,failed=0;
  try{
@@ -2383,11 +2383,12 @@ async function startLivePosterSend(mode){
   }
  }finally{
   livePosterRunning=false;livePosterManagerActive=false;
+  const dashboardStart=document.querySelector(".live-content-control-buttons button[onclick=\"startLivePosterFromDashboard()\"]");const dashboardStop=document.querySelector(".live-content-control-buttons button[onclick=\"stopLivePosterSend()\"]");if(dashboardStart)dashboardStart.disabled=false;if(dashboardStop)dashboardStop.disabled=false;
   $("livePosterStatus").textContent=(livePosterStopRequested?"STOP किया गया":"भेजना पूरा हुआ")+" · सफल: "+sent+" · असफल: "+failed+" · बाकी: "+Math.max(0,list.length-sent-failed);
   try{const latest=await api("/live-content-manager");window.livePosterCache=latest;renderLivePosterQueue();}catch(e){$("livePosterStatus").textContent+=" · Count refresh failed";}
  }
 }
-function stopLivePosterSend(){livePosterManagerActive=false;livePosterStopRequested=true;$("livePosterStatus").textContent=livePosterRunning?"STOP request मिल गई। अभी चल रही पोस्ट पूरी हो सकती है; अगली पोस्ट रुक जाएगी।":"Posting STOPPED।"}
+function stopLivePosterSend(){livePosterManagerActive=false;livePosterStopRequested=true;const dashboardStart=document.querySelector(".live-content-control-buttons button[onclick=\"startLivePosterFromDashboard()\"]");const dashboardStop=document.querySelector(".live-content-control-buttons button[onclick=\"stopLivePosterSend()\"]");if(dashboardStart)dashboardStart.disabled=false;if(dashboardStop)dashboardStop.disabled=true;$("livePosterStatus").textContent=livePosterRunning?"STOP request मिल गई। अभी चल रही पोस्ट पूरी हो सकती है; अगली पोस्ट रुक जाएगी।":"Posting STOPPED।"}
 function closeImportModal(){$("importModal").classList.remove("open");}function clearMixedPaste(){$("mixedPaste").value="";bulkClass=null;}
 function renderImportResult(target,result){
  const total=Number(result.total)||0,added=Number(result.added)||0,duplicates=Number(result.duplicates)||0;
