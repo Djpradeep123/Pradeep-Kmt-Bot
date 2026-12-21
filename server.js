@@ -1416,7 +1416,8 @@ app.get("/api/content",(req,res)=>res.json(readData(req.controlUserId)));
 app.get("/api/live-content-manager",(req,res)=>{
  const d=readData(req.controlUserId),box=d.liveContentManager||{shayari:[],jokes:[],photoTitle:""};
  const shayari=Array.isArray(box.shayari)?box.shayari:[],jokes=Array.isArray(box.jokes)?box.jokes:[];
- res.json({ok:true,shayari,jokes,photoTitle:String(box.photoTitle||""),posterCategory:box.posterCategory||"shayari",completedIds:Array.isArray(box.completedIds)?box.completedIds:[],counts:{shayari:shayari.length,jokes:jokes.length,total:shayari.length+jokes.length}});
+ const completed=new Set(Array.isArray(box.completedIds)?box.completedIds:[]);const remaining=(items)=>items.filter((x,i)=>!completed.has(typeof x==="string"?String(i):String(x?.id||i))).length;
+ res.json({ok:true,shayari,jokes,photoTitle:String(box.photoTitle||""),posterCategory:box.posterCategory||"shayari",completedIds:[...completed],counts:{shayari:remaining(shayari),jokes:remaining(jokes),total:remaining(shayari)+remaining(jokes),savedShayari:shayari.length,savedJokes:jokes.length}});
 });
 function splitLiveNumberedEntries(raw){
  const source=String(raw||"").replace(/\r/g,""),lines=source.split("\n"),entries=[];let current="",started=false;
