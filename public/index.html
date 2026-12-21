@@ -2216,7 +2216,6 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
    <button class="btn danger" type="button" id="livePosterStopBtn" onclick="stopLivePosterSend()" disabled>■ STOP</button>
   </div>
   <p id="livePosterStatus" class="muted small" aria-live="polite">Category चुनें और START POSTING दबाएँ।</p>
-  <div class="row" style="gap:8px;margin-top:8px"><button class="btn" type="button" onclick="selectAllLivePoster(true)">Select All</button><button class="btn" type="button" onclick="selectAllLivePoster(false)">Clear Selection</button></div>
   <div id="livePosterQueue" style="margin-top:10px;max-height:220px;overflow:auto"></div>
   <div style="margin-top:12px;background:#080f20;border-radius:12px;padding:8px;text-align:center"><canvas id="livePosterCanvas" width="900" height="1100" style="width:min(100%,360px);height:auto;border-radius:8px;background:#17233b"></canvas></div>
  </div>
@@ -2321,8 +2320,8 @@ function drawLivePoster(text){
 }
 function renderLivePosterQueue(){
  const type=$("livePosterType").value,d=window.livePosterCache||{},list=Array.isArray(d[type])?d[type]:[],el=$("livePosterQueue");
- if(!list.length){el.innerHTML='<p class="muted small">इस category में saved content नहीं है। पहले ऊपर Detect और Add करें।</p>';return;}
- el.innerHTML=list.map((x,i)=>{const id=typeof x==="string"?x:x?.id||String(i),txt=typeof x==="string"?x:x?.text||"";return '<label class="item" style="display:flex;gap:9px;align-items:flex-start;margin:6px 0"><input type="checkbox" data-live-poster-id="'+esc(id)+'" '+(livePosterSelectedIds.has(id)?"checked":"")+' onchange="toggleLivePosterItem(this)" style="width:auto;margin-top:4px"><span><b>'+(i+1)+'.</b> '+esc(txt)+'</span></label>';}).join("");
+ if(!list.length){el.innerHTML='<p class="muted small">इस category में अभी कोई saved content नहीं है।</p>';return;}
+ el.innerHTML=list.map((x,i)=>{const txt=typeof x==="string"?x:x?.text||"";return '<div class="item" style="margin:6px 0"><b>'+(i+1)+'.</b><div style="white-space:pre-wrap;margin-top:5px">'+esc(txt)+'</div></div>';}).join("");
 }
 function toggleLivePosterItem(el){const id=el.dataset.livePosterId;if(el.checked)livePosterSelectedIds.add(id);else livePosterSelectedIds.delete(id);}
 function selectAllLivePoster(on){const d=window.livePosterCache||{},list=Array.isArray(d[$("livePosterType").value])?d[$("livePosterType").value]:[];for(let i=0;i<list.length;i++){const id=typeof list[i]==="string"?list[i]:list[i]?.id||String(i);if(on)livePosterSelectedIds.add(id);else livePosterSelectedIds.delete(id);}renderLivePosterQueue();}
