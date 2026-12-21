@@ -2367,11 +2367,13 @@ async function startLivePosterSend(mode){
  if(!list.length){$("livePosterStatus").textContent=mode==="selected"?"पहले कम-से-कम एक पोस्ट select करें।":"भेजने के लिए कोई बाकी पोस्ट नहीं है।";return;}
  let settings={};try{settings=await api("/settings");}catch{}
  const groups=Array.isArray(settings.autoPosting?.groupIds)?settings.autoPosting.groupIds:[];
+ const configuredGap=Number(settings.autoPosting?.intervalSeconds??0);
+ const postingGapSeconds=Math.max(0,Math.min(20,Number.isFinite(configuredGap)?configuredGap:0));
  if(!groups.length){$("livePosterStatus").textContent="पहले Auto Posting में अपने Groups select करें।";return;}
  if(!confirm(list.length+" "+type.toUpperCase()+" पोस्ट को "+groups.length+" selected groups में भेजना है?"))return;
  livePosterRunning=true;livePosterStopRequested=false;livePosterManagerActive=true;
  $("livePosterStartBtn").disabled=true;$("livePosterStopBtn").disabled=false;
- $("livePosterStatus").textContent="Sending शुरू…";
+ $("livePosterStatus").textContent="Direct Posting शुरू… · Live Posting Gap: "+postingGapSeconds+" sec";
  let sent=0,failed=0;
  try{
   for(let i=0;i<list.length;i++){
@@ -2381,7 +2383,7 @@ async function startLivePosterSend(mode){
    $("livePosterStatus").textContent="पोस्ट "+(i+1)+"/"+list.length+" · सफल: "+sent+" · असफल: "+failed;
    try{const r=await api("/live-content-manager/send-one",{method:"POST",body:JSON.stringify({image,caption:txt,entryId:id}),timeoutMs:180000});if(r.sent===groups.length){sent++;livePosterSelectedIds.delete(id);}else failed++;}
    catch(e){failed++;$("livePosterStatus").textContent="पोस्ट "+(i+1)+" में समस्या: "+e.message;}
-   if(i<list.length-1&&!livePosterStopRequested)await new Promise(resolve=>setTimeout(resolve,8000));
+   if(i<list.length-1&&!livePosterStopRequested&&postingGapSeconds>0)await new Promise(resolve=>setTimeout(resolve,postingGapSeconds*1000));
   }
  }finally{
   livePosterRunning=false;livePosterManagerActive=false;$("livePosterStartBtn").disabled=false;$("livePosterStopBtn").disabled=true;
