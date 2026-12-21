@@ -1416,7 +1416,7 @@ app.get("/api/content",(req,res)=>res.json(readData(req.controlUserId)));
 app.get("/api/live-content-manager",(req,res)=>{
  const d=readData(req.controlUserId),box=d.liveContentManager||{shayari:[],jokes:[],photoTitle:""};
  const shayari=Array.isArray(box.shayari)?box.shayari:[],jokes=Array.isArray(box.jokes)?box.jokes:[];
- res.json({ok:true,shayari,jokes,photoTitle:String(box.photoTitle||""),completedIds:Array.isArray(box.completedIds)?box.completedIds:[],counts:{shayari:shayari.length,jokes:jokes.length,total:shayari.length+jokes.length}});
+ res.json({ok:true,shayari,jokes,photoTitle:String(box.photoTitle||""),posterCategory:box.posterCategory||"shayari",completedIds:Array.isArray(box.completedIds)?box.completedIds:[],counts:{shayari:shayari.length,jokes:jokes.length,total:shayari.length+jokes.length}});
 });
 function splitLiveNumberedEntries(raw){
  const source=String(raw||"").replace(/\r/g,""),lines=source.split("\n"),entries=[];let current="",started=false;
@@ -1432,6 +1432,14 @@ function splitLiveNumberedEntries(raw){
  if(!started)return [];
  return entries.filter(x=>x.length>=2&&x.length<=1800).slice(0,1000);
 }
+app.post("/api/live-content-manager/settings",(req,res)=>{
+ const d=readData(req.controlUserId);d.liveContentManager=d.liveContentManager||{shayari:[],jokes:[],photoTitle:""};
+ const box=d.liveContentManager;
+ if(req.body?.photoTitle!==undefined)box.photoTitle=String(req.body.photoTitle||"").trim().slice(0,80);
+ if(["shayari","jokes"].includes(String(req.body?.posterCategory||"")))box.posterCategory=String(req.body.posterCategory);
+ d.liveContentManager=box;writeData(req.controlUserId,d);
+ res.json({ok:true,photoTitle:String(box.photoTitle||""),posterCategory:box.posterCategory||"shayari"});
+});
 app.post("/api/live-content-manager/detect",(req,res)=>{
  const raw=String(req.body?.text||"");if(!raw.trim())return res.status(400).json({ok:false,error:"पहले नंबर के साथ अपना कंटेंट पेस्ट करें।"});
  const entries=splitLiveNumberedEntries(raw);if(!entries.length)return res.status(400).json({ok:false,error:"1., 2., 3. जैसे नंबर के नीचे कंटेंट लिखें। हर नंबर नई एंट्री शुरू करेगा।"});
