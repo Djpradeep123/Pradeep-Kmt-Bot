@@ -2182,7 +2182,7 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
  <div id="livePosterTemplateName" class="muted small">अभी कोई sample image नहीं चुनी गई।</div>
  <label for="livePosterType">CONTENT CATEGORY</label><select id="livePosterType" onchange="renderLivePosterQueue()" style="width:100%"><option value="shayari">Shayari</option><option value="jokes">Jokes</option></select>
  <label for="livePhotoTitle">POSTER NAME / WATERMARK</label><input id="livePhotoTitle" maxlength="80" placeholder="नाम लिखें">
- <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" type="button" onclick="previewLivePoster()">PREVIEW</button><button class="btn primary" type="button" onclick="startLivePosterSend('all')">SEND ALL</button><button class="btn primary" type="button" onclick="startLivePosterSend('selected')">SEND SELECTED</button><button class="btn danger" type="button" id="livePosterStopBtn" onclick="stopLivePosterSend()" disabled>■ STOP</button></div>
+ <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" type="button" onclick="startLivePoster()">START</button><button class="btn" type="button" onclick="previewLivePoster()">PREVIEW</button><button class="btn primary" type="button" onclick="startLivePosterSend('all')">SEND ALL</button><button class="btn primary" type="button" onclick="startLivePosterSend('selected')">SEND SELECTED</button><button class="btn danger" type="button" id="livePosterStopBtn" onclick="stopLivePosterSend()" disabled>■ STOP</button></div>
  <div class="row" style="gap:8px;margin-top:8px"><button class="btn" type="button" onclick="selectAllLivePoster(true)">Select All</button><button class="btn" type="button" onclick="selectAllLivePoster(false)">Clear Selection</button></div>
  <div id="livePosterQueue" style="margin-top:10px;max-height:260px;overflow:auto"></div>
  <div style="margin-top:12px;background:#080f20;border-radius:12px;padding:8px;text-align:center"><canvas id="livePosterCanvas" width="900" height="1100" style="width:min(100%,360px);height:auto;border-radius:8px;background:#17233b"></canvas></div>
@@ -2250,7 +2250,7 @@ async function saveLiveContentDetected(){
 let livePosterRunning=false,livePosterStopRequested=false,livePosterTemplateImage=null,livePosterSelectedIds=new Set();
 function loadLivePosterTemplate(input){
  const file=input.files&&input.files[0];if(!file)return;
- if(!/^image\\/(png|jpeg|webp)$/.test(file.type)){input.value="";$("livePosterStatus").textContent="PNG, JPG या WEBP image चुनें।";return;}
+ if(!/^image\/(png|jpeg|webp)$/.test(file.type)){input.value="";$("livePosterStatus").textContent="PNG, JPG या WEBP image चुनें।";return;}
  if(file.size>8*1024*1024){input.value="";$("livePosterStatus").textContent="Poster sample 8 MB से छोटा होना चाहिए।";return;}
  const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{livePosterTemplateImage=img;$("livePosterTemplateName").textContent="✓ "+file.name;previewLivePoster();};img.onerror=()=>{$("livePosterStatus").textContent="Image पढ़ी नहीं जा सकी।";};img.src=reader.result;};reader.readAsDataURL(file);
 }
@@ -2263,7 +2263,7 @@ function drawLivePoster(text){
  const title=$("livePhotoTitle").value.trim();ctx.textAlign="center";
  const panelY=350,panelH=430;ctx.fillStyle="rgba(0,0,0,.42)";ctx.fillRect(85,panelY,730,panelH);
  ctx.fillStyle="#fff";ctx.font="600 48px sans-serif";
- const words=String(text||"अपनी शायरी यहाँ लिखें").split(/\\s+/),lines=[];let line="";
+ const words=String(text||"अपनी शायरी यहाँ लिखें").split(/\s+/),lines=[];let line="";
  for(const word of words){const next=line?line+" "+word:word;if(ctx.measureText(next).width>660&&line){lines.push(line);line=word;}else line=next;}if(line)lines.push(line);
  const size=lines.length>8?34:lines.length>6?39:46;ctx.font="600 "+size+"px sans-serif";const lineH=size*1.55,total=Math.min(lines.length,10)*lineH;let y=panelY+(panelH-total)/2+size;
  ctx.fillStyle="#fff";for(const row of lines.slice(0,10)){ctx.fillText(row,450,y);y+=lineH;}
@@ -2277,6 +2277,7 @@ function renderLivePosterQueue(){
 }
 function toggleLivePosterItem(el){const id=el.dataset.livePosterId;if(el.checked)livePosterSelectedIds.add(id);else livePosterSelectedIds.delete(id);}
 function selectAllLivePoster(on){const d=window.livePosterCache||{},list=Array.isArray(d[$("livePosterType").value])?d[$("livePosterType").value]:[];for(let i=0;i<list.length;i++){const id=typeof list[i]==="string"?list[i]:list[i]?.id||String(i);if(on)livePosterSelectedIds.add(id);else livePosterSelectedIds.delete(id);}renderLivePosterQueue();}
+async function startLivePoster(){if(!livePosterTemplateImage){$("livePosterStatus").textContent="पहले Poster Sample Image चुनें।";return;}try{const d=await api("/live-content-manager");window.livePosterCache=d;renderLivePosterQueue();$("livePosterStatus").textContent="STARTED · "+(d.counts?.total||0)+" saved entries loaded. अब Preview देखें या पोस्ट select करके भेजें।";}catch(e){$("livePosterStatus").textContent=e.message;}}
 async function previewLivePoster(){
  if(!livePosterTemplateImage){$("livePosterStatus").textContent="पहले Poster Sample Image चुनें।";return;}
  const d=window.livePosterCache||{},list=Array.isArray(d[$("livePosterType").value])?d[$("livePosterType").value]:[],first=list[0],txt=typeof first==="string"?first:first?.text||"आपकी शायरी यहाँ दिखाई देगी";
