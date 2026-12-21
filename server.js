@@ -1498,7 +1498,7 @@ app.post("/api/live-content-manager/send-one",async(req,res)=>{
  const sock=requireWA(req,res);if(!sock)return;
  const d=readData(req.controlUserId),cfg=d.settings?.autoPosting||{},groups=Array.isArray(cfg.groupIds)?cfg.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[];
  if(!groups.length)return res.status(400).json({ok:false,error:"पहले Auto Posting settings में WhatsApp groups select करें।"});
- const dataUrl=String(req.body?.image||""),match=dataUrl.match(/^data:image\/(png|jpeg|jpg);base64,([A-Za-z0-9+/=]+)$/);
+ const dataUrl=String(req.body?.image||""),match=dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/);
  if(!match)return res.status(400).json({ok:false,error:"Poster image invalid है।"});
  const image=Buffer.from(match[2],"base64");if(!image.length||image.length>5*1024*1024)return res.status(413).json({ok:false,error:"Poster image 5 MB से कम रखें।"});
  const caption=String(req.body?.caption||"").trim().slice(0,1200);
