@@ -2098,7 +2098,7 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
  <div class="overview-live-content-wrap" style="display:flex;flex-direction:column;gap:7px;min-width:0">
   <button class="stat overview-action-tile" type="button" onclick="openLiveContentManager()" aria-label="Open Live Content Manager"><small>LIVE CONTENT</small><strong>MANAGER</strong><span>Detect & Add ↗</span></button>
   <div style="display:flex;gap:6px;flex-wrap:wrap">
-   <button class="btn primary" type="button" style="flex:1;min-width:0;padding:9px 5px;font-size:12px" onclick="openLiveContentManager()">▶ START</button>
+   <button class="btn primary" type="button" style="flex:1;min-width:0;padding:9px 5px;font-size:12px" onclick="startLivePosterFromDashboard()">▶ START</button>
    <button class="btn danger" type="button" style="flex:1;min-width:0;padding:9px 5px;font-size:12px" onclick="stopLivePosterSend()">■ STOP</button>
   </div>
  </div>
@@ -2232,6 +2232,7 @@ function closeAiMoodModal(){$("aiMoodModal").classList.remove("open");}
 function openImportModal(){document.querySelectorAll(".feature-modal.open").forEach(x=>x.classList.remove("open"));$("importModal").classList.add("open");}
 let liveDetectedEntries=[];
 function openLiveContentManager(){document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));$("liveContentModal").classList.add("open");loadLiveContentManager();}
+function startLivePosterFromDashboard(){openLiveContentManager();if(livePosterTemplateImage){startLivePoster();}else{$("livePosterStatus").textContent="पहले Poster Sample Image चुनें। फिर इसी Manager का START दबाएँ।";}}
 function closeLiveContentManager(){$("liveContentModal").classList.remove("open");}
 function clearLiveContentDraft(){$("liveContentPaste").value="";liveDetectedEntries=[];$("liveDetectStats").textContent="";$("liveDetectResults").innerHTML="";$("liveSaveBtn").disabled=true;$("liveContentStatus").textContent="";}
 async function loadLiveContentManager(){try{const d=await api("/live-content-manager");window.livePosterCache=d;renderLivePosterQueue();$("liveShayariCount").textContent=d.counts?.shayari||0;$("liveJokesCount").textContent=d.counts?.jokes||0;$("livePhotoTitle").value=d.photoTitle||"";}catch(e){$("liveContentStatus").textContent="Could not load: "+e.message;}}
