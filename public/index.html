@@ -2371,11 +2371,14 @@ async function startLivePosterSend(mode){
  const dashboardStart=document.querySelector(".live-content-control-buttons button[onclick=\"startLivePosterFromDashboard()\"]");const dashboardStop=document.querySelector(".live-content-control-buttons button[onclick=\"stopLivePosterSend()\"]");if(dashboardStart)dashboardStart.disabled=true;if(dashboardStop)dashboardStop.disabled=false;
  $("livePosterStatus").textContent="Direct Posting शुरू… · Live Posting Gap: "+postingGapSeconds+" sec";
  let sent=0,failed=0;
+ // The poster artwork is identical for every content entry; render/encode it once per run.
+ let sharedPosterImage;
+ try{sharedPosterImage=drawLivePoster();}catch(e){livePosterRunning=false;livePosterManagerActive=false;$("livePosterStatus").textContent="Poster image तैयार नहीं हो सकी: "+(e.message||e);if(dashboardStart)dashboardStart.disabled=false;if(dashboardStop)dashboardStop.disabled=false;return;}
  try{
   for(let i=0;i<list.length;i++){
    if(livePosterStopRequested)break;
    const item=list[i],id=typeof item==="string"?item:item?.id||String(i),txt=typeof item==="string"?item:item?.text||"";
-   const image=drawLivePoster();
+   const image=sharedPosterImage;
    $("livePosterStatus").textContent="पोस्ट "+(i+1)+"/"+list.length+" · सफल: "+sent+" · असफल: "+failed;
    try{const r=await api("/live-content-manager/send-one",{method:"POST",body:JSON.stringify({image,caption:txt,entryId:id}),timeoutMs:180000});if(r.sent===groups.length){sent++;livePosterSelectedIds.delete(id);if(r.counts){$("liveShayariCount").textContent=String(r.counts.shayari);$("liveJokesCount").textContent=String(r.counts.jokes);}}else failed++;}
    catch(e){failed++;$("livePosterStatus").textContent="पोस्ट "+(i+1)+" में समस्या: "+e.message;}
