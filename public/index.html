@@ -2258,25 +2258,25 @@ function closeLiveContentManager(){$("liveContentModal").classList.remove("open"
 function clearLiveContentDraft(){$("liveContentPaste").value="";liveDetectedEntries=[];$("liveDetectStats").textContent="";$("liveDetectResults").innerHTML="";$("liveSaveBtn").disabled=true;$("liveContentStatus").textContent="";}
 async function loadLiveContentManager(){try{const d=await api("/live-content-manager");window.livePosterCache=d;renderLivePosterQueue();$("liveShayariCount").textContent=d.counts?.shayari||0;$("liveJokesCount").textContent=d.counts?.jokes||0;if(d.posterCategory)$("livePosterType").value=d.posterCategory;}catch(e){$("liveContentStatus").textContent="Could not load: "+e.message;}} 
 function splitLiveCategoryInput(raw){
- const source=String(raw||"").replace(/\\r/g,"").trim();
+ const source=String(raw||"").replace(/\r/g,"").trim();
  if(!source)return [];
- const lines=source.split("\\n"),entries=[];let current="",sawNumber=false;
- const numbered=/^\\s*(?:\\(\\d{1,5}\\)|\\d{1,5})\\s*[.)、:-]?\\s*(.*)$/;
+ const lines=source.split("\n"),entries=[];let current="",sawNumber=false;
+ const numbered=/^\s*(?:\(\d{1,5}\)|\d{1,5})\s*[.)、:-]?\s*(.*)$/;
  for(const line of lines){
   const m=line.match(numbered);
-  if(m&&(/^[\\s\\d.)、:-]*$/.test(line)===false)){
+  if(m&&(/^[\s\d.)、:-]*$/.test(line)===false)){
    if(current.trim())entries.push(current.trim());
    current=m[1].trim();sawNumber=true;continue;
   }
-  if(/^\\s*(?:\\(\\d{1,5}\\)|\\d{1,5})\\s*[.)、:-]?\\s*$/.test(line)){
+  if(/^\s*(?:\(\d{1,5}\)|\d{1,5})\s*[.)、:-]?\s*$/.test(line)){
    if(current.trim())entries.push(current.trim());current="";sawNumber=true;continue;
   }
-  if(!line.trim()){if(current)current+="\\n";continue;}
-  if(current)current+="\\n";current+=line.trim();
+  if(!line.trim()){if(current)current+="\n";continue;}
+  if(current)current+="\n";current+=line.trim();
  }
  if(current.trim())entries.push(current.trim());
  if(sawNumber)return entries.filter(x=>x.length>=2&&x.length<=1800);
- return source.split(/\\n\\s*\\n+/).map(x=>x.trim()).filter(x=>x.length>=2&&x.length<=1800);
+ return source.split(/\n\s*\n+/).map(x=>x.trim()).filter(x=>x.length>=2&&x.length<=1800);
 }
 async function saveLiveCategory(type){
  const isShayari=type==="shayari",field=$(isShayari?"liveShayariPaste":"liveJokesPaste"),btn=$(isShayari?"liveAddShayariBtn":"liveAddJokesBtn"),raw=field.value.trim();
