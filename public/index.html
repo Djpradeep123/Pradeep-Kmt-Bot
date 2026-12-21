@@ -2324,9 +2324,13 @@ function toggleLivePosterItem(el){const id=el.dataset.livePosterId;if(el.checked
 function selectAllLivePoster(on){const d=window.livePosterCache||{},list=Array.isArray(d[$("livePosterType").value])?d[$("livePosterType").value]:[];for(let i=0;i<list.length;i++){const id=typeof list[i]==="string"?list[i]:list[i]?.id||String(i);if(on)livePosterSelectedIds.add(id);else livePosterSelectedIds.delete(id);}renderLivePosterQueue();}
 async function startLivePoster(){if(livePosterRunning){$("livePosterStatus").textContent="पहले चल रही पोस्टिंग पूरी तरह रुकने दें।";return;}if(livePosterManagerActive)return;if(!livePosterTemplateImage){$("livePosterStatus").textContent="पहले Poster Sample Image चुनें।";return;}try{const d=await api("/live-content-manager");window.livePosterCache=d;renderLivePosterQueue();livePosterStopRequested=false;livePosterManagerActive=true;$("livePosterStartBtn").disabled=true;$("livePosterStopBtn").disabled=false;$("livePosterStatus").textContent="MANAGER STARTED · "+(d.counts?.total||0)+" saved entries loaded. अब SEND ALL या SEND SELECTED चुनें।";}catch(e){$("livePosterStatus").textContent=e.message;}}
 async function previewLivePoster(){
- if(!livePosterTemplateImage){$("livePosterStatus").textContent="पहले Poster Sample Image चुनें।";return;}
- const d=window.livePosterCache||{},list=Array.isArray(d[$("livePosterType").value])?d[$("livePosterType").value]:[],first=list[0],txt=typeof first==="string"?first:first?.text||"आपकी शायरी यहाँ दिखाई देगी";
- drawLivePoster();$("livePosterStatus").textContent="Original image जस की तस रहेगी। चुनी हुई शायरी/जोक WhatsApp caption में जाएगा। कोई watermark या AI नहीं।";
+ if(!livePosterTemplateImage){$("livePosterStatus").textContent="पहले अपनी original image upload करें।";return;}
+ const c=$("livePosterCanvas"),ctx=c.getContext("2d");
+ ctx.clearRect(0,0,c.width,c.height);
+ const scale=Math.min(c.width/livePosterTemplateImage.width,c.height/livePosterTemplateImage.height);
+ const w=livePosterTemplateImage.width*scale,h=livePosterTemplateImage.height*scale;
+ ctx.drawImage(livePosterTemplateImage,(c.width-w)/2,(c.height-h)/2,w,h);
+ $("livePosterStatus").textContent="Original image preview · कोई watermark, text overlay या AI processing नहीं।";
 }
 async function startLivePosterSend(mode){
  if(livePosterRunning)return;
