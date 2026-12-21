@@ -1472,7 +1472,11 @@ app.post("/api/live-content-manager/send-one",async(req,res)=>{
  const dataUrl=String(req.body?.image||""),match=dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/);
  if(!match)return res.status(400).json({ok:false,error:"Poster image invalid है।"});
  const image=Buffer.from(match[2],"base64");if(!image.length||image.length>5*1024*1024)return res.status(413).json({ok:false,error:"Poster image 5 MB से कम रखें।"});
- const caption=String(req.body?.caption||"").trim().slice(0,1200);
+ const rawCaption=String(req.body?.caption||"").trim().slice(0,1200);
+ const postFormat=getSharedPostFormat();
+ const formattedCaption=postFormat?applySelfChatFormat(rawCaption,postFormat):rawCaption;
+ const watermark=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"").trim().slice(0,500);
+ const caption=[formattedCaption,watermark].filter(Boolean).join("\n\n");
  const results=[];for(const groupId of groups){
   if(sockets.get(req.controlUserId)!==sock||!sock.user)break;
   try{const sent=await sock.sendMessage(groupId,{image,caption});results.push({groupId,ok:!!sent?.key?.id});}
