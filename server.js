@@ -1467,7 +1467,6 @@ app.post("/api/live-content-manager/save",(req,res)=>{
 });
 
 const liveContentSendQueues=new Map();
-const liveContentLastSentAt=new Map();
 app.post("/api/live-content-manager/send-one",async(req,res)=>{
  const uid=req.controlUserId,sock=requireWA(req,res);if(!sock)return;
  const d=readData(uid),cfg=d.settings?.autoPosting||{},groups=Array.isArray(cfg.groupIds)?[...new Set(cfg.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")))]:[];
@@ -1487,23 +1486,14 @@ app.post("/api/live-content-manager/send-one",async(req,res)=>{
  liveContentSendQueues.set(uid,queueGate);
  await previous;
  try{
-  const latestCfg=readData(uid).settings?.autoPosting||{};
-  const rawGap=Number(latestCfg.intervalSeconds);
-  const gapSeconds=Math.max(0,Math.min(20,Number.isFinite(rawGap)?rawGap:0));
-  const lastSentAt=liveContentLastSentAt.get(uid)||0;
-  const waitMs=Math.max(0,lastSentAt+gapSeconds*1000-Date.now());
-  if(waitMs>0){
-   termLog("INFO","Live Content gap wait · "+Math.ceil(waitMs/1000)+"s · user "+uid);
-   await sleep(waitMs);
-  }
+  // Live Content has no app-imposed inter-post gap; keep requests serialized per account.
+  const gapSeconds=0;
   if(sockets.get(uid)!==sock||!sock.user)return res.status(503).json({ok:false,error:"WhatsApp disconnected before Live Content send."});
   const results=await Promise.all(groups.map(async(groupId)=>{
    if(sockets.get(uid)!==sock||!sock.user)return {groupId,ok:false,error:"WhatsApp disconnected"};
    try{const sent=await sock.sendMessage(groupId,{image,caption});return {groupId,ok:!!sent?.key?.id};}
    catch(e){return {groupId,ok:false,error:String(e?.message||e).slice(0,180)};}
   }));
-  // Start the next Live Content gap after this complete group-send attempt.
-  liveContentLastSentAt.set(uid,Date.now());
   const ok=results.filter(x=>x.ok).length;
   const entryId=String(req.body?.entryId||"").slice(0,100);
   if(entryId&&ok===groups.length&&results.length===groups.length){
