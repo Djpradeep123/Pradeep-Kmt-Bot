@@ -2257,25 +2257,50 @@ function startLivePosterFromDashboard(){if(!livePosterTemplateImage){openLiveCon
 function closeLiveContentManager(){$("liveContentModal").classList.remove("open");}
 function clearLiveContentDraft(){$("liveContentPaste").value="";liveDetectedEntries=[];$("liveDetectStats").textContent="";$("liveDetectResults").innerHTML="";$("liveSaveBtn").disabled=true;$("liveContentStatus").textContent="";}
 async function loadLiveContentManager(){try{const d=await api("/live-content-manager");window.livePosterCache=d;renderLivePosterQueue();$("liveShayariCount").textContent=d.counts?.shayari||0;$("liveJokesCount").textContent=d.counts?.jokes||0;if(d.posterCategory)$("livePosterType").value=d.posterCategory;}catch(e){$("liveContentStatus").textContent="Could not load: "+e.message;}} 
+function splitLiveCategoryInput(raw){
+ const source=String(raw||"").replace(/\\r/g,"").trim();
+ if(!source)return [];
+ const lines=source.split("\\n"),entries=[];let current="",sawNumber=false;
+ const numbered=/^\\s*(?:\\(\\d{1,5}\\)|\\d{1,5})\\s*[.)、:-]?\\s*(.*)$/;
+ for(const line of lines){
+  const m=line.match(numbered);
+  if(m&&(/^[\\s\\d.)、:-]*$/.test(line)===false)){
+   if(current.trim())entries.push(current.trim());
+   current=m[1].trim();sawNumber=true;continue;
+  }
+  if(/^\\s*(?:\\(\\d{1,5}\\)|\\d{1,5})\\s*[.)、:-]?\\s*$/.test(line)){
+   if(current.trim())entries.push(current.trim());current="";sawNumber=true;continue;
+  }
+  if(!line.trim()){if(current)current+="\\n";continue;}
+  if(current)current+="\\n";current+=line.trim();
+ }
+ if(current.trim())entries.push(current.trim());
+ if(sawNumber)return entries.filter(x=>x.length>=2&&x.length<=1800);
+ return source.split(/\\n\\s*\\n+/).map(x=>x.trim()).filter(x=>x.length>=2&&x.length<=1800);
+}
 async function saveLiveCategory(type){
  const isShayari=type==="shayari",field=$(isShayari?"liveShayariPaste":"liveJokesPaste"),btn=$(isShayari?"liveAddShayariBtn":"liveAddJokesBtn"),raw=field.value.trim();
  if(!raw){$("liveContentStatus").textContent=isShayari?"पहले शायरी लिखें या paste करें।":"पहले जोक्स लिखें या paste करें।";return;}
+ const entries=splitLiveCategoryInput(raw);
+ if(!entries.length){$("liveContentStatus").textContent="कंटेंट समझ नहीं आया। हर नई एंट्री को अलग नंबर दें या खाली लाइन से अलग करें।";return;}
  btn.disabled=true;const label=btn.textContent;btn.textContent="Saving…";
  try{
-  const detected=await api("/live-content-manager/detect",{method:"POST",body:JSON.stringify({text:raw})});
-  const items=(detected.detected||[]).map(x=>({text:String(x.text||"").trim(),type})).filter(x=>x.text);
-  if(!items.length)throw new Error("कोई कंटेंट नहीं मिला।");
+  const items=entries.map(text=>({text,type}));
   const saved=await api("/live-content-manager/save",{method:"POST",body:JSON.stringify({items})});
   window.livePosterCache=await api("/live-content-manager");
   renderLivePosterQueue();
-  $("liveShayariCount").textContent=String(window.livePosterCache.counts?.shayari??window.livePosterCache.shayari?.length??0);
-  $("liveJokesCount").textContent=String(window.livePosterCache.counts?.jokes??window.livePosterCache.jokes?.length??0);
-  livePosterSelectedIds.clear();renderLivePosterQueue();field.value="";
-  $("liveContentStatus").textContent=(isShayari?"शायरी":"जोक्स")+" सेव हो गए।";
+  const sh=Number(window.livePosterCache.counts?.shayari??window.livePosterCache.shayari?.length??0);
+  const jk=Number(window.livePosterCache.counts?.jokes??window.livePosterCache.jokes?.length??0);
+  $("liveShayariCount").textContent=String(sh);$("liveJokesCount").textContent=String(jk);
+  if(Number(saved.addedShayari||0)+Number(saved.addedJokes||0)>0){
+   field.value="";
+   $("liveContentStatus").textContent=(isShayari?"शायरी":"जोक्स")+" सेव हुईं: "+(saved.addedShayari||0)+" · पहले से मौजूद: "+(saved.duplicates||0)+" · बाकी कंटेंट: "+(isShayari?sh:jk);
+  }else{
+   $("liveContentStatus").textContent="नई एंट्री सेव नहीं हुईं। Duplicate: "+(saved.duplicates||0)+" · Skipped: "+(saved.skipped||0)+"। कंटेंट बॉक्स खाली नहीं किया है।";
+  }
  }catch(e){$("liveContentStatus").textContent="Save नहीं हुआ: "+e.message;}
  finally{btn.disabled=false;btn.textContent=label;}
 }
- 
 async function saveLivePosterSettings(){
  try{await api("/live-content-manager/settings",{method:"POST",body:JSON.stringify({posterCategory:$("livePosterType").value})});}
  catch(e){$("livePosterStatus").textContent="Category save failed: "+e.message;}
