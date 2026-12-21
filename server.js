@@ -1416,7 +1416,7 @@ app.get("/api/content",(req,res)=>res.json(readData(req.controlUserId)));
 app.get("/api/live-content-manager",(req,res)=>{
  const d=readData(req.controlUserId),box=d.liveContentManager||{shayari:[],jokes:[],photoTitle:""};
  const shayari=Array.isArray(box.shayari)?box.shayari:[],jokes=Array.isArray(box.jokes)?box.jokes:[];
- res.json({ok:true,shayari,jokes,photoTitle:String(box.photoTitle||""),counts:{shayari:shayari.length,jokes:jokes.length,total:shayari.length+jokes.length}});
+ res.json({ok:true,shayari,jokes,photoTitle:String(box.photoTitle||""),completedIds:Array.isArray(box.completedIds)?box.completedIds:[],counts:{shayari:shayari.length,jokes:jokes.length,total:shayari.length+jokes.length}});
 });
 function splitLiveNumberedEntries(raw){
  const source=String(raw||"").replace(/\r/g,""),lines=source.split("\n"),entries=[];let current="",started=false;
@@ -1500,7 +1500,7 @@ app.post("/api/live-content-manager/send-one",async(req,res)=>{
   catch(e){results.push({groupId,ok:false,error:String(e?.message||e).slice(0,180)});}
   if(groups.indexOf(groupId)!==groups.length-1)await new Promise(resolve=>setTimeout(resolve,2500));
  }
- const ok=results.filter(x=>x.ok).length;termLog(ok?"OK":"WARN","Live Content poster send · "+ok+"/"+groups.length+" groups · user "+req.controlUserId);
+ const ok=results.filter(x=>x.ok).length;const entryId=String(req.body?.entryId||"").slice(0,100);if(entryId&&ok===groups.length&&results.length===groups.length){const latest=readData(req.controlUserId);latest.liveContentManager=latest.liveContentManager||{};latest.liveContentManager.completedIds=Array.isArray(latest.liveContentManager.completedIds)?latest.liveContentManager.completedIds:[];if(!latest.liveContentManager.completedIds.includes(entryId))latest.liveContentManager.completedIds.push(entryId);writeData(req.controlUserId,latest);}termLog(ok?"OK":"WARN","Live Content poster send · "+ok+"/"+groups.length+" groups · user "+req.controlUserId);
  res.json({ok:ok>0,results,sent:ok,failed:results.length-ok,total:groups.length});
 });
 function splitContentEntries(raw){
