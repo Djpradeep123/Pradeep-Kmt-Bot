@@ -2183,21 +2183,43 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" id="saveAiMoodBtn" onclick="saveAiMood()">Apply to AI Posts</button><button class="btn danger" id="clearAiMoodBtn" onclick="clearAiMood()">Clear Mood</button></div>
  <p id="aiMoodStatus" class="muted small" style="margin:10px 0 0">No special mood active. AI posts use normal settings.</p>
  </section></div></div>
-<div id="liveContentModal" class="import-modal" onclick="if(event.target===this)closeLiveContentManager()"><div class="import-dialog"><div class="import-modal-head"><div><div class="eyebrow">INDEPENDENT LIVE POSTING MODULE</div><h2>Live Content Manager</h2></div><button class="btn" type="button" onclick="closeLiveContentManager()">Close ×</button></div><p class="muted small">हर नंबर एक अलग कंटेंट है। उस नंबर के नीचे की सभी लाइनें उसी एंट्री में रहेंगी। यह Library मौजूदा Shayari/Jokes Manager से अलग है।</p><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div class="card"><b id="liveShayariCount">0</b><div class="small muted">SHAYARI</div></div><div class="card"><b id="liveJokesCount">0</b><div class="small muted">JOKES</div></div></div><label for="liveContentPaste">NUMBERED CONTENT</label><textarea id="liveContentPaste" rows="10" placeholder="1.\nपहली शायरी या जोक की सभी लाइनें\nअगली लाइन भी इसी कंटेंट का हिस्सा है।\n\n2.\nदूसरा कंटेंट यहाँ लिखें।"></textarea><div class="row"><button class="btn primary" id="liveDetectBtn" type="button" onclick="detectLiveContent()">Detect Numbered Content</button><button class="btn" type="button" onclick="clearLiveContentDraft()">Clear</button></div><div id="liveDetectStats" class="muted small"></div><div id="liveDetectResults"></div><label for="livePhotoTitle">PHOTO TITLE (NAME TO WRITE ON THE SINGLE PHOTO)</label><input id="livePhotoTitle" maxlength="80" placeholder="यहाँ फोटो पर लिखने वाला नाम डालें"><button class="btn primary" type="button" id="liveSaveBtn" onclick="saveLiveContentDetected()" disabled>＋ Add Detected Content</button><p id="liveContentStatus" class="muted small"></p><p class="muted small">यहाँ जो कंटेंट सेव होगा, वह इस नए मॉड्यूल में अलग रहेगा। यह चरण कंटेंट Detect और Add करता है; फोटो डिजाइन और Live Groups में Send करने का चरण अभी अलग से जोड़ना बाकी है।</p>
-<div class="card" style="margin-top:14px;border:1px solid #b99b5a">
- <div class="eyebrow">POSTER STUDIO · SEND CONTROL</div><h3 style="margin:6px 0">अपना Poster Sample लगाएँ</h3>
- <p class="muted small">एक sample/design image चुनें। उसी design पर हर Shayari/Joke का text लगेगा। नीचे से सभी या चुनी हुई पोस्ट भेजें।</p>
- <label for="livePosterTemplate">POSTER SAMPLE IMAGE</label><input id="livePosterTemplate" type="file" accept="image/png,image/jpeg,image/webp" onchange="loadLivePosterTemplate(this)" style="width:100%">
- <div id="livePosterTemplateName" class="muted small">अभी कोई sample image नहीं चुनी गई।</div>
- <label for="livePosterType">CONTENT CATEGORY</label><select id="livePosterType" onchange="renderLivePosterQueue()" style="width:100%"><option value="shayari">Shayari</option><option value="jokes">Jokes</option></select>
- <label for="livePhotoTitle">POSTER NAME / WATERMARK</label><input id="livePhotoTitle" maxlength="80" placeholder="नाम लिखें">
- <div class="card" style="margin:10px 0;padding:12px;border:1px solid #5f8fbd"><div class="eyebrow">LIVE CONTENT MANAGER · INDEPENDENT CONTROL</div><div class="row" style="gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn primary" type="button" id="livePosterStartBtn" onclick="startLivePoster()">▶ START MANAGER</button><button class="btn danger" type="button" id="livePosterStopBtn" onclick="stopLivePosterSend()" disabled>■ STOP MANAGER</button></div><p id="livePosterStatus" class="muted small">Manager बंद है। START दबाकर इसे चालू करें।</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" type="button" onclick="previewLivePoster()">PREVIEW</button><button class="btn primary" type="button" onclick="startLivePosterSend('all')">SEND ALL</button><button class="btn primary" type="button" onclick="startLivePosterSend('selected')">SEND SELECTED</button></div></div>
- <div class="row" style="gap:8px;margin-top:8px"><button class="btn" type="button" onclick="selectAllLivePoster(true)">Select All</button><button class="btn" type="button" onclick="selectAllLivePoster(false)">Clear Selection</button></div>
- <div id="livePosterQueue" style="margin-top:10px;max-height:260px;overflow:auto"></div>
- <div style="margin-top:12px;background:#080f20;border-radius:12px;padding:8px;text-align:center"><canvas id="livePosterCanvas" width="900" height="1100" style="width:min(100%,360px);height:auto;border-radius:8px;background:#17233b"></canvas></div>
- <p id="livePosterStatus" class="muted small">Sample image चुनें, Preview देखें, फिर SEND ALL या SEND SELECTED दबाएँ।</p>
-</div>
-</div>
+<div id="liveContentModal" class="import-modal" onclick="if(event.target===this)closeLiveContentManager()"><div class="import-dialog"><div class="import-modal-head"><div><div class="eyebrow">INDEPENDENT LIVE POSTING MODULE</div><h2>Live Content Manager</h2></div><button class="btn" type="button" onclick="closeLiveContentManager()">Close ×</button></div>
+ <p class="muted small">शायरी और जोक्स अलग-अलग सेव होंगे। एक बार Add करने के बाद कंटेंट अपने आप सेव रहेगा।</p>
+ <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+  <div class="card"><b id="liveShayariCount">0</b><div class="small muted">SHAYARI</div></div>
+  <div class="card"><b id="liveJokesCount">0</b><div class="small muted">JOKES</div></div>
+ </div>
+ <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;align-items:start">
+  <section class="card" style="padding:12px;min-width:0">
+   <h3 style="margin:0 0 8px">❤️ SHAYARI</h3>
+   <textarea id="liveShayariPaste" rows="8" placeholder="1. पहली शायरी की सभी लाइनें&#10;दूसरी लाइन&#10;&#10;2. दूसरी शायरी..." style="width:100%;box-sizing:border-box"></textarea>
+   <button class="btn primary" id="liveAddShayariBtn" type="button" onclick="saveLiveCategory('shayari')" style="width:100%;margin-top:8px">＋ ADD SHAYARI</button>
+  </section>
+  <section class="card" style="padding:12px;min-width:0">
+   <h3 style="margin:0 0 8px">😂 JOKES</h3>
+   <textarea id="liveJokesPaste" rows="8" placeholder="1. पहला जोक...&#10;&#10;2. दूसरा जोक..." style="width:100%;box-sizing:border-box"></textarea>
+   <button class="btn primary" id="liveAddJokesBtn" type="button" onclick="saveLiveCategory('jokes')" style="width:100%;margin-top:8px">＋ ADD JOKES</button>
+  </section>
+ </div>
+ <p id="liveContentStatus" class="muted small" aria-live="polite"></p>
+ <div class="card" style="margin-top:14px;border:1px solid #b99b5a">
+  <div class="eyebrow">POSTER STUDIO · SEND CONTROL</div><h3 style="margin:6px 0">Poster Sample</h3>
+  <p class="muted small">अपना sample design चुनें। चुनी हुई category का कंटेंट उसी design पर बनेगा।</p>
+  <label for="livePosterTemplate">POSTER SAMPLE IMAGE</label><input id="livePosterTemplate" type="file" accept="image/png,image/jpeg,image/webp" onchange="loadLivePosterTemplate(this)" style="width:100%">
+  <div id="livePosterTemplateName" class="muted small">अभी कोई sample image नहीं चुनी गई।</div>
+  <label for="livePosterType">कौन-सा कंटेंट भेजना है?</label>
+  <select id="livePosterType" onchange="livePosterSelectedIds.clear();renderLivePosterQueue();previewLivePoster()" style="width:100%"><option value="shayari">❤️ SHAYARI</option><option value="jokes">😂 JOKES</option></select>
+  <label for="livePhotoTitle">POSTER NAME / WATERMARK</label><input id="livePhotoTitle" maxlength="80" placeholder="नाम लिखें">
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
+   <button class="btn" type="button" onclick="previewLivePoster()">PREVIEW</button>
+   <button class="btn primary" type="button" id="livePosterStartBtn" onclick="startLivePosterSend('all')">▶ START POSTING</button>
+   <button class="btn danger" type="button" id="livePosterStopBtn" onclick="stopLivePosterSend()" disabled>■ STOP</button>
+  </div>
+  <p id="livePosterStatus" class="muted small" aria-live="polite">Category चुनें और START POSTING दबाएँ।</p>
+  <div class="row" style="gap:8px;margin-top:8px"><button class="btn" type="button" onclick="selectAllLivePoster(true)">Select All</button><button class="btn" type="button" onclick="selectAllLivePoster(false)">Clear Selection</button></div>
+  <div id="livePosterQueue" style="margin-top:10px;max-height:220px;overflow:auto"></div>
+  <div style="margin-top:12px;background:#080f20;border-radius:12px;padding:8px;text-align:center"><canvas id="livePosterCanvas" width="900" height="1100" style="width:min(100%,360px);height:auto;border-radius:8px;background:#17233b"></canvas></div>
+ </div>
 </div></div><div id="importModal" class="import-modal" onclick="if(event.target===this)closeImportModal()"><div class="import-dialog"><div class="import-modal-head"><div><div class="eyebrow">CONTENT IMPORT</div><h2>Text Import</h2></div><button class="btn" onclick="closeImportModal()">Close ×</button></div><p class="muted small">Shayari और Jokes एक ही Content Library में Import होंगे। Numbering, Duplicate Detection और बाकी Import नियम लागू रहेंगे।</p><textarea id="mixedPaste" rows="9" placeholder="Paste Shayari and Jokes here..."></textarea><div class="row"><button class="btn primary" onclick="importPastedContent()">Import pasted content</button><button class="btn" onclick="clearMixedPaste()">Clear box</button></div><div class="card"><h3>Import from file</h3><p class="muted small">TXT / CSV / DOCX / XLSX</p><input id="bulkFile" type="file" accept=".txt,.csv,.docx,.xlsx,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button class="btn primary" onclick="importBulk()">Import file</button></div><div class="mini-actions"><span>Manage Saved Content</span><button class="btn" onclick="deleteLast('shayari')">Delete last Shayari</button><button class="btn danger" onclick="clearContent('shayari')">Clear All Shayari</button><button class="btn danger" onclick="clearContent('jokes')">Clear All Jokes</button></div><p class="muted small">Import results appear at the bottom of the dashboard.</p></div></div><div id="waPanel" class="wa-panel"><div class="wa-head"><div><div class="eyebrow">ACCOUNT CONNECTION</div><h2 id="pairingTitle">MY WHATSAPP · PAIRING</h2></div><button class="btn" onclick="closeWA()">×</button></div><p id="waStatus" class="tag">Disconnected</p><p id="waAccount" class="muted small">Connect your own number.</p><form id="pairForm" onsubmit="pairWhatsApp(event)"><label class="small" id="pairPhoneLabel">Your WhatsApp number with country code</label><input id="pairPhone" type="tel" inputmode="numeric" placeholder="91XXXXXXXXXX" minlength="7" maxlength="15" required><button class="btn primary" style="width:100%">Get Pairing Code</button></form><div id="pairCodeBox" class="card hidden"><div class="eyebrow">PAIRING CODE</div><h1 id="pairCode" style="letter-spacing:7px;text-align:center"></h1><button class="btn" onclick="copyPairCode()">Copy code</button><p class="muted small">WhatsApp → Linked devices → Link a device → Link with phone number instead.</p></div><p id="pairMessage" class="muted small"></p><div class="row"><button class="btn danger" onclick="changeWhatsAppNumber()">Change WhatsApp Number</button><button class="btn" onclick="disconnectWA()">Log out</button></div></div></div>
 <script>
 let token=sessionStorage.getItem("pk_token")||"",me=null,groups=[],photos=[],contentCache={},bulkClass=null,manualPostRunning=false,aiPostRunning=false,manualPreviewObjectUrl=null,loginInProgress=false,galleryPreviewUrls=[];const $=id=>document.getElementById(id);
@@ -2235,10 +2257,27 @@ function closeAiMoodModal(){$("aiMoodModal").classList.remove("open");}
 function openImportModal(){document.querySelectorAll(".feature-modal.open").forEach(x=>x.classList.remove("open"));$("importModal").classList.add("open");}
 let liveDetectedEntries=[];
 function openLiveContentManager(){document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));$("liveContentModal").classList.add("open");loadLiveContentManager();}
-function startLivePosterFromDashboard(){openLiveContentManager();if(livePosterTemplateImage){startLivePoster();}else{$("livePosterStatus").textContent="पहले Poster Sample Image चुनें। फिर इसी Manager का START दबाएँ।";}}
+function startLivePosterFromDashboard(){openLiveContentManager();}
 function closeLiveContentManager(){$("liveContentModal").classList.remove("open");}
 function clearLiveContentDraft(){$("liveContentPaste").value="";liveDetectedEntries=[];$("liveDetectStats").textContent="";$("liveDetectResults").innerHTML="";$("liveSaveBtn").disabled=true;$("liveContentStatus").textContent="";}
-async function loadLiveContentManager(){try{const d=await api("/live-content-manager");window.livePosterCache=d;renderLivePosterQueue();$("liveShayariCount").textContent=d.counts?.shayari||0;$("liveJokesCount").textContent=d.counts?.jokes||0;$("livePhotoTitle").value=d.photoTitle||"";}catch(e){$("liveContentStatus").textContent="Could not load: "+e.message;}}
+async function loadLiveContentManager(){try{const d=await api("/live-content-manager");window.livePosterCache=d;renderLivePosterQueue();$("liveShayariCount").textContent=d.counts?.shayari||0;$("liveJokesCount").textContent=d.counts?.jokes||0;$("livePhotoTitle").value=d.photoTitle||"";}catch(e){$("liveContentStatus").textContent="Could not load: "+e.message;}} 
+async function saveLiveCategory(type){
+ const isShayari=type==="shayari",field=$(isShayari?"liveShayariPaste":"liveJokesPaste"),btn=$(isShayari?"liveAddShayariBtn":"liveAddJokesBtn"),raw=field.value.trim();
+ if(!raw){$("liveContentStatus").textContent=isShayari?"पहले शायरी लिखें या paste करें।":"पहले जोक्स लिखें या paste करें।";return;}
+ btn.disabled=true;const label=btn.textContent;btn.textContent="Saving…";
+ try{
+  const detected=await api("/live-content-manager/detect",{method:"POST",body:JSON.stringify({text:raw})});
+  const items=(detected.detected||[]).map(x=>({text:String(x.text||"").trim(),type})).filter(x=>x.text);
+  if(!items.length)throw new Error("कोई कंटेंट नहीं मिला।");
+  const saved=await api("/live-content-manager/save",{method:"POST",body:JSON.stringify({items,photoTitle:$("livePhotoTitle").value||""})});
+  window.livePosterCache=await api("/live-content-manager");
+  $("liveShayariCount").textContent=window.livePosterCache.counts?.shayari||0;
+  $("liveJokesCount").textContent=window.livePosterCache.counts?.jokes||0;
+  livePosterSelectedIds.clear();renderLivePosterQueue();field.value="";
+  $("liveContentStatus").textContent=(isShayari?"शायरी":"जोक्स")+" सेव हो गए।";
+ }catch(e){$("liveContentStatus").textContent="Save नहीं हुआ: "+e.message;}
+ finally{btn.disabled=false;btn.textContent=label;}
+}
 async function detectLiveContent(){
  const text=$("liveContentPaste").value,btn=$("liveDetectBtn");if(!text.trim()){$("liveContentStatus").textContent="पहले numbered content paste करें।";return;}
  btn.disabled=true;btn.textContent="Detecting…";$("liveContentStatus").textContent="";
@@ -2294,7 +2333,6 @@ async function previewLivePoster(){
  drawLivePoster(txt);$("livePosterStatus").textContent="Preview तैयार है। यही design सभी चुनी हुई पोस्ट पर रहेगा।";
 }
 async function startLivePosterSend(mode){
- if(!livePosterManagerActive){$("livePosterStatus").textContent="पहले इसी Live Content Manager का START दबाएँ।";return;}
  if(livePosterRunning)return;
  if(!livePosterTemplateImage){$("livePosterStatus").textContent="पहले Poster Sample Image चुनें।";return;}
  let d;try{d=await api("/live-content-manager");window.livePosterCache=d;}catch(e){$("livePosterStatus").textContent=e.message;return;}
@@ -2305,8 +2343,8 @@ async function startLivePosterSend(mode){
  const groups=Array.isArray(settings.autoPosting?.groupIds)?settings.autoPosting.groupIds:[];
  if(!groups.length){$("livePosterStatus").textContent="पहले Auto Posting में अपने Groups select करें।";return;}
  if(!confirm(list.length+" "+type.toUpperCase()+" पोस्ट को "+groups.length+" selected groups में भेजना है?"))return;
- livePosterRunning=true;livePosterStopRequested=false;
- $("livePosterStopBtn").disabled=false;
+ livePosterRunning=true;livePosterStopRequested=false;livePosterManagerActive=true;
+ $("livePosterStartBtn").disabled=true;$("livePosterStopBtn").disabled=false;
  $("livePosterStatus").textContent="Sending शुरू…";
  let sent=0,failed=0;
  try{
@@ -2320,12 +2358,12 @@ async function startLivePosterSend(mode){
    if(i<list.length-1&&!livePosterStopRequested)await new Promise(resolve=>setTimeout(resolve,8000));
   }
  }finally{
-  livePosterRunning=false;$("livePosterStopBtn").disabled=true;
+  livePosterRunning=false;livePosterManagerActive=false;$("livePosterStartBtn").disabled=false;$("livePosterStopBtn").disabled=true;
   $("livePosterStatus").textContent=(livePosterStopRequested?"STOP किया गया":"भेजना पूरा हुआ")+" · सफल: "+sent+" · असफल: "+failed+" · बाकी: "+Math.max(0,list.length-sent-failed);
   try{const latest=await api("/live-content-manager");window.livePosterCache=latest;renderLivePosterQueue();}catch{}
  }
 }
-function stopLivePosterSend(){livePosterManagerActive=false;livePosterStopRequested=true;$("livePosterStartBtn").disabled=false;$("livePosterStopBtn").disabled=true;$("livePosterStatus").textContent=livePosterRunning?"STOP request मिल गई। अभी चल रही पोस्ट पूरी हो सकती है; अगली पोस्ट रुक जाएगी।":"Live Content Manager STOPPED।"}
+function stopLivePosterSend(){livePosterManagerActive=false;livePosterStopRequested=true;$("livePosterStartBtn").disabled=false;$("livePosterStopBtn").disabled=true;$("livePosterStatus").textContent=livePosterRunning?"STOP request मिल गई। अभी चल रही पोस्ट पूरी हो सकती है; अगली पोस्ट रुक जाएगी।":"Posting STOPPED।"}
 function closeImportModal(){$("importModal").classList.remove("open");}function clearMixedPaste(){$("mixedPaste").value="";bulkClass=null;}
 function renderImportResult(target,result){
  const total=Number(result.total)||0,added=Number(result.added)||0,duplicates=Number(result.duplicates)||0;
