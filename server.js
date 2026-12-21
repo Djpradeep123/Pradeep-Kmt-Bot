@@ -1466,9 +1466,11 @@ app.post("/api/live-content-manager/save",(req,res)=>{
  res.json({ok:true,addedShayari,addedJokes,duplicates,skipped,counts:{shayari:remaining(box.shayari),jokes:remaining(box.jokes),total:remaining(box.shayari)+remaining(box.jokes),savedShayari:box.shayari.length,savedJokes:box.jokes.length},photoTitle:box.photoTitle});
 });
 
+const liveContentSendQueues=new Map();
+const liveContentLastSentAt=new Map();
 app.post("/api/live-content-manager/send-one",async(req,res)=>{
- const sock=requireWA(req,res);if(!sock)return;
- const d=readData(req.controlUserId),cfg=d.settings?.autoPosting||{},groups=Array.isArray(cfg.groupIds)?cfg.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[];
+ const uid=req.controlUserId,sock=requireWA(req,res);if(!sock)return;
+ const d=readData(uid),cfg=d.settings?.autoPosting||{},groups=Array.isArray(cfg.groupIds)?[...new Set(cfg.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")))]:[];
  if(!groups.length)return res.status(400).json({ok:false,error:"पहले Auto Posting settings में WhatsApp groups select करें।"});
  const dataUrl=String(req.body?.image||""),match=dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/);
  if(!match)return res.status(400).json({ok:false,error:"Poster image invalid है।"});
@@ -1478,14 +1480,46 @@ app.post("/api/live-content-manager/send-one",async(req,res)=>{
  const formattedCaption=postFormat?applySelfChatFormat(rawCaption,postFormat):rawCaption;
  const watermark=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"").trim().slice(0,500);
  const caption=[formattedCaption,watermark].filter(Boolean).join("\n\n");
- const results=await Promise.all(groups.map(async(groupId)=>{
-  if(sockets.get(req.controlUserId)!==sock||!sock.user)return {groupId,ok:false,error:"WhatsApp disconnected"};
-  try{const sent=await sock.sendMessage(groupId,{image,caption});return {groupId,ok:!!sent?.key?.id};}
-  catch(e){return {groupId,ok:false,error:String(e?.message||e).slice(0,180)};}
- }));
- const ok=results.filter(x=>x.ok).length;const entryId=String(req.body?.entryId||"").slice(0,100);if(entryId&&ok===groups.length&&results.length===groups.length){const latest=readData(req.controlUserId);latest.liveContentManager=latest.liveContentManager||{};latest.liveContentManager.completedIds=Array.isArray(latest.liveContentManager.completedIds)?latest.liveContentManager.completedIds:[];if(!latest.liveContentManager.completedIds.includes(entryId))latest.liveContentManager.completedIds.push(entryId);writeData(req.controlUserId,latest);}termLog(ok?"OK":"WARN","Live Content poster send · "+ok+"/"+groups.length+" groups · user "+req.controlUserId);
- const finalBox=readData(req.controlUserId).liveContentManager||{},done=new Set(finalBox.completedIds||[]),left=(arr)=>Array.isArray(arr)?arr.filter((x,i)=>!done.has(typeof x==="string"?String(i):String(x?.id||i))).length:0;
- res.json({ok:ok>0,results,sent:ok,failed:results.length-ok,total:groups.length,counts:{shayari:left(finalBox.shayari),jokes:left(finalBox.jokes)}});
+ // Serialize Live Content requests per WhatsApp account so rapid UI/API triggers cannot overlap.
+ const previous=liveContentSendQueues.get(uid)||Promise.resolve();
+ let releaseQueue;
+ const queueGate=new Promise(resolve=>{releaseQueue=resolve;});
+ liveContentSendQueues.set(uid,queueGate);
+ await previous;
+ try{
+  const latestCfg=readData(uid).settings?.autoPosting||{};
+  const rawGap=Number(latestCfg.intervalSeconds);
+  const gapSeconds=Math.max(0,Math.min(20,Number.isFinite(rawGap)?rawGap:0));
+  const lastSentAt=liveContentLastSentAt.get(uid)||0;
+  const waitMs=Math.max(0,lastSentAt+gapSeconds*1000-Date.now());
+  if(waitMs>0){
+   termLog("INFO","Live Content gap wait · "+Math.ceil(waitMs/1000)+"s · user "+uid);
+   await sleep(waitMs);
+  }
+  if(sockets.get(uid)!==sock||!sock.user)return res.status(503).json({ok:false,error:"WhatsApp disconnected before Live Content send."});
+  const results=await Promise.all(groups.map(async(groupId)=>{
+   if(sockets.get(uid)!==sock||!sock.user)return {groupId,ok:false,error:"WhatsApp disconnected"};
+   try{const sent=await sock.sendMessage(groupId,{image,caption});return {groupId,ok:!!sent?.key?.id};}
+   catch(e){return {groupId,ok:false,error:String(e?.message||e).slice(0,180)};}
+  }));
+  // Start the next Live Content gap after this complete group-send attempt.
+  liveContentLastSentAt.set(uid,Date.now());
+  const ok=results.filter(x=>x.ok).length;
+  const entryId=String(req.body?.entryId||"").slice(0,100);
+  if(entryId&&ok===groups.length&&results.length===groups.length){
+   const latest=readData(uid);latest.liveContentManager=latest.liveContentManager||{};
+   latest.liveContentManager.completedIds=Array.isArray(latest.liveContentManager.completedIds)?latest.liveContentManager.completedIds:[];
+   if(!latest.liveContentManager.completedIds.includes(entryId))latest.liveContentManager.completedIds.push(entryId);
+   writeData(uid,latest);
+  }
+  termLog(ok?"OK":"WARN","Live Content poster send · "+ok+"/"+groups.length+" groups · gap="+gapSeconds+"s · user "+uid);
+  const finalBox=readData(uid).liveContentManager||{},done=new Set(finalBox.completedIds||[]);
+  const left=(arr)=>Array.isArray(arr)?arr.filter((x,i)=>!done.has(typeof x==="string"?String(i):String(x?.id||i))).length:0;
+  return res.json({ok:ok>0,results,sent:ok,failed:results.length-ok,total:groups.length,counts:{shayari:left(finalBox.shayari),jokes:left(finalBox.jokes)},gapSeconds});
+ }finally{
+  releaseQueue();
+  if(liveContentSendQueues.get(uid)===queueGate)liveContentSendQueues.delete(uid);
+ }
 });
 function splitContentEntries(raw){
  const source=String(raw||"").replace(/\r/g,"");
