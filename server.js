@@ -1506,7 +1506,7 @@ app.post("/api/live-content-manager/send-one",async(req,res)=>{
   if(sockets.get(req.controlUserId)!==sock||!sock.user)break;
   try{const sent=await sock.sendMessage(groupId,{image,caption});results.push({groupId,ok:!!sent?.key?.id});}
   catch(e){results.push({groupId,ok:false,error:String(e?.message||e).slice(0,180)});}
-  if(groups.indexOf(groupId)!==groups.length-1){const gapSeconds=Number(cfg.intervalSeconds??cfg.postingGapSeconds??cfg.photoPostingGapSeconds??2.5);const gapMs=Math.max(1000,Math.min(20000,Number.isFinite(gapSeconds)?gapSeconds*1000:2500));await new Promise(resolve=>setTimeout(resolve,gapMs));}
+  if(groups.indexOf(groupId)!==groups.length-1){const gapSeconds=Number(cfg.intervalSeconds??0);const gapMs=Math.max(0,Math.min(20,Number.isFinite(gapSeconds)?gapSeconds:0))*1000;if(gapMs>0)await new Promise(resolve=>setTimeout(resolve,gapMs));}
  }
  const ok=results.filter(x=>x.ok).length;const entryId=String(req.body?.entryId||"").slice(0,100);if(entryId&&ok===groups.length&&results.length===groups.length){const latest=readData(req.controlUserId);latest.liveContentManager=latest.liveContentManager||{};latest.liveContentManager.completedIds=Array.isArray(latest.liveContentManager.completedIds)?latest.liveContentManager.completedIds:[];if(!latest.liveContentManager.completedIds.includes(entryId))latest.liveContentManager.completedIds.push(entryId);writeData(req.controlUserId,latest);}termLog(ok?"OK":"WARN","Live Content poster send · "+ok+"/"+groups.length+" groups · user "+req.controlUserId);
  res.json({ok:ok>0,results,sent:ok,failed:results.length-ok,total:groups.length});
