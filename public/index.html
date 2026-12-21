@@ -2317,18 +2317,29 @@ function loadLivePosterTemplate(input){
 }
 function livePosterPalette(){return {royal:["#101827","#d8b66a","#fff7e5"],midnight:["#071426","#61c8e8","#f4f7ff"],rose:["#2b1423","#ed9ab6","#fff0f5"],emerald:["#082b26","#b7d8b4","#f4fff1"],ivory:["#eee5d5","#947345","#2b241b"]}[ $("livePosterStyle")?.value||"royal"]||["#101827","#d8b66a","#fff7e5"];}
 function drawLivePoster(text){
- const c=$("livePosterCanvas"),ctx=c.getContext("2d"),[bg,accent,fg]=livePosterPalette();ctx.clearRect(0,0,c.width,c.height);
- if(!livePosterTemplateImage){ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle=accent;ctx.font="bold 32px sans-serif";ctx.textAlign="center";ctx.fillText("POSTER SAMPLE REQUIRED",450,550);return c.toDataURL("image/png");}
- const iw=livePosterTemplateImage.width,ih=livePosterTemplateImage.height,scale=Math.max(c.width/iw,c.height/ih),sw=c.width/scale,sh=c.height/scale;
+ const c=$("livePosterCanvas"),ctx=c.getContext("2d"),[bg,accent]=livePosterPalette();
+ ctx.clearRect(0,0,c.width,c.height);
+ if(!livePosterTemplateImage){
+  ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);
+  ctx.fillStyle=accent;ctx.font="bold 32px sans-serif";ctx.textAlign="center";
+  ctx.fillText("POSTER SAMPLE REQUIRED",450,550);return c.toDataURL("image/png");
+ }
+ const iw=livePosterTemplateImage.width,ih=livePosterTemplateImage.height;
+ const scale=Math.max(c.width/iw,c.height/ih),sw=c.width/scale,sh=c.height/scale;
  ctx.drawImage(livePosterTemplateImage,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,c.width,c.height);
- const title=$("livePhotoTitle").value.trim();ctx.textAlign="center";
- const panelY=350,panelH=430;ctx.fillStyle="rgba(0,0,0,.42)";ctx.fillRect(85,panelY,730,panelH);
- ctx.fillStyle="#fff";ctx.font="600 48px sans-serif";
- const words=String(text||"अपनी शायरी यहाँ लिखें").split(/\s+/),lines=[];let line="";
- for(const word of words){const next=line?line+" "+word:word;if(ctx.measureText(next).width>660&&line){lines.push(line);line=word;}else line=next;}if(line)lines.push(line);
- const size=lines.length>8?34:lines.length>6?39:46;ctx.font="600 "+size+"px sans-serif";const lineH=size*1.55,total=Math.min(lines.length,10)*lineH;let y=panelY+(panelH-total)/2+size;
- ctx.fillStyle="#fff";for(const row of lines.slice(0,10)){ctx.fillText(row,450,y);y+=lineH;}
- if(title){ctx.fillStyle=accent;ctx.font="bold 34px sans-serif";ctx.fillText(title.slice(0,34),450,850);}
+ // The sample image is the design. Keep its photo and layout untouched.
+ // Only replace the existing bottom-center name area with the saved watermark.
+ const title=String($("livePhotoTitle")?.value||"").trim();
+ if(title){
+  const x=450,y=850;
+  ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.font="bold 34px Arial, sans-serif";
+  const width=Math.min(680,Math.max(250,ctx.measureText(title.slice(0,34)).width+64));
+  ctx.fillStyle="rgba(0,0,0,.58)";
+  ctx.fillRect(450-width/2,y-30,width,60);
+  ctx.fillStyle=accent;ctx.shadowColor="rgba(0,0,0,.55)";ctx.shadowBlur=5;
+  ctx.fillText(title.slice(0,34),x,y,650);ctx.restore();
+ }
  return c.toDataURL("image/png");
 }
 function renderLivePosterQueue(){
@@ -2342,7 +2353,7 @@ async function startLivePoster(){if(livePosterRunning){$("livePosterStatus").tex
 async function previewLivePoster(){
  if(!livePosterTemplateImage){$("livePosterStatus").textContent="पहले Poster Sample Image चुनें।";return;}
  const d=window.livePosterCache||{},list=Array.isArray(d[$("livePosterType").value])?d[$("livePosterType").value]:[],first=list[0],txt=typeof first==="string"?first:first?.text||"आपकी शायरी यहाँ दिखाई देगी";
- drawLivePoster(txt);$("livePosterStatus").textContent="Preview तैयार है। यही design सभी चुनी हुई पोस्ट पर रहेगा।";
+ drawLivePoster(txt);$("livePosterStatus").textContent="Preview तैयार है। शायरी/जोक्स WhatsApp caption में जाएगा और Watermark फोटो में नीचे उसी जगह रहेगा।";
 }
 async function startLivePosterSend(mode){
  if(livePosterRunning)return;
@@ -2365,7 +2376,7 @@ async function startLivePosterSend(mode){
    const item=list[i],id=typeof item==="string"?item:item?.id||String(i),txt=typeof item==="string"?item:item?.text||"";
    const image=drawLivePoster(txt);
    $("livePosterStatus").textContent="पोस्ट "+(i+1)+"/"+list.length+" · सफल: "+sent+" · असफल: "+failed;
-   try{const r=await api("/live-content-manager/send-one",{method:"POST",body:JSON.stringify({image,caption:$("livePhotoTitle").value.trim(),entryId:id}),timeoutMs:180000});if(r.sent===groups.length){sent++;livePosterSelectedIds.delete(id);}else failed++;}
+   try{const r=await api("/live-content-manager/send-one",{method:"POST",body:JSON.stringify({image,caption:txt,entryId:id}),timeoutMs:180000});if(r.sent===groups.length){sent++;livePosterSelectedIds.delete(id);}else failed++;}
    catch(e){failed++;$("livePosterStatus").textContent="पोस्ट "+(i+1)+" में समस्या: "+e.message;}
    if(i<list.length-1&&!livePosterStopRequested)await new Promise(resolve=>setTimeout(resolve,8000));
   }
