@@ -1456,6 +1456,36 @@ app.post("/api/live-content-manager/save",(req,res)=>{
  res.json({ok:true,addedShayari,addedJokes,duplicates,skipped,counts:{shayari:box.shayari.length,jokes:box.jokes.length,total:box.shayari.length+box.jokes.length},photoTitle:box.photoTitle});
 });
 
+app.post("/api/live-content-manager/generate-background",async(req,res)=>{
+ const uid=req.controlUserId,keys=getGeminiKeys(uid);
+ if(!keys.length)return res.status(400).json({ok:false,error:"Gemini API key पहले Dashboard Settings में जोड़ें।"});
+ const available=keys.filter(k=>(k.status==="active"||k.status==="unknown")&&(!k.quotaUntil||new Date(k.quotaUntil).getTime()<=Date.now()));
+ if(!available.length)return res.status(429).json({ok:false,error:"सभी Gemini keys की quota अभी पूरी है।"});
+ const prompt="Create a premium vertical 9:16 background image for a Hindi Shayari social media poster. Absolutely NO text, NO letters, NO typography, NO watermark, NO logos. Elegant cinematic editorial art direction, rich layered atmosphere, subtle fine grain, refined lighting, decorative details only near the outer edges, and a calm uncluttered central area with strong contrast so Hindi text can be overlaid later. Make it beautiful, polished and legible as a poster background. Theme: "+String(req.body?.style||"royal luxury").slice(0,80)+".";
+ const saved=Array.isArray(readData(uid).settings?.geminiApiKeys)?readData(uid).settings.geminiApiKeys:[];
+ const preferred=readData(uid).settings?.geminiActiveKeyId,ordered=[...available].sort((a,b)=>(a.id===preferred?-1:0)-(b.id===preferred?-1:0));
+ let lastError=null;
+ for(const entry of ordered){
+  try{
+   await waitForGeminiSlot(uid);
+   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key="+encodeURIComponent(entry.key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseModalities:["TEXT","IMAGE"]}})});
+   let result={};try{result=await response.json();}catch{}
+   if(!response.ok){const message=result.error?.message||"Image generation failed.";lastError=new Error("Gemini Image HTTP "+response.status+" · "+message);lastError.httpStatus=response.status;
+    const ix=saved.findIndex(x=>x.id===entry.id);if(ix>=0){if(response.status===429){saved[ix].status="quota";saved[ix].quotaUntil=new Date(Date.now()+geminiRetryDelay(message,429)).toISOString();}else if(response.status===400||response.status===403){saved[ix].status="error";}saved[ix].lastError=message;const d=readData(uid);d.settings=d.settings||{};d.settings.geminiApiKeys=saved;writeData(uid,d);}
+    if([429,400,403].includes(response.status))continue;throw lastError;
+   }
+   const parts=result.candidates?.[0]?.content?.parts||[],imagePart=parts.find(p=>p.inlineData?.data||p.inline_data?.data);
+   const raw=imagePart?.inlineData||imagePart?.inline_data;
+   if(!raw?.data)throw new Error("Gemini ने image नहीं लौटाई। Image generation model access और billing उपलब्ध है या नहीं जाँचें।");
+   const mime=raw.mimeType||raw.mime_type||"image/png",data=String(raw.data);
+   const ix=saved.findIndex(x=>x.id===entry.id);if(ix>=0){saved[ix].status="active";saved[ix].lastError="";saved[ix].quotaUntil=null;const d=readData(uid);d.settings=d.settings||{};d.settings.geminiApiKeys=saved;d.settings.geminiActiveKeyId=entry.id;writeData(uid,d);}
+   termLog("OK","Live Content AI poster background generated · user "+uid);
+   return res.json({ok:true,image:"data:"+mime+";base64,"+data,model:"gemini-3.1-flash-image"});
+  }catch(e){lastError=e;if(![429,400,403].includes(e.httpStatus))break;}
+ }
+ termLog("ERROR","Live Content image generation failed · user "+uid+" · "+(lastError?.message||"unknown"));
+ res.status(lastError?.httpStatus===429?429:502).json({ok:false,error:lastError?.message||"AI poster background generation failed."});
+});
 app.post("/api/live-content-manager/send-one",async(req,res)=>{
  const sock=requireWA(req,res);if(!sock)return;
  const d=readData(req.controlUserId),cfg=d.settings?.autoPosting||{},groups=Array.isArray(cfg.groupIds)?cfg.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[];
