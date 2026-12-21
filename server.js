@@ -1462,7 +1462,8 @@ app.post("/api/live-content-manager/save",(req,res)=>{
  }
  if(req.body?.photoTitle!==undefined)box.photoTitle=String(req.body.photoTitle||"").trim().slice(0,80);
  d.liveContentManager=box;writeData(req.controlUserId,d);
- res.json({ok:true,addedShayari,addedJokes,duplicates,skipped,counts:{shayari:box.shayari.length,jokes:box.jokes.length,total:box.shayari.length+box.jokes.length},photoTitle:box.photoTitle});
+ const completed=new Set(Array.isArray(box.completedIds)?box.completedIds:[]),remaining=(items)=>items.filter((x,i)=>!completed.has(typeof x==="string"?String(i):String(x?.id||i))).length;
+ res.json({ok:true,addedShayari,addedJokes,duplicates,skipped,counts:{shayari:remaining(box.shayari),jokes:remaining(box.jokes),total:remaining(box.shayari)+remaining(box.jokes),savedShayari:box.shayari.length,savedJokes:box.jokes.length},photoTitle:box.photoTitle});
 });
 
 app.post("/api/live-content-manager/send-one",async(req,res)=>{
