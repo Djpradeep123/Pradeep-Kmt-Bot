@@ -1520,6 +1520,14 @@ app.post("/api/live-content-manager/send-one",async(req,res)=>{
   if(liveContentSendQueues.get(uid)===queueGate)liveContentSendQueues.delete(uid);
  }
 });
+app.post("/api/live-content-manager/clear-completed",(req,res)=>{
+ const d=readData(req.controlUserId),box=d.liveContentManager||{};
+ const completed=new Set(Array.isArray(box.completedIds)?box.completedIds:[]);
+ const prune=(items)=>Array.isArray(items)?items.filter((item,index)=>!completed.has(typeof item==="string"?String(index):String(item?.id||index))):[];
+ box.shayari=prune(box.shayari);box.jokes=prune(box.jokes);box.completedIds=[];
+ d.liveContentManager=box;writeData(req.controlUserId,d);
+ res.json({ok:true,removed:completed.size,counts:{shayari:box.shayari.length,jokes:box.jokes.length,total:box.shayari.length+box.jokes.length}});
+});
 function splitContentEntries(raw){
  const source=String(raw||"").replace(/\r/g,"");
  const header=/^\s*(?:(?:shayari|शायरी)\s*(?:no\.?|number|नंबर|क्रमांक|#)?\s*[:#-]?\s*\d{1,5}|\d{1,5}\s*[-–:]?\s*(?:shayari|शायरी))\s*$/i;
