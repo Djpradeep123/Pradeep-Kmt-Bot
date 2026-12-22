@@ -428,10 +428,9 @@ function splitImportedText(text){
  push();
  let result=entries.filter(x=>x.length>=2);
  if(!numbered)result=source.split(/\n\s*(?:[-_=]{3,}|[•·]{3,})\s*\n|\n{2,}/u).map(x=>x.trim()).filter(Boolean);
- const unique=[],seen=new Set();
- for(const item of result){const key=item.normalize("NFKC").replace(/\s+/gu," ").trim();if(!seen.has(key)){seen.add(key);unique.push(item);}}
- return unique.slice(0,5000);
-}
+ // Keep every numbered entry here. Duplicate detection belongs in importTextContent,
+ // so the report can count all 500 source entries and show skipped duplicates accurately.
+ return result.slice(0,5000);
 function classifyImportedText(value){
  const t=String(value||"").trim();
  if(!t||t.length<8||t.length>1800)return "unclassified";
