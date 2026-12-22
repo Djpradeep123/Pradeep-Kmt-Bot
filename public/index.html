@@ -2387,7 +2387,7 @@ async function startLivePosterSend(mode){
   livePosterRunning=false;livePosterManagerActive=false;
   const dashboardStart=document.querySelector(".live-content-control-buttons button[onclick=\"startLivePosterFromDashboard()\"]");const dashboardStop=document.querySelector(".live-content-control-buttons button[onclick=\"stopLivePosterSend()\"]");if(dashboardStart)dashboardStart.disabled=false;if(dashboardStop)dashboardStop.disabled=false;
   $("livePosterStatus").textContent=(livePosterStopRequested?"STOP किया गया":"भेजना पूरा हुआ")+" · सफल: "+sent+" · असफल: "+failed+" · बाकी: "+Math.max(0,list.length-sent-failed);
-  try{const latest=await api("/live-content-manager");window.livePosterCache=latest;renderLivePosterQueue();}catch(e){$("livePosterStatus").textContent+=" · Count refresh failed";}
+  try{await api("/live-content-manager/clear-completed",{method:"POST"});const latest=await api("/live-content-manager");window.livePosterCache=latest;renderLivePosterQueue();}catch(e){$("livePosterStatus").textContent+=" · Queue refresh failed";}
  }
 }
 function stopLivePosterSend(){livePosterManagerActive=false;livePosterStopRequested=true;const dashboardStart=document.querySelector(".live-content-control-buttons button[onclick=\"startLivePosterFromDashboard()\"]");const dashboardStop=document.querySelector(".live-content-control-buttons button[onclick=\"stopLivePosterSend()\"]");if(dashboardStart)dashboardStart.disabled=false;if(dashboardStop)dashboardStop.disabled=true;$("livePosterStatus").textContent=livePosterRunning?"STOP request मिल गई। अभी चल रही पोस्ट पूरी हो सकती है; अगली पोस्ट रुक जाएगी।":"Posting STOPPED।"}
