@@ -1415,6 +1415,12 @@ app.get("/api/content",(req,res)=>res.json(readData(req.controlUserId)));
 
 app.get("/api/live-content-manager",(req,res)=>{
  const d=readData(req.controlUserId),box=d.liveContentManager||{shayari:[],jokes:[],photoTitle:""};
+ const completed=new Set(Array.isArray(box.completedIds)?box.completedIds:[]);
+ if(completed.size){
+  const prune=(items)=>Array.isArray(items)?items.filter((item,index)=>!completed.has(typeof item==="string"?String(index):String(item?.id||index))):[];
+  box.shayari=prune(box.shayari);box.jokes=prune(box.jokes);box.completedIds=[];
+  d.liveContentManager=box;writeData(req.controlUserId,d);
+ }
  const shayari=Array.isArray(box.shayari)?box.shayari:[],jokes=Array.isArray(box.jokes)?box.jokes:[];
  const run=box.runState||{running:false,status:"idle",sent:0,failed:0,total:0};
  res.json({ok:true,shayari,jokes,photoTitle:String(box.photoTitle||""),posterCategory:box.posterCategory||"shayari",posterImage:String(box.posterImage||""),completedIds:[],runState:run,counts:{shayari:shayari.length,jokes:jokes.length,total:shayari.length+jokes.length,savedShayari:shayari.length,savedJokes:jokes.length}});
