@@ -2438,10 +2438,22 @@ async function saveImportedEntries(d,source,target){
   throw e;
  }
 }
+function renderDirectImportResult(d,source){
+ const added=Number(d.shayari||0)+Number(d.jokes||0);
+ const box=$("importResults");
+ box.innerHTML='<div class="card"><b>IMPORT '+(d.ok?"COMPLETE":"FAILED")+'</b><p class="small">Source: '+esc(source)+' | Checked: '+Number(d.total||0)+' | Added: '+added+' | Duplicate skipped: '+Number(d.duplicates||0)+' | Unclassified: '+Number(d.unclassified||0)+' | Failed: '+Number(d.failed||0)+'</p><p class="small">Shayari: '+Number(d.shayari||0)+' · Jokes: '+Number(d.jokes||0)+' · Comments: '+Number(d.comments||0)+'</p></div>';
+ showImportResults();
+}
 async function importPastedContent(){
  const text=$("mixedPaste").value;if(!text.trim())return alert("Paste your Shayari and Jokes first.");
- try{const d=await api("/content/detect-paste",{method:"POST",body:JSON.stringify({text})});await saveImportedEntries(d,"Paste import","importResults");$("mixedPaste").value="";}
- catch(e){$("importResults").textContent="IMPORT FAILED: "+(e.message||e);showImportResults();}
+ const btn=document.querySelector('#importModal button[onclick="importPastedContent()"]');
+ if(btn){btn.disabled=true;btn.textContent="IMPORTING…";}
+ $("importResults").textContent="Importing pasted content…";showImportResults();
+ try{
+  const d=await api("/content/detect-paste",{method:"POST",body:JSON.stringify({text}),timeoutMs:120000});
+  await loadContent();renderDirectImportResult(d,"Pasted text");$("mixedPaste").value="";
+ }catch(e){$("importResults").textContent="IMPORT FAILED: "+(e.message||e);showImportResults();}
+ finally{if(btn){btn.disabled=false;btn.textContent="Import pasted content";}}
 }
 async function addContent(t){
  const el=$(t==="shayari"?"shayariInput":"jokesInput"),value=el.value.trim();
@@ -2459,10 +2471,15 @@ async function clearContent(t){if(!confirm("Permanently delete all "+t+" entries
 async function deleteLast(t){let a=contentCache[t]||[];if(a.length)deleteContent(t,a[a.length-1].id);}
 async function importBulk(){
  const f=$("bulkFile").files[0];if(!f)return alert("Choose a TXT, CSV, DOCX or XLSX file.");
- try{const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
- const d=await api("/content/import-file",{method:"POST",body:JSON.stringify({name:f.name,data})});
- await saveImportedEntries(d,"File import "+f.name,"importResults");
+ const btn=document.querySelector('#importModal button[onclick="importBulk()"]');
+ if(btn){btn.disabled=true;btn.textContent="IMPORTING…";}
+ $("importResults").textContent="Reading "+f.name+" and importing content…";showImportResults();
+ try{
+  const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error("File could not be read."));r.readAsDataURL(f)});
+  const d=await api("/content/import-file",{method:"POST",body:JSON.stringify({name:f.name,data}),timeoutMs:120000});
+  await loadContent();renderDirectImportResult(d,f.name);
  }catch(e){$("importResults").textContent="IMPORT FAILED: "+(e.message||e);showImportResults();}
+ finally{if(btn){btn.disabled=false;btn.textContent="Import file";}}
 }
 function chooseFolderPhotos(){
  const input=$("folderFiles");
