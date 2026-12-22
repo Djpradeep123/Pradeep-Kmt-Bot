@@ -1549,6 +1549,15 @@ async function runLiveContentWorker(uid){
  })().finally(()=>liveContentWorkers.delete(uid));
  liveContentWorkers.set(uid,task);return task;
 }
+app.post("/api/live-content-manager/clear-jokes",(req,res)=>{
+ const uid=req.controlUserId,d=readData(uid),box=d.liveContentManager||{};
+ const run=box.runState||{};
+ if(run.running&&run.type==="jokes")return res.status(409).json({ok:false,error:"Jokes posting अभी चल रही है। पहले STOP करें, फिर Clear All करें।"});
+ const removed=Array.isArray(box.jokes)?box.jokes.length:0;
+ box.jokes=[];box.completedIds=[];
+ d.liveContentManager=box;writeData(uid,d);
+ res.json({ok:true,removed,counts:{shayari:Array.isArray(box.shayari)?box.shayari.length:0,jokes:0,total:Array.isArray(box.shayari)?box.shayari.length:0}});
+});
 app.post("/api/live-content-manager/start",async(req,res)=>{
  const uid=req.controlUserId,d=readData(uid),box=d.liveContentManager||{};
  if(liveContentWorkers.has(uid)||(box.runState?.running))return res.status(409).json({ok:false,error:"Live Content posting is already running."});
