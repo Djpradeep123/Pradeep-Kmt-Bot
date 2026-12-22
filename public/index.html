@@ -2199,6 +2199,7 @@ body{background:radial-gradient(ellipse at 50% -15%,#243b65 0%,#122440 42%,#0915
    <h3 style="margin:0 0 8px">😂 JOKES</h3>
    <textarea id="liveJokesPaste" rows="8" placeholder="1. पहला जोक...&#10;&#10;2. दूसरा जोक..." style="width:100%;box-sizing:border-box"></textarea>
    <button class="btn primary" id="liveAddJokesBtn" type="button" onclick="saveLiveCategory('jokes')" style="width:100%;margin-top:8px">＋ ADD JOKES</button>
+   <button class="btn danger" id="liveClearJokesBtn" type="button" onclick="clearLiveSavedJokes()" style="width:100%;margin-top:8px">🗑 CLEAR ALL SAVED JOKES</button><!-- style="width:100%;margin-top:8px">＋ ADD JOKES</button>
   </section>
  </div>
  <p id="liveContentStatus" class="muted small" aria-live="polite"></p>
@@ -2256,6 +2257,21 @@ function openLiveContentManager(){document.querySelectorAll(".feature-modal.open
 function startLivePosterFromDashboard(){if(!livePosterTemplateDataUrl){openLiveContentManager();$("livePosterStatus").textContent="पहले Content Manager में अपनी original image चुनें और category select करें। फिर बाहर वाला START दबाएँ।";return;}startLivePosterSend("all");}
 function closeLiveContentManager(){$("liveContentModal").classList.remove("open");}
 function clearLiveContentDraft(){$("liveContentPaste").value="";liveDetectedEntries=[];$("liveDetectStats").textContent="";$("liveDetectResults").innerHTML="";$("liveSaveBtn").disabled=true;$("liveContentStatus").textContent="";}
+async function clearLiveSavedJokes(){
+ const count=Number(window.livePosterCache?.counts?.jokes??window.livePosterCache?.jokes?.length??0);
+ if(!count){$("liveContentStatus").textContent="Live Content Manager में कोई saved Jokes नहीं हैं।";return;}
+ if(!confirm("Live Content Manager के सभी "+count+" saved Jokes permanently delete करें? Shayari और बाकी bot content सुरक्षित रहेंगे।"))return;
+ const btn=$("liveClearJokesBtn");btn.disabled=true;btn.textContent="CLEARING…";
+ try{
+  const result=await api("/live-content-manager/clear-jokes",{method:"POST"});
+  window.livePosterCache=await api("/live-content-manager");
+  renderLivePosterQueue();
+  $("liveJokesCount").textContent=String(window.livePosterCache.counts?.jokes||0);
+  livePosterSelectedIds.clear();
+  $("liveContentStatus").textContent="✓ "+result.removed+" saved Jokes clear हो गए। Shayari सुरक्षित है।";
+ }catch(e){$("liveContentStatus").textContent=e.message||"Jokes clear नहीं हुए।";}
+ finally{btn.disabled=false;btn.textContent="🗑 CLEAR ALL SAVED JOKES";}
+}
 async function loadLiveContentManager(){try{const d=await api("/live-content-manager");window.livePosterCache=d;renderLivePosterQueue();$("liveShayariCount").textContent=d.counts?.shayari||0;$("liveJokesCount").textContent=d.counts?.jokes||0;if(d.posterCategory)$("livePosterType").value=d.posterCategory;if(d.posterImage&&!livePosterTemplateImage){livePosterTemplateDataUrl=d.posterImage;const img=new Image();img.onload=()=>{livePosterTemplateImage=img;$("livePosterTemplateName").textContent="✓ Saved poster image";previewLivePoster();};img.onerror=()=>{$("livePosterStatus").textContent="Saved poster image load नहीं हुई।";};img.src=d.posterImage;}updateLivePosterRunState(d.runState);if(d.runState?.running)pollLivePosterRunState();}catch(e){$("liveContentStatus").textContent="Could not load: "+e.message;}} 
 function splitLiveCategoryInput(raw){
  const source=String(raw||"").replace(/\r/g,"").trim();
