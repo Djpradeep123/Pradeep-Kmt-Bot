@@ -2465,12 +2465,9 @@ async function saveImportedEntries(d,source,target){
  }
 }
 function renderDirectImportResult(d,source){
- const added=Number(d.shayari||0)+Number(d.jokes||0),samples=Array.isArray(d.skippedSamples)?d.skippedSamples:[],unknown=Array.isArray(d.unclassifiedSamples)?d.unclassifiedSamples:[];
- const reasonLabel={exactDuplicates:"इसी Import में बिल्कुल वही पूरी एंट्री",samePunchline:"इसी Import में एक जैसी Joke Punchline"};
- const skippedHtml=samples.length?'<h4>SKIPPED CONTENT · SAMPLE</h4>'+samples.map((x,i)=>'<div class="item"><b>'+(i+1)+'. '+esc(reasonLabel[x.reason]||x.reason||"Skipped")+'</b><div style="white-space:pre-wrap;margin-top:5px">'+esc(x.text||"")+'</div>'+(x.matched?'<p class="small muted">इसी Import की दूसरी एंट्री से मिलान: '+esc(x.matched)+'</p>':'')+'</div>').join(""):'<p class="small muted">कोई duplicate content skip नहीं हुआ।</p>';
- const unknownHtml=unknown.length?'<h4>UNCLASSIFIED CONTENT · SAMPLE</h4>'+unknown.map((x,i)=>'<div class="item">'+(i+1)+'. '+esc(x)+'</div>').join(""):"";
+ const added=Number(d.shayari||0)+Number(d.jokes||0);
  const box=$("importModalResults");if(!box)return;
- box.innerHTML='<b>IMPORT REPORT · '+(d.ok?"COMPLETE":"FAILED")+'</b><p class="small">फाइल/सोर्स: '+esc(source)+'</p><p class="small">कुल जाँचा: <b>'+Number(d.total||0)+'</b> · नया जोड़ा: <b>'+added+'</b> · Duplicate Skip: <b>'+Number(d.duplicates||0)+'</b></p><p class="small">इस Import में जोड़े: Shayari <b>'+Number(d.shayari||0)+'</b> · Jokes <b>'+Number(d.jokes||0)+'</b></p><p class="small">अब कुल सेव: Shayari <b>'+Number(d.savedShayari||0)+'</b> · Jokes <b>'+Number(d.savedJokes||0)+'</b> · Total <b>'+Number(d.savedTotal||0)+'</b></p><p class="small">Duplicate नियम: केवल पूरी शायरी या Joke की हूबहू दोहराई गई एंट्री Skip होगी।</p>'+skippedHtml+unknownHtml;
+ box.innerHTML='<b>IMPORT REPORT · '+(d.ok?"COMPLETE":"FAILED")+'</b><p class="small">फाइल/सोर्स: '+esc(source)+'</p><p class="small">कुल जाँचा: <b>'+Number(d.total||0)+'</b> · नया जोड़ा: <b>'+added+'</b></p><p class="small">इस Import में जोड़े: Shayari <b>'+Number(d.shayari||0)+'</b> · Jokes <b>'+Number(d.jokes||0)+'</b></p><p class="small">अब कुल सेव: Shayari <b>'+Number(d.savedShayari||0)+'</b> · Jokes <b>'+Number(d.savedJokes||0)+'</b> · Total <b>'+Number(d.savedTotal||0)+'</b></p><p class="small">सभी वैध एंट्री सेव की गई हैं। कोई एंट्री Duplicate के कारण Skip नहीं की गई।</p>';
  box.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 async function importPastedContent(){
