@@ -120,13 +120,7 @@ function readData(uid){
  try{
   const d=JSON.parse(fs.readFileSync(userDataFile(uid),"utf8"));delete d.trash;
   d.shayari=Array.isArray(d.shayari)?d.shayari:[];
-  const legacyJokes=Array.isArray(d.jokes)?d.jokes:[];
-  if(legacyJokes.length){
-   const seen=new Set(d.shayari.map(x=>normalizeImportedText(typeof x==="string"?x:x?.text||x?.content||"")).filter(Boolean));
-   for(const item of legacyJokes){const value=typeof item==="string"?item:item?.text||item?.content||"";const key=normalizeImportedText(value);if(value.trim()&&(!key||!seen.has(key))){d.shayari.push(typeof item==="string"?{id:id(),text:item,createdAt:new Date().toISOString()}:item);if(key)seen.add(key);}}
-   d.jokes=[];fs.writeFileSync(userDataFile(uid),JSON.stringify(d,null,2));
-  }
-  d.jokes=[];
+  d.jokes=Array.isArray(d.jokes)?d.jokes:[];
   const autoCfg=d.settings?.autoPosting;
   if(autoCfg){let removed=false;for(const key of ["aiReferenceFormat","aiReferenceTextFormat","aiReferenceImageFormat","aiReferenceTextTemplate","aiReferenceImageTemplate","aiReferenceTextSample"]){if(Object.prototype.hasOwnProperty.call(autoCfg,key)){delete autoCfg[key];removed=true;}}if(removed)fs.writeFileSync(userDataFile(uid),JSON.stringify(d,null,2));}
   return d;
@@ -449,16 +443,9 @@ function classifyImportedText(value){
  if(!t||t.length<8||t.length>1800)return "unclassified";
  const jokeSignals=/(चुटकुल|जोक|जोक्स|हंस|हँस|😂|🤣|😜|😆|😅|🤭|funny|joke|punchline|पति.?पत्नी|पत्नी.?पति|टीचर.?स्टूडेंट|डॉक्टर.?मरीज|संता|बंता|पप्पू|गप्पू|सवाल|जवाब|प्रश्न|उत्तर|क्यों\?|किसने|बोला|कहा कि|एक आदमी|एक बार|दोस्तों?\s*के बीच)/iu.test(t);
  if(jokeSignals)return "jokes";
- const lines=t.split("\n").map(x=>x.trim()).filter(Boolean);
  const dialogueSignals=/(?:^|\n)\s*(?:पति|पत्नी|टीचर|स्टूडेंट|डॉक्टर|मरीज|पप्पू|संता|बंता|दोस्त|बॉस|कर्मचारी|माँ|पिता|बेटा|बेटी)\s*[:：-]/iu.test(t);
  if(dialogueSignals)return "jokes";
- const commentSignals=/(वाह|बहुत खूब|शानदार|कमाल|सुंदर|बेहतरीन|लाजवाब|सही कहा|सुपर|nice|wow|awesome|beautiful|great|amazing)/iu.test(t);
- if(commentSignals&&t.length<=180&&lines.length<=2)return "comments";
- if(lines.length>=2&&t.length>=24)return "shayari";
- const poeticSignals=/(मोहब्बत|इश्क|दिल|ख़्वाब|ख्वाब|यादें|वफ़ा|बेवफ़ा|चाँद|चांद|तुम|❤️|💔|🌹|🥀|✨|ज़िंदगी|जिंदगी|रिश्ता|प्यार|दर्द|खुशी|सपने)/iu.test(t);
- if(poeticSignals)return "shayari";
- if(t.length<=180&&lines.length<=2)return "shayari";
- return "unclassified";
+ return "shayari";
 }
 function normalizeImportedText(value){
  return String(value||"").normalize("NFKC").toLocaleLowerCase("hi-IN").replace(/[\p{P}\p{S}\s_]+/gu,"").trim();
@@ -474,45 +461,30 @@ function importedTextSimilarityFromGrams(a,b){
 }
 function importTextContent(uid,entries){
  const d=readData(uid);d.shayari=Array.isArray(d.shayari)?d.shayari:[];d.jokes=Array.isArray(d.jokes)?d.jokes:[];
- d.settings=d.settings||{};d.settings.autoReply=d.settings.autoReply||{};const autoReplyCfg=d.settings.autoReply,comments=Array.isArray(autoReplyCfg.comments)?autoReplyCfg.comments:[],importedComments=[];migrateLegacyCommentLists(autoReplyCfg);
  const result={shayari:0,jokes:0,comments:0,duplicates:0,exactDuplicates:0,similarText:0,repeatedLines:0,sameMeaning:0,samePunchline:0,unclassified:0,failed:0,skippedSamples:[],unclassifiedSamples:[]};
- // Only index entries accepted from THIS import batch. Never compare with the saved database.
- const seen=new Map(),batchLines=new Map(),punchlines=new Map();
+ const seen=new Map(),punchlines=new Map();
  const skip=(reason,text,matched="")=>{result.duplicates++;result[reason]++;if(result.skippedSamples.length<100)result.skippedSamples.push({reason,text:String(text).slice(0,420),matched:String(matched).slice(0,260)});};
- const linesOf=value=>String(value||"").split(/\n+/u).map(x=>normalizeImportedText(x)).filter(x=>x.length>=12);
  const punchlineOf=value=>{
-  const raw=String(value||"").trim();
-  const lines=raw.split(/\n+/u).map(x=>x.trim()).filter(Boolean);
-  // For multi-line jokes, the final non-empty line is the punchline.
-  const tail=lines.length>1?lines[lines.length-1]:raw;
+  const lines=String(value||"").trim().split(/\n+/u).map(x=>x.trim()).filter(Boolean);
+  const tail=lines.length>1?lines[lines.length-1]:String(value||"").trim();
   const parts=tail.split(/[.!?।॥]+/u).map(x=>x.trim()).filter(Boolean);
   return normalizeImportedText(parts.length?parts[parts.length-1]:tail);
  };
  for(const raw of entries){
   const item=String(raw||"").trim();if(!item){result.failed++;continue;}
-  const normalized=normalizeImportedText(item);if(!normalized){result.unclassified++;continue;}
+  const normalized=normalizeImportedText(item);if(!normalized){result.failed++;continue;}
   if(seen.has(normalized)){skip("exactDuplicates",item,seen.get(normalized));continue;}
   const type=classifyImportedText(item);
-  const itemLines=linesOf(item);let repeatedLineMatch="";
-  for(const line of itemLines){if(batchLines.has(line)){repeatedLineMatch=batchLines.get(line);break;}}
-  if(repeatedLineMatch){skip("repeatedLines",item,repeatedLineMatch);continue;}
   if(type==="jokes"){
    const punch=punchlineOf(item);
    if(punch.length>=12&&punchlines.has(punch)){skip("samePunchline",item,punchlines.get(punch));continue;}
-  }
-  if(type==="unclassified"){result.unclassified++;if(result.unclassifiedSamples.length<30)result.unclassifiedSamples.push(item.slice(0,420));continue;}
-  if(type==="shayari")d.shayari.push(item);
-  else if(type==="jokes")d.jokes.push(item);
-  else if(type==="comments"){
-   if(item.length>180){result.unclassified++;if(result.unclassifiedSamples.length<30)result.unclassifiedSamples.push(item.slice(0,420));continue;}
-   if(comments.length>=1000){result.failed++;continue;}
-   comments.push(item);d.settings.autoReply.comments=comments;importedComments.push(item);
-  }
+   d.jokes.push({id:id(),text:item,createdAt:new Date().toISOString()});
+   if(punch.length>=12)punchlines.set(punch,item);
+  }else if(type==="shayari"){
+   d.shayari.push({id:id(),text:item,createdAt:new Date().toISOString()});
+  }else{result.unclassified++;if(result.unclassifiedSamples.length<30)result.unclassifiedSamples.push(item.slice(0,420));continue;}
   result[type]++;seen.set(normalized,item);
-  for(const line of itemLines)if(!batchLines.has(line))batchLines.set(line,item);
-  if(type==="jokes"){const punch=punchlineOf(item);if(punch.length>=12&&!punchlines.has(punch))punchlines.set(punch,item);}
  }
- if(importedComments.length)appendCommentLibraryLists(autoReplyCfg,importedComments,false);
  writeData(uid,d);return result;
 }
 async function handleSelfChatTextDocumentImport(uid,m,sock){
@@ -1721,31 +1693,10 @@ app.post("/api/content/import-file",async(req,res)=>{
  }catch(e){termLog("ERROR","File content import failed · "+(e.message||String(e)));res.status(500).json({ok:false,error:"Import failed: "+(e.message||String(e))});}
 });
 app.post("/api/content/bulk",(req,res)=>{
- const entries=Array.isArray(req.body?.entries)?req.body.entries:[];if(!entries.length||entries.length>1000)return res.status(400).json({ok:false,error:"Import 1–1000 entries at a time."});
- const d=readData(req.controlUserId);d.shayari=Array.isArray(d.shayari)?d.shayari:[];d.jokes=Array.isArray(d.jokes)?d.jokes:[];
- const existing=[...d.shayari,...d.jokes].map(x=>typeof x==="string"?x:x?.text||x?.content||"").filter(Boolean);
- const normalize=value=>String(value||"").normalize("NFKC").toLocaleLowerCase("hi-IN").replace(/[\u200B-\u200D\uFEFF]/g,"").replace(/[।॥.,!?;:'"“”‘’()\[\]{}*_~#@+\-=\\/|<>]/g," ").replace(/\s+/g," ").trim();
- const words=value=>new Set(normalize(value).split(" ").filter(x=>x.length>1));
- const grams=value=>{const compact=normalize(value).replace(/\s/g,"");const set=new Set();for(let i=0;i<compact.length-2;i++)set.add(compact.slice(i,i+3));return set;};
- const isSimilar=(a,b)=>{
-  const na=normalize(a),nb=normalize(b);if(!na||!nb)return false;if(na===nb)return true;
-  const wa=words(a),wb=words(b);if(!wa.size||!wb.size)return false;
-  let common=0;for(const w of wa)if(wb.has(w))common++;
-  const wordOverlap=common/Math.max(1,Math.min(wa.size,wb.size));
-  const ga=grams(a),gb=grams(b);let shared=0;for(const g of ga)if(gb.has(g))shared++;
-  const charOverlap=shared/Math.max(1,Math.min(ga.size,gb.size));
-  const linesA=String(a).split(/\n+/).map(normalize).filter(x=>x.length>=10),linesB=String(b).split(/\n+/).map(normalize).filter(x=>x.length>=10);
-  const lineMatch=linesA.some(x=>linesB.includes(x));
-  return lineMatch||wordOverlap>=0.82||charOverlap>=0.86;
- };
- const accepted=[...existing];let added=0,duplicates=0,failed=0;const addedEntries=[];
- for(const raw of entries){
-  const text=String(raw||"").trim();if(!text){failed++;continue;}
-  if(accepted.some(old=>isSimilar(text,old))){duplicates++;continue;}
-  const item={id:id(),text,createdAt:new Date().toISOString()};d.shayari.push(item);accepted.push(text);added++;addedEntries.push({text,type:"shayari"});
- }
- writeData(req.controlUserId,d);
- res.json({ok:true,added,duplicates,failed,total:entries.length,addedEntries,shayariCount:d.shayari.length,jokesCount:d.jokes.length});
+ const entries=Array.isArray(req.body?.entries)?req.body.entries:[];
+ if(!entries.length||entries.length>1000)return res.status(400).json({ok:false,error:"Import 1–1000 entries at a time."});
+ try{const result=importTextContent(req.controlUserId,entries);res.json({ok:true,total:entries.length,...result});}
+ catch(e){termLog("ERROR","Bulk content import failed · "+(e.message||String(e)));res.status(500).json({ok:false,error:"Import failed: "+(e.message||String(e))});}
 });
 app.put("/api/content/:type/:itemId",(req,res)=>{
  const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
