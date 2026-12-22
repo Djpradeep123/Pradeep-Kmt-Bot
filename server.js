@@ -454,40 +454,22 @@ function importedTextSimilarityFromGrams(a,b){
  return common/Math.max(1,Math.min(a.grams.size,b.grams.size));
 }
 function importTextContent(uid,entries){
- let d=readData(uid);d.shayari=Array.isArray(d.shayari)?d.shayari:[];d.jokes=Array.isArray(d.jokes)?d.jokes:[];
+ const d=readData(uid);d.shayari=Array.isArray(d.shayari)?d.shayari:[];d.jokes=Array.isArray(d.jokes)?d.jokes:[];
  const result={shayari:0,jokes:0,comments:0,duplicates:0,exactDuplicates:0,similarText:0,repeatedLines:0,sameMeaning:0,samePunchline:0,unclassified:0,failed:0,skippedSamples:[],unclassifiedSamples:[],savedShayari:0,savedJokes:0};
- const seen=new Map(),punchlines=new Map();
- const skip=(reason,text,matched="")=>{result.duplicates++;result[reason]++;if(result.skippedSamples.length<100)result.skippedSamples.push({reason,text:String(text).slice(0,420),matched:String(matched).slice(0,260)});};
- const punchlineOf=value=>{
-  const lines=String(value||"").trim().split(/\n+/u).map(x=>x.trim()).filter(Boolean);
-  const tail=lines.length>1?lines[lines.length-1]:String(value||"").trim();
-  const parts=tail.split(/[.!?।॥]+/u).map(x=>x.trim()).filter(Boolean);
-  return normalizeImportedText(parts.length?parts[parts.length-1]:tail);
- };
  let processed=0;
  for(const raw of entries){
   const item=String(raw||"").trim();
   if(!item){result.failed++;continue;}
-  const normalized=normalizeImportedText(item);
-  if(!normalized){result.failed++;continue;}
-  if(seen.has(normalized)){skip("exactDuplicates",item,seen.get(normalized));continue;}
+  if(!normalizeImportedText(item)){result.failed++;continue;}
   const type=classifyImportedText(item);
-  if(type==="jokes"){
-   const punch=punchlineOf(item);
-   if(punch.length>=12&&punchlines.has(punch)){skip("samePunchline",item,punchlines.get(punch));continue;}
-   d.jokes.push({id:id(),text:item,createdAt:new Date().toISOString()});
-   if(punch.length>=12)punchlines.set(punch,item);
-  }else{
-   d.shayari.push({id:id(),text:item,createdAt:new Date().toISOString()});
-  }
-  result[type]++;seen.set(normalized,item);processed++;
-  // Persist in small batches so a large import is not lost as one final write.
-  if(processed%50===0)writeData(uid,d);
+  if(type==="jokes")d.jokes.push({id:id(),text:item,createdAt:new Date().toISOString()});
+  else d.shayari.push({id:id(),text:item,createdAt:new Date().toISOString()});
+  result[type]++;processed++;
+  if(processed%25===0)writeData(uid,d);
  }
  writeData(uid,d);
  const saved=readData(uid);
- result.savedShayari=saved.shayari.length;
- result.savedJokes=saved.jokes.length;
+ result.savedShayari=saved.shayari.length;result.savedJokes=saved.jokes.length;
  result.savedTotal=result.savedShayari+result.savedJokes;
  return result;
 }
