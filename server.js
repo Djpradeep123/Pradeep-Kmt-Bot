@@ -456,14 +456,44 @@ function importedTextSimilarityFromGrams(a,b){
 function importTextContent(uid,entries){
  const d=readData(uid);d.shayari=Array.isArray(d.shayari)?d.shayari:[];d.jokes=Array.isArray(d.jokes)?d.jokes:[];
  const result={shayari:0,jokes:0,comments:0,duplicates:0,exactDuplicates:0,similarText:0,repeatedLines:0,sameMeaning:0,samePunchline:0,unclassified:0,failed:0,skippedSamples:[],unclassifiedSamples:[],savedShayari:0,savedJokes:0};
+ // Duplicate checks are scoped ONLY to this incoming file/batch. Existing saved content is never scanned or removed.
+ const accepted={shayari:[],jokes:[]};
+ const makeProfile=value=>{const normalized=normalizeImportedText(value);return {normalized,grams:importedTextGrams(normalized)};};
+ const similarity=(left,right)=>{
+  if(!left.normalized||!right.normalized)return 0;
+  if(left.normalized===right.normalized)return 1;
+  if(Math.min(left.normalized.length,right.normalized.length)<24)return 0;
+  let common=0;for(const gram of left.grams)if(right.grams.has(gram))common++;
+  return common/Math.max(left.grams.size,right.grams.size,1);
+ };
+ const punchlineOf=value=>{
+  const lines=String(value||"").trim().split(/\n+/u).map(x=>x.trim()).filter(Boolean);
+  const tail=lines.length>1?lines[lines.length-1]:String(value||"").trim();
+  const parts=tail.split(/[.!?।॥]+/u).map(x=>x.trim()).filter(Boolean);
+  return normalizeImportedText(parts.length?parts[parts.length-1]:tail);
+ };
  let processed=0;
  for(const raw of entries){
   const item=String(raw||"").trim();
-  if(!item){result.failed++;continue;}
-  if(!normalizeImportedText(item)){result.failed++;continue;}
-  const type=classifyImportedText(item);
-  if(type==="jokes")d.jokes.push({id:id(),text:item,createdAt:new Date().toISOString()});
-  else d.shayari.push({id:id(),text:item,createdAt:new Date().toISOString()});
+  if(!item||!normalizeImportedText(item)){result.failed++;continue;}
+  const type=classifyImportedText(item)==="jokes"?"jokes":"shayari";
+  const profile=makeProfile(item);
+  let duplicate=false,reason="exactDuplicates";
+  for(const prior of accepted[type]){
+   if(profile.normalized===prior.profile.normalized){duplicate=true;reason="exactDuplicates";break;}
+   if(similarity(profile,prior.profile)>=0.90){duplicate=true;reason="similarText";break;}
+   if(type==="jokes"){
+    const punch=punchlineOf(item),oldPunch=prior.punchline;
+    if(punch.length>=12&&oldPunch.length>=12){
+     const pp=makeProfile(punch),op=makeProfile(oldPunch);
+     if(pp.normalized===op.normalized||similarity(pp,op)>=0.90){duplicate=true;reason="samePunchline";break;}
+    }
+   }
+  }
+  if(duplicate){result.duplicates++;result[reason]++;continue;}
+  const entry={id:id(),text:item,createdAt:new Date().toISOString()};
+  if(type==="jokes")d.jokes.push(entry);else d.shayari.push(entry);
+  accepted[type].push({profile,punchline:type==="jokes"?punchlineOf(item):""});
   result[type]++;processed++;
   if(processed%25===0)writeData(uid,d);
  }
