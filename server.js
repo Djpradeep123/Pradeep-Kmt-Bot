@@ -169,7 +169,7 @@ sock.pairingReady.catch(()=>{}); // Prevent unhandled rejection when WhatsApp di
   if(u.qr&&!settled){settled=true;resolveReady();}
   if(u.connection==="open"){sock.__connecting=false;beginPhotoPostingSession(uid);cancelWhatsAppReconnect(uid);
    // A newly linked/reconnected WhatsApp number must not inherit the previous group's cached list.
-   const groupData=readData(uid);groupData.settings=groupData.settings||{};delete groupData.settings.participatingGroupsCache;writeData(uid,groupData);setTimeout(()=>{void flushPendingSelfChatReports(uid);},6500);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);
+   const groupData=readData(uid);groupData.settings=groupData.settings||{};delete groupData.settings.participatingGroupsCache;writeData(uid,groupData);setTimeout(()=>{void flushPendingSelfChatReports(uid);},6500);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);const savedLiveRun=readData(uid).liveContentManager?.runState;if(savedLiveRun?.running){setTimeout(()=>{termLog("INFO","Resuming saved Live Content run after WhatsApp reconnect · "+uid);void runLiveContentWorker(uid);},2500);}
    if(suppressWelcomeForUid.has(uid)&&!state.creds.registered){termLog("INFO","New-number pairing is not complete yet · Self Chat welcome will wait.");}
     else{
    const welcomeBase=["👑 *PRADEEP KMT  |  BOT CONNECTED*","🟢 WhatsApp is online. Your Creator Studio is ready."].join("\n");
@@ -1416,8 +1416,8 @@ app.get("/api/content",(req,res)=>res.json(readData(req.controlUserId)));
 app.get("/api/live-content-manager",(req,res)=>{
  const d=readData(req.controlUserId),box=d.liveContentManager||{shayari:[],jokes:[],photoTitle:""};
  const shayari=Array.isArray(box.shayari)?box.shayari:[],jokes=Array.isArray(box.jokes)?box.jokes:[];
- const completed=new Set(Array.isArray(box.completedIds)?box.completedIds:[]);const remaining=(items)=>items.filter((x,i)=>!completed.has(typeof x==="string"?String(i):String(x?.id||i))).length;
- res.json({ok:true,shayari,jokes,photoTitle:String(box.photoTitle||""),posterCategory:box.posterCategory||"shayari",posterImage:String(box.posterImage||""),completedIds:[...completed],counts:{shayari:remaining(shayari),jokes:remaining(jokes),total:remaining(shayari)+remaining(jokes),savedShayari:shayari.length,savedJokes:jokes.length}});
+ const run=box.runState||{running:false,status:"idle",sent:0,failed:0,total:0};
+ res.json({ok:true,shayari,jokes,photoTitle:String(box.photoTitle||""),posterCategory:box.posterCategory||"shayari",posterImage:String(box.posterImage||""),completedIds:[],runState:run,counts:{shayari:shayari.length,jokes:jokes.length,total:shayari.length+jokes.length,savedShayari:shayari.length,savedJokes:jokes.length}});
 });
 function splitLiveNumberedEntries(raw){
  const source=String(raw||"").replace(/\r/g,""),lines=source.split("\n"),entries=[];let current="",started=false;
@@ -1476,6 +1476,96 @@ app.post("/api/live-content-manager/save",(req,res)=>{
 });
 
 const liveContentSendQueues=new Map();
+const liveContentWorkers=new Map();
+function saveLiveRunState(uid,patch){
+ const d=readData(uid);d.liveContentManager=d.liveContentManager||{shayari:[],jokes:[],photoTitle:""};
+ d.liveContentManager.runState={...(d.liveContentManager.runState||{}),...patch,updatedAt:new Date().toISOString()};
+ writeData(uid,d);return d.liveContentManager.runState;
+}
+async function runLiveContentWorker(uid){
+ if(liveContentWorkers.has(uid))return liveContentWorkers.get(uid);
+ const task=(async()=>{
+  let d=readData(uid),box=d.liveContentManager||{},run=box.runState||{};
+  const type=run.type==="jokes"?"jokes":"shayari";
+  const selected=Array.isArray(run.selectedIds)&&run.selectedIds.length?new Set(run.selectedIds):null;
+  const sock=sockets.get(uid);
+  const cfg=d.settings?.autoPosting||{};
+  const groups=Array.isArray(cfg.groupIds)?[...new Set(cfg.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")))]:[];
+  const imageText=String(box.posterImage||"");
+  const match=imageText.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if(!sock?.user||!groups.length||!match){
+   saveLiveRunState(uid,{running:false,stopRequested:false,status:"error",message:!sock?.user?"WhatsApp disconnected":!groups.length?"No posting groups selected":"Poster image missing or invalid",finishedAt:new Date().toISOString()});
+   return;
+  }
+  const image=Buffer.from(match[2],"base64");
+  if(!image.length||image.length>5*1024*1024){
+   saveLiveRunState(uid,{running:false,stopRequested:false,status:"error",message:"Poster image must be under 5 MB",finishedAt:new Date().toISOString()});return;
+  }
+  d=readData(uid);box=d.liveContentManager||{};
+  const initial=(Array.isArray(box[type])?box[type]:[]).filter((x,i)=>!selected||selected.has(String(x?.id||i)));
+  let sent=Number(run.sent)||0,failed=Number(run.failed)||0;
+  saveLiveRunState(uid,{running:true,stopRequested:false,status:"running",type,total:initial.length,sent,failed,message:"Posting is running on the server."});
+  try{
+   for(const item of initial){
+    d=readData(uid);box=d.liveContentManager||{};run=box.runState||{};
+    if(run.stopRequested)break;
+    const list=Array.isArray(box[type])?box[type]:[];
+    const current=list.find((x,i)=>String(x?.id||i)===String(item?.id||""));
+    if(!current)continue;
+    const rawCaption=String(current?.text||current||"").trim().slice(0,1200);
+    const postFormat=getSharedPostFormat();
+    const formattedCaption=postFormat?applySelfChatFormat(rawCaption,postFormat):rawCaption;
+    const watermark=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"").trim().slice(0,500);
+    const caption=[formattedCaption,watermark].filter(Boolean).join("\n\n");
+    const results=await Promise.all(groups.map(async groupId=>{
+     if(sockets.get(uid)!==sock||!sock.user)return {ok:false,error:"WhatsApp disconnected"};
+     try{const result=await sock.sendMessage(groupId,{image,caption});return {ok:!!result?.key?.id};}
+     catch(e){return {ok:false,error:String(e?.message||e).slice(0,160)};}
+    }));
+    if(results.length===groups.length&&results.every(x=>x.ok)){
+     d=readData(uid);box=d.liveContentManager||{};
+     box[type]=(Array.isArray(box[type])?box[type]:[]).filter((x,i)=>String(x?.id||i)!==String(item?.id||""));
+     sent++;box.runState={...(box.runState||{}),running:true,sent,failed,total:initial.length,nowText:rawCaption.slice(0,90),message:"Sent successfully · "+sent+"/"+initial.length,updatedAt:new Date().toISOString()};
+     d.liveContentManager=box;writeData(uid,d);
+     termLog("OK","Live Content item completed and removed · "+type+" · "+uid);
+    }else{
+     failed++;
+     saveLiveRunState(uid,{running:true,sent,failed,total:initial.length,message:"One item could not reach every selected group; it remains in the queue."});
+     termLog("WARN","Live Content item failed in one or more groups · "+uid);
+    }
+   }
+  }catch(e){
+   saveLiveRunState(uid,{running:false,stopRequested:false,status:"error",sent,failed,message:e.message,finishedAt:new Date().toISOString()});
+   termLog("ERROR","Live Content worker failed · "+e.message);return;
+  }
+  d=readData(uid);box=d.liveContentManager||{};const stopped=!!box.runState?.stopRequested;
+  saveLiveRunState(uid,{running:false,stopRequested:false,status:stopped?"stopped":"completed",sent,failed,total:initial.length,message:stopped?"Stopped by user":"Posting finished",finishedAt:new Date().toISOString()});
+ })().finally(()=>liveContentWorkers.delete(uid));
+ liveContentWorkers.set(uid,task);return task;
+}
+app.post("/api/live-content-manager/start",async(req,res)=>{
+ const uid=req.controlUserId,d=readData(uid),box=d.liveContentManager||{};
+ if(liveContentWorkers.has(uid)||(box.runState?.running))return res.status(409).json({ok:false,error:"Live Content posting is already running."});
+ const type=req.body?.type==="jokes"?"jokes":"shayari";
+ const selectedIds=Array.isArray(req.body?.selectedIds)?req.body.selectedIds.map(String).slice(0,1000):[];
+ const items=Array.isArray(box[type])?box[type]:[];
+ const chosen=selectedIds.length?items.filter((x,i)=>selectedIds.includes(String(x?.id||i))):items;
+ if(!chosen.length)return res.status(400).json({ok:false,error:"इस category में भेजने के लिए कोई content नहीं है।"});
+ const cfg=d.settings?.autoPosting||{},groups=Array.isArray(cfg.groupIds)?cfg.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[];
+ if(!groups.length)return res.status(400).json({ok:false,error:"पहले Auto Posting settings में WhatsApp groups select करें।"});
+ if(!sockets.get(uid)?.user)return res.status(409).json({ok:false,error:"WhatsApp connected नहीं है।"});
+ if(!String(box.posterImage||"").startsWith("data:image/"))return res.status(400).json({ok:false,error:"पहले Poster Sample Image save करें।"});
+ box.runState={running:true,stopRequested:false,status:"running",type,selectedIds,sent:0,failed:0,total:chosen.length,message:"Posting is running on the server.",startedAt:new Date().toISOString()};
+ d.liveContentManager=box;writeData(uid,d);
+ res.json({ok:true,runState:box.runState});
+ void runLiveContentWorker(uid);
+});
+app.post("/api/live-content-manager/stop",(req,res)=>{
+ const uid=req.controlUserId,d=readData(uid),box=d.liveContentManager||{},run=box.runState||{};
+ if(!run.running)return res.json({ok:true,runState:run});
+ box.runState={...run,stopRequested:true,message:"Stop requested · current group send will finish.",updatedAt:new Date().toISOString()};
+ d.liveContentManager=box;writeData(uid,d);res.json({ok:true,runState:box.runState});
+});
 app.post("/api/live-content-manager/send-one",async(req,res)=>{
  const uid=req.controlUserId,sock=requireWA(req,res);if(!sock)return;
  const d=readData(uid),cfg=d.settings?.autoPosting||{},groups=Array.isArray(cfg.groupIds)?[...new Set(cfg.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")))]:[];
