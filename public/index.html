@@ -2410,11 +2410,16 @@ async function stopLivePosterSend(){
 }
 function stopLivePosterSend(){livePosterManagerActive=false;livePosterStopRequested=true;const dashboardStart=document.querySelector(".live-content-control-buttons button[onclick=\"startLivePosterFromDashboard()\"]");const dashboardStop=document.querySelector(".live-content-control-buttons button[onclick=\"stopLivePosterSend()\"]");if(dashboardStart)dashboardStart.disabled=false;if(dashboardStop)dashboardStop.disabled=true;$("livePosterStatus").textContent=livePosterRunning?"STOP request मिल गई। अभी चल रही पोस्ट पूरी हो सकती है; अगली पोस्ट रुक जाएगी।":"Posting STOPPED।"}
 function closeImportModal(){$("importModal").classList.remove("open");}function clearMixedPaste(){$("mixedPaste").value="";bulkClass=null;}
+function showImportResults(){
+ const section=$("importResultsSection");if(section){section.hidden=false;section.removeAttribute("hidden");}
+ const result=$("importResults");if(result)result.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
 function renderImportResult(target,result){
  const total=Number(result.total)||0,added=Number(result.added)||0,duplicates=Number(result.duplicates)||0;
  const entries=result.addedEntries||[];
  const rows=entries.map((x,i)=>'<div class="item"><b>'+(i+1)+'. Content</b><div style="white-space:pre-wrap;margin-top:5px">'+esc(x.text)+'</div></div>').join("");
  $(target).innerHTML='<div class="card"><b>IMPORT COMPLETE</b><p class="small">Found: '+total+' | Added: '+added+' | Duplicates: '+duplicates+'</p><h4>ADDED CONTENT ('+added+')</h4>'+(rows||'<p class="small muted">No new entries added.</p>')+'</div>';
+ showImportResults();
 }
 async function saveImportedEntries(d,source,target){
  const entries=[...(d.shayari||[]),...(d.jokes||[])].map(x=>typeof x==="string"?x:String(x?.text||"")).filter(x=>x.trim());
@@ -2436,7 +2441,7 @@ async function saveImportedEntries(d,source,target){
 async function importPastedContent(){
  const text=$("mixedPaste").value;if(!text.trim())return alert("Paste your Shayari and Jokes first.");
  try{const d=await api("/content/detect-paste",{method:"POST",body:JSON.stringify({text})});await saveImportedEntries(d,"Paste import","importResults");$("mixedPaste").value="";}
- catch(e){$("importResults").textContent=e.message;}
+ catch(e){$("importResults").textContent="IMPORT FAILED: "+(e.message||e);showImportResults();}
 }
 async function addContent(t){
  const el=$(t==="shayari"?"shayariInput":"jokesInput"),value=el.value.trim();
@@ -2457,7 +2462,7 @@ async function importBulk(){
  try{const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
  const d=await api("/content/import-file",{method:"POST",body:JSON.stringify({name:f.name,data})});
  await saveImportedEntries(d,"File import "+f.name,"importResults");
- }catch(e){$("importResults").textContent=e.message;}
+ }catch(e){$("importResults").textContent="IMPORT FAILED: "+(e.message||e);showImportResults();}
 }
 function chooseFolderPhotos(){
  const input=$("folderFiles");
