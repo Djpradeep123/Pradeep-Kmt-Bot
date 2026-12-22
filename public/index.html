@@ -788,6 +788,15 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
 .wa-account-actions #statusText{font-size:8px;padding:3px 6px;white-space:nowrap}
 @media(max-width:390px){.wa-account-tool-stack{min-width:108px;width:108px;flex-basis:108px}.wa-gemini-manage{min-height:30px;padding:0 6px;font-size:8px;gap:4px}.wa-account-actions{gap:4px}.wa-account-actions #statusText{font-size:7px;padding:3px 5px}}
 
+
+/* Mobile Text Import modal: keep the whole panel reachable with natural vertical scrolling. */
+.import-modal{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;align-items:flex-start;padding:12px}
+.import-dialog{width:min(680px,100%);max-height:calc(100dvh - 24px);max-height:calc(100vh - 24px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-gutter:stable;padding-bottom:22px}
+.import-modal-head{position:sticky;top:-1px;z-index:5;background:#13233d;padding:4px 0 12px}
+#importModal .card,#importModal .mini-actions{flex-shrink:0}
+#importModalResults{overflow-wrap:anywhere}
+@media(max-width:600px){.import-modal{padding:8px}.import-dialog{max-height:calc(100dvh - 16px);max-height:calc(100vh - 16px);padding:14px 12px 22px;border-radius:16px}.import-modal-head{gap:8px}.import-modal-head h2{font-size:18px}.import-dialog textarea{min-height:120px;resize:vertical}#importModal .row{flex-wrap:wrap}#importModal .row>.btn{flex:1 1 auto!important}}
+
 </style><style>
 /* Photo Studio refresh — isolated layout, clean cards and readable upload stats */
 #featureModal_photos .feature-dialog{background:#f5f7fb!important;color:#17243a!important;border:1px solid #dce3ee!important;padding:18px!important}
