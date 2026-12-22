@@ -797,6 +797,15 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
 #importModalResults{overflow-wrap:anywhere}
 @media(max-width:600px){.import-modal{padding:8px}.import-dialog{max-height:calc(100dvh - 16px);max-height:calc(100vh - 16px);padding:14px 12px 22px;border-radius:16px}.import-modal-head{gap:8px}.import-modal-head h2{font-size:18px}.import-dialog textarea{min-height:120px;resize:vertical}#importModal .row{flex-wrap:wrap}#importModal .row>.btn{flex:1 1 auto!important}}
 
+
+/* Reliable touch scrolling for the Text Import popup on Android/mobile. */
+#importModal{position:fixed;inset:0;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;overflow-x:hidden;padding:10px;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#importModal.open{display:flex}
+#importModal>.import-dialog{display:block;position:relative;width:min(680px,100%);height:auto;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);margin:auto 0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin}
+#importModal .import-modal-head{position:sticky;top:-18px;z-index:10;background:#13233d;padding:8px 0 12px}
+#importModalResults{overflow-wrap:anywhere}
+@media(max-width:600px){#importModal{padding:6px}#importModal>.import-dialog{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px);margin:0;padding:14px 12px 24px}#importModal .import-modal-head{top:-14px}#importModal .row{flex-wrap:wrap}}
+
 </style><style>
 /* Photo Studio refresh — isolated layout, clean cards and readable upload stats */
 #featureModal_photos .feature-dialog{background:#f5f7fb!important;color:#17243a!important;border:1px solid #dce3ee!important;padding:18px!important}
