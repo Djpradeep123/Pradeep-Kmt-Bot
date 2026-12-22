@@ -404,42 +404,30 @@ function unwrapWhatsAppMessage(message){
 }
 function splitImportedText(text){
  const source=String(text||"").replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
- const lines=source.split("\n"),entries=[];
- let current=[],numbered=false,expected=1;
+ const lines=source.split("\n"),entries=[];let current=[],numbered=false,lastNumber=0;
  const asciiDigits=value=>String(value).replace(/[０-９]/gu,ch=>String(ch.charCodeAt(0)-0xFF10));
  const push=()=>{const value=current.join("\n").replace(/\n{3,}/g,"\n\n").trim();if(value)entries.push(value);current=[];};
  const heading=/^\s*(?:shayari|शायरी|joke|jokes|जोक्स?)\s*(?:no\.?|number|नंबर|क्रमांक|#)?\s*[:#-]?\s*\d{1,5}\s*$/iu;
  for(const raw of lines){
-  const line=raw.trim();
-  if(!line){if(current.length&&current[current.length-1]!=="")current.push("");continue;}
+  const line=raw.trim();if(!line){if(current.length&&current[current.length-1]!=="")current.push("");continue;}
   if(heading.test(line))continue;
-  const normalized=asciiDigits(line);
-  // Standalone numbering: 1 / 1. / (1) / 1️⃣
-  const only=normalized.match(/^\s*(?:\((\d{1,5})\)|(\d{1,5})\s*[.)、:：—–-]?|([0-9]{1,5})[\uFE0F]?\u20E3)\s*$/u);
-  if(only){
-   const n=Number(only[1]||only[2]||only[3]);
-   if(n>=1&&n<=5000&&(n===expected||!numbered&&n===1)){
-    if(current.some(x=>x.trim()))push();
-    numbered=true;expected=n+1;continue;
-   }
+  const v=asciiDigits(line);
+  const only=v.match(/^\s*(?:\((\d{1,5})\)|(\d{1,5})\s*[.)、:：—–-]?|([0-9]{1,5})[\uFE0F]?\u20E3)\s*$/u);
+  const inline=v.match(/^\s*(?:\((\d{1,5})\)\s*|([0-9]{1,5})\s*(?:[.)、:：—–-]\s*|[\uFE0F]?\u20E3\s*|\s+))(.+)$/u);
+  const nOnly=only?Number(only[1]||only[2]||only[3]):0;
+  const nInline=inline?Number(inline[1]||inline[2]):0;
+  // Accept increasing numbering even if a number is missing or the sequence restarts at 1.
+  if(nOnly>=1&&nOnly<=5000&&(nOnly>lastNumber||nOnly===1)){
+   if(current.some(x=>x.trim()))push();numbered=true;lastNumber=nOnly;continue;
   }
-  // Inline numbering: 1. text, 1)text, 1️⃣ text, or sequential "1 text".
-  const inline=normalized.match(/^\s*(?:\((\d{1,5})\)\s*|([0-9]{1,5})\s*(?:[.)、:：—–-]\s*|[\uFE0F]?\u20E3\s*|\s+))(.+)$/u);
-  if(inline){
-   const n=Number(inline[1]||inline[2]),body=String(inline[3]||"").trim();
-   if(body&&n>=1&&n<=5000&&(n===expected||!numbered&&n===1)){
-    if(current.some(x=>x.trim()))push();
-    numbered=true;expected=n+1;current.push(body);continue;
-   }
+  if(inline&&inline[3]?.trim()&&nInline>=1&&nInline<=5000&&(nInline>lastNumber||nInline===1)){
+   if(current.some(x=>x.trim()))push();numbered=true;lastNumber=nInline;current.push(inline[3].trim());continue;
   }
   current.push(line);
  }
  push();
  let result=entries.filter(x=>x.length>=2);
- if(!numbered){
-  result=source.split(/\n\s*(?:[-_=]{3,}|[•·]{3,})\s*\n|\n{2,}/u).map(x=>x.trim()).filter(Boolean);
- }
- // Do not discard entries just because they share lines or wording; only exact whole-entry repeats are removed later.
+ if(!numbered)result=source.split(/\n\s*(?:[-_=]{3,}|[•·]{3,})\s*\n|\n{2,}/u).map(x=>x.trim()).filter(Boolean);
  const unique=[],seen=new Set();
  for(const item of result){const key=item.normalize("NFKC").replace(/\s+/gu," ").trim();if(!seen.has(key)){seen.add(key);unique.push(item);}}
  return unique.slice(0,5000);
