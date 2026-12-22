@@ -806,6 +806,14 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
 #importModalResults{overflow-wrap:anywhere}
 @media(max-width:600px){#importModal{padding:6px}#importModal>.import-dialog{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px);margin:0;padding:14px 12px 24px}#importModal .import-modal-head{top:-14px}#importModal .row{flex-wrap:wrap}}
 
+
+/* Text Import popup: the overlay and dialog both support reliable Android touch scrolling. */
+#importModal.import-modal{display:none;position:fixed;inset:0;z-index:10000;align-items:flex-start;justify-content:center;overflow-y:auto;overflow-x:hidden;padding:8px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#importModal.import-modal.open{display:flex}
+#importModal .import-dialog{display:block;flex:0 0 auto;width:min(680px,100%);height:auto;max-height:calc(100vh - 16px)!important;max-height:calc(100dvh - 16px)!important;margin:0;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;padding-bottom:24px}
+#importModal .import-modal-head{position:sticky;top:-18px;z-index:20;background:#13233d;padding:8px 0 12px}
+@media(max-width:600px){#importModal.import-modal{padding:6px}#importModal .import-dialog{max-height:calc(100vh - 12px)!important;max-height:calc(100dvh - 12px)!important;padding:14px 12px 24px}#importModal .import-modal-head{top:-14px}}
+
 </style><style>
 /* Photo Studio refresh — isolated layout, clean cards and readable upload stats */
 #featureModal_photos .feature-dialog{background:#f5f7fb!important;color:#17243a!important;border:1px solid #dce3ee!important;padding:18px!important}
@@ -2269,7 +2277,7 @@ async function changeWhatsAppNumber(){if(!confirm("Old WhatsApp session will be 
 async function loadContent(){let d=await api("/content");contentCache={...d,shayari:[...(d.shayari||[]),...(d.jokes||[])],jokes:[]};$("shayariCount").textContent=contentCache.shayari.length;}
 function openAiMoodModal(){document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));$("aiMoodModal").classList.add("open");}
 function closeAiMoodModal(){$("aiMoodModal").classList.remove("open");}
-function openImportModal(){document.querySelectorAll(".feature-modal.open").forEach(x=>x.classList.remove("open"));$("importModal").classList.add("open");}
+function openImportModal(){document.querySelectorAll(".feature-modal.open").forEach(x=>x.classList.remove("open"));const modal=$("importModal");const dialog=modal?.querySelector(".import-dialog");if(modal)modal.scrollTop=0;if(dialog)dialog.scrollTop=0;modal.classList.add("open");}
 let liveDetectedEntries=[];
 function openLiveContentManager(){document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));$("liveContentModal").classList.add("open");loadLiveContentManager();}
 function startLivePosterFromDashboard(){if(!livePosterTemplateDataUrl){openLiveContentManager();$("livePosterStatus").textContent="पहले Content Manager में अपनी original image चुनें और category select करें। फिर बाहर वाला START दबाएँ।";return;}startLivePosterSend("all");}
