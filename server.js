@@ -460,8 +460,8 @@ function importedTextSimilarityFromGrams(a,b){
  return common/Math.max(1,Math.min(a.grams.size,b.grams.size));
 }
 function importTextContent(uid,entries){
- const d=readData(uid);d.shayari=Array.isArray(d.shayari)?d.shayari:[];d.jokes=Array.isArray(d.jokes)?d.jokes:[];
- const result={shayari:0,jokes:0,comments:0,duplicates:0,exactDuplicates:0,similarText:0,repeatedLines:0,sameMeaning:0,samePunchline:0,unclassified:0,failed:0,skippedSamples:[],unclassifiedSamples:[]};
+ let d=readData(uid);d.shayari=Array.isArray(d.shayari)?d.shayari:[];d.jokes=Array.isArray(d.jokes)?d.jokes:[];
+ const result={shayari:0,jokes:0,comments:0,duplicates:0,exactDuplicates:0,similarText:0,repeatedLines:0,sameMeaning:0,samePunchline:0,unclassified:0,failed:0,skippedSamples:[],unclassifiedSamples:[],savedShayari:0,savedJokes:0};
  const seen=new Map(),punchlines=new Map();
  const skip=(reason,text,matched="")=>{result.duplicates++;result[reason]++;if(result.skippedSamples.length<100)result.skippedSamples.push({reason,text:String(text).slice(0,420),matched:String(matched).slice(0,260)});};
  const punchlineOf=value=>{
@@ -470,9 +470,12 @@ function importTextContent(uid,entries){
   const parts=tail.split(/[.!?।॥]+/u).map(x=>x.trim()).filter(Boolean);
   return normalizeImportedText(parts.length?parts[parts.length-1]:tail);
  };
+ let processed=0;
  for(const raw of entries){
-  const item=String(raw||"").trim();if(!item){result.failed++;continue;}
-  const normalized=normalizeImportedText(item);if(!normalized){result.failed++;continue;}
+  const item=String(raw||"").trim();
+  if(!item){result.failed++;continue;}
+  const normalized=normalizeImportedText(item);
+  if(!normalized){result.failed++;continue;}
   if(seen.has(normalized)){skip("exactDuplicates",item,seen.get(normalized));continue;}
   const type=classifyImportedText(item);
   if(type==="jokes"){
@@ -480,12 +483,19 @@ function importTextContent(uid,entries){
    if(punch.length>=12&&punchlines.has(punch)){skip("samePunchline",item,punchlines.get(punch));continue;}
    d.jokes.push({id:id(),text:item,createdAt:new Date().toISOString()});
    if(punch.length>=12)punchlines.set(punch,item);
-  }else if(type==="shayari"){
+  }else{
    d.shayari.push({id:id(),text:item,createdAt:new Date().toISOString()});
-  }else{result.unclassified++;if(result.unclassifiedSamples.length<30)result.unclassifiedSamples.push(item.slice(0,420));continue;}
-  result[type]++;seen.set(normalized,item);
+  }
+  result[type]++;seen.set(normalized,item);processed++;
+  // Persist in small batches so a large import is not lost as one final write.
+  if(processed%50===0)writeData(uid,d);
  }
- writeData(uid,d);return result;
+ writeData(uid,d);
+ const saved=readData(uid);
+ result.savedShayari=saved.shayari.length;
+ result.savedJokes=saved.jokes.length;
+ result.savedTotal=result.savedShayari+result.savedJokes;
+ return result;
 }
 async function handleSelfChatTextDocumentImport(uid,m,sock){
  const message=unwrapWhatsAppMessage(m.message||{}),doc=message.documentMessage;
