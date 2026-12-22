@@ -2417,14 +2417,21 @@ function renderImportResult(target,result){
  $(target).innerHTML='<div class="card"><b>IMPORT COMPLETE</b><p class="small">Found: '+total+' | Added: '+added+' | Duplicates: '+duplicates+'</p><h4>ADDED CONTENT ('+added+')</h4>'+(rows||'<p class="small muted">No new entries added.</p>')+'</div>';
 }
 async function saveImportedEntries(d,source,target){
- const entries=[...(d.shayari||[]),...(d.jokes||[])];
- let added=0,duplicates=0,addedEntries=[];
- if(entries.length){
-  const r=await api("/content/bulk",{method:"POST",body:JSON.stringify({type:"shayari",entries})});
-  added=r.added||0;duplicates=r.duplicates||0;addedEntries=r.addedEntries||[];
+ const entries=[...(d.shayari||[]),...(d.jokes||[])].map(x=>typeof x==="string"?x:String(x?.text||"")).filter(x=>x.trim());
+ if(!entries.length){
+  renderImportResult(target||"importResults",{total:Number(d.total)||0,added:0,duplicates:0,addedEntries:[]});
+  $(target||"importResults").insertAdjacentHTML("beforeend",'<p class="muted small">No valid entries were detected. Use numbered entries (1., 2., 3.) or leave a blank line between entries.</p>');
+  return;
  }
- await loadContent();
- renderImportResult("importResults",{total:d.total,added,duplicates,addedEntries});
+ try{
+  const r=await api("/content/bulk",{method:"POST",body:JSON.stringify({type:"shayari",entries})});
+  await loadContent();
+  renderImportResult(target||"importResults",{total:Number(d.total)||entries.length,added:r.added||0,duplicates:r.duplicates||0,addedEntries:r.addedEntries||[]});
+  $(target||"importResults").insertAdjacentHTML("beforeend",'<p class="muted small">Skipped similar/repeated content: '+Number(r.duplicates||0)+' · Failed/empty: '+Number(r.failed||0)+'</p>');
+ }catch(e){
+  $(target||"importResults").innerHTML='<div class="card"><b>IMPORT FAILED</b><p class="small">'+esc(e.message||"Import failed")+'</p></div>';
+  throw e;
+ }
 }
 async function importPastedContent(){
  const text=$("mixedPaste").value;if(!text.trim())return alert("Paste your Shayari and Jokes first.");
