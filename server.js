@@ -1664,8 +1664,12 @@ function classifyPastedContent(raw){
 app.post("/api/content/detect-paste",(req,res)=>{
  const raw=String(req.body?.text||"");
  if(!raw.trim())return res.status(400).json({ok:false,error:"Paste your Shayari and Jokes first."});
- const result=classifyPastedContent(raw);
- res.json({ok:true,...result});
+ try{
+  const entries=splitImportedText(raw);
+  if(!entries.length)return res.status(400).json({ok:false,error:"No content entries found. Use blank lines or numbering between entries."});
+  const result=importTextContent(req.controlUserId,entries);
+  res.json({ok:true,total:entries.length,...result});
+ }catch(e){termLog("ERROR","Pasted content import failed · "+(e.message||String(e)));res.status(500).json({ok:false,error:"Import failed: "+(e.message||String(e))});}
 });
 app.post("/api/content/:type(shayari|jokes)",(req,res)=>{
  const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
@@ -1683,8 +1687,12 @@ app.post("/api/content/import-file",async(req,res)=>{
   else if(/\.(txt|csv)$/.test(name))raw=buffer.toString("utf8");
   else return res.status(400).json({ok:false,error:"Supported formats: TXT, CSV, DOCX and XLSX."});
  }catch(e){return res.status(400).json({ok:false,error:"Could not read this file: "+e.message});}
- const result=classifyPastedContent(raw);
- res.json({ok:true,...result});
+ const entries=splitImportedText(raw);
+ if(!entries.length)return res.status(400).json({ok:false,error:"No content entries found in this file. Use blank lines or numbering between entries."});
+ try{
+  const result=importTextContent(req.controlUserId,entries);
+  res.json({ok:true,total:entries.length,...result});
+ }catch(e){termLog("ERROR","File content import failed · "+(e.message||String(e)));res.status(500).json({ok:false,error:"Import failed: "+(e.message||String(e))});}
 });
 app.post("/api/content/bulk",(req,res)=>{
  const entries=Array.isArray(req.body?.entries)?req.body.entries:[];if(!entries.length||entries.length>1000)return res.status(400).json({ok:false,error:"Import 1–1000 entries at a time."});
