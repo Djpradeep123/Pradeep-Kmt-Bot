@@ -1417,7 +1417,7 @@ app.get("/api/live-content-manager",(req,res)=>{
  const d=readData(req.controlUserId),box=d.liveContentManager||{shayari:[],jokes:[],photoTitle:""};
  const shayari=Array.isArray(box.shayari)?box.shayari:[],jokes=Array.isArray(box.jokes)?box.jokes:[];
  const completed=new Set(Array.isArray(box.completedIds)?box.completedIds:[]);const remaining=(items)=>items.filter((x,i)=>!completed.has(typeof x==="string"?String(i):String(x?.id||i))).length;
- res.json({ok:true,shayari,jokes,photoTitle:String(box.photoTitle||""),posterCategory:box.posterCategory||"shayari",completedIds:[...completed],counts:{shayari:remaining(shayari),jokes:remaining(jokes),total:remaining(shayari)+remaining(jokes),savedShayari:shayari.length,savedJokes:jokes.length}});
+ res.json({ok:true,shayari,jokes,photoTitle:String(box.photoTitle||""),posterCategory:box.posterCategory||"shayari",posterImage:String(box.posterImage||""),completedIds:[...completed],counts:{shayari:remaining(shayari),jokes:remaining(jokes),total:remaining(shayari)+remaining(jokes),savedShayari:shayari.length,savedJokes:jokes.length}});
 });
 function splitLiveNumberedEntries(raw){
  const source=String(raw||"").replace(/\r/g,""),lines=source.split("\n"),entries=[];let current="",started=false;
@@ -1438,8 +1438,17 @@ app.post("/api/live-content-manager/settings",(req,res)=>{
  const box=d.liveContentManager;
  if(req.body?.photoTitle!==undefined)box.photoTitle=String(req.body.photoTitle||"").trim().slice(0,80);
  if(["shayari","jokes"].includes(String(req.body?.posterCategory||"")))box.posterCategory=String(req.body.posterCategory);
+ if(req.body?.posterImage!==undefined){
+  const posterImage=String(req.body.posterImage||"");
+  if(posterImage){
+   const imageMatch=posterImage.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/);
+   if(!imageMatch)return res.status(400).json({ok:false,error:"Poster image invalid है।"});
+   if(Buffer.from(imageMatch[2],"base64").length>5*1024*1024)return res.status(413).json({ok:false,error:"Poster image 5 MB से कम रखें।"});
+  }
+  box.posterImage=posterImage;
+ }
  d.liveContentManager=box;writeData(req.controlUserId,d);
- res.json({ok:true,photoTitle:String(box.photoTitle||""),posterCategory:box.posterCategory||"shayari"});
+ res.json({ok:true,photoTitle:String(box.photoTitle||""),posterCategory:box.posterCategory||"shayari",posterImage:String(box.posterImage||"")});
 });
 app.post("/api/live-content-manager/detect",(req,res)=>{
  const raw=String(req.body?.text||"");if(!raw.trim())return res.status(400).json({ok:false,error:"पहले नंबर के साथ अपना कंटेंट पेस्ट करें।"});
