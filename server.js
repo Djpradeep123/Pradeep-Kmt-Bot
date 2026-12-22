@@ -481,9 +481,12 @@ function importTextContent(uid,entries){
  const skip=(reason,text,matched="")=>{result.duplicates++;result[reason]++;if(result.skippedSamples.length<100)result.skippedSamples.push({reason,text:String(text).slice(0,420),matched:String(matched).slice(0,260)});};
  const linesOf=value=>String(value||"").split(/\n+/u).map(x=>normalizeImportedText(x)).filter(x=>x.length>=12);
  const punchlineOf=value=>{
-  const clean=String(value||"").replace(/\s+/gu," ").trim();
-  const parts=clean.split(/[.!?।॥]+/u).map(x=>x.trim()).filter(Boolean);
-  return normalizeImportedText(parts.length?parts[parts.length-1]:clean);
+  const raw=String(value||"").trim();
+  const lines=raw.split(/\n+/u).map(x=>x.trim()).filter(Boolean);
+  // For multi-line jokes, the final non-empty line is the punchline.
+  const tail=lines.length>1?lines[lines.length-1]:raw;
+  const parts=tail.split(/[.!?।॥]+/u).map(x=>x.trim()).filter(Boolean);
+  return normalizeImportedText(parts.length?parts[parts.length-1]:tail);
  };
  for(const raw of entries){
   const item=String(raw||"").trim();if(!item){result.failed++;continue;}
