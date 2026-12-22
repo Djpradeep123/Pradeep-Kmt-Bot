@@ -475,49 +475,39 @@ function importedTextSimilarityFromGrams(a,b){
 function importTextContent(uid,entries){
  const d=readData(uid);d.shayari=Array.isArray(d.shayari)?d.shayari:[];d.jokes=Array.isArray(d.jokes)?d.jokes:[];
  d.settings=d.settings||{};d.settings.autoReply=d.settings.autoReply||{};const autoReplyCfg=d.settings.autoReply,comments=Array.isArray(autoReplyCfg.comments)?autoReplyCfg.comments:[],importedComments=[];migrateLegacyCommentLists(autoReplyCfg);
- const result={shayari:0,jokes:0,comments:0,duplicates:0,exactDuplicates:0,similarText:0,repeatedLines:0,sameMeaning:0,unclassified:0,failed:0,skippedSamples:[],unclassifiedSamples:[]};
- const indexed=[],postings=new Map(),seen=new Set();
- const addIndex=value=>{
-  const normalized=normalizeImportedText(value);if(!normalized)return;
-  const record={text:String(value||""),normalized,grams:importedTextGrams(normalized)},idx=indexed.length;indexed.push(record);
-  for(const gram of record.grams){let set=postings.get(gram);if(!set)postings.set(gram,set=new Set());set.add(idx);}
-  seen.add(normalized);
- };
- const skip=(reason,text,matched="")=>{
-  result.duplicates++;result[reason]++;
-  if(result.skippedSamples.length<60)result.skippedSamples.push({reason,text:String(text).slice(0,420),matched:String(matched).slice(0,260)});
- };
+ const result={shayari:0,jokes:0,comments:0,duplicates:0,exactDuplicates:0,similarText:0,repeatedLines:0,sameMeaning:0,samePunchline:0,unclassified:0,failed:0,skippedSamples:[],unclassifiedSamples:[]};
+ // Only index entries accepted from THIS import batch. Never compare with the saved database.
+ const seen=new Map(),batchLines=new Map(),punchlines=new Map();
+ const skip=(reason,text,matched="")=>{result.duplicates++;result[reason]++;if(result.skippedSamples.length<100)result.skippedSamples.push({reason,text:String(text).slice(0,420),matched:String(matched).slice(0,260)});};
  const linesOf=value=>String(value||"").split(/\n+/u).map(x=>normalizeImportedText(x)).filter(x=>x.length>=12);
- for(const x of [...d.shayari,...d.jokes,...comments,...(autoReplyCfg.commentLists||[]).flatMap(list=>list.comments||[])])addIndex(typeof x==="string"?x:x?.text||x?.content||"");
+ const punchlineOf=value=>{
+  const clean=String(value||"").replace(/\s+/gu," ").trim();
+  const parts=clean.split(/[.!?।॥]+/u).map(x=>x.trim()).filter(Boolean);
+  return normalizeImportedText(parts.length?parts[parts.length-1]:clean);
+ };
  for(const raw of entries){
   const item=String(raw||"").trim();if(!item){result.failed++;continue;}
-  const normalized=normalizeImportedText(item);
-  if(!normalized){result.unclassified++;continue;}
-  if(seen.has(normalized)){skip("exactDuplicates",item);continue;}
-  const itemLines=linesOf(item);let repeatedLineMatch="";
-  if(itemLines.length){
-   for(const old of indexed){
-    const oldLines=linesOf(old.text);const match=itemLines.find(line=>oldLines.includes(line));
-    if(match){repeatedLineMatch=match;break;}
-   }
-  }
-  if(repeatedLineMatch){skip("repeatedLines",item,repeatedLineMatch);continue;}
-  let similarMatch="";
-  if(normalized.length>=24){
-   const candidate={normalized,grams:importedTextGrams(normalized)},possible=new Set();
-   for(const gram of candidate.grams){const hits=postings.get(gram);if(hits)for(const idx of hits)possible.add(idx);}
-   for(const idx of possible){if(importedTextSimilarityFromGrams(candidate,indexed[idx])>=0.91){similarMatch=indexed[idx].text;break;}}
-  }
-  if(similarMatch){skip("similarText",item,similarMatch);continue;}
+  const normalized=normalizeImportedText(item);if(!normalized){result.unclassified++;continue;}
+  if(seen.has(normalized)){skip("exactDuplicates",item,seen.get(normalized));continue;}
   const type=classifyImportedText(item);
+  const itemLines=linesOf(item);let repeatedLineMatch="";
+  for(const line of itemLines){if(batchLines.has(line)){repeatedLineMatch=batchLines.get(line);break;}}
+  if(repeatedLineMatch){skip("repeatedLines",item,repeatedLineMatch);continue;}
+  if(type==="jokes"){
+   const punch=punchlineOf(item);
+   if(punch.length>=12&&punchlines.has(punch)){skip("samePunchline",item,punchlines.get(punch));continue;}
+  }
   if(type==="unclassified"){result.unclassified++;if(result.unclassifiedSamples.length<30)result.unclassifiedSamples.push(item.slice(0,420));continue;}
-  if(type==="shayari"||type==="jokes")d.shayari.push(item);
+  if(type==="shayari")d.shayari.push(item);
+  else if(type==="jokes")d.jokes.push(item);
   else if(type==="comments"){
    if(item.length>180){result.unclassified++;if(result.unclassifiedSamples.length<30)result.unclassifiedSamples.push(item.slice(0,420));continue;}
    if(comments.length>=1000){result.failed++;continue;}
    comments.push(item);d.settings.autoReply.comments=comments;importedComments.push(item);
   }
-  result[type]++;addIndex(item);
+  result[type]++;seen.set(normalized,item);
+  for(const line of itemLines)if(!batchLines.has(line))batchLines.set(line,item);
+  if(type==="jokes"){const punch=punchlineOf(item);if(punch.length>=12&&!punchlines.has(punch))punchlines.set(punch,item);}
  }
  if(importedComments.length)appendCommentLibraryLists(autoReplyCfg,importedComments,false);
  writeData(uid,d);return result;
