@@ -404,28 +404,33 @@ function unwrapWhatsAppMessage(message){
 }
 function splitImportedText(text){
  const source=String(text||"").replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
- const lines=source.split("\n");
- const entries=[];let current=[];let numbered=false;
- const numberOnly=/^\s*(?:#\s*)?\d{1,5}\s*[.)、:：—–-]?\s*$/u;
- const numberInline=/^\s*(?:#\s*)?\d{1,5}\s*[.)、:：—–-]\s+(.+)$/u;
- const heading=/^\s*(?:shayari|शायरी|joke|jokes|जोक्स?)\s*(?:no\.?|number|नंबर|क्रमांक|#)?\s*[:#-]?\s*\d{1,5}\s*$/iu;
+ const lines=source.split("\n"),entries=[];
+ let current=[],numbered=false,expected=1;
+ const asciiDigits=value=>String(value).replace(/[０-９]/gu,ch=>String(ch.charCodeAt(0)-0xFF10));
  const push=()=>{const value=current.join("\n").replace(/\n{3,}/g,"\n\n").trim();if(value)entries.push(value);current=[];};
+ const heading=/^\s*(?:shayari|शायरी|joke|jokes|जोक्स?)\s*(?:no\.?|number|नंबर|क्रमांक|#)?\s*[:#-]?\s*\d{1,5}\s*$/iu;
  for(const raw of lines){
   const line=raw.trim();
   if(!line){if(current.length&&current[current.length-1]!=="")current.push("");continue;}
   if(heading.test(line))continue;
-  if(numberOnly.test(line)){
-   if(current.some(x=>x.trim()))push();
-   numbered=true;continue;
+  const normalized=asciiDigits(line);
+  // Standalone numbering: 1 / 1. / (1) / 1️⃣
+  const only=normalized.match(/^\s*(?:\((\d{1,5})\)|(\d{1,5})\s*[.)、:：—–-]?|([0-9]{1,5})[\uFE0F]?\u20E3)\s*$/u);
+  if(only){
+   const n=Number(only[1]||only[2]||only[3]);
+   if(n>=1&&n<=5000&&(n===expected||!numbered&&n===1)){
+    if(current.some(x=>x.trim()))push();
+    numbered=true;expected=n+1;continue;
+   }
   }
-  const inline=line.match(numberInline);
+  // Inline numbering: 1. text, 1)text, 1️⃣ text, or sequential "1 text".
+  const inline=normalized.match(/^\s*(?:\((\d{1,5})\)\s*|([0-9]{1,5})\s*(?:[.)、:：—–-]\s*|[\uFE0F]?\u20E3\s*|\s+))(.+)$/u);
   if(inline){
-   if(current.some(x=>x.trim()))push();
-   numbered=true;current.push(inline[1].trim());continue;
-  }
-  if(/^\s*[•●▪]\s*/u.test(line)&&!numbered){
-   if(current.some(x=>x.trim()))push();
-   current.push(line.replace(/^\s*[•●▪]\s*/u,"").trim());continue;
+   const n=Number(inline[1]||inline[2]),body=String(inline[3]||"").trim();
+   if(body&&n>=1&&n<=5000&&(n===expected||!numbered&&n===1)){
+    if(current.some(x=>x.trim()))push();
+    numbered=true;expected=n+1;current.push(body);continue;
+   }
   }
   current.push(line);
  }
@@ -434,7 +439,8 @@ function splitImportedText(text){
  if(!numbered){
   result=source.split(/\n\s*(?:[-_=]{3,}|[•·]{3,})\s*\n|\n{2,}/u).map(x=>x.trim()).filter(Boolean);
  }
- const seen=new Set(),unique=[];
+ // Do not discard entries just because they share lines or wording; only exact whole-entry repeats are removed later.
+ const unique=[],seen=new Set();
  for(const item of result){const key=item.normalize("NFKC").replace(/\s+/gu," ").trim();if(!seen.has(key)){seen.add(key);unique.push(item);}}
  return unique.slice(0,5000);
 }
