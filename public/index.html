@@ -2440,8 +2440,8 @@ async function saveImportedEntries(d,source,target){
 }
 function renderDirectImportResult(d,source){
  const added=Number(d.shayari||0)+Number(d.jokes||0),samples=Array.isArray(d.skippedSamples)?d.skippedSamples:[],unknown=Array.isArray(d.unclassifiedSamples)?d.unclassifiedSamples:[];
- const reasonLabel={exactDuplicates:"बिल्कुल वही कंटेंट",repeatedLines:"पहले से मौजूद लाइन",similarText:"बहुत मिलता-जुलता टेक्स्ट"};
- const counts=[["बिल्कुल वही कंटेंट",Number(d.exactDuplicates||0)],["दोहराई गई लाइनें",Number(d.repeatedLines||0)],["मिलता-जुलता टेक्स्ट",Number(d.similarText||0)],["Unclassified",Number(d.unclassified||0)],["Failed",Number(d.failed||0)]];
+ const reasonLabel={exactDuplicates:"इसी Import में बिल्कुल वही कंटेंट",repeatedLines:"इसी Import में दोहराई गई लाइन",samePunchline:"इसी Import में एक जैसी Joke Punchline"};
+ const counts=[["बिल्कुल वही कंटेंट (इसी Import में)",Number(d.exactDuplicates||0)],["दोहराई गई लाइनें (इसी Import में)",Number(d.repeatedLines||0)],["एक जैसी Joke Punchline",Number(d.samePunchline||0)],["Unclassified",Number(d.unclassified||0)],["Failed",Number(d.failed||0)]];
  const skippedHtml=samples.length?'<h4>SKIPPED CONTENT · SAMPLE</h4>'+samples.map((x,i)=>'<div class="item"><b>'+(i+1)+'. '+esc(reasonLabel[x.reason]||x.reason||"Skipped")+'</b><div style="white-space:pre-wrap;margin-top:5px">'+esc(x.text||"")+'</div>'+(x.matched?'<p class="small muted">पहले से सेव कंटेंट से मिलान: '+esc(x.matched)+'</p>':'')+'</div>').join(""):'<p class="small muted">कोई duplicate content skip नहीं हुआ।</p>';
  const unknownHtml=unknown.length?'<h4>UNCLASSIFIED CONTENT · SAMPLE</h4>'+unknown.map((x,i)=>'<div class="item">'+(i+1)+'. '+esc(x)+'</div>').join(""):"";
  const box=$("importModalResults");
