@@ -1687,11 +1687,31 @@ app.post("/api/content/import-file",async(req,res)=>{
  res.json({ok:true,...result});
 });
 app.post("/api/content/bulk",(req,res)=>{
- const type="shayari";
  const entries=Array.isArray(req.body?.entries)?req.body.entries:[];if(!entries.length||entries.length>1000)return res.status(400).json({ok:false,error:"Import 1–1000 entries at a time."});
- const d=readData(req.controlUserId),existing=new Set(d[type].map(x=>x.text.trim()));let added=0,duplicates=0;const addedEntries=[];
- for(const raw of entries){const text=String(raw||"");if(!text.trim())continue;if(existing.has(text.trim())){duplicates++;continue;}d[type].push({id:id(),text,createdAt:new Date().toISOString()});existing.add(text.trim());added++;addedEntries.push({text});}
- writeData(req.controlUserId,d);res.json({ok:true,added,duplicates,addedEntries});
+ const d=readData(req.controlUserId);d.shayari=Array.isArray(d.shayari)?d.shayari:[];d.jokes=Array.isArray(d.jokes)?d.jokes:[];
+ const existing=[...d.shayari,...d.jokes].map(x=>typeof x==="string"?x:x?.text||x?.content||"").filter(Boolean);
+ const normalize=value=>String(value||"").normalize("NFKC").toLocaleLowerCase("hi-IN").replace(/[\u200B-\u200D\uFEFF]/g,"").replace(/[।॥.,!?;:'"“”‘’()\[\]{}*_~#@+\-=\\/|<>]/g," ").replace(/\s+/g," ").trim();
+ const words=value=>new Set(normalize(value).split(" ").filter(x=>x.length>1));
+ const grams=value=>{const compact=normalize(value).replace(/\s/g,"");const set=new Set();for(let i=0;i<compact.length-2;i++)set.add(compact.slice(i,i+3));return set;};
+ const isSimilar=(a,b)=>{
+  const na=normalize(a),nb=normalize(b);if(!na||!nb)return false;if(na===nb)return true;
+  const wa=words(a),wb=words(b);if(!wa.size||!wb.size)return false;
+  let common=0;for(const w of wa)if(wb.has(w))common++;
+  const wordOverlap=common/Math.max(1,Math.min(wa.size,wb.size));
+  const ga=grams(a),gb=grams(b);let shared=0;for(const g of ga)if(gb.has(g))shared++;
+  const charOverlap=shared/Math.max(1,Math.min(ga.size,gb.size));
+  const linesA=String(a).split(/\n+/).map(normalize).filter(x=>x.length>=10),linesB=String(b).split(/\n+/).map(normalize).filter(x=>x.length>=10);
+  const lineMatch=linesA.some(x=>linesB.includes(x));
+  return lineMatch||wordOverlap>=0.82||charOverlap>=0.86;
+ };
+ const accepted=[...existing];let added=0,duplicates=0,failed=0;const addedEntries=[];
+ for(const raw of entries){
+  const text=String(raw||"").trim();if(!text){failed++;continue;}
+  if(accepted.some(old=>isSimilar(text,old))){duplicates++;continue;}
+  const item={id:id(),text,createdAt:new Date().toISOString()};d.shayari.push(item);accepted.push(text);added++;addedEntries.push({text,type:"shayari"});
+ }
+ writeData(req.controlUserId,d);
+ res.json({ok:true,added,duplicates,failed,total:entries.length,addedEntries,shayariCount:d.shayari.length,jokesCount:d.jokes.length});
 });
 app.put("/api/content/:type/:itemId",(req,res)=>{
  const type=req.params.type;if(!["shayari","jokes"].includes(type))return res.status(400).json({ok:false,error:"Unknown content type."});
