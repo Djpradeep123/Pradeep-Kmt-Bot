@@ -409,20 +409,40 @@ function unwrapWhatsAppMessage(message){
  return current;
 }
 function splitImportedText(text){
- const normalized=String(text||"").replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
- const chunks=normalized.split(/\n\s*(?:[-_=]{3,}|[•·]{3,})\s*\n|\n{2,}/).map(x=>x.trim()).filter(Boolean);
- const entries=[];
- for(const chunk of chunks){
-  const lines=chunk.split("\n").map(x=>x.trim()).filter(Boolean);
-  const cleaned=lines.filter(line=>!/^\s*(?:\d{1,6}|#?\d{1,6})\s*[_—-]*\s*$/.test(line))
-   .map(line=>line.replace(/^\s*(?:\d{1,4}[.)、:-]\s*|[•●▪]\s*)/,"").trim()).filter(Boolean).join("\n").trim();
-  if(!cleaned)continue;
-  if(cleaned.length>1800){
-   const paragraphs=cleaned.split(/\n+/).map(x=>x.trim()).filter(x=>x.length>=8);
-   for(let i=0;i<paragraphs.length;i+=2)entries.push(paragraphs.slice(i,i+2).join("\n"));
-  }else entries.push(cleaned);
+ const source=String(text||"").replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
+ const lines=source.split("\n");
+ const entries=[];let current=[];let numbered=false;
+ const numberOnly=/^\s*(?:#\s*)?\d{1,5}\s*[.)、:：—–-]?\s*$/u;
+ const numberInline=/^\s*(?:#\s*)?\d{1,5}\s*[.)、:：—–-]\s+(.+)$/u;
+ const heading=/^\s*(?:shayari|शायरी|joke|jokes|जोक्स?)\s*(?:no\.?|number|नंबर|क्रमांक|#)?\s*[:#-]?\s*\d{1,5}\s*$/iu;
+ const push=()=>{const value=current.join("\n").replace(/\n{3,}/g,"\n\n").trim();if(value)entries.push(value);current=[];};
+ for(const raw of lines){
+  const line=raw.trim();
+  if(!line){if(current.length&&current[current.length-1]!=="")current.push("");continue;}
+  if(heading.test(line))continue;
+  if(numberOnly.test(line)){
+   if(current.some(x=>x.trim()))push();
+   numbered=true;continue;
+  }
+  const inline=line.match(numberInline);
+  if(inline){
+   if(current.some(x=>x.trim()))push();
+   numbered=true;current.push(inline[1].trim());continue;
+  }
+  if(/^\s*[•●▪]\s*/u.test(line)&&!numbered){
+   if(current.some(x=>x.trim()))push();
+   current.push(line.replace(/^\s*[•●▪]\s*/u,"").trim());continue;
+  }
+  current.push(line);
  }
- return entries.slice(0,5000);
+ push();
+ let result=entries.filter(x=>x.length>=2);
+ if(!numbered){
+  result=source.split(/\n\s*(?:[-_=]{3,}|[•·]{3,})\s*\n|\n{2,}/u).map(x=>x.trim()).filter(Boolean);
+ }
+ const seen=new Set(),unique=[];
+ for(const item of result){const key=item.normalize("NFKC").replace(/\s+/gu," ").trim();if(!seen.has(key)){seen.add(key);unique.push(item);}}
+ return unique.slice(0,5000);
 }
 function classifyImportedText(value){
  const t=String(value||"").trim();
