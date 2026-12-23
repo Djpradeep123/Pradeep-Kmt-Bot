@@ -3411,17 +3411,18 @@ function updateLivePosterRunState(run){
  const stop=document.querySelector(".live-content-control-buttons button[onclick=\"stopLivePosterSend()\"]");
  if(start)start.disabled=!!run.running;if(stop)stop.disabled=!run.running;
  const topState=$("livePosterTopState");
- const label=run.running?"RUNNING":run.status==="error"?"ERROR":"STOPPED";
+ const stopping=!!run.stopRequested||run.status==="stopping";
+ const label=stopping?"STOPPING":run.running?"RUNNING":run.status==="error"?"ERROR":"STOPPED";
  const lastRun=(!run.running&&run.status==="completed")?" · LAST RUN COMPLETED":"";
  if(topState){
-  topState.textContent=run.running?"● RUNNING":run.status==="error"?"● ERROR":"● STOPPED";
-  topState.classList.toggle("is-running",!!run.running);
+  topState.textContent=stopping?"● STOPPING…":run.running?"● RUNNING":run.status==="error"?"● ERROR":"● STOPPED";
+  topState.classList.toggle("is-running",!!run.running&&!stopping);
   topState.classList.toggle("is-stopped",!run.running);
   topState.setAttribute("aria-live","polite");
-  topState.setAttribute("aria-label",run.running?"Live Content Manager is running":run.status==="error"?"Live Content Manager error":"Live Content Manager is stopped");
+  topState.setAttribute("aria-label",stopping?"Live Content Manager is stopping":run.running?"Live Content Manager is running":run.status==="error"?"Live Content Manager error":"Live Content Manager is stopped");
  }
  if(start){start.textContent=run.running?"STARTED ✓":"START";start.setAttribute("aria-label",run.running?"Live Content Manager is running":"Start Live Content Manager");}
- if(stop){stop.textContent=run.running?"STOP":"STOPPED";stop.setAttribute("aria-label",run.running?"Stop Live Content Manager":"Live Content Manager is stopped");}
+ if(stop){stop.textContent=stopping?"STOPPING…":run.running?"STOP":"STOPPED";stop.disabled=stopping||!run.running;stop.setAttribute("aria-label",stopping?"Live Content Manager is stopping":run.running?"Stop Live Content Manager":"Live Content Manager is stopped");}
  const status=$("livePosterStatus");
  if(status)status.textContent=label+lastRun+" · सफल: "+(run.sent||0)+" · असफल: "+(run.failed||0)+" · कुल: "+(run.total||0)+(run.message?" · "+run.message:"");
 }
@@ -3441,7 +3442,7 @@ async function stopLivePosterSend(){
  try{
   const d=await api("/live-content-manager/stop",{method:"POST"});
   updateLivePosterRunState(d.runState);
-  $("livePosterStatus").textContent="STOP REQUESTED · चल रही group delivery पूरी होने के बाद रुकेगी।";
+  $("livePosterStatus").textContent="STOPPING… · मौजूदा delivery के बाद कोई अगली post शुरू नहीं होगी।";
   pollLivePosterRunState();
  }catch(e){
   if(dashboardStart)dashboardStart.disabled=false;if(dashboardStop)dashboardStop.disabled=!livePosterRunning;
