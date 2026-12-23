@@ -2604,6 +2604,213 @@ html body #appView .feature-launch-card .feature-launch-copy small{color:#587362
  html body #appView #agencyFeatureHub .agency-feature-card:after{flex-basis:20px!important;width:20px!important;height:20px!important;font-size:12px!important}
 }
 </style>
+<style id="single-premium-mint-design-system">
+/* SINGLE DESIGN SYSTEM — apply the same premium mint palette to every dashboard surface */
+:root{
+ --ad-bg:#f4f8f5!important;--ad-surface:#edf6ef!important;--ad-surface-2:#e4f1e7!important;
+ --ad-line:#cfe1d4!important;--ad-green:#176b4b!important;--ad-ink:#194b34!important;
+ --ad-muted:#587362!important;--ad-shadow:0 8px 22px rgba(25,65,46,.065)!important;
+}
+html body #appView{
+ color:#194b34!important;background:#f4f8f5!important;
+}
+html body #appView .wrap,
+html body #appView main{color:#194b34!important}
+html body #appView .card,
+html body #appView section.card,
+html body #appView .feature-body>.card,
+html body #appView .feature-body section.card,
+html body #appView .import-dialog>.card,
+html body #appView .import-dialog section.card,
+html body #appView #automation .card,
+html body #appView #photos .card,
+html body #appView #content .card,
+html body #appView #settings .card,
+html body #appView #aiPhotoContentCard,
+html body #appView .dashboard-count-card,
+html body #appView .live-content-control-card,
+html body #appView #accountStatusCard,
+html body #appView #waAccountToolsCard{
+ background:linear-gradient(145deg,#f7fbf8 0%,#eaf4ed 100%)!important;
+ background-color:#edf6ef!important;background-image:linear-gradient(145deg,#f7fbf8 0%,#eaf4ed 100%)!important;
+ color:#194b34!important;border:1px solid #cfe1d4!important;border-radius:18px!important;
+ box-shadow:0 8px 22px rgba(25,65,46,.065)!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html body #appView .card .card,
+html body #appView .feature-body .card .card,
+html body #appView .import-dialog .card .card{
+ background:linear-gradient(145deg,#fff 0%,#f0f7f2 100%)!important;
+ background-color:#f3f8f4!important;border:1px solid #d7e7db!important;
+ box-shadow:0 4px 12px rgba(25,65,46,.04)!important;
+}
+html body #appView h1,html body #appView h2,html body #appView h3,
+html body #appView h4,html body #appView strong,html body #appView b,
+html body #appView label{color:#194b34!important;text-shadow:none!important}
+html body #appView p,html body #appView .muted,html body #appView small{color:#587362!important;text-shadow:none!important}
+html body #appView .eyebrow{color:#287354!important}
+html body #appView .agency-feature-card,
+html body #appView .feature-launch-card,
+html body #appView .tool-photo-card,
+html body #appView .tool-group-card,
+html body #appView .tool-mini-action,
+html body #appView .stat,
+html body #appView .overview-action-tile{
+ background:linear-gradient(145deg,#f7fbf8,#eaf4ed)!important;
+ background-color:#edf6ef!important;color:#194b34!important;
+ border:1px solid #cfe1d4!important;border-radius:15px!important;
+ box-shadow:0 6px 16px rgba(25,65,46,.05)!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html body #appView .agency-feature-card strong,
+html body #appView .feature-launch-card strong,
+html body #appView .tool-photo-copy strong,
+html body #appView .tool-mini-action small,
+html body #appView .stat strong{color:#194b34!important}
+html body #appView .agency-feature-icon,
+html body #appView .feature-launch-icon,
+html body #appView .quick-tile-icon,
+html body #appView .tool-photo-icon{
+ background:#dceee2!important;color:#176b4b!important;border:1px solid #c9e1d0!important;
+}
+html body #appView .agency-feature-card:after,
+html body #appView .feature-launch-arrow{
+ background:#dceee2!important;color:#176b4b!important;
+}
+/* All interactive controls share the same shape, type scale and green action color */
+html body #appView button,
+html body #appView .btn,
+html body #appView [role=button]{
+ font-family:inherit!important;text-shadow:none!important;
+ transition:background .2s ease,border-color .2s ease,box-shadow .2s ease,transform .2s ease!important;
+}
+html body #appView .btn:not(.primary):not(.danger):not(.agency-nav-link),
+html body #appView button:not(.primary):not(.danger):not(.agency-nav-link):not(.agency-feature-card):not(.stat):not(.tool-mini-action){
+ background:linear-gradient(145deg,#f7fbf8,#e6f2e9)!important;
+ color:#24583e!important;border:1px solid #cfe1d4!important;
+ border-radius:12px!important;box-shadow:0 4px 12px rgba(25,65,46,.045)!important;
+}
+html body #appView .btn.primary,
+html body #appView button.primary{
+ background:linear-gradient(135deg,#176b4b,#27845e)!important;color:#fff!important;
+ border:1px solid #176b4b!important;border-radius:12px!important;
+ box-shadow:0 6px 14px rgba(23,107,75,.16)!important;
+}
+html body #appView .btn.danger,
+html body #appView button.danger{
+ background:linear-gradient(145deg,#fff3f0,#fbe8e4)!important;color:#9d463d!important;
+ border:1px solid #e9cec8!important;border-radius:12px!important;
+}
+html body #appView button:hover,html body #appView .btn:hover{
+ box-shadow:0 9px 18px rgba(25,65,46,.10)!important;
+}
+html body #appView button:active,html body #appView .btn:active{transform:scale(.985)!important}
+html body #appView input:not([type=checkbox]):not([type=radio]),
+html body #appView textarea,html body #appView select{
+ background:#fff!important;background-color:#fff!important;color:#194b34!important;
+ border:1px solid #cbded1!important;border-radius:11px!important;
+ box-shadow:inset 0 1px 2px rgba(25,65,46,.025)!important;
+}
+html body #appView input::placeholder,html body #appView textarea::placeholder{color:#84958a!important;opacity:1!important}
+html body #appView input[type=checkbox],html body #appView input[type=radio]{accent-color:#176b4b!important}
+/* Navigation and header stay visually consistent with the card system */
+html body #appView .agency-dashboard-nav{
+ background:rgba(247,251,248,.97)!important;border-bottom:1px solid #d8e7dc!important;
+ box-shadow:0 6px 18px rgba(25,65,46,.055)!important;
+}
+html body #appView .agency-nav-link{
+ background:linear-gradient(145deg,#f7fbf8,#eaf4ed)!important;color:#24583e!important;
+ border:1px solid #cfe1d4!important;border-radius:13px!important;
+}
+html body #appView .agency-nav-link.active{background:#dceee2!important;color:#176b4b!important;border-color:#bcd8c5!important}
+/* Every popup, including feature, import, mood, live content, pairing and settings */
+html body #appView .feature-modal,
+html body #appView .import-modal,
+html body #appView #waPanel{
+ background:rgba(20,43,30,.55)!important;backdrop-filter:blur(14px)!important;
+ -webkit-backdrop-filter:blur(14px)!important;
+}
+html body #appView .feature-dialog,
+html body #appView .import-dialog,
+html body #appView #waPanel{
+ background:linear-gradient(145deg,#f7fbf8,#eaf4ed)!important;
+ background-color:#edf6ef!important;color:#194b34!important;
+ border:1px solid #c6ddcd!important;border-radius:22px!important;
+ box-shadow:0 26px 80px rgba(13,48,29,.24)!important;
+}
+html body #appView .feature-head,
+html body #appView .import-modal-head,
+html body #appView .wa-head{
+ background:linear-gradient(100deg,#e3f1e7,#f4f9f5)!important;
+ background-color:#eaf4ec!important;color:#194b34!important;
+ border:1px solid #d0e3d5!important;border-radius:14px!important;
+ box-shadow:0 5px 16px rgba(25,65,46,.05)!important;
+}
+html body #appView .feature-head h2,
+html body #appView .import-modal-head h2,
+html body #appView .wa-head h2{color:#194b34!important}
+html body #appView .feature-body .card,
+html body #appView .import-dialog .card,
+html body #appView #waPanel .card{
+ background:linear-gradient(145deg,#edf6ef,#e4f1e7)!important;
+ background-color:#eaf4ec!important;color:#194b34!important;
+ border:1px solid #cfe1d4!important;border-radius:15px!important;
+ box-shadow:0 5px 14px rgba(25,65,46,.045)!important;
+}
+html body #appView .feature-body .card .card,
+html body #appView .import-dialog .card .card{
+ background:linear-gradient(145deg,#fff,#f0f7f2)!important;
+}
+html body #appView .feature-dialog *,html body #appView .import-dialog *,
+html body #appView #waPanel *{text-shadow:none!important}
+html body #appView .feature-dialog h1,html body #appView .feature-dialog h2,
+html body #appView .feature-dialog h3,html body #appView .feature-dialog h4,
+html body #appView .import-dialog h1,html body #appView .import-dialog h2,
+html body #appView .import-dialog h3,html body #appView .import-dialog h4,
+html body #appView #waPanel h1,html body #appView #waPanel h2,
+html body #appView #waPanel h3{color:#194b34!important}
+html body #appView .feature-dialog p,html body #appView .feature-dialog label,
+html body #appView .import-dialog p,html body #appView .import-dialog label,
+html body #appView #waPanel p,html body #appView #waPanel label{color:#587362!important}
+html body #appView .feature-dialog .tag,
+html body #appView .import-dialog .tag,
+html body #appView #waPanel .tag{
+ background:#dceee2!important;color:#176b4b!important;border:1px solid #c4dfcc!important;
+}
+/* Remove old blue/dark surfaces inside feature workspaces and popups */
+html body #appView #settings [style*="background:#"],
+html body #appView #settings [style*="background: #"],
+html body #appView #settings [style*="background:linear-gradient"],
+html body #appView .feature-dialog [style*="background:#"],
+html body #appView .feature-dialog [style*="background: #"],
+html body #appView .feature-dialog [style*="background:linear-gradient"],
+html body #appView .import-dialog [style*="background:#"],
+html body #appView .import-dialog [style*="background: #"],
+html body #appView .import-dialog [style*="background:linear-gradient"]{
+ background:linear-gradient(145deg,#edf6ef,#e4f1e7)!important;
+ background-color:#eaf4ec!important;color:#194b34!important;
+ border-color:#cfe1d4!important;box-shadow:0 5px 14px rgba(25,65,46,.045)!important;
+}
+/* Smooth, restrained premium motion; respects reduced-motion settings */
+@keyframes mint-card-enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+html body #appView #agencyFeatureHub .agency-feature-card,
+html body #appView .feature-launch-card,
+html body #appView .tool-photo-card{animation:mint-card-enter .38s ease both!important}
+html body #appView .feature-dialog,
+html body #appView .import-dialog,
+html body #appView #waPanel{animation:mint-card-enter .22s ease both!important}
+@media(prefers-reduced-motion:reduce){
+ html body #appView *,html body #appView *:before,html body #appView *:after{
+ animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;
+ }
+}
+@media(max-width:600px){
+ html body #appView .feature-dialog,html body #appView .import-dialog{
+ max-height:92dvh!important;overflow-y:auto!important;border-radius:19px!important;
+ }
+ html body #appView .feature-head,html body #appView .import-modal-head{top:0!important}
+}
+</style>
 </head><body class="login-locked">
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="password" type="password" minlength="3" maxlength="128" autocomplete="current-password" placeholder="Login Code / Password" aria-label="Login Code or Password" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
