@@ -4026,4 +4026,80 @@ html body #appView .wa-account-cards>#accountStatusCard,
 html body #appView .wa-account-cards>#waAccountToolsCard{animation:mint-card-enter .32s ease both!important}
 @media(prefers-reduced-motion:reduce){html body #appView .wa-account-cards *{animation:none!important;transition:none!important}}
 </style>
+<style id="compact-premium-popup-layout">
+/* Compact every popup on mobile and desktop without changing controls or behavior */
+html body #appView .feature-dialog,
+html body #appView .import-dialog{
+ width:min(620px,100%)!important;max-height:86dvh!important;
+ padding:12px!important;border-radius:20px!important;overflow-y:auto!important;
+}
+html body #appView .feature-head,
+html body #appView .import-modal-head{
+ position:sticky!important;top:-12px!important;z-index:8!important;
+ padding:7px 0 9px!important;margin:0 0 9px!important;min-height:0!important;
+}
+html body #appView .feature-head h2,
+html body #appView .import-modal-head h2{font-size:15px!important;line-height:1.2!important;margin:0!important}
+html body #appView .feature-body{padding:0!important;gap:8px!important}
+html body #appView .feature-body>.card,
+html body #appView .feature-dialog>.card,
+html body #appView .import-dialog>.card{
+ padding:10px!important;margin:7px 0!important;border-radius:14px!important;
+}
+html body #appView .feature-body h3,
+html body #appView .feature-dialog h3,
+html body #appView .import-dialog h3{font-size:12px!important;line-height:1.25!important;margin:3px 0 7px!important}
+html body #appView .feature-body p,
+html body #appView .feature-dialog p,
+html body #appView .import-dialog p{font-size:11px!important;line-height:1.35!important;margin:5px 0!important}
+html body #appView .feature-body label,
+html body #appView .feature-dialog label,
+html body #appView .import-dialog label{font-size:11px!important;line-height:1.3!important}
+html body #appView .feature-body .row{gap:7px!important;margin:5px 0!important}
+html body #appView .feature-body input:not([type=checkbox]):not([type=radio]),
+html body #appView .feature-body select,
+html body #appView .feature-body textarea{padding:8px 10px!important;font-size:12px!important}
+html body #appView .feature-body textarea{min-height:58px!important}
+html body #appView .feature-body .btn,
+html body #appView .feature-dialog>.btn,
+html body #appView .import-dialog .btn{min-height:34px!important;padding:7px 10px!important;font-size:11px!important;border-radius:10px!important}
+html body #appView .feature-body .checks{max-height:145px!important;padding:6px!important;gap:5px!important}
+html body #appView .feature-body .checks label{padding:6px 8px!important;font-size:10px!important}
+html body #appView .posting-group-tools{gap:6px!important;margin:5px 0!important}
+html body #appView .posting-group-tools .btn{min-height:30px!important;padding:5px 8px!important;font-size:10px!important}
+/* Automation popup: remove repeated explanatory copy; keep settings, labels and live status */
+html body #appView #automation>.muted.small,
+html body #appView #automation .posting-groups-card>p.small.muted,
+html body #appView #automation .reply-groups-card>p.small.muted:not(#replyCooldownStatus),
+html body #appView #automation #replyCooldownStatus:not(:empty)+p,
+html body #appView #automation .reply-groups-card .card>p.muted.small:not(#replyCooldownStatus),
+html body #appView #automation #commentImportStats+ p.muted.small,
+html body #appView #automation #commentsInput+p.muted.small{
+ display:none!important;
+}
+html body #appView #automation .posting-groups-card,
+html body #appView #automation .reply-groups-card{padding:10px!important;margin:7px 0!important}
+html body #appView #automation .reply-groups-card>label{display:inline-flex!important;align-items:center!important;gap:6px!important;margin:3px 12px 5px 0!important}
+html body #appView #automation .reply-groups-card>.card{padding:9px!important;margin:7px 0!important}
+html body #appView #automation .reply-groups-card>.card h3{margin:0 0 5px!important}
+html body #appView #automation #replyCooldownSeconds{margin:5px 0!important}
+html body #appView #automation #commentsInput{min-height:54px!important}
+html body #appView #automation #commentLists{max-height:180px!important;overflow:auto!important}
+@media(max-width:480px){
+ html body #appView .feature-modal,
+ html body #appView .import-modal{padding:7px!important;align-items:center!important}
+ html body #appView .feature-dialog,
+ html body #appView .import-dialog{width:100%!important;max-height:82dvh!important;padding:10px!important;border-radius:17px!important}
+ html body #appView .feature-head,
+ html body #appView .import-modal-head{top:-10px!important;padding:6px 0 8px!important}
+ html body #appView .feature-body>.card,
+ html body #appView .feature-dialog>.card,
+ html body #appView .import-dialog>.card{padding:8px!important;margin:5px 0!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes compact-popup-in{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+ html body #appView .feature-dialog,
+ html body #appView .import-dialog{animation:compact-popup-in .2s ease-out both!important}
+}
+</style>
 </body></html>
