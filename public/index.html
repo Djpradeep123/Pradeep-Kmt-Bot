@@ -2322,6 +2322,59 @@ html,body{background:#f5f8f6!important;color:var(--agency-ink)!important;font-fa
  .overview-action-grid{gap:8px!important}.overview-action-tile{min-height:115px!important;padding:11px!important}
 }
 </style>
+<style id="agency-final-cascade-fix">
+/* Final cascade reset: neutralize legacy purple/glass rules that use higher-specificity selectors */
+html body #appView #overview .dashboard-hero-card,
+html body #appView #overview .dashboard-count-card,
+html body #appView #overview #accountStatusCard{
+ background:#fff!important;background-image:none!important;color:#172b24!important;
+ border:1px solid #e2ebe5!important;box-shadow:0 12px 32px rgba(25,65,46,.07)!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;
+}
+html body #appView #overview .dashboard-hero-card{position:relative!important;min-height:250px!important;padding:clamp(26px,5vw,54px)!important;background:linear-gradient(115deg,#fff 0%,#f1f7f3 62%,#e5f1e9 100%)!important;overflow:hidden!important}
+html body #appView #overview .dashboard-hero-card .eyebrow{color:#176b4b!important}
+html body #appView #overview .dashboard-hero-card h1,
+html body #appView #overview .dashboard-hero-card h1 span{color:#17362a!important;text-shadow:none!important}
+html body #appView #overview .dashboard-hero-card h1{font-size:clamp(34px,5vw,58px)!important;line-height:1.05!important;letter-spacing:-1.8px!important}
+html body #appView #overview .dashboard-hero-card h1 span{color:#26845e!important;font-size:.7em!important}
+html body #appView #overview .dashboard-hero-card p{color:#667a70!important;font-size:15px!important;line-height:1.8!important}
+html body #appView #overview .dashboard-count-card{padding:22px!important}
+html body #appView #overview .dashboard-count-card>.eyebrow{color:#75877d!important}
+html body #appView #overview .dashboard-count-card .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}
+html body #appView #overview .dashboard-count-card .stat,
+html body #appView #overview .dashboard-count-card .overview-action-tile{background:#f8fbf9!important;background-image:none!important;color:#172b24!important;border:1px solid #e2ebe5!important;box-shadow:none!important;opacity:1!important}
+html body #appView #overview .dashboard-count-card .stat small{color:#687b72!important}
+html body #appView #overview .dashboard-count-card .stat strong{color:#176b4b!important}
+html body #appView #overview .dashboard-count-card .stat span{color:#26845e!important}
+html body #appView #overview .live-content-control-card,
+html body #appView #overview .wa-account-cards>.card{background:#fff!important;color:#172b24!important;border:1px solid #e2ebe5!important;box-shadow:0 12px 32px rgba(25,65,46,.07)!important;backdrop-filter:none!important}
+html body #appView #overview .live-content-control-card *{text-shadow:none!important}
+html body #appView .agency-dashboard-nav{display:flex!important;visibility:visible!important;opacity:1!important;background:#fff!important}
+html body #appView .agency-nav-link{color:#64766d!important;background:transparent!important}
+html body #appView .agency-nav-link.active{color:#176b4b!important;background:#edf6f0!important}
+html body #appView .agency-feature-hub{display:block!important;visibility:visible!important;opacity:1!important;background:#fff!important;color:#172b24!important;border:1px solid #e2ebe5!important;box-shadow:0 12px 32px rgba(25,65,46,.07)!important}
+html body #appView .agency-feature-card{display:flex!important;visibility:visible!important;opacity:1!important;background:linear-gradient(145deg,#fff,#f7faf8)!important;color:#172b24!important;border:1px solid #e2ebe5!important;box-shadow:none!important}
+html body #appView .agency-feature-card strong{color:#1a382c!important}
+html body #appView .agency-feature-card small{color:#687b72!important}
+html body #appView .agency-feature-card b{color:#176b4b!important}
+html body #appView .quick-feature-section{display:none!important;visibility:hidden!important}
+html body #appView .quick-feature-grid{display:none!important}
+html body #appView .card,html body #appView .card .card{opacity:1!important;color:#172b24!important}
+html body #appView h2,html body #appView h3,html body #appView label{color:#1a382c!important;text-shadow:none!important}
+html body #appView .muted,html body #appView p{ text-shadow:none!important}
+@media(max-width:700px){
+ html body #appView .agency-dashboard-nav{position:fixed!important;top:auto!important;bottom:0!important;left:0!important;right:0!important;z-index:999!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px!important;padding:7px 6px calc(7px + env(safe-area-inset-bottom))!important;background:rgba(255,255,255,.98)!important;border-top:1px solid #e2ebe5!important;box-shadow:0 -8px 25px rgba(23,61,43,.12)!important}
+ html body #appView .agency-nav-link{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;color:#64766d!important;font-size:9px!important;padding:6px 2px!important}
+ html body #appView .agency-nav-link.active{color:#176b4b!important;background:#edf6f0!important}
+ html body #appView #overview .dashboard-hero-card{min-height:235px!important;padding:26px 21px!important}
+ html body #appView #overview .dashboard-hero-card h1{font-size:35px!important;letter-spacing:-1.1px!important}
+ html body #appView #overview .dashboard-hero-card p{font-size:13px!important}
+ html body #appView #overview .dashboard-count-card{padding:15px!important}
+ html body #appView #overview .dashboard-count-card .grid{gap:8px!important}
+ html body #appView #overview .dashboard-count-card .stat{min-height:115px!important;padding:11px!important}
+ html body #appView main.wrap{padding-bottom:100px!important}
+}
+</style>
 </head><body class="login-locked">
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="password" type="password" minlength="3" maxlength="128" autocomplete="current-password" placeholder="Login Code / Password" aria-label="Login Code or Password" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
