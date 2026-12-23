@@ -2380,6 +2380,89 @@ html body #appView #waAccountToolsCard .wa-gemini-manage{
  html body #appView .import-modal-head h2{font-size:19px!important}
 }
 </style>
+<style id="actual-final-controls-and-popup-fix">
+/* Fix actual button container IDs/classes used by setupFeaturePopups */
+html body #appView #topPostingControls .top-posting-modes{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+html body #appView #topPostingControls .top-mode{background:linear-gradient(145deg,#eaf5ed,#dceee2)!important;border:1px solid #c9dfd0!important;border-radius:15px!important;padding:12px!important}
+html body #appView #topPostingControls .top-mode>strong{color:#24583e!important;font-size:11px!important;letter-spacing:1px!important}
+html body #appView #topPostingControls .top-mode-buttons{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+html body #appView #topPostingControls .top-mode-buttons .btn{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;min-height:48px!important;padding:8px 5px!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;font-size:clamp(10px,2.8vw,13px)!important;line-height:1.15!important;font-weight:850!important;border-radius:11px!important}
+html body #appView #topPostingControls .top-mode-buttons .btn.primary{background:#176b4b!important;color:#fff!important;border:1px solid #176b4b!important}
+html body #appView #topPostingControls .top-mode-buttons .btn.danger{background:#fff0ed!important;color:#a3443b!important;border:1px solid #eacdc7!important}
+html body #appView #topPostingControls .top-posting-gap{background:linear-gradient(145deg,#e3f1e7,#d9ebdf)!important;border:1px solid #c5ddcc!important;border-radius:15px!important;padding:17px!important}
+html body #appView #dashboardPostingBar{
+ background:linear-gradient(145deg,#edf6ef,#e2f0e6)!important;border:1px solid #cfe1d4!important;border-radius:18px!important;
+ box-shadow:0 10px 24px rgba(25,65,46,.07)!important;padding:15px!important;
+}
+html body #appView #dashboardPostingBar .posting-bar-title{color:#176b4b!important;font-size:12px!important;letter-spacing:1.6px!important}
+html body #appView #dashboardPostingBar .posting-bar-row{grid-template-columns:55px minmax(0,1fr) 54px!important;gap:8px!important;border-color:#d2e3d7!important}
+html body #appView #dashboardPostingBar .posting-bar-row>span{color:#315b43!important}
+html body #appView #dashboardPostingBar .posting-bar-row>small{color:#567362!important}
+html body #appView #dashboardPostingBar .posting-bar-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+html body #appView #dashboardPostingBar .posting-bar-actions .btn{min-width:0!important;min-height:42px!important;padding:7px 5px!important;white-space:nowrap!important;overflow-wrap:normal!important;font-size:11px!important;line-height:1.1!important}
+html body #appView #dashboardPostingBar .posting-bar-actions .btn.primary{background:#176b4b!important;color:#fff!important;border:1px solid #176b4b!important}
+html body #appView #dashboardPostingBar .posting-bar-actions .btn.danger{background:#fff0ed!important;color:#a3443b!important;border:1px solid #eacdc7!important}
+/* Feature, import, live-content and WhatsApp popups */
+html body #appView .feature-modal,
+html body #appView .import-modal,
+html body #appView #aiMoodModal,
+html body #appView #liveContentModal,
+html body #appView #waPanel{background:rgba(18,43,29,.58)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;padding:12px!important}
+html body #appView .feature-modal .feature-dialog,
+html body #appView .import-modal .import-dialog,
+html body #appView #aiMoodModal .modal-card,
+html body #appView #liveContentModal .modal-card,
+html body #appView #waPanel .wa-panel{
+ background:linear-gradient(145deg,#f7fbf8,#eaf4ed)!important;background-color:#f0f7f2!important;
+ color:#20372b!important;border:1px solid #c9dfd0!important;border-radius:22px!important;
+ box-shadow:0 24px 75px rgba(13,48,29,.25)!important;
+}
+html body #appView .feature-modal .feature-dialog,
+html body #appView .import-modal .import-dialog{padding:18px!important}
+html body #appView .feature-modal .feature-head,
+html body #appView .import-modal .import-modal-head{
+ background:linear-gradient(90deg,#e3f1e7,#f5faf6)!important;border-bottom:1px solid #d0e3d5!important;
+ border-radius:13px!important;padding:13px!important;
+}
+html body #appView .feature-modal .feature-head h2,
+html body #appView .import-modal .import-modal-head h2{color:#194b34!important}
+html body #appView .feature-modal .feature-head .eyebrow,
+html body #appView .import-modal .import-modal-head .eyebrow{color:#287354!important}
+html body #appView .feature-modal .feature-body .card,
+html body #appView .import-modal .import-dialog .card,
+html body #appView #aiMoodModal .card,
+html body #appView #liveContentModal .card{
+ background:linear-gradient(145deg,#edf6ef,#e3f0e6)!important;color:#20372b!important;
+ border:1px solid #cfe1d4!important;border-radius:15px!important;box-shadow:0 5px 15px rgba(25,65,46,.05)!important;
+}
+html body #appView .feature-modal .feature-body .card .card,
+html body #appView .import-modal .import-dialog .card .card{background:#fff!important;border-color:#d8e7dc!important}
+html body #appView .feature-modal .feature-body h1,
+html body #appView .feature-modal .feature-body h2,
+html body #appView .feature-modal .feature-body h3,
+html body #appView .import-modal .import-dialog h1,
+html body #appView .import-modal .import-dialog h2,
+html body #appView .import-modal .import-dialog h3,
+html body #appView #aiMoodModal h2,
+html body #appView #liveContentModal h2{color:#194b34!important}
+html body #appView .feature-modal .feature-body p,
+html body #appView .feature-modal .feature-body label,
+html body #appView .import-modal .import-dialog p,
+html body #appView .import-modal .import-dialog label{color:#526e5d!important}
+html body #appView .feature-modal .feature-body input,
+html body #appView .feature-modal .feature-body textarea,
+html body #appView .feature-modal .feature-body select,
+html body #appView .import-modal .import-dialog input,
+html body #appView .import-modal .import-dialog textarea,
+html body #appView .import-modal .import-dialog select{background:#fff!important;color:#20372b!important;border:1px solid #cbded1!important}
+html body #appView .feature-modal .feature-body .btn.primary,
+html body #appView .import-modal .import-dialog .btn.primary{background:#176b4b!important;color:#fff!important;border:1px solid #176b4b!important}
+@media(max-width:380px){
+ html body #appView #topPostingControls .top-mode-buttons .btn{font-size:10px!important;padding:7px 3px!important}
+ html body #appView #dashboardPostingBar .posting-bar-row{grid-template-columns:48px minmax(0,1fr) 45px!important;gap:5px!important}
+ html body #appView #dashboardPostingBar .posting-bar-actions .btn{font-size:10px!important}
+}
+</style>
 </head><body class="login-locked">
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="password" type="password" minlength="3" maxlength="128" autocomplete="current-password" placeholder="Login Code / Password" aria-label="Login Code or Password" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
