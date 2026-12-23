@@ -3408,10 +3408,11 @@ function updateLivePosterRunState(run){
  if(!run)return;
  livePosterRunning=!!run.running;livePosterManagerActive=!!run.running;
  const start=document.querySelector(".live-content-control-buttons button[onclick=\"startLivePosterFromDashboard()\"]");
- const stop=document.querySelector(".live-content-control-buttons button[onclick=\"stopLivePosterSend()\"]");
- if(start)start.disabled=!!run.running;if(stop)stop.disabled=!run.running;
- const topState=$("livePosterTopState");
+ const stop=document.querySelector(".live-content-control-buttons button[onclick*=\"LivePosterSend()\"]");
  const stopping=!!run.stopRequested||run.status==="stopping";
+ if(start)start.disabled=!!run.running||stopping;
+ if(stop){stop.disabled=!run.running&&!stopping;stop.setAttribute("onclick",stopping?"forceStopLivePosterSend()":"stopLivePosterSend()");}
+ const topState=$("livePosterTopState");
  const label=stopping?"STOPPING":run.running?"RUNNING":run.status==="error"?"ERROR":"STOPPED";
  const lastRun=(!run.running&&run.status==="completed")?" · LAST RUN COMPLETED":"";
  if(topState){
@@ -3435,18 +3436,31 @@ async function pollLivePosterRunState(){
  }catch(e){livePosterPollTimer=setTimeout(pollLivePosterRunState,3500);}
 }
 async function stopLivePosterSend(){
- const dashboardStart=document.querySelector(".live-content-control-buttons button[onclick=\"startLivePosterFromDashboard()\"]");
- const dashboardStop=document.querySelector(".live-content-control-buttons button[onclick=\"stopLivePosterSend()\"]");
+ const dashboardStart=document.querySelector(".live-content-control-buttons button[onclick*=\"startLivePosterFromDashboard()\"]");
+ const dashboardStop=document.querySelector(".live-content-control-buttons button[onclick*=\"LivePosterSend()\"]");
  if(dashboardStart)dashboardStart.disabled=true;if(dashboardStop)dashboardStop.disabled=true;
- const topState=$("livePosterTopState");if(topState){topState.textContent="● STOPPING…";topState.classList.remove("is-running","is-stopped");}
  try{
-  const d=await api("/live-content-manager/stop",{method:"POST"});
+  const d=await api("/live-content-manager/stop",{method:"POST",body:JSON.stringify({force:false})});
   updateLivePosterRunState(d.runState);
-  $("livePosterStatus").textContent=d.forced?"FORCE STOPPED · अगली post/group शुरू नहीं होगी।":"STOPPING… · अटका रहे तो FORCE STOP दबाएँ।";
+  $("livePosterStatus").textContent="STOPPING… · जरूरत पड़ने पर FORCE STOP दबाएँ।";
   pollLivePosterRunState();
  }catch(e){
-  if(dashboardStart)dashboardStart.disabled=false;if(dashboardStop)dashboardStop.disabled=!livePosterRunning;
   $("livePosterStatus").textContent="Stop request failed: "+e.message;
+  pollLivePosterRunState();
+ }
+}
+async function forceStopLivePosterSend(){
+ const dashboardStart=document.querySelector(".live-content-control-buttons button[onclick*=\"startLivePosterFromDashboard()\"]");
+ const dashboardStop=document.querySelector(".live-content-control-buttons button[onclick*=\"LivePosterSend()\"]");
+ if(dashboardStart)dashboardStart.disabled=true;if(dashboardStop)dashboardStop.disabled=true;
+ $("livePosterStatus").textContent="FORCE STOP REQUEST SENT…";
+ try{
+  const d=await api("/live-content-manager/stop",{method:"POST",body:JSON.stringify({force:true})});
+  updateLivePosterRunState(d.runState);
+  $("livePosterStatus").textContent=d.forced?"FORCE STOPPED · Worker inactive. START अब उपलब्ध है।":"Stop status refreshed.";
+  await pollLivePosterRunState();
+ }catch(e){
+  $("livePosterStatus").textContent="Force Stop failed: "+e.message;
   pollLivePosterRunState();
  }
 }
