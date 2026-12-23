@@ -819,18 +819,13 @@ async function handleIncoming(uid,ev){
    const lastAcceptedAt=autoReplySpamCooldown.get(spamKey)||0;
    if(receivedAt-lastAcceptedAt<15000){termLog("INFO","Member burst message skipped during 15-second reply cooldown · group "+jid+" · user "+uid);continue;}
   }
-  // Exact 0–100% frequency for every incoming supported message in selected Auto Reply groups.
+  // One reply per member, then wait the configured 0–60 second cooldown.
   const replySettings=data.settings.autoReply=data.settings.autoReply||{};
-  const savedTotal=Math.max(1,Math.min(1000,Math.floor(Number(replySettings.replyRatioTotal)||15)));
-  const savedReplies=Number(replySettings.replyRatioReplies);
-  const replyPercent=Math.max(0,Math.min(100,Math.round(100*(Number.isFinite(savedReplies)?savedReplies:3)/savedTotal)));
-  const ratioCursor=((Number(replySettings.replyRatioCursor)||0)%100)+1;
-  replySettings.replyRatioCursor=ratioCursor;
-  // Spread replies evenly across each 100 eligible posts: 100 = every post, 50 = every other post, 0 = none.
-  const shouldReply=replyPercent>0&&Math.floor(ratioCursor*replyPercent/100)>Math.floor((ratioCursor-1)*replyPercent/100);
-  writeData(uid,data);
-  if(!shouldReply)continue;
-  if(spamKey)autoReplySpamCooldown.set(spamKey,receivedAt);
+  const cooldownSeconds=Math.max(0,Math.min(60,Math.floor(Number(replySettings.replyCooldownSeconds??15)||0)));
+  if(spamKey){
+   const lastAcceptedAt=autoReplySpamCooldown.get(spamKey)||0;
+   if(receivedAt-lastAcceptedAt<cooldownSeconds*1000){termLog("INFO","Member reply cooldown active ("+cooldownSeconds+"s) · group "+jid+" · user "+uid);continue;}
+  }
   const managedLists=Array.isArray(settings.autoReply?.commentLists)?settings.autoReply.commentLists:null;
   const activeLists=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)&&list.comments.length):[];
   const comments=managedLists?activeLists.flatMap(list=>list.comments.map(x=>String(x).trim()).filter(Boolean)):(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
@@ -880,6 +875,7 @@ async function handleIncoming(uid,ev){
    if(lastReplyAt)await new Promise(resolve=>setTimeout(resolve,10000+Math.floor(Math.random()*2001)));
    await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
    autoReplyLastSentAt.set(uid,Date.now());
+   if(spamKey)autoReplySpamCooldown.set(spamKey,Date.now());
    if(commentMode==="normal"){
     data.settings=data.settings||{};data.settings.autoReply=data.settings.autoReply||{};
     data.settings.autoReply.commentCursor=(commentIndex+1)%comments.length;
