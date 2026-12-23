@@ -3274,7 +3274,34 @@ function closeAiMoodModal(){$("aiMoodModal").classList.remove("open");}
 function openImportModal(){document.querySelectorAll(".feature-modal.open").forEach(x=>x.classList.remove("open"));const modal=$("importModal");const dialog=modal?.querySelector(".import-dialog");if(modal)modal.scrollTop=0;if(dialog)dialog.scrollTop=0;modal.classList.add("open");}
 let liveDetectedEntries=[];
 function openLiveContentManager(){document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));$("liveContentModal").classList.add("open");loadLiveContentManager();}
-function startLivePosterFromDashboard(){if(!livePosterTemplateDataUrl){openLiveContentManager();$("livePosterStatus").textContent="पहले Content Manager में अपनी original image चुनें और category select करें। फिर बाहर वाला START दबाएँ।";return;}startLivePosterSend("all");}
+async function startLivePosterFromDashboard(){
+ const start=document.querySelector(".live-content-control-buttons button.primary");
+ const status=$("livePosterStatus");
+ if(start){start.disabled=true;start.textContent="CHECKING…";}
+ try{
+  const current=await api("/live-content-manager");
+  window.livePosterCache=current;
+  if(!current.posterImage||!String(current.posterImage).startsWith("data:image/")){
+   openLiveContentManager();
+   if(status)status.textContent="START नहीं हुआ: पहले Content Manager में Poster Sample Image upload करके save करें।";
+   return;
+  }
+  if(!livePosterTemplateImage||!livePosterTemplateDataUrl){
+   livePosterTemplateDataUrl=current.posterImage;
+   const img=new Image();
+   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("Saved poster image load नहीं हुई। Content Manager में image दोबारा upload करें।"));img.src=current.posterImage;});
+   livePosterTemplateImage=img;
+   const name=$("livePosterTemplateName");if(name)name.textContent="✓ Saved poster image";
+  }
+  await startLivePosterSend("all");
+ }catch(e){
+  if(status)status.textContent="START नहीं हुआ: "+(e.message||String(e));
+  const top=$("livePosterTopState");if(top){top.textContent="● ERROR";top.classList.add("is-error");}
+ }finally{
+  if(start){start.disabled=false;start.textContent="START";}
+  try{const d=await api("/live-content-manager");updateLivePosterRunState(d.runState);}catch(_){}
+ }
+}
 function closeLiveContentManager(){$("liveContentModal").classList.remove("open");}
 function clearLiveContentDraft(){$("liveContentPaste").value="";liveDetectedEntries=[];$("liveDetectStats").textContent="";$("liveDetectResults").innerHTML="";$("liveSaveBtn").disabled=true;$("liveContentStatus").textContent="";}
 async function clearLiveSavedJokes(){
@@ -3442,18 +3469,20 @@ async function stopLivePosterSend(){
  const dashboardStop=document.querySelector(".live-content-control-buttons .compact-posting-btn:nth-child(2)");
  if(dashboardStop)dashboardStop.disabled=true;
  try{
-  // One tap stop: invalidate the active run immediately so no next group/item can begin.
+  const before=await api("/live-content-manager");
+  if(!before.runState?.running&&!before.runState?.stopRequested&&before.runState?.status!=="stopping"){
+   updateLivePosterRunState(before.runState||{running:false,status:"stopped"});
+   const status=$("livePosterStatus");if(status)status.textContent="अभी OFF है · कोई Live Content posting चालू नहीं है।";
+   return;
+  }
   const d=await api("/live-content-manager/force-stop",{method:"POST"});
   updateLivePosterRunState(d.runState);
-  const status=$("livePosterStatus");
-  if(status)status.textContent="STOPPED · आगे की कोई post शुरू नहीं होगी। चल रही WhatsApp delivery settle होने तक START थोड़ी देर unavailable रहेगा।";
-  clearTimeout(livePosterPollTimer);
-  livePosterPollTimer=setTimeout(pollLivePosterRunState,300);
+  const status=$("livePosterStatus");if(status)status.textContent="STOPPED · अगली queued post रोक दी गई।";
+  clearTimeout(livePosterPollTimer);livePosterPollTimer=setTimeout(pollLivePosterRunState,300);
  }catch(e){
-  const status=$("livePosterStatus");
-  if(status)status.textContent="STOP request failed: "+e.message;
+  const status=$("livePosterStatus");if(status)status.textContent="STOP request failed: "+e.message;
   pollLivePosterRunState();
- }
+ }finally{if(dashboardStop)dashboardStop.disabled=false;}
 }
 async function forceStopLivePosterSend(){return stopLivePosterSend();}
 function closeImportModal(){$("importModal").classList.remove("open");}function clearMixedPaste(){$("mixedPaste").value="";bulkClass=null;}
