@@ -5684,4 +5684,41 @@ body #appView .live-poster-dashboard-state>b{color:#a12f3b!important;-webkit-tex
 body #appView .live-poster-dashboard-state>b.is-running{color:#086b40!important;-webkit-text-fill-color:#086b40!important}
 @media(max-width:380px){body #appView #topPostingControls .posting-mode-status>div{padding:9px 7px!important;gap:4px!important}body #appView #topPostingControls .posting-mode-status>div>span{font-size:9px!important}body #appView #topPostingControls .posting-mode-status>div>b{font-size:10px!important}}
 </style>
+
+<style id="fix-running-status-inherited-button-background">
+/* .wrap .is-running was a button style and accidentally painted the status text itself. */
+html body #appView .wrap #topPostingControls .posting-mode-status b.is-running,
+html body #appView .wrap #topPostingControls .posting-mode-status #manualTopState.is-running,
+html body #appView .wrap #topPostingControls .posting-mode-status #aiTopState.is-running,
+html body #appView .wrap .live-poster-dashboard-state b.is-running{
+  background:none!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  box-shadow:none!important;
+  outline:0!important;
+  padding:0!important;
+  margin:0!important;
+  color:#086b40!important;
+  -webkit-text-fill-color:#086b40!important;
+  text-shadow:none!important;
+  filter:none!important;
+  opacity:1!important;
+}
+html body #appView .wrap #topPostingControls .posting-mode-status b.is-stopped,
+html body #appView .wrap .live-poster-dashboard-state b.is-stopped{
+  background:none!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  box-shadow:none!important;
+  outline:0!important;
+  padding:0!important;
+  color:#a12f3b!important;
+  -webkit-text-fill-color:#a12f3b!important;
+  text-shadow:none!important;
+  filter:none!important;
+  opacity:1!important;
+}
+</style>
 </body></html>
