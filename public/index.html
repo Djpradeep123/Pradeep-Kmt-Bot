@@ -3885,7 +3885,32 @@ function setupTopPostingControls(){
  if(overviewCard)overviewCard.insertAdjacentElement("afterend",bar);
  else overview.insertAdjacentElement("beforeend",bar);
  const gap=bar.querySelector("#postInterval");
- if(gap){gap.min="0";gap.max="20";gap.step="1";gap.setAttribute("aria-label","Posting gap from 0 to 20 seconds");}
+ if(gap){
+  gap.min="0";gap.max="20";gap.step="1";gap.setAttribute("aria-label","Posting gap from 0 to 20 seconds");
+  const gapWrap=gap.closest(".top-posting-gap");
+  if(gapWrap){
+   ["background","background-color","background-image","border","border-radius","box-shadow","outline"].forEach(k=>gapWrap.style.setProperty(k,"transparent","important"));
+   gapWrap.style.setProperty("padding","0 8px","important");
+   gapWrap.style.setProperty("height","32px","important");
+   gapWrap.style.setProperty("min-height","32px","important");
+   gapWrap.style.setProperty("max-height","32px","important");
+   const gapLabel=gapWrap.querySelector("label");
+   if(gapLabel){
+    gapLabel.style.setProperty("background","transparent","important");
+    gapLabel.style.setProperty("border","0","important");
+    const gapName=gapLabel.querySelector("strong");if(gapName)gapName.style.setProperty("display","none","important");
+    const gapValue=gapLabel.querySelector("span");
+    if(gapValue){
+     gapValue.style.setProperty("display","inline","important");
+     gapValue.style.setProperty("background","transparent","important");
+     gapValue.style.setProperty("background-color","transparent","important");
+     gapValue.style.setProperty("border","0","important");
+     gapValue.style.setProperty("box-shadow","none","important");
+     gapValue.style.setProperty("padding","0","important");
+    }
+   }
+  }
+ }
 }
 
 setupTopPostingControls();
