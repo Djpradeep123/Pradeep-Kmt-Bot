@@ -4949,4 +4949,40 @@ html body #appView .feature-dialog .muted{
  }
 }
 </style>
+<style id="posting-gap-only-slider-value">
+/* No panel, no white/mint fill: show only the seconds value and range slider */
+html body #appView #topPostingControls .top-posting-gap,
+html body #appView #topPostingControls .top-posting-gap *,
+html body #appView #topPostingControls .top-posting-gap::before,
+html body #appView #topPostingControls .top-posting-gap::after,
+html body #appView #topPostingControls .top-posting-gap *::before,
+html body #appView #topPostingControls .top-posting-gap *::after{
+ background:transparent!important;background-color:transparent!important;
+ background-image:none!important;box-shadow:none!important;
+}
+html body #appView #topPostingControls .top-posting-gap{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ justify-content:center!important;gap:3px!important;
+ width:100%!important;height:32px!important;min-height:32px!important;max-height:32px!important;
+ margin:4px 0 0!important;padding:0 8px!important;
+ border:0!important;border-radius:0!important;outline:0!important;
+}
+html body #appView #topPostingControls .top-posting-gap label{
+ display:flex!important;align-items:center!important;justify-content:flex-end!important;
+ width:100%!important;height:13px!important;min-height:13px!important;
+ margin:0!important;padding:0!important;border:0!important;
+}
+html body #appView #topPostingControls .top-posting-gap label strong{display:none!important}
+html body #appView #topPostingControls .top-posting-gap label span{
+ display:inline!important;min-width:0!important;height:auto!important;min-height:0!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+ color:#176b4b!important;font-size:10px!important;font-weight:850!important;
+ line-height:1!important;white-space:nowrap!important;
+}
+html body #appView #topPostingControls .top-posting-gap input[type=range]{
+ display:block!important;width:100%!important;height:15px!important;
+ min-height:15px!important;max-height:15px!important;margin:0!important;padding:0!important;
+ border:0!important;box-shadow:none!important;accent-color:#176b4b!important;
+}
+</style>
 </body></html>
