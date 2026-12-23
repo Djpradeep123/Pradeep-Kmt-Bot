@@ -824,11 +824,15 @@ async function handleIncoming(uid,ev){
   const currentGroupLine=String(textBody|| (msg.imageMessage?"[image]":msg.videoMessage?"[video]":"")).replace(/\s+/g," ").trim().slice(0,350);
   if(currentGroupLine){recentGroupMessages.push(currentGroupLine);aiGroupConversation.set(conversationKey,recentGroupMessages.slice(-8));}
   const mediaPost=!!(msg.imageMessage||msg.videoMessage);
+  const mediaCaption=String(msg.imageMessage?.caption||msg.videoMessage?.caption||msg.documentMessage?.caption||"").trim();
   const contextInfo=msg.extendedTextMessage?.contextInfo||msg.imageMessage?.contextInfo||msg.videoMessage?.contextInfo||msg.documentMessage?.contextInfo||{};
   const botJids=[String(waSocket.user?.id||"").replace(/:\d+(?=@)/,""),String(waSocket.user?.lid||"").replace(/:\d+(?=@)/,"")].filter(Boolean);
   const mentioned=(Array.isArray(contextInfo.mentionedJid)?contextInfo.mentionedJid:[]).some(x=>botJids.includes(String(x).replace(/:\d+(?=@)/,"")));
   const repliedToBot=!!contextInfo.stanzaId&&!!contextInfo.participant&&botJids.includes(String(contextInfo.participant).replace(/:\d+(?=@)/,""));
   const addressedToBot=mentioned||repliedToBot;
+  // A media-only post with no caption is not an invitation to invent a visual compliment.
+  // Reply to it only when someone explicitly mentions/replies to this bot.
+  if(mediaPost&&!String(textBody||"").trim()&&!mediaCaption&&!addressedToBot){termLog("INFO","AI Auto Reply skipped media-only message without caption or direct mention · group "+jid);continue;}
   if(!String(textBody||"").trim()&&!mediaPost)continue;
   // Do not send an AI reply to a message that is only punctuation such as "?" or "...".
   if(!mediaPost&&/^[\s?؟!.…,:;،؛]+$/.test(String(textBody||"")))continue;
@@ -862,7 +866,7 @@ async function handleIncoming(uid,ev){
      if(msg.videoMessage&&!replyImageMime.startsWith("video/"))replyImageMime="video/mp4";
     }catch(e){termLog("WARN","AI Auto Reply could not read attached media; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
    }
-   const postText=String(textBody||"(No caption: inspect the attached image and any readable text in it.)").replace(/\s+/g," ").trim().slice(0,2500);
+   const postText=String(textBody||mediaCaption|| (mediaPost?"(Media message: no caption provided.)":"")).replace(/\s+/g," ").trim().slice(0,2500);
    const recentAiReplies=aiReplyRecent.get(uid)||[];
    const recentGroupContext=(aiGroupConversation.get(conversationKey)||[]).slice(-6,-1);
    const prompt=[
@@ -873,9 +877,11 @@ async function handleIncoming(uid,ev){
     "Match the sender's language: use casual Hindi in Devanagari for Hindi messages, natural Hinglish for Hinglish, and the same language for other messages. Use everyday words, not formal or overly polished Hindi. Never force slang.",
     "Be concise: normally write ONE short sentence, ideally 3–12 words. Hard limit: 2 short sentences and 20 words total. If a short clarification is enough, do not add filler. No long paragraphs.",
     "React to the actual meaning and context. Don't praise every message. Don't repeat or paraphrase the sender's message. Don't add generic openings, summaries, motivational lines, greetings, or an unnecessary question at the end.",
+    "CRITICAL MEDIA CAPTION RULE: If an image or video has a written caption, treat that caption as the primary message and reply to its meaning. Do NOT describe the attached picture, objects, clothes, flowers, jewellery, appearance, or background when a caption is present. Never ignore a caption in favour of visual observations.",
+    "If a media message has no caption and the sender has not directly mentioned/replied to this bot, it should normally receive no reply. If directly addressed, respond only to a clearly readable/meaningful detail; otherwise ask one very short clarification. Never invent what an image/video contains.",
+    "For text-only messages, reply to the actual text and relevant group context. Do not manufacture a topic just to send a reply.",
     "Avoid stock phrases and repetitive patterns such as 'बिल्कुल सही', 'बहुत खूब', 'सही कहा आपने', 'यह देखकर अच्छा लगा', 'वाह क्या बात है', 'बताो क्या सीन है'. Vary sentence openings and rhythm naturally. Do not force emojis; use zero or one only when it feels natural.",
     "If a message is only punctuation, a fragment, or too unclear to answer use the previous messages to interpret it; if still unclear, ask a short clarification. Never invent facts, relationships, feelings, location, or activities.",
-    "For an image or video, refer only to something clearly visible or readable. If there is no meaningful detail to react to, ask briefly instead of inventing details.",
     "Recent group conversation (oldest first): "+(recentGroupContext.length?recentGroupContext.join(" | "):"No earlier group context available."),
     "Avoid replies that are same or very similar to these recent AI replies: "+(recentAiReplies.length?recentAiReplies.join(" | "):"No recent reply history yet."),
     "If directly asked who owns the account, answer briefly: 'Pradeep KMT'. If asked whether this is automated, be honest that this account uses AI-assisted replies.",
