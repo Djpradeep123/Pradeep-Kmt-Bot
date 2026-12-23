@@ -1959,6 +1959,55 @@ html,body{background:var(--ad-bg)!important;color:var(--ad-ink)!important;font-f
 }
 @media(prefers-reduced-motion:reduce){#appView .agency-feature-card,#appView .dashboard-hero-card,#appView .agency-feature-hub{animation:none!important;transition:none!important}}
 </style>
+<style id="an-agency-modal-and-navigation-polish">
+/* No bottom/side dock navigation: keep the single agency navigation at the top */
+html body #appView .app-bottom-nav,
+html body #appView .app-nav-btn,
+html body #appView .app-secondary-nav,
+html body #appView .mobile-bottom-nav{display:none!important;visibility:hidden!important;pointer-events:none!important}
+html body #appView .agency-dashboard-nav{position:sticky!important;top:68px!important;left:auto!important;right:auto!important;bottom:auto!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;gap:7px!important;padding:12px clamp(12px,4vw,42px)!important;background:rgba(255,255,255,.98)!important;border-bottom:1px solid #e3ebe5!important;box-shadow:0 5px 18px rgba(22,58,39,.045)!important}
+html body #appView .agency-nav-link{flex:0 0 auto!important;min-height:40px!important}
+html body #appView .agency-nav-link.active{background:#eef6f0!important;color:#176b4b!important}
+html body #appView main.wrap{padding-bottom:38px!important}
+html body #appView .import-modal,
+html body #appView .feature-modal{background:rgba(18,39,28,.58)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;padding:14px!important}
+html body #appView .import-dialog,
+html body #appView .feature-dialog{width:min(760px,100%)!important;max-height:90vh!important;overflow:auto!important;background:#fff!important;color:#182b23!important;border:1px solid #e1ebe4!important;border-radius:22px!important;padding:22px!important;box-shadow:0 28px 90px rgba(14,46,28,.24)!important;animation:ad-modal-in .24s ease both!important}
+html body #appView .import-modal-head,
+html body #appView .feature-head{position:sticky!important;top:-22px!important;z-index:5!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:8px 0 15px!important;margin:0 0 15px!important;background:rgba(255,255,255,.97)!important;color:#182b23!important;border-bottom:1px solid #e3ebe5!important;backdrop-filter:blur(14px)!important}
+html body #appView .import-dialog h2,
+html body #appView .feature-dialog h2,
+html body #appView .import-dialog h3,
+html body #appView .feature-dialog h3{color:#19382b!important}
+html body #appView .import-dialog p,
+html body #appView .feature-dialog p,
+html body #appView .import-dialog label,
+html body #appView .feature-dialog label{color:#687a70!important}
+html body #appView .import-dialog .card,
+html body #appView .feature-dialog .card{background:#f8fbf9!important;border:1px solid #e3ebe5!important;border-radius:14px!important;box-shadow:none!important}
+html body #appView .import-dialog input,
+html body #appView .import-dialog textarea,
+html body #appView .import-dialog select,
+html body #appView .feature-dialog input,
+html body #appView .feature-dialog textarea,
+html body #appView .feature-dialog select{background:#fff!important;color:#19382b!important;border:1px solid #d8e5dc!important;border-radius:10px!important}
+html body #appView .import-dialog .btn.primary,
+html body #appView .feature-dialog .btn.primary{background:#176b4b!important;border-color:#176b4b!important;color:#fff!important}
+html body #appView .wa-panel{background:#fff!important;color:#182b23!important;border:1px solid #e1ebe4!important;border-radius:18px!important;box-shadow:0 20px 60px rgba(14,46,28,.18)!important}
+html body #appView .wa-panel h2,
+html body #appView .wa-panel h3{color:#19382b!important}
+@keyframes ad-modal-in{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:760px){
+ html body #appView .agency-dashboard-nav{position:sticky!important;top:0!important;display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;justify-content:flex-start!important;scrollbar-width:none!important;padding:9px 12px!important;gap:6px!important}
+ html body #appView .agency-dashboard-nav::-webkit-scrollbar{display:none!important}
+ html body #appView .agency-nav-link{flex:0 0 auto!important;min-height:38px!important;padding:8px 11px!important;white-space:nowrap!important;font-size:11px!important}
+ html body #appView main.wrap{padding-bottom:28px!important}
+ html body #appView .import-dialog,
+ html body #appView .feature-dialog{max-height:92vh!important;padding:16px!important;border-radius:18px!important}
+ html body #appView .import-modal-head,
+ html body #appView .feature-head{top:-16px!important}
+}
+</style>
 </head><body class="login-locked">
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="password" type="password" minlength="3" maxlength="128" autocomplete="current-password" placeholder="Login Code / Password" aria-label="Login Code or Password" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
