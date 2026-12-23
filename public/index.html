@@ -5010,4 +5010,113 @@ html body #appView #topPostingControls .top-posting-gap input[type=range]{
  border:0!important;box-shadow:none!important;accent-color:#176b4b!important;
 }
 </style>
+<style id="remove-white-from-every-popup-final">
+/* FINAL GLOBAL POPUP OVERRIDE — no white surfaces in any popup */
+html body #appView .import-modal,
+html body #appView .feature-modal,
+html body #appView .vip-name-modal,
+html body #appView #aiMoodModal,
+html body #appView #liveContentModal,
+html body #appView #importModal,
+html body #appView #waPanel,
+html body #appView [id^="featureModal_"]{
+ background:rgba(21,55,37,.58)!important;
+ background-color:rgba(21,55,37,.58)!important;
+ background-image:none!important;
+ backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;
+}
+html body #appView .import-dialog,
+html body #appView .feature-dialog,
+html body #appView .vip-name-modal .vip-name-card,
+html body #appView #waPanel .wa-panel,
+html body #appView [id^="featureModal_"] .feature-dialog{
+ background:linear-gradient(145deg,rgba(216,239,223,.98),rgba(190,222,201,.98))!important;
+ background-color:#cfe8d6!important;
+ background-image:linear-gradient(145deg,rgba(216,239,223,.98),rgba(190,222,201,.98))!important;
+ color:#194b36!important;border:1px solid #9fc9ac!important;
+ box-shadow:0 24px 70px rgba(17,55,34,.28)!important;
+}
+html body #appView .import-dialog *,
+html body #appView .feature-dialog *,
+html body #appView .vip-name-modal .vip-name-card *,
+html body #appView #waPanel .wa-panel *,
+html body #appView [id^="featureModal_"] .feature-dialog *{
+ --popup-ink:#194b36;
+}
+html body #appView .import-dialog .import-modal-head,
+html body #appView .feature-dialog .feature-head,
+html body #appView .import-modal-head,
+html body #appView .feature-head,
+html body #appView [id^="featureModal_"] .feature-head{
+ background:linear-gradient(110deg,#c5e5ce,#d8eee0)!important;
+ background-color:#c5e5ce!important;background-image:linear-gradient(110deg,#c5e5ce,#d8eee0)!important;
+ color:#194b36!important;border:1px solid #a5cdb1!important;
+ box-shadow:none!important;
+}
+html body #appView .import-dialog .card,
+html body #appView .feature-dialog .card,
+html body #appView .feature-body>.card,
+html body #appView .feature-body .card,
+html body #appView .import-dialog .checks,
+html body #appView .feature-dialog .checks,
+html body #appView .import-dialog .notice,
+html body #appView .feature-dialog .notice,
+html body #appView .import-dialog .item,
+html body #appView .feature-dialog .item,
+html body #appView .import-dialog .folder,
+html body #appView .feature-dialog .folder,
+html body #appView #waPanel .card,
+html body #appView .vip-name-modal .card{
+ background:linear-gradient(135deg,#cce8d3,#b9ddc4)!important;
+ background-color:#c4e3cc!important;background-image:linear-gradient(135deg,#cce8d3,#b9ddc4)!important;
+ color:#194b36!important;border:1px solid #9fc9ac!important;
+ box-shadow:0 5px 15px rgba(31,82,51,.06)!important;
+}
+html body #appView .import-dialog input:not([type=checkbox]):not([type=radio]):not([type=range]),
+html body #appView .import-dialog textarea,
+html body #appView .import-dialog select,
+html body #appView .feature-dialog input:not([type=checkbox]):not([type=radio]):not([type=range]),
+html body #appView .feature-dialog textarea,
+html body #appView .feature-dialog select,
+html body #appView .vip-name-modal input,
+html body #appView #waPanel input,
+html body #appView #waPanel textarea,
+html body #appView #waPanel select{
+ background:#c4e3cc!important;background-color:#c4e3cc!important;
+ color:#194b36!important;border:1px solid #91bf9e!important;
+ box-shadow:none!important;
+}
+html body #appView .import-dialog button:not(.primary):not(.danger),
+html body #appView .feature-dialog button:not(.primary):not(.danger),
+html body #appView .vip-name-modal button:not(.primary):not(.danger),
+html body #appView #waPanel button:not(.primary):not(.danger){
+ background:linear-gradient(135deg,#c5e5ce,#acd6b8)!important;
+ background-color:#b9dfc4!important;color:#176247!important;
+ border:1px solid #91bf9e!important;box-shadow:none!important;
+}
+html body #appView .import-dialog button.primary,
+html body #appView .feature-dialog button.primary,
+html body #appView .vip-name-modal button.primary,
+html body #appView #waPanel button.primary{
+ background:linear-gradient(135deg,#27845f,#176447)!important;color:#fff!important;
+ border:1px solid #176447!important;
+}
+html body #appView .import-dialog button.danger,
+html body #appView .feature-dialog button.danger,
+html body #appView .vip-name-modal button.danger,
+html body #appView #waPanel button.danger{
+ background:linear-gradient(135deg,#efd5cc,#e3bfb3)!important;color:#80564b!important;
+ border:1px solid #d2a99b!important;
+}
+html body #appView .import-dialog p,
+html body #appView .feature-dialog p,
+html body #appView .import-dialog label,
+html body #appView .feature-dialog label,
+html body #appView .import-dialog .muted,
+html body #appView .feature-dialog .muted,
+html body #appView .vip-name-modal p,
+html body #appView #waPanel p{
+ color:#476b55!important;opacity:1!important;
+}
+</style>
 </body></html>
