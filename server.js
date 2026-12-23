@@ -869,10 +869,8 @@ async function handleIncoming(uid,ev){
   try{
    const lastReplyAt=autoReplyLastSentAt.get(uid)||0;
    if(lastReplyAt)await new Promise(resolve=>setTimeout(resolve,10000+Math.floor(Math.random()*2001)));
-   if(senderKey&&(replyCommentedSenders.get(uid)||new Set()).has(senderKey))continue;
    await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
    autoReplyLastSentAt.set(uid,Date.now());
-   if(senderKey){const sentBy=replyCommentedSenders.get(uid)||new Set();sentBy.add(senderKey);replyCommentedSenders.set(uid,sentBy);}
    if(commentMode==="normal"){
     data.settings=data.settings||{};data.settings.autoReply=data.settings.autoReply||{};
     data.settings.autoReply.commentCursor=(commentIndex+1)%comments.length;
