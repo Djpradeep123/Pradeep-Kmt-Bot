@@ -1470,6 +1470,14 @@ app.get("/api/content",(req,res)=>res.json(readData(req.controlUserId)));
 
 app.get("/api/live-content-manager",(req,res)=>{
  const d=readData(req.controlUserId),box=d.liveContentManager||{shayari:[],jokes:[],photoTitle:""};
+ // Recover a stale RUNNING/STOPPING state after a server restart or orphaned worker.
+ // A fresh worker is registered synchronously by the start route before another request can poll.
+ const activeWorker=liveContentWorkers.has(req.controlUserId);
+ const priorRun=box.runState||{};
+ if(!activeWorker&&(priorRun.running||priorRun.status==="stopping"||priorRun.stopRequested)){
+  box.runState={...priorRun,running:false,stopRequested:false,status:"stopped",message:"Stopped · no active worker is running. You can START again.",finishedAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+  d.liveContentManager=box;writeData(req.controlUserId,d);
+ }
  const completed=new Set(Array.isArray(box.completedIds)?box.completedIds:[]);
  if(completed.size){
   const prune=(items)=>Array.isArray(items)?items.filter((item,index)=>!completed.has(typeof item==="string"?String(index):String(item?.id||index))):[];
@@ -1478,7 +1486,7 @@ app.get("/api/live-content-manager",(req,res)=>{
  }
  const shayari=Array.isArray(box.shayari)?box.shayari:[],jokes=Array.isArray(box.jokes)?box.jokes:[];
  const run=box.runState||{running:false,status:"idle",sent:0,failed:0,total:0};
- res.json({ok:true,shayari,jokes,photoTitle:String(box.photoTitle||""),posterCategory:box.posterCategory||"shayari",posterImage:String(box.posterImage||""),completedIds:[],runState:{...run,workerActive:liveContentWorkers.has(req.controlUserId)},counts:{shayari:shayari.length,jokes:jokes.length,total:shayari.length+jokes.length,savedShayari:shayari.length,savedJokes:jokes.length}});
+ res.json({ok:true,shayari,jokes,photoTitle:String(box.photoTitle||""),posterCategory:box.posterCategory||"shayari",posterImage:String(box.posterImage||""),completedIds:[],runState:{...run,workerActive:activeWorker},counts:{shayari:shayari.length,jokes:jokes.length,total:shayari.length+jokes.length,savedShayari:shayari.length,savedJokes:jokes.length}});
 });
 function splitLiveNumberedEntries(raw){
  const source=String(raw||"").replace(/\r/g,""),lines=source.split("\n"),entries=[];let current="",started=false;
@@ -1564,6 +1572,10 @@ async function runLiveContentWorker(uid){
    saveLiveRunState(uid,{running:false,stopRequested:false,status:"error",message:"Poster image must be under 5 MB",finishedAt:new Date().toISOString()});return;
   }
   d=readData(uid);box=d.liveContentManager||{};
+  // A Stop/Force Stop may have invalidated this worker while its setup was running.
+  // Never let an old worker overwrite the newer OFF state with RUNNING.
+  const latestBeforeStart=box.runState||{};
+  if(String(latestBeforeStart.runId||"")!==runId||latestBeforeStart.stopRequested||latestBeforeStart.status==="stopped")return;
   const initial=(Array.isArray(box[type])?box[type]:[]).filter((x,i)=>!selected||selected.has(String(x?.id||i)));
   let sent=Number(run.sent)||0,failed=Number(run.failed)||0;
   saveLiveRunState(uid,{running:true,stopRequested:false,status:"running",type,total:initial.length,sent,failed,message:"Posting is running on the server."});
