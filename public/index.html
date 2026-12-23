@@ -3411,7 +3411,7 @@ function updateLivePosterRunState(run){
  const stop=document.querySelector(".live-content-control-buttons button.btn.danger");
  const stopping=!!run.stopRequested||run.status==="stopping";
  if(start)start.disabled=!!run.running||stopping;
- if(stop){stop.disabled=!run.running&&!stopping;stop.onclick=stopping?forceStopLivePosterSend:stopLivePosterSend;}
+ if(stop){stop.disabled=!run.running&&!stopping;stop.setAttribute("onclick",stopping?"forceStopLivePosterSend()":"stopLivePosterSend()");}
  const topState=$("livePosterTopState");
  const label=stopping?"STOPPING":run.running?"RUNNING":run.status==="error"?"ERROR":"STOPPED";
  const lastRun=(!run.running&&run.status==="completed")?" · LAST RUN COMPLETED":"";
@@ -3455,10 +3455,12 @@ async function forceStopLivePosterSend(){
  if(dashboardStart)dashboardStart.disabled=true;if(dashboardStop)dashboardStop.disabled=true;
  $("livePosterStatus").textContent="FORCE STOP REQUEST SENT…";
  try{
-  const d=await api("/live-content-manager/stop",{method:"POST",body:JSON.stringify({force:true})});
+  const d=await api("/live-content-manager/force-stop",{method:"POST"});
   updateLivePosterRunState(d.runState);
-  $("livePosterStatus").textContent=d.forced?"FORCE STOPPED · Worker inactive. START अब उपलब्ध है।":"Stop status refreshed.";
-  await pollLivePosterRunState();
+  updateLivePosterRunState(d.runState);
+  $("livePosterStatus").textContent=d.forced?"FORCE STOPPED · कोई अगली queued post शुरू नहीं होगी। START फिर उपलब्ध है।":"Force Stop status refreshed.";
+  clearTimeout(livePosterPollTimer);
+  livePosterPollTimer=setTimeout(pollLivePosterRunState,500);
  }catch(e){
   $("livePosterStatus").textContent="Force Stop failed: "+e.message;
   pollLivePosterRunState();
