@@ -812,13 +812,8 @@ async function handleIncoming(uid,ev){
   const seenKey=uid+":"+mid;if(replySeen.has(seenKey))continue;replySeen.add(seenKey);
   const senderId=String(key.participant||m.participant||"").replace(/:\d+(?=@)/,"");
   const senderKey=senderId?uid+":"+senderId:"";
-  // One AI reply per member during a 15-second burst; a new message after the cooldown can receive a fresh reply.
   const spamKey=senderKey?uid+":"+jid+":"+senderId:"";
   const receivedAt=Date.now();
-  if(spamKey){
-   const lastAcceptedAt=autoReplySpamCooldown.get(spamKey)||0;
-   if(receivedAt-lastAcceptedAt<15000){termLog("INFO","Member burst message skipped during 15-second reply cooldown · group "+jid+" · user "+uid);continue;}
-  }
   // One reply per member, then wait the configured 0–60 second cooldown.
   const replySettings=data.settings.autoReply=data.settings.autoReply||{};
   const cooldownSeconds=Math.max(0,Math.min(60,Math.floor(Number(replySettings.replyCooldownSeconds??15)||0)));
