@@ -3107,7 +3107,18 @@ html body #appView { padding-bottom: max(18px, env(safe-area-inset-bottom)) !imp
 <main class="wrap">
 <div class="top-login-strip"><div class="login-success"><span class="login-success-icon">✓</span><div><strong>LOGIN SUCCESS</strong><span class="small muted">Dashboard unlocked</span></div></div></div>
 
-<section id="overview"><div class="wa-account-cards"><div class="card wa-profile-card" id="accountStatusCard"><span id="waMetric" class="visually-hidden" aria-hidden="true">Offline</span><div class="eyebrow">WHATSAPP ACCOUNT</div><div class="wa-profile-details"><div class="wa-profile-avatar"><img id="waProfilePic" alt="WhatsApp profile photo" style="display:none"><span id="waProfileFallback">WA</span></div><div class="wa-profile-main"><h2 id="accountTitle">WhatsApp not connected</h2><div class="wa-profile-number" id="waProfileNumber">Number unavailable</div><div class="wa-profile-meta"><span>ACCOUNT TYPE</span><strong id="accountInfo">Connect WhatsApp to view account details.</strong></div><span id="statusText" class="wa-inline-status">OFFLINE</span></div></div></div></div></section>
+<section id="overview"><div class="wa-account-cards"><div class="card wa-profile-card" id="accountStatusCard"><span id="waMetric" class="visually-hidden" aria-hidden="true">Offline</span><div class="eyebrow">WHATSAPP ACCOUNT</div><div class="wa-profile-details"><div class="wa-profile-avatar"><img id="waProfilePic" alt="WhatsApp profile photo" style="display:none"><span id="waProfileFallback">WA</span></div><div class="wa-profile-main"><h2 id="accountTitle">WhatsApp not connected</h2><div class="wa-profile-number" id="waProfileNumber">Number unavailable</div><div class="wa-profile-meta"><span>ACCOUNT TYPE</span><strong id="accountInfo">Connect WhatsApp to view account details.</strong></div><span id="statusText" class="wa-inline-status">OFFLINE</span></div></div></div></div><section class="card live-content-control-card" style="margin-top:14px;padding:14px 16px">
+ <div class="posting-control-heading" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+  <span>LIVE CONTENT MANAGER</span><span class="muted small" style="font-size:10px">INDEPENDENT CONTROL</span>
+ </div>
+ <div class="posting-control-buttons live-content-control-buttons" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px;align-items:stretch">
+  <button class="btn primary compact-posting-btn" type="button" onclick="startLivePosterFromDashboard()">START</button>
+  <button class="btn danger compact-posting-btn" type="button" onclick="stopLivePosterSend()">STOP</button>
+  <button class="btn compact-posting-btn" type="button" onclick="openLiveContentManager()" aria-label="Open Content Manager">CONTENT MANAGER ↗</button>
+ </div>
+ <p class="muted small" style="margin:8px 0 0">यह कंट्रोल Live Posting से अलग है।</p>
+</section>
+</section>
 <section id="appStatsScreen" class="app-screen app-secondary-screen" hidden>
  <div class="app-greeting"><span class="app-kicker">YOUR ACTIVITY</span><h1>Statistics</h1><p>आपके bot और content की एक जगह summary.</p></div>
  <div class="app-stat-grid">
