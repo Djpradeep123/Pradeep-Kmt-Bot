@@ -1572,10 +1572,11 @@ async function runLiveContentWorker(uid){
      if(latest.stopRequested)break;
      if(sockets.get(uid)!==sock||!sock.user){results.push({ok:false,error:"WhatsApp disconnected"});continue;}
      try{
+      let sendTimer;
       const delivery=await Promise.race([
        sock.sendMessage(groupId,{image,caption}),
-       new Promise((_,reject)=>setTimeout(()=>reject(new Error("WhatsApp send timed out after 25 seconds")),25000))
-      ]);
+       new Promise((_,reject)=>{sendTimer=setTimeout(()=>reject(new Error("WhatsApp send timed out after 8 seconds")),8000);})
+      ]).finally(()=>clearTimeout(sendTimer));
       results.push({ok:!!delivery?.key?.id});
      }catch(e){results.push({ok:false,error:String(e?.message||e).slice(0,160)});}
     }
