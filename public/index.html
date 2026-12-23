@@ -814,6 +814,71 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
 #importModal .import-modal-head{position:sticky;top:-18px;z-index:20;background:#13233d;padding:8px 0 12px}
 @media(max-width:600px){#importModal.import-modal{padding:6px}#importModal .import-dialog{max-height:calc(100vh - 12px)!important;max-height:calc(100dvh - 12px)!important;padding:14px 12px 24px}#importModal .import-modal-head{top:-14px}}
 
+
+/* AN DIGITAL INSPIRED — PRADEEP KMT DASHBOARD V1 */
+:root{--agency-bg:#f5f7f5;--agency-white:#fff;--agency-ink:#172f29;--agency-green:#1e5545;--agency-green2:#2e755d;--agency-muted:#778780;--agency-line:#e5ebe7;--agency-soft:#eaf2ed;--agency-shadow:0 12px 32px rgba(27,64,49,.07)}
+html{scroll-behavior:smooth}
+body{background:linear-gradient(145deg,#f8faf8,#edf3ef 55%,#e7efe9)!important;color:var(--agency-ink)!important;font-family:Inter,"Segoe UI",system-ui,sans-serif!important}
+#dashboardBackdrop{display:none!important}
+#appView{background:transparent!important;color:var(--agency-ink)!important}
+#appView header{position:sticky!important;top:0!important;z-index:100!important;min-height:66px!important;padding:12px 28px!important;background:rgba(255,255,255,.93)!important;border-bottom:1px solid var(--agency-line)!important;box-shadow:0 3px 18px rgba(25,55,42,.035)!important;backdrop-filter:blur(18px)!important}
+#appView .brand,#appView .brand b{color:var(--agency-green)!important}#appView .brand i{color:#bd9659!important}
+#appView header .tag{background:var(--agency-soft)!important;color:var(--agency-green)!important;border-color:#dce9e0!important}
+#appView header .btn{border-radius:10px!important;padding:8px 13px!important;font-size:11px!important;min-height:34px!important}
+#appView .wrap{max-width:1500px!important;margin:0 auto!important;padding:30px 34px 75px!important}
+#appView #overview{background:transparent!important;border:0!important;box-shadow:none!important;padding:8px 0!important}
+#appView #dashboardEyebrow{color:var(--agency-green2)!important;font-size:10px!important;letter-spacing:2px!important}
+#appView #dashboardTitle{color:var(--agency-ink)!important;font-size:clamp(27px,3vw,39px)!important;font-weight:850!important;letter-spacing:-1.2px!important;line-height:1.15!important;margin:10px 0!important}
+#appView #dashboardDescription{color:var(--agency-muted)!important;font-size:13px!important;max-width:680px!important;line-height:1.7!important}
+#appView #overview>.grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important;margin:25px 0!important}
+#appView #overview>.grid .stat{background:#fff!important;border:1px solid var(--agency-line)!important;border-radius:18px!important;padding:20px!important;box-shadow:var(--agency-shadow)!important;transition:transform .2s ease,box-shadow .2s ease!important}
+#appView #overview>.grid .stat:hover{transform:translateY(-3px);box-shadow:0 16px 35px rgba(27,64,49,.11)!important}
+#appView #overview>.grid .stat small{color:var(--agency-muted)!important;font-size:10px!important;font-weight:750!important;letter-spacing:1px!important}
+#appView #overview>.grid .stat strong{display:block;color:var(--agency-green)!important;font-size:29px!important;font-weight:850!important;margin-top:8px}
+#appView #accountStatusCard{background:linear-gradient(115deg,#173f34,#28634e)!important;color:white!important;border:0!important;border-radius:22px!important;padding:22px!important;box-shadow:0 15px 35px rgba(24,74,55,.16)!important}
+#appView #accountStatusCard h2,#appView #accountStatusCard .wa-profile-number,#appView #accountStatusCard .wa-profile-meta,#appView #accountStatusCard .eyebrow{color:#fff!important}
+#appView .quick-feature-section{margin:30px 0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#appView .quick-feature-section>.eyebrow{color:var(--agency-green2)!important;font-size:9px!important;letter-spacing:1.8px!important}
+#appView .quick-feature-section>h2{color:var(--agency-ink)!important;font-size:21px!important;font-weight:800!important;margin:6px 0 15px!important}
+#appView .quick-feature-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:13px!important}
+#appView .tool-photo-card{display:flex!important;flex-direction:row!important;align-items:center!important;gap:13px!important;min-height:90px!important;height:auto!important;padding:16px!important;text-align:left!important;background:#fff!important;border:1px solid var(--agency-line)!important;border-radius:17px!important;box-shadow:0 5px 18px rgba(27,64,49,.045)!important;transition:all .2s ease!important}
+#appView .tool-photo-card:hover{transform:translateY(-3px)!important;border-color:#b7d1c2!important;box-shadow:var(--agency-shadow)!important}
+#appView .quick-tile-icon{display:grid!important;place-items:center!important;flex:0 0 45px!important;width:45px!important;height:45px!important;min-width:45px!important;border-radius:13px!important;background:var(--agency-soft)!important;color:var(--agency-green)!important}
+#appView .quick-tile-icon span{font-size:21px!important}
+#appView .tool-photo-copy{display:flex!important;flex:1!important;min-width:0!important;flex-direction:column!important;gap:4px!important}
+#appView .tool-photo-copy strong{display:block!important;color:var(--agency-ink)!important;font-size:12px!important;font-weight:800!important;line-height:1.35!important;white-space:normal!important}
+#appView .tool-photo-copy small{display:block!important;color:var(--agency-muted)!important;font-size:10px!important;line-height:1.4!important}
+#appView .app-bottom-nav{position:fixed!important;left:17px!important;top:88px!important;bottom:17px!important;right:auto!important;transform:none!important;width:205px!important;display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;gap:5px!important;padding:14px!important;border:1px solid var(--agency-line)!important;border-radius:19px!important;background:rgba(255,255,255,.96)!important;box-shadow:var(--agency-shadow)!important;backdrop-filter:blur(20px)!important;overflow-y:auto!important}
+#appView .app-nav-btn{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;width:100%!important;min-height:45px!important;padding:9px 12px!important;border:0!important;border-radius:11px!important;background:transparent!important;color:#718078!important;text-align:left!important;box-shadow:none!important}
+#appView .app-nav-btn span{font-size:18px!important;line-height:22px!important}#appView .app-nav-btn small{font-size:11px!important;font-weight:700!important;color:inherit!important}
+#appView .app-nav-btn.active{background:var(--agency-soft)!important;color:var(--agency-green)!important}
+#appView .app-screen{padding:8px 0 30px!important}
+#appView .app-greeting{padding:12px 2px 20px!important}#appView .app-greeting h1{color:var(--agency-ink)!important;font-size:29px!important;font-weight:850!important}#appView .app-greeting p{color:var(--agency-muted)!important}
+#appView .app-kicker,#appView .app-section-label{color:var(--agency-green2)!important}
+#appView .app-stat-grid{gap:14px!important}
+#appView .app-stat-card,#appView .app-soft-card,#appView .app-profile-card,#appView .app-setting-row{background:#fff!important;border:1px solid var(--agency-line)!important;border-radius:17px!important;color:var(--agency-ink)!important;box-shadow:0 5px 18px rgba(27,64,49,.045)!important}
+#appView .app-stat-card{padding:18px!important}#appView .app-stat-card strong{color:var(--agency-green)!important;font-size:25px!important}#appView .app-stat-card small{color:var(--agency-muted)!important}
+#appView .app-soft-card{padding:19px!important}#appView .app-soft-card h2{color:var(--agency-ink)!important}#appView .app-soft-card p{color:var(--agency-muted)!important}#appView .app-card-title{color:var(--agency-green)!important}
+#appView .app-action{background:var(--agency-soft)!important;color:var(--agency-green)!important;border:1px solid #d8e8de!important;border-radius:9px!important;padding:9px 14px!important;font-weight:750!important}
+#appView .app-setting-row{padding:13px!important}#appView .app-setting-row span:nth-child(2){color:var(--agency-ink)!important}#appView .app-setting-icon{background:var(--agency-soft)!important;color:var(--agency-green)!important}
+#appView .feature-dialog{background:#f8fbf9!important;border:1px solid #dce8e1!important;border-radius:22px!important;color:var(--agency-ink)!important;box-shadow:0 25px 80px rgba(18,53,39,.2)!important}
+#appView .feature-head{background:#f8fbf9!important}#appView .feature-head h2,#appView .feature-body h2,#appView .feature-body h3,#appView .feature-body h4{color:var(--agency-ink)!important}
+#appView .feature-body .card{background:#fff!important;border:1px solid var(--agency-line)!important;border-radius:15px!important;color:var(--agency-ink)!important;box-shadow:0 5px 18px rgba(27,64,49,.045)!important}
+#appView .feature-body .muted,#appView .feature-body .small{color:var(--agency-muted)!important}
+#appView .feature-body input:not([type=checkbox]):not([type=file]),#appView .feature-body textarea,#appView .feature-body select{background:#fff!important;color:var(--agency-ink)!important;border:1px solid #dce6e0!important;border-radius:10px!important}
+#appView .feature-body .btn{border-radius:9px!important;padding:8px 13px!important;font-size:11px!important;min-height:34px!important}
+#appView .feature-body .btn.primary,#appView .btn.primary{background:var(--agency-green)!important;border-color:var(--agency-green)!important;color:#fff!important}
+#appView .feature-body .btn.danger{background:#fff1ef!important;color:#a43d36!important;border-color:#f0d5d1!important}
+#appView .feature-body .checks{background:#f6f9f7!important;border-color:var(--agency-line)!important}#appView .feature-body .checks label{color:var(--agency-ink)!important}
+#appView .feature-body .item{background:#f8fbf9!important;border-color:var(--agency-line)!important;color:var(--agency-ink)!important}
+#appView .feature-launch-card{background:#fff!important;border:1px solid var(--agency-line)!important;border-radius:15px!important;box-shadow:0 5px 18px rgba(27,64,49,.05)!important}
+#appView .feature-launch-copy strong{color:var(--agency-ink)!important}#appView .feature-launch-copy small{color:var(--agency-muted)!important}#appView .feature-launch-icon{background:var(--agency-soft)!important}#appView .feature-launch-arrow{background:var(--agency-soft)!important;color:var(--agency-green)!important}
+#appView input:focus,#appView textarea:focus,#appView select:focus{outline:0!important;border-color:#6eaa8a!important;box-shadow:0 0 0 3px rgba(46,117,93,.11)!important}
+#appView .app-secondary-screen[hidden]{display:none!important}#appView footer{color:var(--agency-muted)!important}
+@media(max-width:900px){#appView .wrap{padding:24px 20px 90px!important}#appView .app-bottom-nav{left:50%!important;top:auto!important;bottom:10px!important;right:auto!important;transform:translateX(-50%)!important;width:min(460px,calc(100vw - 22px))!important;height:auto!important;max-height:76px!important;flex-direction:row!important;justify-content:space-around!important;align-items:center!important;gap:2px!important;padding:6px!important;border-radius:18px!important}#appView .app-nav-btn{flex:1!important;min-width:0!important;width:auto!important;min-height:52px!important;flex-direction:column!important;justify-content:center!important;gap:2px!important;padding:4px 2px!important}#appView .app-nav-btn span{font-size:17px!important;line-height:19px!important}#appView .app-nav-btn small{font-size:8px!important}#appView header{padding:11px 17px!important}}
+@media(max-width:650px){#appView .wrap{padding:19px 13px 88px!important}#appView #overview>.grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}#appView #overview>.grid .stat{padding:14px!important}#appView #overview>.grid .stat strong{font-size:23px!important}#appView .quick-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}#appView .tool-photo-card{min-height:75px!important;padding:11px!important;gap:9px!important}#appView .quick-tile-icon{width:36px!important;height:36px!important;min-width:36px!important;flex-basis:36px!important}#appView .tool-photo-copy strong{font-size:10px!important}#appView .tool-photo-copy small{font-size:9px!important}#appView .app-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}#appView .app-greeting h1{font-size:24px!important}#appView .feature-dialog{width:calc(100vw - 16px)!important;max-height:92dvh!important}}
+@media(max-width:380px){#appView .app-bottom-nav{width:calc(100vw - 14px)!important}#appView .app-nav-btn small{font-size:7px!important}#appView .quick-feature-grid{gap:7px!important}#appView .tool-photo-card{padding:9px!important}}
+
 </style><style>
 /* Photo Studio refresh — isolated layout, clean cards and readable upload stats */
 #featureModal_photos .feature-dialog{background:#f5f7fb!important;color:#17243a!important;border:1px solid #dce3ee!important;padding:18px!important}
