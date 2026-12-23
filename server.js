@@ -40,7 +40,7 @@ const timers = new Map();
 const activePostingCycles = new Set();
 const schedulerGeneration = new Map();
 const replySeen = new Set();
-const autoReplySpamSeen = new Map();
+const autoReplySpamCooldown = new Map();
 const pendingPostReplies = new Map();
 const replyCommentedSenders = new Map();
 const autoReplySendQueues = new Map();
@@ -812,17 +812,12 @@ async function handleIncoming(uid,ev){
   const seenKey=uid+":"+mid;if(replySeen.has(seenKey))continue;replySeen.add(seenKey);
   const senderId=String(key.participant||m.participant||"").replace(/:\d+(?=@)/,"");
   const senderKey=senderId?uid+":"+senderId:"";
-  // Repeated identical messages from the same member in the same group are treated as spam.
-  // The first copy may receive an AI reply; later copies within 10 minutes are skipped.
-  const normalizedSpamText=String(textBody||"").toLowerCase().replace(/https?:\/\/\S+/g," ").replace(/[^\p{L}\p{N}]+/gu," ").replace(/\s+/g," ").trim();
-  if(senderKey&&normalizedSpamText){
-   const spamKey=uid+":"+jid+":"+senderId;
-   const now=Date.now(),spamState=autoReplySpamSeen.get(spamKey)||new Map();
-   for(const [value,seenAt] of spamState){if(now-seenAt>10*60*1000)spamState.delete(value);}
-   if(spamState.has(normalizedSpamText)){termLog("INFO","Repeated spam message skipped · group "+jid+" · user "+uid);autoReplySpamSeen.set(spamKey,spamState);continue;}
-   spamState.set(normalizedSpamText,now);
-   while(spamState.size>30)spamState.delete(spamState.keys().next().value);
-   autoReplySpamSeen.set(spamKey,spamState);
+  // One AI reply per member during a 15-second burst; a new message after the cooldown can receive a fresh reply.
+  const spamKey=senderKey?uid+":"+jid+":"+senderId:"";
+  const receivedAt=Date.now();
+  if(spamKey){
+   const lastAcceptedAt=autoReplySpamCooldown.get(spamKey)||0;
+   if(receivedAt-lastAcceptedAt<15000){termLog("INFO","Member burst message skipped during 15-second reply cooldown · group "+jid+" · user "+uid);continue;}
   }
   // Exact 0–100% frequency for every incoming supported message in selected Auto Reply groups.
   const replySettings=data.settings.autoReply=data.settings.autoReply||{};
@@ -835,6 +830,7 @@ async function handleIncoming(uid,ev){
   const shouldReply=replyPercent>0&&Math.floor(ratioCursor*replyPercent/100)>Math.floor((ratioCursor-1)*replyPercent/100);
   writeData(uid,data);
   if(!shouldReply)continue;
+  if(spamKey)autoReplySpamCooldown.set(spamKey,receivedAt);
   const managedLists=Array.isArray(settings.autoReply?.commentLists)?settings.autoReply.commentLists:null;
   const activeLists=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)&&list.comments.length):[];
   const comments=managedLists?activeLists.flatMap(list=>list.comments.map(x=>String(x).trim()).filter(Boolean)):(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
