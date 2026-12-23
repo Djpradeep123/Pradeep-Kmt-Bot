@@ -3074,10 +3074,13 @@ html body #appView .card small,
 html body #appView .card .muted{color:#587362!important}
 </style>
 
-<style id="remove-dashboard-navigation-only">
-/* Remove only the top horizontal dashboard navigation. Keep all dashboard sections, cards and controls intact. */
-html body #appView .agency-dashboard-nav,
-html body #appView .topnav,
+<style id="restore-dashboard-navigation">
+/* Restore the horizontal dashboard navigation; keep the old secondary/bottom docks hidden. */
+html body #appView .agency-dashboard-nav {
+  display: flex !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
 html body #appView .app-secondary-nav,
 html body #appView .app-bottom-nav,
 html body #appView .mobile-bottom-nav {
