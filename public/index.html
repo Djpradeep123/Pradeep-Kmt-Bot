@@ -3735,7 +3735,18 @@ function schedulePostingGapSave(){
  },220);
 }
 
-function updatePostingButtons(){$("manualPostStatus").textContent=manualPostRunning?"Running":"Stopped";$("aiPostStatus").textContent=aiPostRunning?"Running":"Stopped";if($("manualQuickStatus"))$("manualQuickStatus").textContent=manualPostRunning?"RUNNING":"STOPPED";if($("aiQuickStatus"))$("aiQuickStatus").textContent=aiPostRunning?"RUNNING":"STOPPED";for(const id of ["manualStartBtn","manualStartQuickBtn"])if($(id))$(id).disabled=manualPostRunning;for(const id of ["manualStopBtn","manualStopQuickBtn"])if($(id))$(id).disabled=!manualPostRunning;for(const id of ["aiStartBtn","aiStartQuickBtn"])if($(id))$(id).disabled=aiPostRunning;for(const id of ["aiStopBtn","aiStopQuickBtn"])if($(id))$(id).disabled=!aiPostRunning;}
+function updatePostingButtons(){
+ const setState=(id,running)=>{const el=$(id);if(!el)return;el.textContent=running?"● RUNNING":"● STOPPED";el.classList.toggle("is-running",running);el.classList.toggle("is-stopped",!running);el.setAttribute("role","status");};
+ $("manualPostStatus").textContent=manualPostRunning?"Running":"Stopped";
+ $("aiPostStatus").textContent=aiPostRunning?"Running":"Stopped";
+ setState("manualTopState",manualPostRunning);setState("aiTopState",aiPostRunning);
+ if($("manualQuickStatus"))$("manualQuickStatus").textContent=manualPostRunning?"● RUNNING":"● STOPPED";
+ if($("aiQuickStatus"))$("aiQuickStatus").textContent=aiPostRunning?"● RUNNING":"● STOPPED";
+ for(const id of ["manualStartBtn","manualStartQuickBtn"])if($(id))$(id).disabled=manualPostRunning;
+ for(const id of ["manualStopBtn","manualStopQuickBtn"])if($(id))$(id).disabled=!manualPostRunning;
+ for(const id of ["aiStartBtn","aiStartQuickBtn"])if($(id))$(id).disabled=aiPostRunning;
+ for(const id of ["aiStopBtn","aiStopQuickBtn"])if($(id))$(id).disabled=!aiPostRunning;
+}
 async function togglePostingMode(mode,enabled){const oldManual=manualPostRunning,oldAI=aiPostRunning;const status=$(mode==="manual"?"manualPostStatus":"aiPostStatus");if(mode==="manual")manualPostRunning=enabled;else aiPostRunning=enabled;updatePostingButtons();if(status)status.textContent=enabled?"Starting…":"Stopping…";$("automationMessage").textContent=(mode==="manual"?"Manual":"AI")+" posting request sent to server…";try{const d=await api("/settings",{method:"PUT",body:JSON.stringify({autoPosting:{manualEnabled:manualPostRunning,aiEnabled:aiPostRunning,intervalSeconds:+$("postInterval").value,groupIds:checked("postGroups")}})});const saved=d.settings?.autoPosting||{};manualPostRunning=!!saved.manualEnabled;aiPostRunning=!!saved.aiEnabled;updatePostingButtons();if(status)status.textContent=enabled?(saved[mode==="manual"?"manualEnabled":"aiEnabled"]?"Start accepted · scheduler active":"Start was not saved"):"Stopped";$("automationMessage").textContent=(mode==="manual"?"Manual":"AI")+" setting saved by server. "+(enabled?"Scheduler is armed; check Termux for the first cycle.":"Posting stopped.");}catch(e){manualPostRunning=oldManual;aiPostRunning=oldAI;updatePostingButtons();if(status)status.textContent="Start failed: "+(e.message||"Server error");$("automationMessage").textContent="POSTING START ERROR: "+(e.message||"Server error");}}
 function updatePairingAccountLabels(){$("pairingTitle").textContent="MY WHATSAPP · CONNECTION";$("pairPhoneLabel").textContent="Enter your own WhatsApp number with country code";$("waAccount").textContent="Manage your own WhatsApp connection.";}
 const featureMeta={content:{title:"Shayari & Jokes Manager",desc:"Import and manage your content.",button:"Open Content Manager"},photos:{title:"Photo Studio",desc:"Manage your photo library and imports.",button:"Open Photo Studio"},aiPhotoContentSection:{title:"AI Photo Content",desc:"Manage AI-generated photo captions and format references.",button:"Open AI Photo Content"},automation:{title:"Live Posting Settings",desc:"Choose publishing groups, comment groups and posting comments.",button:"Open Live Posting Settings"},settings:{title:"Settings & Watermark",desc:"Manage watermark and Gemini configuration.",button:"Open Settings"}};
@@ -3860,7 +3871,7 @@ function setupTopPostingControls(){
  const bar=document.createElement("section");
  bar.id="topPostingControls";
  bar.className="top-posting-controls";
- bar.innerHTML='<div class="posting-control-heading">LIVE POSTING <button type="button" class="live-posting-settings-btn" onclick="openFeaturePopup(\'automation\')">GROUPS &amp; COMMENTS ⚙</button></div><div class="posting-control-buttons"></div><div class="top-posting-gap"><label for="postInterval"><strong>POSTING GAP</strong><span id="postIntervalValue">0 SEC</span></label><input type="range" id="postInterval" min="0" max="20" step="1" value="0" oninput="updatePostIntervalLabel();schedulePostingGapSave()"></div>';
+ bar.innerHTML='<div class="posting-control-heading">LIVE POSTING <button type="button" class="live-posting-settings-btn" onclick="openFeaturePopup(\'automation\')">GROUPS &amp; COMMENTS ⚙</button></div><div class="posting-mode-status"><div><span>MANUAL POSTING</span><b id="manualTopState" class="is-stopped">● STOPPED</b></div><div><span>AI POSTING</span><b id="aiTopState" class="is-stopped">● STOPPED</b></div></div><div class="posting-control-buttons"></div><div class="top-posting-gap"><label for="postInterval"><strong>POSTING GAP</strong><span id="postIntervalValue">0 SEC</span></label><input type="range" id="postInterval" min="0" max="20" step="1" value="0" oninput="updatePostIntervalLabel();schedulePostingGapSave()"></div>';
  const buttons=bar.querySelector(".posting-control-buttons");
  const labels={manualStartBtn:"START",manualStopBtn:"STOP",aiStartBtn:"AI START",aiStopBtn:"AI STOP"};
  for(const id of Object.keys(labels)){
@@ -5620,5 +5631,17 @@ body #featureModal_photos .feature-dialog label,
 body #featureModal_photos .feature-dialog .muted{
   color:#476b55!important;
 }
+</style>
+
+<style id="clear-live-posting-start-stop-status">
+#appView .posting-mode-status{display:grid!important;grid-template-columns:1fr 1fr!important;gap:9px!important;margin:0!important}
+#appView .posting-mode-status>div{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;padding:9px 11px!important;border:1px solid #a5cdb1!important;border-radius:11px!important;background:#d2ead8!important;min-width:0!important}
+#appView .posting-mode-status span{font-size:9px!important;font-weight:900!important;letter-spacing:.7px!important;color:#476b55!important}
+#appView .posting-mode-status b{font-size:10px!important;white-space:nowrap!important;font-weight:900!important}
+#appView .posting-mode-status b.is-running{color:#087443!important}
+#appView .posting-mode-status b.is-stopped{color:#a33b43!important}
+#appView .posting-control-buttons button:disabled{opacity:.48!important;filter:grayscale(.65)!important;cursor:not-allowed!important}
+#appView .posting-control-buttons button:not(:disabled){opacity:1!important;filter:none!important;box-shadow:0 0 0 2px rgba(23,107,75,.13)!important}
+@media(max-width:380px){#appView .posting-mode-status>div{padding:8px 7px!important}#appView .posting-mode-status span{font-size:8px!important}#appView .posting-mode-status b{font-size:9px!important}}
 </style>
 </body></html>
