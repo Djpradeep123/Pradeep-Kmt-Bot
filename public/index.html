@@ -3073,6 +3073,21 @@ html body #appView .card p,
 html body #appView .card small,
 html body #appView .card .muted{color:#587362!important}
 </style>
+
+<style id="remove-dashboard-navigation-only">
+/* Remove only the top horizontal dashboard navigation. Keep all dashboard sections, cards and controls intact. */
+html body #appView .agency-dashboard-nav,
+html body #appView .topnav,
+html body #appView .app-secondary-nav,
+html body #appView .app-bottom-nav,
+html body #appView .mobile-bottom-nav {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+html body #appView { padding-bottom: max(18px, env(safe-area-inset-bottom)) !important; }
+</style>
+
 </head><body class="login-locked">
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="password" type="password" minlength="3" maxlength="128" autocomplete="current-password" placeholder="Login Code / Password" aria-label="Login Code or Password" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
