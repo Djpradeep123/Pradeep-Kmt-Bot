@@ -5119,4 +5119,118 @@ html body #appView #waPanel p{
  color:#476b55!important;opacity:1!important;
 }
 </style>
+<style id="one-standard-for-every-popup">
+/* ONE STANDARD POPUP LAYOUT — use the AI Mood popup appearance for every popup */
+html body #appView .import-modal,
+html body #appView .feature-modal,
+html body #appView .vip-name-modal,
+html body #appView #waPanel{
+ position:fixed!important;inset:0!important;z-index:9999!important;
+ display:none!important;align-items:center!important;justify-content:center!important;
+ box-sizing:border-box!important;padding:12px!important;
+ background:rgba(31,69,48,.58)!important;background-color:rgba(31,69,48,.58)!important;
+ backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;
+}
+html body #appView .import-modal.open,
+html body #appView .feature-modal.open,
+html body #appView .vip-name-modal.open,
+html body #appView #waPanel.open{display:flex!important}
+html body #appView .import-dialog,
+html body #appView .feature-dialog,
+html body #appView .vip-name-card,
+html body #appView #waPanel .wa-panel{
+ display:block!important;box-sizing:border-box!important;
+ width:min(640px,100%)!important;max-width:640px!important;
+ max-height:88dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+ margin:auto!important;padding:16px!important;border-radius:24px!important;
+ background:linear-gradient(145deg,#dff1e4 0%,#cce7d4 100%)!important;
+ background-color:#d7eddd!important;background-image:linear-gradient(145deg,#dff1e4 0%,#cce7d4 100%)!important;
+ color:#194b36!important;border:1px solid #a9cfb5!important;
+ box-shadow:0 24px 70px rgba(17,55,34,.25),inset 0 1px 0 rgba(255,255,255,.55)!important;
+}
+html body #appView .import-modal-head,
+html body #appView .feature-head,
+html body #appView .vip-name-head,
+html body #appView #waPanel .wa-head{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:12px!important;position:sticky!important;top:-16px!important;z-index:10!important;
+ margin:0 0 14px!important;padding:12px!important;border-radius:16px!important;
+ background:linear-gradient(110deg,#c5e5ce,#d8eee0)!important;
+ background-color:#c5e5ce!important;border:1px solid #a5cdb1!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.45)!important;
+}
+html body #appView .import-dialog .card,
+html body #appView .feature-dialog .card,
+html body #appView .feature-body>.card,
+html body #appView .feature-body section.card,
+html body #appView .import-dialog section.card,
+html body #appView .vip-name-card .card,
+html body #appView #waPanel .card,
+html body #appView .import-dialog .import-body>div,
+html body #appView .feature-dialog .feature-body>div:not(.row),
+html body #appView .feature-dialog .feature-body>section{
+ background:linear-gradient(135deg,#d2ead8,#c2e2cb)!important;
+ background-color:#cce7d3!important;background-image:linear-gradient(135deg,#d2ead8,#c2e2cb)!important;
+ color:#194b36!important;border:1px solid #a5cdb1!important;
+ border-radius:16px!important;box-shadow:0 5px 15px rgba(31,82,51,.055)!important;
+}
+html body #appView .import-dialog input:not([type=checkbox]):not([type=radio]):not([type=range]),
+html body #appView .import-dialog textarea,
+html body #appView .import-dialog select,
+html body #appView .feature-dialog input:not([type=checkbox]):not([type=radio]):not([type=range]),
+html body #appView .feature-dialog textarea,
+html body #appView .feature-dialog select,
+html body #appView .vip-name-card input,
+html body #appView #waPanel input,
+html body #appView #waPanel textarea,
+html body #appView #waPanel select{
+ box-sizing:border-box!important;max-width:100%!important;
+ background:#e1f1e5!important;background-color:#e1f1e5!important;
+ color:#194b36!important;border:1px solid #9fc7aa!important;
+ border-radius:12px!important;box-shadow:none!important;
+}
+html body #appView .import-dialog button:not(.primary):not(.danger),
+html body #appView .feature-dialog button:not(.primary):not(.danger),
+html body #appView .vip-name-card button:not(.primary):not(.danger),
+html body #appView #waPanel button:not(.primary):not(.danger){
+ background:linear-gradient(135deg,#d9eee0,#c4e3cd)!important;
+ background-color:#cce7d4!important;color:#176247!important;
+ border:1px solid #9fc7aa!important;border-radius:12px!important;box-shadow:none!important;
+}
+html body #appView .import-dialog button.primary,
+html body #appView .feature-dialog button.primary,
+html body #appView .vip-name-card button.primary,
+html body #appView #waPanel button.primary{
+ background:linear-gradient(135deg,#27845f,#176447)!important;
+ background-color:#207653!important;color:#fff!important;border:1px solid #176447!important;
+}
+html body #appView .import-dialog button.danger,
+html body #appView .feature-dialog button.danger,
+html body #appView .vip-name-card button.danger,
+html body #appView #waPanel button.danger{
+ background:linear-gradient(135deg,#efd9d1,#e4c4ba)!important;
+ background-color:#ead0c8!important;color:#80564b!important;border:1px solid #d2aa9e!important;
+}
+html body #appView .import-dialog h2,html body #appView .feature-dialog h2,
+html body #appView .import-dialog h3,html body #appView .feature-dialog h3,
+html body #appView .import-dialog strong,html body #appView .feature-dialog strong,
+html body #appView .vip-name-card h2,html body #appView #waPanel h2{
+ color:#194b36!important;text-shadow:none!important;
+}
+html body #appView .import-dialog p,html body #appView .feature-dialog p,
+html body #appView .import-dialog label,html body #appView .feature-dialog label,
+html body #appView .import-dialog .muted,html body #appView .feature-dialog .muted,
+html body #appView .vip-name-card p,html body #appView #waPanel p{
+ color:#587362!important;opacity:1!important;
+}
+@media(max-width:600px){
+ html body #appView .import-modal,html body #appView .feature-modal,
+ html body #appView .vip-name-modal,html body #appView #waPanel{padding:10px!important}
+ html body #appView .import-dialog,html body #appView .feature-dialog,
+ html body #appView .vip-name-card,html body #appView #waPanel .wa-panel{
+  width:100%!important;max-width:100%!important;max-height:88dvh!important;
+  padding:12px!important;border-radius:22px!important;
+ }
+}
+</style>
 </body></html>
