@@ -2958,4 +2958,16 @@ function appNavigate(screen){
  copy("accountTitle","appStatWaStatus");copy("accountInfo","appStatWaInfo");
  window.scrollTo({top:0,behavior:"smooth"});
 }
-</script><div class="vip-name-modal" id="vipNameModal" onclick="if(event.target===this)closeVipNameModal()"><div class="vip-name-card"><div class="vip-name-head"><div class="vip-name-crown">♛</div><div><div class="vip-name-title">VIP PROFILE NAME</div><div class="vip-name-sub">PRADEEP KMT • WHATSAPP CONTROL</div></div></div><div class="small muted">Selected WhatsApp account ka profile name yahin se update karein.</div><label class="vip-name-label" for="vipNameInput">NEW WHATSAPP NAME</label><input class="vip-name-input" id="vipNameInput" maxlength="25" autocomplete="off" placeholder="Enter profile name" oninput="updateVipNameCount()"><div class="vip-name-count"><span>Maximum 25 characters</span><span id="vipNameCount">0 / 25</span></div><div class="vip-name-note">WhatsApp ki official profile-name limit 25 characters hai. Is limit se bada naam WhatsApp accept nahi karega.</div><div class="vip-name-error" id="vipNameError"></div><div class="vip-name-actions"><button class="vip-name-cancel" onclick="closeVipNameModal()">CANCEL</button><button class="vip-name-save" id="vipNameSave" onclick="saveVipWhatsAppName()">♛ SAVE NAME</button></div></div></div></body></html>
+</script><div class="vip-name-modal" id="vipNameModal" onclick="if(event.target===this)closeVipNameModal()"><div class="vip-name-card"><div class="vip-name-head"><div class="vip-name-crown">♛</div><div><div class="vip-name-title">VIP PROFILE NAME</div><div class="vip-name-sub">PRADEEP KMT • WHATSAPP CONTROL</div></div></div><div class="small muted">Selected WhatsApp account ka profile name yahin se update karein.</div><label class="vip-name-label" for="vipNameInput">NEW WHATSAPP NAME</label><input class="vip-name-input" id="vipNameInput" maxlength="25" autocomplete="off" placeholder="Enter profile name" oninput="updateVipNameCount()"><div class="vip-name-count"><span>Maximum 25 characters</span><span id="vipNameCount">0 / 25</span></div><div class="vip-name-note">WhatsApp ki official profile-name limit 25 characters hai. Is limit se bada naam WhatsApp accept nahi karega.</div><div class="vip-name-error" id="vipNameError"></div><div class="vip-name-actions"><button class="vip-name-cancel" onclick="closeVipNameModal()">CANCEL</button><button class="vip-name-save" id="vipNameSave" onclick="saveVipWhatsAppName()">♛ SAVE NAME</button></div></div></div><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+(function(){
+  const tg=window.Telegram&&window.Telegram.WebApp;
+  if(!tg)return;
+  try{
+    tg.ready();
+    tg.expand();
+    if(tg.setHeaderColor)tg.setHeaderColor("#080d1b");
+    if(tg.setBackgroundColor)tg.setBackgroundColor("#080d1b");
+  }catch(error){console.warn("Telegram Mini App initialization:",error);}
+})();
+</script></body></html>
