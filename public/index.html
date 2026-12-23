@@ -3208,30 +3208,30 @@ html body #appView .dashboard-count-card{display:block!important;visibility:visi
 <div id="liveContentModal" class="import-modal" onclick="if(event.target===this)closeLiveContentManager()"><div class="import-dialog"><div class="import-modal-head"><div><div class="eyebrow">INDEPENDENT LIVE POSTING MODULE</div><h2>Live Content Manager</h2></div><button class="btn" type="button" onclick="closeLiveContentManager()">Close ×</button></div><div class="import-body">
  <p class="muted small">शायरी और जोक्स अलग-अलग सेव होंगे। एक बार Add करने के बाद कंटेंट अपने आप सेव रहेगा।</p>
  <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
-  <div class="card"><b id="liveShayariCount">0</b><div class="small muted">SHAYARI</div></div>
-  <div class="card"><b id="liveJokesCount">0</b><div class="small muted">JOKES</div></div>
+  <div class="card live-mint-surface"><b id="liveShayariCount">0</b><div class="small muted">SHAYARI</div></div>
+  <div class="card live-mint-surface"><b id="liveJokesCount">0</b><div class="small muted">JOKES</div></div>
  </div>
  <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;align-items:start">
-  <section class="card" style="padding:12px;min-width:0">
+  <section class="card live-mint-surface" style="padding:12px;min-width:0">
    <h3 style="margin:0 0 8px">❤️ SHAYARI</h3>
-   <textarea id="liveShayariPaste" rows="8" placeholder="1. पहली शायरी की सभी लाइनें&#10;दूसरी लाइन&#10;&#10;2. दूसरी शायरी..." style="width:100%;box-sizing:border-box"></textarea>
+   <textarea class="live-mint-input" id="liveShayariPaste" rows="8" placeholder="1. पहली शायरी की सभी लाइनें&#10;दूसरी लाइन&#10;&#10;2. दूसरी शायरी..." style="width:100%;box-sizing:border-box"></textarea>
    <button class="btn primary" id="liveAddShayariBtn" type="button" onclick="saveLiveCategory('shayari')" style="width:100%;margin-top:8px">＋ ADD SHAYARI</button>
   </section>
   <section class="card" style="padding:12px;min-width:0">
    <h3 style="margin:0 0 8px">😂 JOKES</h3>
-   <textarea id="liveJokesPaste" rows="8" placeholder="1. पहला जोक...&#10;&#10;2. दूसरा जोक..." style="width:100%;box-sizing:border-box"></textarea>
+   <textarea class="live-mint-input" id="liveJokesPaste" rows="8" placeholder="1. पहला जोक...&#10;&#10;2. दूसरा जोक..." style="width:100%;box-sizing:border-box"></textarea>
    <button class="btn primary" id="liveAddJokesBtn" type="button" onclick="saveLiveCategory('jokes')" style="width:100%;margin-top:8px">＋ ADD JOKES</button>
    <button class="btn danger" id="liveClearJokesBtn" type="button" onclick="clearLiveSavedJokes()" style="width:100%;margin-top:8px">🗑 CLEAR ALL SAVED JOKES</button>
   </section>
  </div>
  <p id="liveContentStatus" class="muted small" aria-live="polite"></p>
- <div class="card" style="margin-top:14px;border:1px solid #b99b5a">
+ <div class="card live-mint-surface" style="margin-top:14px;border:1px solid #a5cdb1">
   <div class="eyebrow">POSTER STUDIO · SEND CONTROL</div><h3 style="margin:6px 0">Poster Sample</h3>
   <p class="muted small">अपना sample design चुनें। चुनी हुई category का कंटेंट उसी design पर बनेगा।</p>
-  <label for="livePosterTemplate">POSTER SAMPLE IMAGE</label><input id="livePosterTemplate" type="file" accept="image/png,image/jpeg,image/webp" onchange="loadLivePosterTemplate(this)" style="width:100%">
+  <label for="livePosterTemplate">POSTER SAMPLE IMAGE</label><input class="live-mint-input" id="livePosterTemplate" type="file" accept="image/png,image/jpeg,image/webp" onchange="loadLivePosterTemplate(this)" style="width:100%">
   <div id="livePosterTemplateName" class="muted small">अभी कोई sample image नहीं चुनी गई।</div>
   <label for="livePosterType">कौन-सा कंटेंट भेजना है?</label>
-  <select id="livePosterType" onchange="livePosterSelectedIds.clear();saveLivePosterSettings();renderLivePosterQueue();previewLivePoster()" style="width:100%"><option value="shayari">❤️ SHAYARI</option><option value="jokes">😂 JOKES</option></select>
+  <select class="live-mint-input" id="livePosterType" onchange="livePosterSelectedIds.clear();saveLivePosterSettings();renderLivePosterQueue();previewLivePoster()" style="width:100%"><option value="shayari">❤️ SHAYARI</option><option value="jokes">😂 JOKES</option></select>
   <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
    <button class="btn" type="button" onclick="previewLivePoster()">PREVIEW</button>
   </div>
@@ -5450,6 +5450,37 @@ body .feature-modal .feature-dialog .muted,
 body #waPanel .wa-panel p,
 body .vip-name-modal .vip-name-card p{
  color:#587362!important;opacity:1!important;
+}
+</style>
+<style id="live-content-manager-direct-mint-fix">
+/* Directly style Live Content Manager's real markup elements */
+body #liveContentModal .import-dialog .live-mint-surface,
+body #liveContentModal .import-dialog .live-mint-surface.card,
+body #liveContentModal .import-dialog section.live-mint-surface{
+ background:linear-gradient(145deg,#c9e6d1 0%,#b9ddc4 100%)!important;
+ background-color:#c3e2cc!important;background-image:linear-gradient(145deg,#c9e6d1,#b9ddc4)!important;
+ color:#194b36!important;border:1px solid #8fbd9c!important;
+ box-shadow:0 5px 14px rgba(31,82,51,.07)!important;
+}
+body #liveContentModal .import-dialog .live-mint-surface h3,
+body #liveContentModal .import-dialog .live-mint-surface b,
+body #liveContentModal .import-dialog .live-mint-surface .eyebrow,
+body #liveContentModal .import-dialog .live-mint-surface label{
+ color:#194b36!important;
+}
+body #liveContentModal .import-dialog textarea.live-mint-input,
+body #liveContentModal .import-dialog input.live-mint-input,
+body #liveContentModal .import-dialog select.live-mint-input{
+ background:#d3ead9!important;background-color:#d3ead9!important;
+ background-image:none!important;color:#194b36!important;
+ border:1px solid #8fbd9c!important;box-shadow:inset 0 1px 3px rgba(31,82,51,.06)!important;
+}
+body #liveContentModal .import-dialog textarea.live-mint-input::placeholder{
+ color:#63816d!important;opacity:1!important;
+}
+body #liveContentModal .import-dialog .live-mint-surface .muted,
+body #liveContentModal .import-dialog .live-mint-surface p{
+ color:#52715d!important;opacity:1!important;
 }
 </style>
 </body></html>
