@@ -3102,7 +3102,8 @@ html body #appView .dashboard-count-card{display:block!important;visibility:visi
 <main class="wrap">
 <div class="top-login-strip"><div class="login-success"><span class="login-success-icon">✓</span><div><strong>LOGIN SUCCESS</strong><span class="small muted">Dashboard unlocked</span></div></div></div>
 
-<section id="overview"><section class="dashboard-count-card" style="margin:14px 0">
+<section id="overview"><div class="wa-account-cards"><div class="card wa-profile-card" id="accountStatusCard"><span id="waMetric" class="visually-hidden" aria-hidden="true">Offline</span><div class="eyebrow">WHATSAPP ACCOUNT</div><div class="wa-profile-details"><div class="wa-profile-avatar"><img id="waProfilePic" alt="WhatsApp profile photo" style="display:none"><span id="waProfileFallback">WA</span></div><div class="wa-profile-main"><h2 id="accountTitle">WhatsApp not connected</h2><div class="wa-profile-number" id="waProfileNumber">Number unavailable</div><div class="wa-profile-meta"><span>ACCOUNT TYPE</span><strong id="accountInfo">Connect WhatsApp to view account details.</strong></div><span id="statusText" class="wa-inline-status">OFFLINE</span></div></div></div></div>
+<section class="dashboard-count-card" style="margin:14px 0">
  <div class="eyebrow">OVERVIEW</div>
  <div class="grid overview-action-grid">
   <button class="stat overview-action-tile" type="button" onclick="openImportModal()" aria-label="Open Shayari and Jokes import"><small>SHAYARI + JOKES</small><strong id="shayariCount">0</strong><span>Tap to Import ↗</span></button>
@@ -3110,7 +3111,7 @@ html body #appView .dashboard-count-card{display:block!important;visibility:visi
   <button class="stat overview-action-tile mood-overview-tile" type="button" onclick="openAiMoodModal()" aria-label="Open AI Post Mood Control"><small>AI POST</small><strong>MOOD</strong><span>Tap to Control ↗</span></button>
  </div>
 </section>
-<div class="wa-account-cards"><div class="card wa-profile-card" id="accountStatusCard"><span id="waMetric" class="visually-hidden" aria-hidden="true">Offline</span><div class="eyebrow">WHATSAPP ACCOUNT</div><div class="wa-profile-details"><div class="wa-profile-avatar"><img id="waProfilePic" alt="WhatsApp profile photo" style="display:none"><span id="waProfileFallback">WA</span></div><div class="wa-profile-main"><h2 id="accountTitle">WhatsApp not connected</h2><div class="wa-profile-number" id="waProfileNumber">Number unavailable</div><div class="wa-profile-meta"><span>ACCOUNT TYPE</span><strong id="accountInfo">Connect WhatsApp to view account details.</strong></div><span id="statusText" class="wa-inline-status">OFFLINE</span></div></div></div></div><section class="card live-content-control-card" style="margin-top:14px;padding:14px 16px">
+<section class="card live-content-control-card" style="margin-top:14px;padding:14px 16px">
  <div class="posting-control-heading" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
   <span>LIVE CONTENT MANAGER</span><span class="muted small" style="font-size:10px">INDEPENDENT CONTROL</span>
  </div>
