@@ -152,7 +152,7 @@ function auth(req,res,next){
 }
 // Enforce authentication for every API route by default. Only health, first-time setup, login and password recovery are public.
 app.use("/api",(req,res,next)=>{
- const publicPaths=new Set(["/health","/setup/status","/setup/admin","/auth/login","/auth/recovery/reset"]);
+ const publicPaths=new Set(["/health","/setup/status","/setup/admin","/auth/login","/auth/recovery/reset","/auth/local"]);
  const apiPath=String(req.originalUrl||req.url||"").split("?")[0].replace(/^\/api(?=\/|$)/,"")||"/";
  if(publicPaths.has(apiPath))return next();
  return auth(req,res,next);
@@ -1343,6 +1343,17 @@ app.post("/api/auth/login",(req,res)=>{
   pinLoginAttempts.delete(ip);
   const token=crypto.randomBytes(32).toString("hex");sessions.set(token,u.id);termLog("OK","Admin PIN login successful.");return res.set("Cache-Control","no-store").json({ok:true,token,user:cleanUser(u)});
  }catch(e){termLog("ERROR","Admin PIN login failed: "+e.message);return res.status(500).json({ok:false,error:"Login service failed. Restart the dashboard and try again."});}
+});
+app.post("/api/auth/local",(req,res)=>{
+ const host=String(req.headers.host||"").split(":")[0].replace(/^\\[|\\]$/g,"").toLowerCase();
+ const remote=String(req.socket?.remoteAddress||"");
+ const loopback=["127.0.0.1","::1","::ffff:127.0.0.1"].includes(remote);
+ if(!loopback||!["localhost","127.0.0.1","::1"].includes(host))return res.status(403).set("Cache-Control","no-store").json({ok:false,error:"Localhost access only."});
+ const u=readStore().users.find(x=>x.enabled&&x.role==="admin");
+ if(!u)return res.status(404).set("Cache-Control","no-store").json({ok:false,error:"Enabled admin account not found."});
+ const token=crypto.randomBytes(32).toString("hex");
+ sessions.set(token,u.id);
+ return res.set("Cache-Control","no-store").json({ok:true,token,user:cleanUser(u)});
 });
 app.post("/api/auth/logout",auth,(req,res)=>{sessions.delete(req.token);res.json({ok:true});});
 app.get("/api/auth/me",auth,(req,res)=>res.json({ok:true,user:cleanUser(req.user)}));
@@ -2620,7 +2631,7 @@ async function startTelegramDashboard() {
 // END TELEGRAM INLINE DASHBOARD
 
 
-app.listen(PORT,()=>{
+app.listen(PORT,HOST,()=>{
  termBanner();termLog("OK","Dashboard running at http://"+HOST+":"+PORT);
  // Restore saved WhatsApp sessions in the background; dashboard and pairing UI remain available independently.
  restoreSavedSessions().catch(e=>termLog("ERROR","Saved session restore failed · "+e.message));
