@@ -1294,6 +1294,17 @@ app.post("/api/setup/admin",(req,res)=>{
  // Dashboard setup is independent from WhatsApp; pair later from the logged-in dashboard.
  res.status(201).json({ok:true,message:"Admin account created. Please sign in, then pair WhatsApp from the Dashboard."});
 });
+app.post("/api/auth/password/change",auth,(req,res)=>{
+ const current=String(req.body?.currentPassword||""),next=String(req.body?.newPassword||"");
+ if(!checkPassword(current,req.user))return res.status(401).json({ok:false,error:"Current Login Code / Password is incorrect."});
+ if(next.length<12||next.length>128)return res.status(400).json({ok:false,error:"New password must be 12–128 characters."});
+ if(next===current)return res.status(400).json({ok:false,error:"Choose a different password."});
+ const p=hashPassword(next),store=readStore(),u=store.users.find(x=>x.id===req.user.id);
+ if(!u)return res.status(404).json({ok:false,error:"Admin account not found."});
+ u.salt=p.salt;u.passwordHash=p.hash;writeStore(store);
+ for(const [t,uid] of sessions)if(uid===u.id&&t!==req.token)sessions.delete(t);
+ res.set("Cache-Control","no-store").json({ok:true,message:"नया Login Password अपडेट हो गया। अगली बार नए Password से Login करें।"});
+});
 app.post("/api/auth/recovery/set",auth,(req,res)=>{
  const current=String(req.body?.currentPassword||""),recoveryCode=String(req.body?.recoveryCode||"").trim();if(!checkPassword(current,req.user))return res.status(401).json({ok:false,error:"Current password is incorrect."});if(recoveryCode.length<10||recoveryCode.length>100)return res.status(400).json({ok:false,error:"Recovery code must be 10–100 characters."});const p=hashPassword(recoveryCode),store=readStore(),u=store.users.find(x=>x.id===req.user.id);u.recoverySalt=p.salt;u.recoveryHash=p.hash;writeStore(store);res.json({ok:true,message:"Recovery code saved. Keep it somewhere safe."});
 });
@@ -1309,9 +1320,9 @@ app.post("/api/auth/login",(req,res)=>{
   if(state.until&&state.until<=now){state.count=0;state.until=0;}
   const pin=String(req.body?.pin||req.body?.password||"");
   const u=readStore().users.find(x=>x.enabled&&x.role==="admin");
-  if(!/^\d{3}$/.test(pin)||!u||!checkPassword(pin,u)){
+  if(pin.length<3||pin.length>128||!u||!checkPassword(pin,u)){
    state.count++;if(state.count>=5){state.until=now+15*60*1000;state.count=0;}
-   pinLoginAttempts.set(ip,state);termLog("WARN","Admin PIN login rejected.");return res.status(401).json({ok:false,error:"गलत 3 अंकों का Login Code। फिर से प्रयास करें।"});
+   pinLoginAttempts.set(ip,state);termLog("WARN","Admin PIN login rejected.");return res.status(401).json({ok:false,error:"गलत Login Code या Password। फिर से प्रयास करें।"});
   }
   pinLoginAttempts.delete(ip);
   const token=crypto.randomBytes(32).toString("hex");sessions.set(token,u.id);termLog("OK","Admin PIN login successful.");return res.set("Cache-Control","no-store").json({ok:true,token,user:cleanUser(u)});
