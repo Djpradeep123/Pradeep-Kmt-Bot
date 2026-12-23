@@ -73,6 +73,22 @@ if(!fs.existsSync(STORE_FILE)) fs.writeFileSync(STORE_FILE, JSON.stringify({user
 app.disable("x-powered-by");
 app.use(helmet({contentSecurityPolicy:false}));
 app.use((req,res,next)=>{
+ const allowedOrigin="https://pradeep-kmt-bot.vercel.app";
+ const origin=req.headers.origin;
+ if(origin===allowedOrigin){
+  res.setHeader("Access-Control-Allow-Origin",allowedOrigin);
+  res.setHeader("Vary","Origin");
+  res.setHeader("Access-Control-Allow-Methods","GET,POST,PUT,PATCH,DELETE,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers","Content-Type,Authorization");
+  res.setHeader("Access-Control-Max-Age","600");
+ }
+ if(req.method==="OPTIONS"){
+  if(origin!==allowedOrigin)return res.sendStatus(403);
+  return res.sendStatus(204);
+ }
+ next();
+});
+app.use((req,res,next)=>{
  if(req.method==="POST"&&req.path==="/api/gallery/batch")return next();
  express.json({limit:"18mb"})(req,res,next);
 });
