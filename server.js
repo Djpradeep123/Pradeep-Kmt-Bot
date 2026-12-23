@@ -814,12 +814,13 @@ async function handleIncoming(uid,ev){
   const senderKey=senderId?uid+":"+senderId:"";
   const spamKey=senderKey?uid+":"+jid+":"+senderId:"";
   const receivedAt=Date.now();
-  // One reply per member, then wait the configured 0–60 second cooldown.
-  const replySettings=data.settings.autoReply=data.settings.autoReply||{};
-  const cooldownSeconds=Math.max(0,Math.min(60,Math.floor(Number(replySettings.replyCooldownSeconds??15)||0)));
+  // Per-member spam guard: each sender in each group can trigger at most one reply every 15 seconds.
+  const cooldownSeconds=15;
   if(spamKey){
    const lastAcceptedAt=autoReplySpamCooldown.get(spamKey)||0;
-   if(receivedAt-lastAcceptedAt<cooldownSeconds*1000){termLog("INFO","Member reply cooldown active ("+cooldownSeconds+"s) · group "+jid+" · user "+uid);continue;}
+   if(receivedAt-lastAcceptedAt<cooldownSeconds*1000){termLog("INFO","Member reply cooldown active (15s) · group "+jid+" · sender "+senderId);continue;}
+   // Reserve immediately so rapid/concurrent messages from this sender cannot queue multiple AI replies.
+   autoReplySpamCooldown.set(spamKey,receivedAt);
   }
   const managedLists=Array.isArray(settings.autoReply?.commentLists)?settings.autoReply.commentLists:null;
   const activeLists=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)&&list.comments.length):[];
@@ -870,7 +871,6 @@ async function handleIncoming(uid,ev){
    if(lastReplyAt)await new Promise(resolve=>setTimeout(resolve,10000+Math.floor(Math.random()*2001)));
    await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
    autoReplyLastSentAt.set(uid,Date.now());
-   if(spamKey)autoReplySpamCooldown.set(spamKey,Date.now());
    if(commentMode==="normal"){
     data.settings=data.settings||{};data.settings.autoReply=data.settings.autoReply||{};
     data.settings.autoReply.commentCursor=(commentIndex+1)%comments.length;
