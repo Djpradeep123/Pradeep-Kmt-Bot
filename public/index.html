@@ -4331,4 +4331,9 @@ html body #appView .top-posting-gap input[type=range]{accent-color:#23845f!impor
  html body #appView .wrap .card,html body #appView .feature-dialog,html body #appView .import-dialog{animation:pk-card-rise .28s ease-out both}
 }
 </style>
+<style id="remove-duplicate-account-tools-card">
+/* Avoid duplicate shortcuts: all four tools already exist in Manage your tools workspace */
+html body #appView #waAccountToolsCard{display:none!important}
+html body #appView .wa-account-cards{gap:14px!important}
+</style>
 </body></html>
