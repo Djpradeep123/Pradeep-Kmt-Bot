@@ -3422,7 +3422,7 @@ function updateLivePosterRunState(run){
   topState.setAttribute("aria-label",stopping?"Live Content Manager is stopping":run.running?"Live Content Manager is running":run.status==="error"?"Live Content Manager error":"Live Content Manager is stopped");
  }
  if(start){start.disabled=!!run.running;start.textContent=stopping?"WAITING…":run.running?"STARTED ✓":"START";start.setAttribute("aria-label",stopping?"Wait for Live Content Manager to stop":run.running?"Live Content Manager is running":"Start Live Content Manager");}
- if(stop){stop.textContent=stopping?"STOPPING…":run.running?"STOP":"STOPPED";stop.disabled=stopping||!run.running;stop.setAttribute("aria-label",stopping?"Live Content Manager is stopping":run.running?"Stop Live Content Manager":"Live Content Manager is stopped");}
+ if(stop){stop.textContent=stopping?"FORCE STOP":run.running?"STOP":"STOPPED";stop.disabled=!run.running;stop.setAttribute("aria-label",stopping?"Force stop Live Content Manager":run.running?"Stop Live Content Manager":"Live Content Manager is stopped");}
  const status=$("livePosterStatus");
  if(status)status.textContent=label+lastRun+" · सफल: "+(run.sent||0)+" · असफल: "+(run.failed||0)+" · कुल: "+(run.total||0)+(run.message?" · "+run.message:"");
 }
@@ -3442,7 +3442,7 @@ async function stopLivePosterSend(){
  try{
   const d=await api("/live-content-manager/stop",{method:"POST"});
   updateLivePosterRunState(d.runState);
-  $("livePosterStatus").textContent="STOPPING… · मौजूदा delivery के बाद कोई अगली post शुरू नहीं होगी।";
+  $("livePosterStatus").textContent=d.forced?"FORCE STOPPED · अगली post/group शुरू नहीं होगी।":"STOPPING… · अटका रहे तो FORCE STOP दबाएँ।";
   pollLivePosterRunState();
  }catch(e){
   if(dashboardStart)dashboardStart.disabled=false;if(dashboardStop)dashboardStop.disabled=!livePosterRunning;
