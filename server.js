@@ -1566,11 +1566,25 @@ async function runLiveContentWorker(uid){
     const formattedCaption=postFormat?applySelfChatFormat(rawCaption,postFormat):rawCaption;
     const watermark=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"").trim().slice(0,500);
     const caption=[formattedCaption,watermark].filter(Boolean).join("\n\n");
-    const results=await Promise.all(groups.map(async groupId=>{
-     if(sockets.get(uid)!==sock||!sock.user)return {ok:false,error:"WhatsApp disconnected"};
-     try{const result=await sock.sendMessage(groupId,{image,caption});return {ok:!!result?.key?.id};}
-     catch(e){return {ok:false,error:String(e?.message||e).slice(0,160)};}
-    }));
+    const results=[];
+    for(const groupId of groups){
+     const latest=readData(uid).liveContentManager?.runState||{};
+     if(latest.stopRequested)break;
+     if(sockets.get(uid)!==sock||!sock.user){results.push({ok:false,error:"WhatsApp disconnected"});continue;}
+     try{
+      const delivery=await Promise.race([
+       sock.sendMessage(groupId,{image,caption}),
+       new Promise((_,reject)=>setTimeout(()=>reject(new Error("WhatsApp send timed out after 25 seconds")),25000))
+      ]);
+      results.push({ok:!!delivery?.key?.id});
+     }catch(e){results.push({ok:false,error:String(e?.message||e).slice(0,160)});}
+    }
+    const stopAfterDelivery=!!readData(uid).liveContentManager?.runState?.stopRequested;
+    if(stopAfterDelivery&&results.length<groups.length){
+     saveLiveRunState(uid,{running:true,stopRequested:true,status:"stopping",sent,failed,total:initial.length,message:"Stop requested · no further groups or posts will be sent."});
+     break;
+    }
+    if(results.length===0&&stopAfterDelivery)break;
     if(results.length===groups.length&&results.every(x=>x.ok)){
      d=readData(uid);box=d.liveContentManager||{};
      box[type]=(Array.isArray(box[type])?box[type]:[]).filter((x,i)=>String(x?.id||i)!==String(item?.id||""));
@@ -1621,7 +1635,7 @@ app.post("/api/live-content-manager/start",async(req,res)=>{
 app.post("/api/live-content-manager/stop",(req,res)=>{
  const uid=req.controlUserId,d=readData(uid),box=d.liveContentManager||{},run=box.runState||{};
  if(!run.running)return res.json({ok:true,runState:run});
- box.runState={...run,stopRequested:true,message:"Stop requested · current group send will finish.",updatedAt:new Date().toISOString()};
+ box.runState={...run,stopRequested:true,status:"stopping",message:"STOPPING · current WhatsApp delivery will finish; no next post will start.",updatedAt:new Date().toISOString()};
  d.liveContentManager=box;writeData(uid,d);res.json({ok:true,runState:box.runState});
 });
 app.post("/api/live-content-manager/send-one",async(req,res)=>{
