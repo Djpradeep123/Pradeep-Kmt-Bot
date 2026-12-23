@@ -4584,4 +4584,21 @@ html body #appView #topPostingControls .top-posting-gap input[type=range]{
  margin:0!important;padding:0!important;align-self:center!important;
 }
 </style>
+<style id="slider-only-posting-gap">
+/* Show only the Posting Gap slider; retain its existing 0–20 second behavior */
+html body #appView #topPostingControls .top-posting-gap{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ box-sizing:border-box!important;height:30px!important;min-height:30px!important;
+ max-height:30px!important;padding:5px 12px!important;margin:5px 0 0!important;
+ overflow:visible!important;border-radius:10px!important;
+}
+html body #appView #topPostingControls .top-posting-gap label{
+ display:none!important;
+}
+html body #appView #topPostingControls .top-posting-gap input[type=range]{
+ display:block!important;box-sizing:border-box!important;width:100%!important;
+ height:18px!important;min-height:18px!important;max-height:18px!important;
+ margin:0!important;padding:0!important;
+}
+</style>
 </body></html>
