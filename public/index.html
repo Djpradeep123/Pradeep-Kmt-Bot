@@ -2537,6 +2537,73 @@ html body #appView .feature-modal .feature-dialog .btn.primary{
  html body #appView .feature-modal .feature-dialog .gemini-slot .row{flex-wrap:wrap!important;gap:8px!important}
 }
 </style>
+<style id="account-tools-style-for-all-feature-cards">
+/* Make every workspace tile match the successful Account Tools button cards */
+html body #appView #agencyFeatureHub .agency-feature-grid{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:12px!important;align-items:stretch!important;
+}
+html body #appView #agencyFeatureHub .agency-feature-card{
+ box-sizing:border-box!important;display:flex!important;flex-direction:row!important;
+ align-items:center!important;justify-content:flex-start!important;gap:11px!important;
+ width:100%!important;min-width:0!important;min-height:76px!important;height:auto!important;
+ padding:13px 14px!important;margin:0!important;text-align:left!important;
+ background:linear-gradient(145deg,#f7fbf8,#eaf4ed)!important;
+ background-color:#eef6f0!important;background-image:linear-gradient(145deg,#f7fbf8,#eaf4ed)!important;
+ color:#24583e!important;border:1px solid #cfe1d4!important;border-radius:15px!important;
+ box-shadow:0 5px 14px rgba(25,65,46,.055)!important;
+ opacity:1!important;filter:none!important;transform:none!important;
+ transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease!important;
+ animation:none!important;
+}
+html body #appView #agencyFeatureHub .agency-feature-card:hover{
+ background:linear-gradient(145deg,#edf6ef,#e2f0e6)!important;
+ border-color:#a9cdb5!important;box-shadow:0 9px 20px rgba(25,65,46,.09)!important;
+ transform:translateY(-2px)!important;
+}
+html body #appView #agencyFeatureHub .agency-feature-card:active{transform:scale(.98)!important}
+html body #appView #agencyFeatureHub .agency-feature-icon{
+ flex:0 0 42px!important;width:42px!important;height:42px!important;
+ display:grid!important;place-items:center!important;margin:0!important;
+ border-radius:12px!important;background:#dceee2!important;
+ border:1px solid #c9e1d0!important;color:#176b4b!important;
+ font-size:20px!important;
+}
+html body #appView #agencyFeatureHub .agency-feature-card strong{
+ flex:1!important;min-width:0!important;display:block!important;
+ margin:0!important;padding:0!important;color:#194b34!important;
+ font-size:13px!important;line-height:1.25!important;font-weight:850!important;
+}
+html body #appView #agencyFeatureHub .agency-feature-card small,
+html body #appView #agencyFeatureHub .agency-feature-card b{display:none!important}
+html body #appView #agencyFeatureHub .agency-feature-card:after{
+ content:"↗"!important;display:grid!important;place-items:center!important;
+ flex:0 0 25px!important;width:25px!important;height:25px!important;
+ border-radius:50%!important;background:#deeee3!important;color:#176b4b!important;
+ font-size:14px!important;font-weight:900!important;
+}
+html body #appView .quick-feature-grid .feature-launch-card,
+html body #appView .feature-launch-card{
+ background:linear-gradient(145deg,#f7fbf8,#eaf4ed)!important;
+ background-color:#eef6f0!important;color:#194b34!important;
+ border:1px solid #cfe1d4!important;border-radius:15px!important;
+ box-shadow:0 5px 14px rgba(25,65,46,.055)!important;
+}
+html body #appView .feature-launch-card .feature-launch-icon{
+ background:#dceee2!important;color:#176b4b!important;
+ border:1px solid #c9e1d0!important;
+}
+html body #appView .feature-launch-card .feature-launch-copy strong,
+html body #appView .feature-launch-card .feature-launch-hint{color:#194b34!important}
+html body #appView .feature-launch-card .feature-launch-copy small{color:#587362!important}
+@media(max-width:380px){
+ html body #appView #agencyFeatureHub .agency-feature-grid{gap:8px!important}
+ html body #appView #agencyFeatureHub .agency-feature-card{min-height:68px!important;padding:10px!important;gap:8px!important}
+ html body #appView #agencyFeatureHub .agency-feature-icon{flex-basis:36px!important;width:36px!important;height:36px!important;font-size:17px!important}
+ html body #appView #agencyFeatureHub .agency-feature-card strong{font-size:11px!important}
+ html body #appView #agencyFeatureHub .agency-feature-card:after{flex-basis:20px!important;width:20px!important;height:20px!important;font-size:12px!important}
+}
+</style>
 </head><body class="login-locked">
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="password" type="password" minlength="3" maxlength="128" autocomplete="current-password" placeholder="Login Code / Password" aria-label="Login Code or Password" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
