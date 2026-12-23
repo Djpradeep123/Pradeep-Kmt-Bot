@@ -4635,4 +4635,22 @@ html body #appView #topPostingControls .top-posting-gap input[type=range]{
  margin:0!important;padding:0!important;
 }
 </style>
+<style id="force-transparent-posting-gap">
+/* Force the Posting Gap surface itself to remain fully transparent */
+html body #appView #topPostingControls .top-posting-gap,
+html body #appView #topPostingControls .top-posting-gap:before,
+html body #appView #topPostingControls .top-posting-gap:after{
+ background:transparent!important;background-color:transparent!important;
+ background-image:none!important;border:0!important;outline:0!important;
+ box-shadow:none!important;filter:none!important;backdrop-filter:none!important;
+}
+html body #appView #topPostingControls .top-posting-gap{
+ padding:2px 8px!important;margin:4px 0 0!important;
+}
+html body #appView #topPostingControls .top-posting-gap label,
+html body #appView #topPostingControls .top-posting-gap label span{
+ background:transparent!important;background-color:transparent!important;
+ background-image:none!important;border:0!important;box-shadow:none!important;
+}
+</style>
 </body></html>
