@@ -813,15 +813,16 @@ async function handleIncoming(uid,ev){
   const senderKey=senderId?uid+":"+senderId:"";
   const repliedSenders=replyCommentedSenders.get(uid)||new Set();
   if(senderKey&&repliedSenders.has(senderKey))continue;
-  // Shared Normal + AI reply ratio: send on 3 of every 15 eligible posts.
+  // Exact 0–100% frequency for every eligible post in selected Auto Reply groups.
   const replySettings=data.settings.autoReply=data.settings.autoReply||{};
-  const ratioTotal=Math.max(1,Math.min(1000,Math.floor(Number(replySettings.replyRatioTotal)||15)));
-  const configuredReplies=Number(replySettings.replyRatioReplies);
-  const ratioReplies=Math.max(0,Math.min(ratioTotal,Number.isFinite(configuredReplies)?Math.floor(configuredReplies):3));
-  const ratioCursor=((Number(replySettings.replyRatioCursor)||0)%ratioTotal)+1;
+  const savedTotal=Math.max(1,Math.min(1000,Math.floor(Number(replySettings.replyRatioTotal)||15)));
+  const savedReplies=Number(replySettings.replyRatioReplies);
+  const replyPercent=Math.max(0,Math.min(100,Math.round(100*(Number.isFinite(savedReplies)?savedReplies:3)/savedTotal)));
+  const ratioCursor=((Number(replySettings.replyRatioCursor)||0)%100)+1;
   replySettings.replyRatioCursor=ratioCursor;
+  // Spread replies evenly across each 100 eligible posts: 100 = every post, 50 = every other post, 0 = none.
+  const shouldReply=replyPercent>0&&Math.floor(ratioCursor*replyPercent/100)>Math.floor((ratioCursor-1)*replyPercent/100);
   writeData(uid,data);
-  const shouldReply=Math.ceil(ratioCursor*ratioReplies/ratioTotal)>Math.ceil((ratioCursor-1)*ratioReplies/ratioTotal);
   if(!shouldReply)continue;
   const managedLists=Array.isArray(settings.autoReply?.commentLists)?settings.autoReply.commentLists:null;
   const activeLists=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)&&list.comments.length):[];
