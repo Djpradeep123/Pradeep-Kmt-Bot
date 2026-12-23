@@ -4756,4 +4756,35 @@ html body #appView .top-posting-gap{
  border:0!important;box-shadow:none!important;
 }
 </style>
+<style id="remove-remaining-dashboard-whites">
+/* Target the remaining white surfaces highlighted in the dashboard screenshot */
+html body #appView #accountStatusCard,
+html body #appView #overview .dashboard-count-card,
+html body #appView #overview .dashboard-count-card .stat,
+html body #appView #topPostingControls .posting-control-heading,
+html body #appView #topPostingControls .live-posting-settings-btn,
+html body #appView #topPostingControls .top-posting-gap,
+html body #appView .live-content-control-card,
+html body #appView .live-content-control-card .compact-posting-btn:not(.primary):not(.danger){
+ background:linear-gradient(135deg,rgba(211,236,219,.88),rgba(190,222,201,.78))!important;
+ background-color:rgba(202,230,210,.84)!important;
+ background-image:linear-gradient(135deg,rgba(211,236,219,.88),rgba(190,222,201,.78))!important;
+ border-color:rgba(128,176,143,.66)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 5px 14px rgba(33,86,53,.045)!important;
+}
+html body #appView #topPostingControls .top-posting-gap{
+ background:transparent!important;background-color:transparent!important;
+ background-image:none!important;border:0!important;box-shadow:none!important;
+}
+html body #appView #topPostingControls .live-posting-settings-btn,
+html body #appView .live-content-control-card .compact-posting-btn:not(.primary):not(.danger){
+ color:#176247!important;
+}
+html body #appView #accountStatusCard *,
+html body #appView #overview .dashboard-count-card *,
+html body #appView #topPostingControls .posting-control-heading *,
+html body #appView .live-content-control-card *{
+ text-shadow:none!important;
+}
+</style>
 </body></html>
