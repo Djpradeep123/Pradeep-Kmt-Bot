@@ -1547,6 +1547,7 @@ async function runLiveContentWorker(uid){
  if(liveContentWorkers.has(uid))return liveContentWorkers.get(uid);
  const task=(async()=>{
   let d=readData(uid),box=d.liveContentManager||{},run=box.runState||{};
+  const runId=String(run.runId||"");
   const type=run.type==="jokes"?"jokes":"shayari";
   const selected=Array.isArray(run.selectedIds)&&run.selectedIds.length?new Set(run.selectedIds):null;
   const sock=sockets.get(uid);
@@ -1569,7 +1570,7 @@ async function runLiveContentWorker(uid){
   try{
    for(const item of initial){
     d=readData(uid);box=d.liveContentManager||{};run=box.runState||{};
-    if(run.stopRequested)break;
+    if(run.stopRequested||String(run.runId||"")!==runId)break;
     const list=Array.isArray(box[type])?box[type]:[];
     const current=list.find((x,i)=>String(x?.id||i)===String(item?.id||""));
     if(!current)continue;
@@ -1581,7 +1582,7 @@ async function runLiveContentWorker(uid){
     const results=[];
     for(const groupId of groups){
      const latest=readData(uid).liveContentManager?.runState||{};
-     if(latest.stopRequested)break;
+     if(latest.stopRequested||String(latest.runId||"")!==runId)break;
      if(sockets.get(uid)!==sock||!sock.user){results.push({ok:false,error:"WhatsApp disconnected"});continue;}
      try{
       let sendTimer;
@@ -1591,8 +1592,12 @@ async function runLiveContentWorker(uid){
       ]).finally(()=>clearTimeout(sendTimer));
       results.push({ok:!!delivery?.key?.id});
      }catch(e){results.push({ok:false,error:String(e?.message||e).slice(0,160)});}
+     const afterSend=readData(uid).liveContentManager?.runState||{};
+     if(afterSend.stopRequested||String(afterSend.runId||"")!==runId)break;
     }
-    const stopAfterDelivery=!!readData(uid).liveContentManager?.runState?.stopRequested;
+    const latestRun=readData(uid).liveContentManager?.runState||{};
+    if(String(latestRun.runId||"")!==runId) return;
+    const stopAfterDelivery=!!latestRun.stopRequested;
     if(stopAfterDelivery&&results.length<groups.length){
      saveLiveRunState(uid,{running:true,stopRequested:true,status:"stopping",sent,failed,total:initial.length,message:"Stop requested · no further groups or posts will be sent."});
      break;
@@ -1611,12 +1616,16 @@ async function runLiveContentWorker(uid){
     }
    }
   }catch(e){
+   const latest=readData(uid).liveContentManager?.runState||{};
+   if(String(latest.runId||"")!==runId)return;
    saveLiveRunState(uid,{running:false,stopRequested:false,status:"error",sent,failed,message:e.message,finishedAt:new Date().toISOString()});
    termLog("ERROR","Live Content worker failed · "+e.message);return;
   }
-  d=readData(uid);box=d.liveContentManager||{};const stopped=!!box.runState?.stopRequested;
+  d=readData(uid);box=d.liveContentManager||{};
+  if(String(box.runState?.runId||"")!==runId)return;
+  const stopped=!!box.runState?.stopRequested;
   saveLiveRunState(uid,{running:false,stopRequested:false,status:stopped?"stopped":"completed",sent,failed,total:initial.length,message:stopped?"Stopped by user":"Posting finished",finishedAt:new Date().toISOString()});
- })().finally(()=>liveContentWorkers.delete(uid));
+ })().finally(()=>{if(liveContentWorkers.get(uid)===task)liveContentWorkers.delete(uid);});
  liveContentWorkers.set(uid,task);return task;
 }
 app.post("/api/live-content-manager/clear-jokes",(req,res)=>{
@@ -1640,15 +1649,22 @@ app.post("/api/live-content-manager/start",async(req,res)=>{
  if(!groups.length)return res.status(400).json({ok:false,error:"पहले Auto Posting settings में WhatsApp groups select करें।"});
  if(!sockets.get(uid)?.user)return res.status(409).json({ok:false,error:"WhatsApp connected नहीं है।"});
  if(!String(box.posterImage||"").startsWith("data:image/"))return res.status(400).json({ok:false,error:"पहले Poster Sample Image save करें।"});
- box.runState={running:true,stopRequested:false,status:"running",type,selectedIds,sent:0,failed:0,total:chosen.length,message:"Posting is running on the server.",startedAt:new Date().toISOString()};
+ box.runState={runId:crypto.randomUUID(),running:true,stopRequested:false,status:"running",type,selectedIds,sent:0,failed:0,total:chosen.length,message:"Posting is running on the server.",startedAt:new Date().toISOString()};
  d.liveContentManager=box;writeData(uid,d);
  res.json({ok:true,runState:box.runState});
  void runLiveContentWorker(uid);
 });
 app.post("/api/live-content-manager/stop",(req,res)=>{
  const uid=req.controlUserId,d=readData(uid),box=d.liveContentManager||{},run=box.runState||{};
+ if(run.status==="stopping"||req.body?.force===true){
+  // Invalidate the old worker token so it cannot start another group/item after its pending send settles.
+  box.runState={...run,runId:crypto.randomUUID(),running:false,stopRequested:false,status:"stopped",message:"Force stopped · no further groups or items will be started.",finishedAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+  d.liveContentManager=box;writeData(uid,d);
+  liveContentWorkers.delete(uid);
+  return res.json({ok:true,forced:true,runState:box.runState});
+ }
  if(!run.running)return res.json({ok:true,runState:run});
- box.runState={...run,stopRequested:true,status:"stopping",message:"STOPPING · current WhatsApp delivery will finish; no next post will start.",updatedAt:new Date().toISOString()};
+ box.runState={...run,stopRequested:true,status:"stopping",message:"STOPPING · current WhatsApp delivery will finish; tap FORCE STOP if it remains stuck.",updatedAt:new Date().toISOString()};
  d.liveContentManager=box;writeData(uid,d);res.json({ok:true,runState:box.runState});
 });
 app.post("/api/live-content-manager/send-one",async(req,res)=>{
