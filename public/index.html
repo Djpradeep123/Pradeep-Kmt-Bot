@@ -2253,6 +2253,133 @@ html body #appView .agency-feature-card strong{color:#1b4932!important}
 html body #appView .agency-feature-card small{color:#536e5d!important}
 html body #appView .agency-feature-card b{color:#176b4b!important}
 </style>
+<style id="premium-green-card-system">
+/* Premium unified card system across dashboard, feature popups and WhatsApp panel */
+html body #appView .feature-modal,
+html body #appView .import-modal,
+html body #appView #aiMoodModal,
+html body #appView #liveContentModal,
+html body #appView #waPanel{
+ background:rgba(20,43,30,.52)!important;
+ backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;
+ padding:14px!important;
+}
+html body #appView .feature-dialog,
+html body #appView .import-dialog,
+html body #appView #aiMoodModal>div,
+html body #appView #liveContentModal>div,
+html body #appView #waPanel .wa-panel{
+ background:linear-gradient(150deg,#fff 0%,#f3f8f4 100%)!important;
+ background-color:#f5f9f6!important;color:#20372b!important;
+ border:1px solid #cfe1d4!important;border-radius:22px!important;
+ box-shadow:0 26px 80px rgba(13,48,29,.24)!important;
+}
+html body #appView .feature-dialog,
+html body #appView .import-dialog{padding:20px!important}
+html body #appView .feature-head,
+html body #appView .import-modal-head{
+ position:sticky!important;top:-20px!important;z-index:8!important;
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:12px!important;padding:12px 0 16px!important;margin-bottom:16px!important;
+ background:rgba(244,249,245,.97)!important;border-bottom:1px solid #d8e7dc!important;
+ border-radius:12px 12px 0 0!important;backdrop-filter:blur(12px)!important;
+}
+html body #appView .feature-head .eyebrow,
+html body #appView .import-modal-head .eyebrow{color:#287354!important}
+html body #appView .feature-head h2,
+html body #appView .import-modal-head h2{color:#173d2a!important;font-size:22px!important;font-weight:850!important}
+html body #appView .feature-head .btn,
+html body #appView .import-modal-head .btn{
+ background:#e5f1e8!important;color:#176b4b!important;border:1px solid #c9dfd0!important;
+ border-radius:10px!important;font-weight:800!important;
+}
+html body #appView .feature-body,
+html body #appView .import-dialog{color:#20372b!important}
+html body #appView .feature-body>.card,
+html body #appView .feature-body .card,
+html body #appView .import-dialog .card,
+html body #appView #aiMoodModal .card,
+html body #appView #liveContentModal .card{
+ background:linear-gradient(145deg,#f1f8f3,#e8f3eb)!important;
+ background-color:#edf6ef!important;color:#20372b!important;
+ border:1px solid #d0e3d5!important;border-radius:16px!important;
+ box-shadow:0 5px 16px rgba(29,82,53,.055)!important;
+}
+html body #appView .feature-body .card .card,
+html body #appView .import-dialog .card .card{
+ background:#fff!important;border:1px solid #dce9df!important;box-shadow:none!important;
+}
+html body #appView .feature-body h1,
+html body #appView .feature-body h2,
+html body #appView .feature-body h3,
+html body #appView .feature-body h4,
+html body #appView .import-dialog h1,
+html body #appView .import-dialog h2,
+html body #appView .import-dialog h3,
+html body #appView #aiMoodModal h1,
+html body #appView #aiMoodModal h2,
+html body #appView #aiMoodModal h3,
+html body #appView #liveContentModal h1,
+html body #appView #liveContentModal h2,
+html body #appView #liveContentModal h3{color:#194b34!important;text-shadow:none!important}
+html body #appView .feature-body p,
+html body #appView .feature-body label,
+html body #appView .import-dialog p,
+html body #appView .import-dialog label,
+html body #appView #aiMoodModal p,
+html body #appView #liveContentModal p{color:#526e5d!important;text-shadow:none!important}
+html body #appView .feature-body input:not([type=checkbox]):not([type=radio]),
+html body #appView .feature-body textarea,
+html body #appView .feature-body select,
+html body #appView .import-dialog input:not([type=checkbox]):not([type=radio]),
+html body #appView .import-dialog textarea,
+html body #appView .import-dialog select,
+html body #appView #aiMoodModal input,
+html body #appView #aiMoodModal textarea,
+html body #appView #liveContentModal input,
+html body #appView #liveContentModal textarea,
+html body #appView #liveContentModal select{
+ background:#fff!important;color:#20372b!important;border:1px solid #cbded1!important;
+ border-radius:10px!important;box-shadow:inset 0 1px 2px rgba(25,65,46,.025)!important;
+}
+html body #appView .feature-body input::placeholder,
+html body #appView .feature-body textarea::placeholder,
+html body #appView .import-dialog input::placeholder,
+html body #appView .import-dialog textarea::placeholder{color:#84958a!important;opacity:1!important}
+html body #appView .feature-body .btn.primary,
+html body #appView .import-dialog .btn.primary,
+html body #appView #aiMoodModal .btn.primary,
+html body #appView #liveContentModal .btn.primary{
+ background:linear-gradient(135deg,#176b4b,#26845d)!important;color:#fff!important;
+ border:1px solid #176b4b!important;border-radius:11px!important;
+ box-shadow:0 5px 12px rgba(23,107,75,.13)!important;
+}
+html body #appView .feature-body .btn.danger,
+html body #appView .import-dialog .btn.danger{background:#fff0ed!important;color:#a3443b!important;border:1px solid #eacdc7!important}
+html body #appView .feature-launch-card{
+ background:linear-gradient(145deg,#f3f8f4,#e7f2e9)!important;
+ border:1px solid #d1e3d6!important;border-radius:18px!important;
+ box-shadow:0 9px 24px rgba(25,65,46,.055)!important;color:#20372b!important;
+}
+html body #appView .feature-launch-card strong{color:#194b34!important}
+html body #appView .feature-launch-card small{color:#526e5d!important}
+html body #appView .feature-launch-icon{background:#dceee1!important;color:#176b4b!important;border-radius:13px!important}
+html body #appView #accountStatusCard,
+html body #appView #waAccountToolsCard{
+ border-radius:18px!important;box-shadow:0 9px 24px rgba(25,65,46,.06)!important;
+}
+html body #appView #waAccountToolsCard .wa-gemini-manage{
+ min-height:48px!important;border-radius:12px!important;font-weight:850!important;
+}
+@media(max-width:760px){
+ html body #appView .feature-dialog,
+ html body #appView .import-dialog{padding:15px!important;border-radius:18px!important;max-height:92vh!important}
+ html body #appView .feature-head,
+ html body #appView .import-modal-head{top:-15px!important}
+ html body #appView .feature-head h2,
+ html body #appView .import-modal-head h2{font-size:19px!important}
+}
+</style>
 </head><body class="login-locked">
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="password" type="password" minlength="3" maxlength="128" autocomplete="current-password" placeholder="Login Code / Password" aria-label="Login Code or Password" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
