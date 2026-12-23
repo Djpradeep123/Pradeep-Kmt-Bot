@@ -3115,6 +3115,7 @@ html body #appView .dashboard-count-card{display:block!important;visibility:visi
  <div class="posting-control-heading" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
   <span>LIVE CONTENT MANAGER</span><span class="muted small" style="font-size:10px">INDEPENDENT CONTROL</span>
  </div>
+ <div class="live-poster-dashboard-state"><span>POSTING STATUS</span><b id="livePosterTopState" class="is-stopped">● STOPPED</b></div>
  <div class="posting-control-buttons live-content-control-buttons" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px;align-items:stretch">
   <button class="btn primary compact-posting-btn" type="button" onclick="startLivePosterFromDashboard()">START</button>
   <button class="btn danger compact-posting-btn" type="button" onclick="stopLivePosterSend()">STOP</button>
@@ -3409,11 +3410,11 @@ function updateLivePosterRunState(run){
  const start=document.querySelector(".live-content-control-buttons button[onclick=\"startLivePosterFromDashboard()\"]");
  const stop=document.querySelector(".live-content-control-buttons button[onclick=\"stopLivePosterSend()\"]");
  if(start)start.disabled=!!run.running;if(stop)stop.disabled=!run.running;
+ const topState=$("livePosterTopState");
+ const label=run.status==="error"?"ERROR":run.running?"RUNNING":run.status==="stopped"?"STOPPED":"COMPLETED";
+ if(topState){topState.textContent=(run.running?"● RUNNING":run.status==="error"?"● ERROR":"● "+label);topState.classList.toggle("is-running",!!run.running);topState.classList.toggle("is-stopped",!run.running);}
  const status=$("livePosterStatus");
- if(status){
-  const label=run.status==="error"?"ERROR":run.running?"RUNNING":run.status==="stopped"?"STOPPED":"COMPLETED";
-  status.textContent=label+" · सफल: "+(run.sent||0)+" · असफल: "+(run.failed||0)+" · कुल: "+(run.total||0)+(run.message?" · "+run.message:"");
- }
+ if(status)status.textContent=label+" · सफल: "+(run.sent||0)+" · असफल: "+(run.failed||0)+" · कुल: "+(run.total||0)+(run.message?" · "+run.message:"");
 }
 let livePosterPollTimer=null;
 async function pollLivePosterRunState(){
@@ -3423,11 +3424,22 @@ async function pollLivePosterRunState(){
   if(d.runState?.running)livePosterPollTimer=setTimeout(pollLivePosterRunState,1800);
  }catch(e){livePosterPollTimer=setTimeout(pollLivePosterRunState,3500);}
 }
-async function stopLivePosterSend(){
- try{const d=await api("/live-content-manager/stop",{method:"POST"});updateLivePosterRunState(d.runState);$("livePosterStatus").textContent="STOP REQUESTED · चल रही group delivery पूरी होने के बाद रुकेगी।";pollLivePosterRunState();}
- catch(e){$("livePosterStatus").textContent="Stop request failed: "+e.message;}
+async async function stopLivePosterSend(){
+ const dashboardStart=document.querySelector(".live-content-control-buttons button[onclick=\"startLivePosterFromDashboard()\"]");
+ const dashboardStop=document.querySelector(".live-content-control-buttons button[onclick=\"stopLivePosterSend()\"]");
+ if(dashboardStart)dashboardStart.disabled=true;if(dashboardStop)dashboardStop.disabled=true;
+ const topState=$("livePosterTopState");if(topState){topState.textContent="● STOPPING…";topState.classList.remove("is-running","is-stopped");}
+ try{
+  const d=await api("/live-content-manager/stop",{method:"POST"});
+  updateLivePosterRunState(d.runState);
+  $("livePosterStatus").textContent="STOP REQUESTED · चल रही group delivery पूरी होने के बाद रुकेगी।";
+  pollLivePosterRunState();
+ }catch(e){
+  if(dashboardStart)dashboardStart.disabled=false;if(dashboardStop)dashboardStop.disabled=!livePosterRunning;
+  $("livePosterStatus").textContent="Stop request failed: "+e.message;
+  pollLivePosterRunState();
+ }
 }
-function stopLivePosterSend(){livePosterManagerActive=false;livePosterStopRequested=true;const dashboardStart=document.querySelector(".live-content-control-buttons button[onclick=\"startLivePosterFromDashboard()\"]");const dashboardStop=document.querySelector(".live-content-control-buttons button[onclick=\"stopLivePosterSend()\"]");if(dashboardStart)dashboardStart.disabled=false;if(dashboardStop)dashboardStop.disabled=true;$("livePosterStatus").textContent=livePosterRunning?"STOP request मिल गई। अभी चल रही पोस्ट पूरी हो सकती है; अगली पोस्ट रुक जाएगी।":"Posting STOPPED।"}
 function closeImportModal(){$("importModal").classList.remove("open");}function clearMixedPaste(){$("mixedPaste").value="";bulkClass=null;}
 function showImportResults(){
  const section=$("importResultsSection");if(section){section.hidden=false;section.removeAttribute("hidden");}
@@ -5643,5 +5655,14 @@ body #featureModal_photos .feature-dialog .muted{
 #appView .posting-control-buttons button:disabled{opacity:.48!important;filter:grayscale(.65)!important;cursor:not-allowed!important}
 #appView .posting-control-buttons button:not(:disabled){opacity:1!important;filter:none!important;box-shadow:0 0 0 2px rgba(23,107,75,.13)!important}
 @media(max-width:380px){#appView .posting-mode-status>div{padding:8px 7px!important}#appView .posting-mode-status span{font-size:8px!important}#appView .posting-mode-status b{font-size:9px!important}}
+</style>
+
+<style id="live-content-manager-running-stopped-indicator">
+#appView .live-poster-dashboard-state{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin:10px 0 0!important;padding:9px 11px!important;border:1px solid #a5cdb1!important;border-radius:11px!important;background:#d2ead8!important}
+#appView .live-poster-dashboard-state span{font-size:9px!important;font-weight:900!important;letter-spacing:.8px!important;color:#476b55!important}
+#appView .live-poster-dashboard-state b{font-size:11px!important;font-weight:900!important}
+#appView .live-poster-dashboard-state b.is-running{color:#087443!important}
+#appView .live-poster-dashboard-state b.is-stopped{color:#a33b43!important}
+#appView .live-content-control-buttons button:disabled{opacity:.48!important;filter:grayscale(.6)!important;cursor:not-allowed!important}
 </style>
 </body></html>
