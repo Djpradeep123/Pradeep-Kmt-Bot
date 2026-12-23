@@ -2463,6 +2463,80 @@ html body #appView .import-modal .import-dialog .btn.primary{background:#176b4b!
  html body #appView #dashboardPostingBar .posting-bar-actions .btn{font-size:10px!important}
 }
 </style>
+<style id="gemini-settings-premium-light-fix">
+/* Settings & Watermark popup: override inline dark Gemini slot styling */
+html body #appView .feature-modal .feature-dialog,
+html body #appView .feature-modal .feature-dialog #settings{
+ background:linear-gradient(145deg,#f8fbf8,#edf5ef)!important;
+ background-color:#f1f7f2!important;color:#20372b!important;
+ border-color:#cbded1!important;
+}
+html body #appView .feature-modal .feature-dialog>.feature-head,
+html body #appView .feature-modal .feature-dialog .feature-head{
+ position:sticky!important;top:0!important;z-index:20!important;
+ background:linear-gradient(100deg,#e4f1e7,#f4f9f5)!important;
+ background-color:#eaf4ec!important;border:1px solid #d0e3d5!important;
+ border-radius:14px!important;padding:14px 16px!important;
+ box-shadow:0 5px 16px rgba(25,65,46,.06)!important;
+}
+html body #appView .feature-modal .feature-dialog .feature-head *,
+html body #appView .feature-modal .feature-dialog .feature-head h2,
+html body #appView .feature-modal .feature-dialog .feature-head .eyebrow{
+ color:#194b34!important;text-shadow:none!important;opacity:1!important;
+}
+html body #appView .feature-modal .feature-dialog .feature-head .btn{
+ background:#fff!important;color:#176b4b!important;border:1px solid #c9dfd0!important;
+ border-radius:11px!important;
+}
+html body #appView .feature-modal .feature-dialog .gemini-slot,
+html body #appView .feature-modal .feature-dialog #geminiKeyList .gemini-slot,
+html body #appView .feature-modal .feature-dialog #settings .gemini-slot{
+ background:linear-gradient(145deg,#eaf4ec,#deeee2)!important;
+ background-color:#e5f1e8!important;background-image:linear-gradient(145deg,#eaf4ec,#deeee2)!important;
+ color:#20372b!important;border:1px solid #c8ddce!important;
+ border-radius:17px!important;box-shadow:0 7px 18px rgba(25,65,46,.07)!important;
+ padding:16px!important;transform:none!important;
+}
+html body #appView .feature-modal .feature-dialog .gemini-slot strong,
+html body #appView .feature-modal .feature-dialog .gemini-slot b{
+ color:#194b34!important;text-shadow:none!important;
+}
+html body #appView .feature-modal .feature-dialog .gemini-slot .muted,
+html body #appView .feature-modal .feature-dialog .gemini-slot small,
+html body #appView .feature-modal .feature-dialog .gemini-slot p{
+ color:#587362!important;text-shadow:none!important;opacity:1!important;
+}
+html body #appView .feature-modal .feature-dialog .gemini-slot .tag{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ background:#d8eddf!important;color:#176b4b!important;border:1px solid #b9d8c2!important;
+ border-radius:30px!important;padding:7px 12px!important;font-weight:850!important;
+}
+html body #appView .feature-modal .feature-dialog .gemini-slot input,
+html body #appView .feature-modal .feature-dialog #geminiKeyInput{
+ background:#fff!important;background-color:#fff!important;color:#20372b!important;
+ border:1px solid #c5d9cb!important;border-radius:11px!important;
+}
+html body #appView .feature-modal .feature-dialog .gemini-slot .btn.danger{
+ background:#fff0ed!important;background-color:#fff0ed!important;
+ color:#a3443b!important;border:1px solid #e9cbc5!important;
+ border-radius:11px!important;box-shadow:none!important;
+}
+html body #appView .feature-modal .feature-dialog #geminiKeyList{
+ display:grid!important;gap:12px!important;
+}
+html body #appView .feature-modal .feature-dialog #geminiKeyList .gemini-slot{
+ margin:0!important;
+}
+html body #appView .feature-modal .feature-dialog .btn.primary{
+ background:linear-gradient(135deg,#176b4b,#26845d)!important;color:#fff!important;
+ border:1px solid #176b4b!important;
+}
+@media(max-width:760px){
+ html body #appView .feature-modal .feature-dialog{max-height:92dvh!important;overflow-y:auto!important}
+ html body #appView .feature-modal .feature-dialog .gemini-slot{padding:14px!important}
+ html body #appView .feature-modal .feature-dialog .gemini-slot .row{flex-wrap:wrap!important;gap:8px!important}
+}
+</style>
 </head><body class="login-locked">
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="password" type="password" minlength="3" maxlength="128" autocomplete="current-password" placeholder="Login Code / Password" aria-label="Login Code or Password" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
