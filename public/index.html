@@ -4102,4 +4102,106 @@ html body #appView #automation #commentLists{max-height:180px!important;overflow
  html body #appView .import-dialog{animation:compact-popup-in .2s ease-out both!important}
 }
 </style>
+<style id="unified-premium-mint-glass-theme">
+/* One consistent premium mint-glass design across the entire dashboard */
+:root{color-scheme:light;--pk-ink:#173b30;--pk-green:#176b50;--pk-green2:#2c8a68;--pk-muted:#64796f;--pk-line:rgba(91,145,119,.25);--pk-glass:rgba(233,246,238,.78);--pk-white:rgba(255,255,255,.78)}
+html,body{background:#edf6f0!important;color:var(--pk-ink)!important}
+body{background:radial-gradient(ellipse at 8% 0%,rgba(184,225,201,.52),transparent 38%),radial-gradient(ellipse at 92% 18%,rgba(207,235,218,.55),transparent 36%),linear-gradient(145deg,#f6faf7,#eaf4ed 60%,#f4f8f5)!important;font-family:Inter,"Segoe UI",system-ui,sans-serif!important}
+#dashboardBackdrop{display:none!important}
+#appView,#appView .wrap,#appView main,#appView #overview,#loginView{color:var(--pk-ink)!important;background:transparent!important}
+#appView header{background:rgba(248,252,249,.82)!important;border-color:var(--pk-line)!important;box-shadow:0 8px 28px rgba(31,83,58,.08)!important;backdrop-filter:blur(22px) saturate(145%)!important}
+#appView .brand,#appView .brand b,#appView h1,#appView h2,#appView h3,#appView .eyebrow{color:var(--pk-ink)!important}
+#appView .brand i,#appView .eyebrow{color:var(--pk-green)!important}
+#appView .muted,#appView p.muted,#appView .small.muted{color:var(--pk-muted)!important}
+#appView .card,#appView section.card,#appView #overview>.dashboard-count-card,
+#appView .dashboard-hero-card,#appView .stat,#appView .tool-photo-card,
+#appView .quick-feature-section,#appView .photo-import-workspace,
+#appView .photo-import-row,#appView .photo-action-card,#appView .item,
+#appView .photo,#appView .checks,#appView .notice,#appView .stack-list,
+#appView .folder,#appView .group-option,#appView .login-success,
+#appView .top-login-strip,#appView #topPostingControls,#appView .top-posting-gap,
+#appView .live-content-control-card,#appView .wa-account-card,
+#appView .account-tools-card{
+ background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(222,241,229,.72))!important;
+ color:var(--pk-ink)!important;border:1px solid var(--pk-line)!important;
+ box-shadow:0 10px 28px rgba(34,83,59,.075),inset 0 1px rgba(255,255,255,.82)!important;
+ backdrop-filter:blur(18px) saturate(135%)!important;-webkit-backdrop-filter:blur(18px) saturate(135%)!important;
+}
+#appView .dashboard-hero-card{border-radius:26px!important;padding:clamp(22px,5vw,42px)!important;overflow:hidden!important}
+#appView .dashboard-hero-card h1{font-size:clamp(30px,7vw,58px)!important;line-height:1.08!important;letter-spacing:-.045em!important;overflow-wrap:normal!important;word-break:normal!important}
+#appView .dashboard-hero-card h1 span{display:block!important;color:var(--pk-green2)!important;font-size:.72em!important;margin-top:8px!important}
+#appView .dashboard-hero-card p{font-size:clamp(13px,3.4vw,17px)!important;line-height:1.6!important}
+#appView .stat,#appView .overview-action-tile,#appView .tool-photo-card,
+#appView .quick-feature-card,#appView .feature-launch-card,
+#appView .account-choice,#appView .group-option,
+#appView .feature-body>.card,#appView .feature-body .card{
+ background:linear-gradient(145deg,rgba(239,249,242,.92),rgba(218,239,225,.78))!important;
+ color:var(--pk-ink)!important;border:1px solid rgba(91,145,119,.28)!important;
+ box-shadow:0 7px 20px rgba(31,83,58,.07),inset 0 1px rgba(255,255,255,.8)!important;
+ border-radius:18px!important;
+}
+#appView .overview-action-tile small,#appView .overview-action-tile span,
+#appView .overview-action-tile strong,#appView .feature-launch-card *,
+#appView .tool-photo-card *{color:var(--pk-ink)!important}
+#appView .overview-action-tile strong{font-size:clamp(22px,5vw,34px)!important;line-height:1.15!important;overflow-wrap:anywhere!important}
+#appView .overview-action-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+#appView .overview-action-tile{min-height:140px!important;padding:16px!important}
+#appView button,#appView .btn,#appView .topnav a,#appView .agency-nav-link,
+#appView .live-posting-settings-btn,#appView .posting-group-tools button{
+ background:linear-gradient(145deg,rgba(240,249,243,.96),rgba(218,239,225,.9))!important;
+ color:var(--pk-green)!important;border:1px solid rgba(91,145,119,.32)!important;
+ border-radius:14px!important;box-shadow:0 5px 15px rgba(31,83,58,.07),inset 0 1px rgba(255,255,255,.9)!important;
+ transition:transform .2s ease,box-shadow .2s ease,background .2s ease!important;
+}
+#appView button.primary,#appView .btn.primary,#appView .posting-start,
+#appView .live-content-control-buttons .primary{
+ background:linear-gradient(135deg,#237b5b,#145b43)!important;color:#fff!important;border-color:#237b5b!important;
+}
+#appView button.danger,#appView .btn.danger,#appView .posting-stop{
+ background:linear-gradient(135deg,#f4e9e5,#eadbd5)!important;color:#855b50!important;border-color:#dfc9c0!important;
+}
+#appView button:active,#appView .btn:active{transform:translateY(1px) scale(.985)!important}
+#appView input:not([type=checkbox]):not([type=radio]),#appView textarea,#appView select,
+#appView .input{background:rgba(255,255,255,.82)!important;color:var(--pk-ink)!important;border:1px solid var(--pk-line)!important;border-radius:12px!important}
+#appView input[type=checkbox],#appView input[type=radio],#appView input[type=range]{accent-color:var(--pk-green2)!important}
+#appView .topnav a.active,#appView .agency-nav-link.active,
+#appView .topnav a[aria-current=page]{background:rgba(210,237,219,.95)!important;color:var(--pk-green)!important;border-color:rgba(73,143,103,.35)!important}
+#appView #topPostingControls{background:linear-gradient(145deg,rgba(220,241,226,.88),rgba(237,248,240,.86))!important}
+#appView .posting-control-heading,#appView .top-posting-gap label,
+#appView .top-posting-gap label strong{color:var(--pk-green)!important}
+#appView .top-posting-gap{background:rgba(255,255,255,.72)!important}
+#appView .posting-control-buttons .compact-posting-btn{min-height:48px!important;font-size:11px!important}
+#appView .feature-modal,#appView .import-modal,#appView .vip-name-modal{background:rgba(18,49,36,.34)!important;backdrop-filter:blur(16px) saturate(135%)!important;-webkit-backdrop-filter:blur(16px) saturate(135%)!important}
+#appView .feature-dialog,#appView .import-dialog,#appView .vip-name-card,
+#appView .wa-panel{background:linear-gradient(145deg,rgba(248,252,249,.97),rgba(226,242,231,.96))!important;color:var(--pk-ink)!important;border:1px solid rgba(91,145,119,.32)!important;border-radius:22px!important;box-shadow:0 24px 70px rgba(24,69,46,.2),inset 0 1px rgba(255,255,255,.9)!important}
+#appView .feature-head,#appView .import-modal-head{background:rgba(235,247,238,.96)!important;border-color:var(--pk-line)!important}
+#appView .feature-head h2,#appView .feature-open h2,#appView .feature-dialog h2,
+#appView .feature-dialog h3,#appView .import-dialog h2,#appView .import-dialog h3,
+#appView .feature-dialog label,#appView .import-dialog label{color:var(--pk-ink)!important}
+#appView .feature-body,#appView .feature-body label,#appView .feature-body p,
+#appView .import-dialog p,#appView .import-dialog .muted{color:var(--pk-muted)!important}
+#appView .feature-body .checks,#appView .feature-body #postGroups,
+#appView .feature-body #replyGroups{background:rgba(213,235,220,.55)!important;border:1px solid var(--pk-line)!important}
+#appView .feature-body .checks label,#appView .group-option{background:rgba(245,251,247,.88)!important;color:var(--pk-ink)!important;border-color:var(--pk-line)!important}
+#appView .wa-account-actions #statusText{color:var(--pk-green)!important}
+#appView .wa-gemini-manage{background:linear-gradient(145deg,#e9f5ec,#d8eddf)!important;color:var(--pk-green)!important;border-color:var(--pk-line)!important}
+#appView footer{color:var(--pk-muted)!important}
+@media(max-width:600px){
+ #appView .wrap{padding:16px 12px 48px!important}
+ #appView .dashboard-hero-card{padding:22px 18px!important}
+ #appView .dashboard-hero-card h1{font-size:clamp(29px,8vw,40px)!important}
+ #appView .overview-action-grid{gap:7px!important}
+ #appView .overview-action-tile{min-height:132px!important;padding:11px 9px!important}
+ #appView .overview-action-tile small{font-size:9px!important;letter-spacing:.4px!important}
+ #appView .overview-action-tile span{font-size:9px!important}
+ #appView .posting-control-buttons{gap:6px!important}
+}
+@media(hover:hover){
+ #appView .card:hover,#appView button:hover,#appView .tool-photo-card:hover{box-shadow:0 14px 30px rgba(31,83,58,.12),inset 0 1px rgba(255,255,255,.95)!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes pk-glass-enter{from{opacity:.65;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+ #appView .card,#appView .dashboard-hero-card,#appView .feature-dialog,#appView .import-dialog{animation:pk-glass-enter .32s ease-out both}
+}
+</style>
 </body></html>
