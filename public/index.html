@@ -3408,10 +3408,10 @@ function updateLivePosterRunState(run){
  if(!run)return;
  livePosterRunning=!!run.running;livePosterManagerActive=!!run.running;
  const start=document.querySelector(".live-content-control-buttons button[onclick=\"startLivePosterFromDashboard()\"]");
- const stop=document.querySelector(".live-content-control-buttons button[onclick*=\"LivePosterSend()\"]");
+ const stop=document.querySelector(".live-content-control-buttons button.btn.danger");
  const stopping=!!run.stopRequested||run.status==="stopping";
  if(start)start.disabled=!!run.running||stopping;
- if(stop){stop.disabled=!run.running&&!stopping;stop.setAttribute("onclick",stopping?"forceStopLivePosterSend()":"stopLivePosterSend()");}
+ if(stop){stop.disabled=!run.running&&!stopping;stop.onclick=stopping?forceStopLivePosterSend:stopLivePosterSend;}
  const topState=$("livePosterTopState");
  const label=stopping?"STOPPING":run.running?"RUNNING":run.status==="error"?"ERROR":"STOPPED";
  const lastRun=(!run.running&&run.status==="completed")?" · LAST RUN COMPLETED":"";
@@ -3422,8 +3422,8 @@ function updateLivePosterRunState(run){
   topState.setAttribute("aria-live","polite");
   topState.setAttribute("aria-label",stopping?"Live Content Manager is stopping":run.running?"Live Content Manager is running":run.status==="error"?"Live Content Manager error":"Live Content Manager is stopped");
  }
- if(start){start.disabled=!!run.running;start.textContent=stopping?"WAITING…":run.running?"STARTED ✓":"START";start.setAttribute("aria-label",stopping?"Wait for Live Content Manager to stop":run.running?"Live Content Manager is running":"Start Live Content Manager");}
- if(stop){stop.textContent=stopping?"FORCE STOP":run.running?"STOP":"STOPPED";stop.disabled=!run.running;stop.setAttribute("aria-label",stopping?"Force stop Live Content Manager":run.running?"Stop Live Content Manager":"Live Content Manager is stopped");}
+ if(start){start.disabled=!!run.running||stopping;start.textContent=stopping?"WAITING…":run.running?"STARTED ✓":"START";start.setAttribute("aria-label",stopping?"Wait for Live Content Manager to stop":run.running?"Live Content Manager is running":"Start Live Content Manager");}
+ if(stop){stop.textContent=stopping?"FORCE STOP":run.running?"STOP":"STOPPED";stop.disabled=!run.running&&!stopping;stop.setAttribute("aria-label",stopping?"Force stop Live Content Manager":run.running?"Stop Live Content Manager":"Live Content Manager is stopped");}
  const status=$("livePosterStatus");
  if(status)status.textContent=label+lastRun+" · सफल: "+(run.sent||0)+" · असफल: "+(run.failed||0)+" · कुल: "+(run.total||0)+(run.message?" · "+run.message:"");
 }
