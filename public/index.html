@@ -2932,9 +2932,19 @@ function setupAutomaticSaving(){
  if(settings&&!$("settingsAutoSaveStatus")){const p=document.createElement("p");p.id="settingsAutoSaveStatus";p.className="feature-autosave-status";p.textContent="Watermark changes are saved automatically.";settings.appendChild(p);}
 }
 setupAutomaticSaving();
-// PIN-only login: the legacy loginId field was removed. Do not bind listeners to it.
-["input","change","paste","keyup"].forEach(evt=>$("loginPassword").addEventListener(evt,updateLoginButton));
-$("loginPassword").addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("loginButton").classList.contains("hidden"))login();});
+// Password auto-login: submit after the user pauses typing; Enter remains supported.
+let loginAutoSubmitTimer=null;
+function queueLoginAutoSubmit(){
+ updateLoginButton();
+ clearTimeout(loginAutoSubmitTimer);
+ const field=$("loginPassword");
+ if(!field||field.value.length<3||field.value.length>128)return;
+ loginAutoSubmitTimer=setTimeout(()=>{
+  if(!loginInProgress&&document.activeElement===field&&field.value.length>=3)login();
+ },650);
+}
+["input","change","paste","keyup"].forEach(evt=>$("loginPassword").addEventListener(evt,queueLoginAutoSubmit));
+$("loginPassword").addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("loginButton").classList.contains("hidden")){clearTimeout(loginAutoSubmitTimer);login();}});
 if(token)initApp();else{showLogin();checkFirstSetup();updateLoginButton();}
 
 function appNavigate(screen){
