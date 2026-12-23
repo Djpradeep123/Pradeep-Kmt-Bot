@@ -1345,7 +1345,7 @@ app.post("/api/auth/login",(req,res)=>{
  }catch(e){termLog("ERROR","Admin PIN login failed: "+e.message);return res.status(500).json({ok:false,error:"Login service failed. Restart the dashboard and try again."});}
 });
 app.post("/api/auth/local",(req,res)=>{
- const host=String(req.headers.host||"").split(":")[0].replace(/^\\[|\\]$/g,"").toLowerCase();
+ const host=String(req.headers.host||"").toLowerCase().split(":")[0];
  const remote=String(req.socket?.remoteAddress||"");
  const loopback=["127.0.0.1","::1","::ffff:127.0.0.1"].includes(remote);
  if(!loopback||!["localhost","127.0.0.1","::1"].includes(host))return res.status(403).set("Cache-Control","no-store").json({ok:false,error:"Localhost access only."});
