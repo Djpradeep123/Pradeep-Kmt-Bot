@@ -1478,7 +1478,7 @@ app.get("/api/live-content-manager",(req,res)=>{
  }
  const shayari=Array.isArray(box.shayari)?box.shayari:[],jokes=Array.isArray(box.jokes)?box.jokes:[];
  const run=box.runState||{running:false,status:"idle",sent:0,failed:0,total:0};
- res.json({ok:true,shayari,jokes,photoTitle:String(box.photoTitle||""),posterCategory:box.posterCategory||"shayari",posterImage:String(box.posterImage||""),completedIds:[],runState:run,counts:{shayari:shayari.length,jokes:jokes.length,total:shayari.length+jokes.length,savedShayari:shayari.length,savedJokes:jokes.length}});
+ res.json({ok:true,shayari,jokes,photoTitle:String(box.photoTitle||""),posterCategory:box.posterCategory||"shayari",posterImage:String(box.posterImage||""),completedIds:[],runState:{...run,workerActive:liveContentWorkers.has(req.controlUserId)},counts:{shayari:shayari.length,jokes:jokes.length,total:shayari.length+jokes.length,savedShayari:shayari.length,savedJokes:jokes.length}});
 });
 function splitLiveNumberedEntries(raw){
  const source=String(raw||"").replace(/\r/g,""),lines=source.split("\n"),entries=[];let current="",started=false;
