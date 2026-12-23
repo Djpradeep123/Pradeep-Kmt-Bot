@@ -4484,4 +4484,43 @@ html body #appView #overview .live-content-control-card>p{
  line-height:1.25!important;
 }
 </style>
+<style id="compact-top-live-posting-card">
+/* Reduce the large LIVE POSTING panel shown above Live Content Manager */
+html body #appView #topPostingControls{
+ padding:9px 11px!important;
+ margin:8px 0!important;
+ border-radius:17px!important;
+}
+html body #appView #topPostingControls .posting-control-heading{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:8px!important;padding:8px 10px!important;margin:0 0 7px!important;
+ border-radius:11px!important;font-size:11px!important;line-height:1.2!important;
+}
+html body #appView #topPostingControls .live-posting-settings-btn{
+ min-height:30px!important;height:30px!important;padding:5px 9px!important;
+ border-radius:9px!important;font-size:9px!important;line-height:1.1!important;
+}
+html body #appView #topPostingControls .posting-control-buttons{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ gap:6px!important;margin:7px 0!important;
+}
+html body #appView #topPostingControls .posting-control-buttons .compact-posting-btn{
+ min-width:0!important;min-height:36px!important;height:36px!important;
+ padding:5px 4px!important;border-radius:10px!important;font-size:10px!important;
+ line-height:1.1!important;white-space:normal!important;
+}
+html body #appView #topPostingControls .top-posting-gap{
+ padding:10px 11px!important;margin:7px 0 0!important;border-radius:13px!important;
+}
+html body #appView #topPostingControls .top-posting-gap label{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:8px!important;margin:0 0 8px!important;font-size:11px!important;line-height:1.2!important;
+}
+html body #appView #topPostingControls .top-posting-gap label span{
+ padding:6px 9px!important;border-radius:9px!important;font-size:12px!important;
+}
+html body #appView #topPostingControls .top-posting-gap input[type=range]{
+ display:block!important;width:100%!important;margin:5px 0 0!important;
+}
+</style>
 </body></html>
