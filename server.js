@@ -141,7 +141,7 @@ app.use("/api",(req,res,next)=>{
  return auth(req,res,next);
 });
 function requireWA(req,res){const s=sockets.get(req.controlUserId||req.user.id);if(!s||!s.user){res.status(409).json({ok:false,error:"Your WhatsApp account is not connected."});return null;}return s;}
-async function getStatus(uid){const s=sockets.get(uid);const me=s?.user||s?.__waMe||s?.__waCreds?.me||null;const rawName=whatsappLinkedName(s);const jid=me?.id||s?.user?.id||null;let profilePic=null;if(s&&jid&&s.user){try{profilePic=await s.profilePictureUrl(jid,"image");}catch{}}return {connected:!!s?.user,connecting:!!s?.__connecting,phone:jid?.split(":")[0]?.split("@")[0]||null,name:rawName,profilePic,identitySource:rawName?"whatsapp-linked-profile":"unavailable",accountType:s?.__accountType||"detecting",pairing:pairing.has(uid)};}
+async function getStatus(uid){const s=sockets.get(uid);const me=s?.user||s?.__waMe||s?.__waCreds?.me||null;const rawName=whatsappLinkedName(s);const jid=me?.id||s?.user?.id||null;const connected=!!s&&(s.__connectionState==="open"||!!s.user);const connecting=!!s&&(s.__connectionState==="connecting"||!!s.__connecting)&&!connected;let profilePic=null;if(s&&jid&&connected){try{profilePic=await s.profilePictureUrl(jid,"image");}catch{}}return {connected,connecting,phone:jid?.split(":")[0]?.split("@")[0]||null,name:rawName,profilePic,identitySource:rawName?"whatsapp-linked-profile":"unavailable",accountType:s?.__accountType||"detecting",pairing:pairing.has(uid)};}
 
 async function startWhatsApp(uid){
  if(sockets.get(uid))return sockets.get(uid);
@@ -154,14 +154,14 @@ async function startWhatsApp(uid){
  sock.__waCreds=state.creds;sock.__waMe=state.creds?.me||null;
  const businessPlatform=typeof baileys.isWABusinessPlatform==="function"?baileys.isWABusinessPlatform(state.creds?.platform):/business|smb/i.test(String(state.creds?.platform||""));
  sock.__accountType=state.creds?.platform?(businessPlatform?"business":"personal"):"detecting";
- sock.__connecting=true;sockets.set(uid,sock);
+ sock.__connecting=true;sock.__connectionState="connecting";sockets.set(uid,sock);
  let resolveReady,rejectReady,settled=false;
  sock.pairingReady=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;setTimeout(()=>{if(!settled){settled=true;reject(new Error("WhatsApp handshake timed out. Please try again later."));}},25000);});
 sock.pairingReady.catch(()=>{}); // Prevent unhandled rejection when WhatsApp disconnects outside the pairing API.
  sock.ev.on("creds.update",saveCreds);
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
-  if(u.connection==="open"){sock.__connecting=false;beginPhotoPostingSession(uid);cancelWhatsAppReconnect(uid);
+  if(u.connection==="open"){sock.__connecting=false;sock.__connectionState="open";beginPhotoPostingSession(uid);cancelWhatsAppReconnect(uid);
    // A newly linked/reconnected WhatsApp number must not inherit the previous group's cached list.
    const groupData=readData(uid);groupData.settings=groupData.settings||{};delete groupData.settings.participatingGroupsCache;writeData(uid,groupData);setTimeout(()=>{void flushPendingSelfChatReports(uid);},6500);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);const savedLiveRun=readData(uid).liveContentManager?.runState;if(savedLiveRun?.running){setTimeout(()=>{termLog("INFO","Resuming saved Live Content run after WhatsApp reconnect · "+uid);void runLiveContentWorker(uid);},2500);}
    if(suppressWelcomeForUid.has(uid)&&!state.creds.registered){termLog("INFO","New-number pairing is not complete yet · Self Chat welcome will wait.");}
@@ -203,7 +203,7 @@ sock.pairingReady.catch(()=>{}); // Prevent unhandled rejection when WhatsApp di
   }
   if(u.connection==="connecting"){sock.__connecting=true;termLog("INFO","WhatsApp connecting · user "+uid);}
   if(u.connection==="close"){
-   photoPostingSessions.delete(uid);
+   sock.__connectionState="closed";photoPostingSessions.delete(uid);
    sock.__connecting=false;const e=u.lastDisconnect?.error;const code=e?.output?.statusCode||e?.statusCode;
    if(!settled){settled=true;rejectReady(new Error(e?.message||"WhatsApp connection closed."));}
    if(sockets.get(uid)===sock)sockets.delete(uid);termLog("WARN","WhatsApp disconnected · user "+uid+" · "+(e?.message||"connection closed"));
