@@ -5483,4 +5483,142 @@ body #liveContentModal .import-dialog .live-mint-surface p{
  color:#52715d!important;opacity:1!important;
 }
 </style>
+
+<style id="final-global-popup-readability-fix-20261223">
+/* Final global fix: popup markup is outside #appView, so scope directly to body. */
+body .feature-modal .feature-dialog,
+body .import-modal .import-dialog,
+body #waPanel .wa-panel,
+body .vip-name-modal .vip-name-card{
+  background:linear-gradient(145deg,#dff1e4 0%,#cce7d4 100%)!important;
+  background-color:#d7eddd!important;
+  color:#194b36!important;
+  border:1px solid #a9cfb5!important;
+}
+body .feature-modal .feature-dialog *,
+body .import-modal .import-dialog *,
+body #waPanel .wa-panel *,
+body .vip-name-modal .vip-name-card *{
+  color:#194b36!important;
+  text-shadow:none!important;
+  opacity:1!important;
+}
+body .feature-modal .feature-head,
+body .import-modal .import-modal-head,
+body #waPanel .wa-head,
+body .vip-name-modal .vip-name-head{
+  background:linear-gradient(110deg,#c5e5ce,#d8eee0)!important;
+  background-color:#c5e5ce!important;
+  border:1px solid #a5cdb1!important;
+}
+body .feature-modal .feature-head h2,
+body .import-modal .import-modal-head h2,
+body .feature-modal .feature-dialog h1,
+body .feature-modal .feature-dialog h2,
+body .feature-modal .feature-dialog h3,
+body .import-modal .import-dialog h1,
+body .import-modal .import-dialog h2,
+body .import-modal .import-dialog h3,
+body .feature-modal .feature-dialog .eyebrow,
+body .import-modal .import-dialog .eyebrow{
+  color:#194b36!important;
+}
+body .feature-modal .feature-dialog p,
+body .feature-modal .feature-dialog label,
+body .feature-modal .feature-dialog small,
+body .feature-modal .feature-dialog .muted,
+body .import-modal .import-dialog p,
+body .import-modal .import-dialog label,
+body .import-modal .import-dialog small,
+body .import-modal .import-dialog .muted{
+  color:#476b55!important;
+}
+body .feature-modal .feature-dialog .card,
+body .feature-modal .feature-dialog section,
+body .feature-modal .feature-dialog .photo-import-row,
+body .feature-modal .feature-dialog .photo-import-workspace,
+body .feature-modal .feature-dialog .checks,
+body .import-modal .import-dialog .card,
+body .import-modal .import-dialog section,
+body #waPanel .wa-panel .card,
+body .vip-name-modal .vip-name-card .card{
+  background:linear-gradient(135deg,#d2ead8,#c2e2cb)!important;
+  background-color:#cce7d3!important;
+  color:#194b36!important;
+  border:1px solid #a5cdb1!important;
+  box-shadow:0 4px 12px rgba(31,82,51,.05)!important;
+}
+body .feature-modal .feature-dialog input:not([type=checkbox]):not([type=radio]):not([type=range]),
+body .feature-modal .feature-dialog textarea,
+body .feature-modal .feature-dialog select,
+body .import-modal .import-dialog input:not([type=checkbox]):not([type=radio]):not([type=range]),
+body .import-modal .import-dialog textarea,
+body .import-modal .import-dialog select,
+body #waPanel .wa-panel input,
+body #waPanel .wa-panel textarea,
+body #waPanel .wa-panel select,
+body .vip-name-modal .vip-name-card input{
+  background:#d9eee0!important;
+  background-color:#d9eee0!important;
+  color:#194b36!important;
+  border:1px solid #9fc7aa!important;
+}
+body .feature-modal .feature-dialog input::placeholder,
+body .feature-modal .feature-dialog textarea::placeholder,
+body .import-modal .import-dialog input::placeholder,
+body .import-modal .import-dialog textarea::placeholder{
+  color:#63816d!important;opacity:1!important;
+}
+body .feature-modal .feature-dialog button:not(.primary):not(.danger),
+body .import-modal .import-dialog button:not(.primary):not(.danger),
+body #waPanel .wa-panel button:not(.primary):not(.danger),
+body .vip-name-modal .vip-name-card button:not(.primary):not(.danger){
+  background:linear-gradient(135deg,#d9eee0,#c4e3cd)!important;
+  background-color:#cce7d4!important;
+  color:#176247!important;
+  border:1px solid #9fc7aa!important;
+}
+body .feature-modal .feature-dialog button.primary,
+body .import-modal .import-dialog button.primary,
+body #waPanel .wa-panel button.primary,
+body .vip-name-modal .vip-name-card button.primary{
+  background:linear-gradient(135deg,#27845f,#176447)!important;
+  background-color:#207653!important;
+  color:#fff!important;
+  border:1px solid #176447!important;
+}
+body .feature-modal .feature-dialog button.danger,
+body .import-modal .import-dialog button.danger,
+body #waPanel .wa-panel button.danger,
+body .vip-name-modal .vip-name-card button.danger{
+  background:linear-gradient(135deg,#efd9d1,#e4c4ba)!important;
+  background-color:#ead0c8!important;
+  color:#80564b!important;
+  border:1px solid #d2aa9e!important;
+}
+/* Photo Studio had a separate light-theme block; neutralize it globally. */
+body #featureModal_photos .feature-dialog,
+body #featureModal_photos .feature-head,
+body #featureModal_photos .photo-import-row,
+body #featureModal_photos .photo-import-workspace,
+body #featureModal_photos .photo-import-icon{
+  background:linear-gradient(135deg,#d2ead8,#c2e2cb)!important;
+  background-color:#cce7d3!important;
+  color:#194b36!important;
+  border-color:#a5cdb1!important;
+}
+body #featureModal_photos .feature-dialog h1,
+body #featureModal_photos .feature-dialog h2,
+body #featureModal_photos .feature-dialog h3,
+body #featureModal_photos .feature-dialog strong,
+body #featureModal_photos .feature-dialog .eyebrow{
+  color:#194b36!important;
+}
+body #featureModal_photos .feature-dialog p,
+body #featureModal_photos .feature-dialog small,
+body #featureModal_photos .feature-dialog label,
+body #featureModal_photos .feature-dialog .muted{
+  color:#476b55!important;
+}
+</style>
 </body></html>
