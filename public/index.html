@@ -3424,7 +3424,7 @@ async function pollLivePosterRunState(){
   if(d.runState?.running)livePosterPollTimer=setTimeout(pollLivePosterRunState,1800);
  }catch(e){livePosterPollTimer=setTimeout(pollLivePosterRunState,3500);}
 }
-async async function stopLivePosterSend(){
+async function stopLivePosterSend(){
  const dashboardStart=document.querySelector(".live-content-control-buttons button[onclick=\"startLivePosterFromDashboard()\"]");
  const dashboardStop=document.querySelector(".live-content-control-buttons button[onclick=\"stopLivePosterSend()\"]");
  if(dashboardStart)dashboardStart.disabled=true;if(dashboardStop)dashboardStop.disabled=true;
