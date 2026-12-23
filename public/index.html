@@ -4523,4 +4523,32 @@ html body #appView #topPostingControls .top-posting-gap input[type=range]{
  display:block!important;width:100%!important;margin:5px 0 0!important;
 }
 </style>
+<style id="single-line-posting-gap">
+/* Keep Posting Gap compact: one-line label/value and a tight slider row */
+html body #appView #topPostingControls .top-posting-gap{
+ display:flex!important;flex-direction:column!important;justify-content:center!important;
+ box-sizing:border-box!important;height:auto!important;min-height:0!important;
+ padding:7px 10px!important;margin:6px 0 0!important;gap:3px!important;
+}
+html body #appView #topPostingControls .top-posting-gap label{
+ display:flex!important;flex-direction:row!important;align-items:center!important;
+ justify-content:space-between!important;flex-wrap:nowrap!important;
+ width:100%!important;min-height:0!important;height:27px!important;
+ margin:0!important;padding:0!important;gap:8px!important;
+ white-space:nowrap!important;line-height:1!important;
+}
+html body #appView #topPostingControls .top-posting-gap label strong{
+ display:inline!important;margin:0!important;padding:0!important;
+ font-size:11px!important;line-height:1!important;white-space:nowrap!important;
+}
+html body #appView #topPostingControls .top-posting-gap label span{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-height:25px!important;height:25px!important;padding:3px 9px!important;
+ margin:0!important;font-size:11px!important;line-height:1!important;white-space:nowrap!important;
+}
+html body #appView #topPostingControls .top-posting-gap input[type=range]{
+ display:block!important;box-sizing:border-box!important;width:100%!important;
+ height:18px!important;min-height:18px!important;margin:0!important;padding:0!important;
+}
+</style>
 </body></html>
