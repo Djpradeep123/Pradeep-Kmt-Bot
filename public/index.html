@@ -3966,104 +3966,64 @@ function appNavigate(screen){
   }catch(error){console.warn("Telegram Mini App initialization:",error);}
 })();
 </script><style id="last-loaded-premium-glass-card-fix">
-/* Loaded LAST so legacy body styles cannot repaint cards white */
-html body #appView .card,
-html body #appView section.card,
-html body #appView article.card,
-html body #appView #accountStatusCard,
-html body #appView #waAccountToolsCard,
-html body #appView .wa-profile-card,
-html body #appView .wa-tools-card,
-html body #appView .wa-account-cards>.card,
-html body #appView .wa-account-cards>div,
-html body #appView .wa-account-tools,
-html body #appView .wa-account-tool-stack,
-html body #appView .wa-gemini-manage,
-html body #appView .agency-feature-hub,
-html body #appView .agency-feature-card,
-html body #appView .dashboard-count-card,
-html body #appView .stat,
-html body #appView .live-content-control-card,
-html body #appView .top-posting-controls,
-html body #appView .top-posting-gap,
-html body #appView .top-mode,
-html body #appView .photo-import-workspace,
-html body #appView .photo-import-row,
-html body #appView .photo,
-html body #appView .checks,
-html body #appView .item,
-html body #appView .folder,
-html body #appView .notice,
-html body #appView .app-soft-card,
-html body #appView .app-stat-card{
- background:linear-gradient(135deg,rgba(225,242,230,.94),rgba(205,231,212,.88))!important;
- background-color:#dcefe1!important;
- background-image:linear-gradient(135deg,rgba(225,242,230,.94),rgba(205,231,212,.88))!important;
- color:#194b34!important;
- border:1px solid rgba(160,198,171,.88)!important;
- box-shadow:0 10px 26px rgba(32,83,52,.075),inset 0 1px 0 rgba(255,255,255,.82)!important;
- backdrop-filter:blur(16px) saturate(135%)!important;
- -webkit-backdrop-filter:blur(16px) saturate(135%)!important;
+/* Premium mint-glass treatment: parent cards + individual tool tiles */
+html body #appView .wa-account-cards{display:grid!important;gap:14px!important}
+html body #appView .wa-account-cards>#accountStatusCard,
+html body #appView .wa-account-cards>#waAccountToolsCard{
+ background:linear-gradient(135deg,rgba(222,241,228,.98),rgba(201,229,210,.94))!important;
+ background-color:#d8ecde!important;
+ background-image:linear-gradient(135deg,rgba(222,241,228,.98),rgba(201,229,210,.94))!important;
+ border:1px solid rgba(153,194,166,.92)!important;
+ border-radius:24px!important;
+ box-shadow:0 12px 28px rgba(32,83,52,.09),inset 0 1px 0 rgba(255,255,255,.9)!important;
+ backdrop-filter:blur(18px) saturate(140%)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(140%)!important;
+ color:#194b34!important;opacity:1!important;filter:none!important;
 }
-html body #appView .card .card,
-html body #appView .feature-body .card,
-html body #appView .feature-dialog .card,
-html body #appView .import-dialog .card,
-html body #appView #waPanel .card{
- background:linear-gradient(135deg,rgba(232,245,235,.96),rgba(211,234,218,.9))!important;
- background-color:#e2f0e5!important;
- background-image:linear-gradient(135deg,rgba(232,245,235,.96),rgba(211,234,218,.9))!important;
- color:#194b34!important;border:1px solid rgba(170,204,180,.88)!important;
- box-shadow:0 7px 18px rgba(32,83,52,.055),inset 0 1px 0 rgba(255,255,255,.8)!important;
+html body #appView #waAccountToolsCard .wa-account-tool-stack{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:10px!important;width:100%!important;min-width:0!important;
+ padding:0!important;margin:10px 0 0!important;
+ background:transparent!important;background-color:transparent!important;
+ background-image:none!important;border:0!important;border-radius:0!important;
+ box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
-/* Explicitly style the two cards from the screenshot and their buttons */
-html body #appView .wa-account-cards #accountStatusCard,
-html body #appView .wa-account-cards #waAccountToolsCard{
- background:linear-gradient(135deg,rgba(225,242,230,.96),rgba(205,231,212,.9))!important;
- background-color:#dcefe1!important;
- background-image:linear-gradient(135deg,rgba(225,242,230,.96),rgba(205,231,212,.9))!important;
- border:1px solid rgba(160,198,171,.9)!important;
- box-shadow:0 10px 26px rgba(32,83,52,.075),inset 0 1px 0 rgba(255,255,255,.82)!important;
-}
-html body #appView #waAccountToolsCard .wa-account-tool-stack .wa-gemini-manage{
- background:linear-gradient(135deg,rgba(240,249,242,.98),rgba(216,238,222,.94))!important;
+html body #appView #waAccountToolsCard .wa-account-tool-stack>.wa-gemini-manage{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ width:100%!important;min-width:0!important;min-height:58px!important;
+ padding:12px 14px!important;gap:9px!important;
+ background:linear-gradient(135deg,rgba(239,249,242,.98),rgba(215,238,222,.96))!important;
  background-color:#e5f2e8!important;
- background-image:linear-gradient(135deg,rgba(240,249,242,.98),rgba(216,238,222,.94))!important;
- color:#194b34!important;border:1px solid rgba(160,198,171,.9)!important;
- border-radius:14px!important;box-shadow:0 6px 16px rgba(32,83,52,.06),inset 0 1px 0 #fff!important;
+ background-image:linear-gradient(135deg,rgba(239,249,242,.98),rgba(215,238,222,.96))!important;
+ color:#194b34!important;border:1px solid rgba(157,198,169,.92)!important;
+ border-radius:17px!important;
+ box-shadow:0 6px 16px rgba(32,83,52,.07),inset 0 1px 0 rgba(255,255,255,.92)!important;
+ font-size:12px!important;font-weight:900!important;letter-spacing:.25px!important;
+ opacity:1!important;filter:none!important;transition:transform .2s ease,box-shadow .2s ease!important;
 }
-html body #appView #accountStatusCard h2,
-html body #appView #accountStatusCard strong,
-html body #appView #waAccountToolsCard button,
-html body #appView .card h2,
-html body #appView .card h3,
-html body #appView .card h4,
-html body #appView .card label{color:#194b34!important}
-html body #appView .card p,
-html body #appView .card small,
-html body #appView .card .muted{color:#587362!important}
-html body #appView .card .eyebrow{color:#287354!important}
-/* Make all popup layers and nested panels use the same glass finish */
-html body #appView .feature-modal,
-html body #appView .import-modal{background:rgba(21,54,36,.38)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important}
-html body #appView .feature-dialog,
-html body #appView .import-dialog{
- background:linear-gradient(135deg,rgba(235,247,238,.97),rgba(211,235,218,.95))!important;
- background-color:#e3f1e6!important;color:#194b34!important;
- border:1px solid rgba(255,255,255,.9)!important;
- box-shadow:0 28px 85px rgba(13,48,29,.2),inset 0 1px 0 #fff!important;
- backdrop-filter:blur(22px) saturate(145%)!important;-webkit-backdrop-filter:blur(22px) saturate(145%)!important;
+html body #appView #waAccountToolsCard .wa-account-tool-stack>.wa-gemini-manage:active{
+ transform:scale(.975)!important;box-shadow:0 3px 9px rgba(32,83,52,.08)!important;
 }
-html body #appView .feature-head,
-html body #appView .import-modal-head{
- background:linear-gradient(135deg,rgba(215,237,221,.97),rgba(231,245,234,.96))!important;
- background-color:#dcefe1!important;color:#194b34!important;
- border:1px solid rgba(182,211,190,.82)!important;
+html body #appView #waAccountToolsCard .wa-gemini-manage span{
+ color:#176b4b!important;opacity:1!important;font-size:16px!important;
 }
-@keyframes last-glass-rise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
-html body #appView #accountStatusCard,
-html body #appView #waAccountToolsCard,
-html body #appView .agency-feature-card{animation:last-glass-rise .35s ease both!important}
-@media(prefers-reduced-motion:reduce){html body #appView *,html body #appView *:before,html body #appView *:after{animation:none!important;transition:none!important}}
+html body #appView #accountStatusCard .eyebrow,
+html body #appView #waAccountToolsCard .eyebrow{
+ color:#287354!important;font-size:10px!important;font-weight:900!important;letter-spacing:2px!important;
+}
+html body #appView #accountStatusCard #accountTitle{color:#183e2c!important;font-weight:900!important;opacity:1!important}
+html body #appView #accountStatusCard .wa-profile-number{color:#176b4b!important;font-weight:900!important;opacity:1!important}
+html body #appView #accountStatusCard .wa-profile-meta,
+html body #appView #accountStatusCard .wa-profile-meta span{color:#587362!important;opacity:1!important}
+html body #appView #accountStatusCard .wa-profile-meta strong{color:#194b34!important;opacity:1!important}
+html body #appView #accountStatusCard .wa-inline-status{background:rgba(225,245,233,.96)!important;color:#176b4b!important;border:1px solid rgba(157,213,179,.9)!important}
+@media(max-width:390px){
+ html body #appView #waAccountToolsCard .wa-account-tool-stack{gap:8px!important}
+ html body #appView #waAccountToolsCard .wa-account-tool-stack>.wa-gemini-manage{min-height:54px!important;padding:10px!important;font-size:11px!important}
+}
+@keyframes mint-card-enter{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+html body #appView .wa-account-cards>#accountStatusCard,
+html body #appView .wa-account-cards>#waAccountToolsCard{animation:mint-card-enter .32s ease both!important}
+@media(prefers-reduced-motion:reduce){html body #appView .wa-account-cards *{animation:none!important;transition:none!important}}
 </style>
 </body></html>
