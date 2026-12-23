@@ -2122,6 +2122,41 @@ html body #appView .feature-modal .feature-dialog .card{background:#f8fbf9!impor
  html body #appView #waAccountToolsCard .wa-account-tool-stack{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 </style>
+<style id="posting-gap-hard-override">
+/* Exact runtime element IDs/classes from setupTopPostingControls() */
+html body #appView section#topPostingControls.top-posting-controls .top-posting-gap,
+html body #appView #topPostingControls .top-posting-gap,
+html body #appView #topPostingControls div.top-posting-gap{
+ background:#ffffff!important;
+ background-color:#ffffff!important;
+ background-image:none!important;
+ color:#20372b!important;
+ border:1px solid #dfe9e2!important;
+ border-top:1px solid #dfe9e2!important;
+ border-radius:14px!important;
+ box-shadow:0 6px 18px rgba(25,65,46,.055)!important;
+ padding:16px!important;
+ opacity:1!important;
+ filter:none!important;
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+}
+html body #appView section#topPostingControls.top-posting-controls .top-posting-gap *,
+html body #appView #topPostingControls .top-posting-gap *{
+ text-shadow:none!important;
+}
+html body #appView #topPostingControls .top-posting-gap label,
+html body #appView #topPostingControls .top-posting-gap label strong{
+ color:#20372b!important;
+}
+html body #appView #topPostingControls .top-posting-gap label span{
+ background:#edf6f0!important;color:#176b4b!important;border:1px solid #d5e7da!important;
+}
+html body #appView #topPostingControls .top-posting-gap input[type="range"]{
+ accent-color:#176b4b!important;
+}
+html body #appView #topPostingControls .top-posting-gap small{color:#687b70!important}
+</style>
 </head><body class="login-locked">
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="password" type="password" minlength="3" maxlength="128" autocomplete="current-password" placeholder="Login Code / Password" aria-label="Login Code or Password" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
