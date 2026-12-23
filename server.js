@@ -40,6 +40,7 @@ const timers = new Map();
 const activePostingCycles = new Set();
 const schedulerGeneration = new Map();
 const replySeen = new Set();
+const autoReplySpamSeen = new Map();
 const pendingPostReplies = new Map();
 const replyCommentedSenders = new Map();
 const autoReplySendQueues = new Map();
@@ -811,6 +812,18 @@ async function handleIncoming(uid,ev){
   const seenKey=uid+":"+mid;if(replySeen.has(seenKey))continue;replySeen.add(seenKey);
   const senderId=String(key.participant||m.participant||"").replace(/:\d+(?=@)/,"");
   const senderKey=senderId?uid+":"+senderId:"";
+  // Repeated identical messages from the same member in the same group are treated as spam.
+  // The first copy may receive an AI reply; later copies within 10 minutes are skipped.
+  const normalizedSpamText=String(textBody||"").toLowerCase().replace(/https?:\/\/\S+/g," ").replace(/[^\p{L}\p{N}]+/gu," ").replace(/\s+/g," ").trim();
+  if(senderKey&&normalizedSpamText){
+   const spamKey=uid+":"+jid+":"+senderId;
+   const now=Date.now(),spamState=autoReplySpamSeen.get(spamKey)||new Map();
+   for(const [value,seenAt] of spamState){if(now-seenAt>10*60*1000)spamState.delete(value);}
+   if(spamState.has(normalizedSpamText)){termLog("INFO","Repeated spam message skipped · group "+jid+" · user "+uid);autoReplySpamSeen.set(spamKey,spamState);continue;}
+   spamState.set(normalizedSpamText,now);
+   while(spamState.size>30)spamState.delete(spamState.keys().next().value);
+   autoReplySpamSeen.set(spamKey,spamState);
+  }
   // Exact 0–100% frequency for every incoming supported message in selected Auto Reply groups.
   const replySettings=data.settings.autoReply=data.settings.autoReply||{};
   const savedTotal=Math.max(1,Math.min(1000,Math.floor(Number(replySettings.replyRatioTotal)||15)));
