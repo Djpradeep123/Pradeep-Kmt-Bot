@@ -4350,4 +4350,14 @@ html body #appView .header-glass-card .header-logout{white-space:nowrap!importan
 #appView main.wrap>#overview>.wa-account-cards{display:block!important}
 #appView #accountStatusCard{display:block!important}
 </style>
+<style id="keep-live-content-manager-visible">
+/* Keep Live Content Manager visible; navigation-only hiding must not affect this module */
+html body #appView #overview .live-content-control-card,
+html body #appView .live-content-control-card{
+ display:block!important;visibility:visible!important;opacity:1!important;
+}
+html body #appView .live-content-control-card button{
+ visibility:visible!important;pointer-events:auto!important;
+}
+</style>
 </body></html>
