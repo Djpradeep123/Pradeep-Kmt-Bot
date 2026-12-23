@@ -1654,6 +1654,14 @@ app.post("/api/live-content-manager/start",async(req,res)=>{
  res.json({ok:true,runState:box.runState});
  void runLiveContentWorker(uid);
 });
+app.post("/api/live-content-manager/force-stop",(req,res)=>{
+ const uid=req.controlUserId,d=readData(uid),box=d.liveContentManager||{},run=box.runState||{};
+ const stoppedAt=new Date().toISOString();
+ box.runState={...run,runId:crypto.randomUUID(),running:false,stopRequested:false,status:"stopped",message:"Force stopped by dashboard · no further queued posts will start.",finishedAt:stoppedAt,updatedAt:stoppedAt};
+ d.liveContentManager=box;writeData(uid,d);
+ // Do not delete a still-settling promise: the start endpoint remains locked until its in-flight send settles.
+ return res.json({ok:true,forced:true,runState:box.runState});
+});
 app.post("/api/live-content-manager/stop",(req,res)=>{
  const uid=req.controlUserId,d=readData(uid),box=d.liveContentManager||{},run=box.runState||{};
  if(run.status==="stopping"||req.body?.force===true){
