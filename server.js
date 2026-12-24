@@ -1712,7 +1712,7 @@ async function runLiveContentWorker(uid){
     const itemKey=String(item?.id||crypto.createHash("sha1").update(runId+"|"+rawCaption).digest("hex"));
     let freshLedger={},lastFailures=[];
     // Retry only unconfirmed groups; confirmed groups are never sent the same item twice.
-    for(let attempt=1;attempt<=4;attempt++){
+    for(let attempt=1;attempt<=1;attempt++){
      const state=readData(uid).liveContentManager?.runState||{};
      if(state.stopRequested||String(state.runId||"")!==runId)break;
      const latestBox=readData(uid).liveContentManager||{};
@@ -1734,14 +1734,34 @@ async function runLiveContentWorker(uid){
       const gapSeconds=attempt===1?await waitLiveContentGap(uid):Number(readData(uid).settings?.autoPosting?.intervalSeconds)||0;
      // Start-to-start pacing avoids adding the previous send duration to the configured gap.
      if(attempt===1)liveContentLastRoundAt.set(uid,Date.now());
-     const results=await Promise.all(pendingGroups.map(async groupId=>{
-      if(sockets.get(uid)!==sock||!sock.user)return {groupId,ok:false,error:"WhatsApp disconnected"};
-      try{
-       // Match Live Posting: await the real WhatsApp result instead of timing out an in-flight send.
-       const delivery=await sock.sendMessage(groupId,{image,caption});
-       return {groupId,ok:!!delivery?.key?.id,messageId:delivery?.key?.id||"",error:delivery?.key?.id?"":"WhatsApp returned no message ID"};
-      }catch(e){return {groupId,ok:false,error:String(e?.message||e).slice(0,240)};}
+     // Match Live Posting: every pending group gets its own concurrent send/retry loop.
+     // A slow or failed group never blocks the first send attempt to the other groups.
+     const settledResults=await Promise.allSettled(pendingGroups.map(async groupId=>{
+      let lastError=null;
+      for(let groupAttempt=1;groupAttempt<=4;groupAttempt++){
+       const sendState=readData(uid).liveContentManager?.runState||{};
+       if(sendState.stopRequested||String(sendState.runId||"")!==runId)throw new Error("Posting stopped before next group send attempt.");
+       if(sockets.get(uid)!==sock||!sock.user)throw new Error("WhatsApp disconnected");
+       try{
+        // Wait for the actual WhatsApp response; never start a retry while this send is still in flight.
+        const delivery=await sock.sendMessage(groupId,{image,caption});
+        if(!delivery?.key?.id)throw new Error("WhatsApp returned no message ID; send acceptance could not be confirmed.");
+        return {groupId,ok:true,messageId:delivery.key.id,error:""};
+       }catch(e){
+        lastError=e;
+        const message=String(e?.message||e);
+        const rateLimited=/rate.?over.?limit|rate.?limit|429|too many requests/i.test(message);
+        if(groupAttempt>=4)break;
+        const delay=rateLimited?[10000,20000,40000][groupAttempt-1]:[3000,7000,15000][groupAttempt-1];
+        termLog("WARN","Live Content group retry scheduled · "+groupId+" · attempt "+(groupAttempt+1)+"/4 · "+(rateLimited?"WhatsApp rate limit":"send error")+" · wait "+Math.round(delay/1000)+"s · "+uid);
+        await new Promise(resolve=>setTimeout(resolve,delay));
+       }
+      }
+      throw lastError||new Error("Group send failed after retries.");
      }));
+     const results=settledResults.map((result,index)=>result.status==="fulfilled"
+      ?result.value
+      :{groupId:pendingGroups[index],ok:false,error:String(result.reason?.message||result.reason||"Group send failed").slice(0,240)});
      const fresh=readData(uid);fresh.liveContentManager=fresh.liveContentManager||{};
      fresh.liveContentManager.deliveryLedger=fresh.liveContentManager.deliveryLedger&&typeof fresh.liveContentManager.deliveryLedger==="object"?fresh.liveContentManager.deliveryLedger:{};
      const persistedLedger=fresh.liveContentManager.deliveryLedger[itemKey]&&typeof fresh.liveContentManager.deliveryLedger[itemKey]==="object"?fresh.liveContentManager.deliveryLedger[itemKey]:{};
