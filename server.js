@@ -1730,6 +1730,8 @@ async function runLiveContentWorker(uid){
      }
      // Apply the configured posting gap once per content item, not again for each retry.
       const gapSeconds=attempt===1?await waitLiveContentGap(uid):Number(readData(uid).settings?.autoPosting?.intervalSeconds)||0;
+     // Start-to-start pacing avoids adding the previous send duration to the configured gap.
+     if(attempt===1)liveContentLastRoundAt.set(uid,Date.now());
      const results=await Promise.all(pendingGroups.map(async groupId=>{
       if(sockets.get(uid)!==sock||!sock.user)return {groupId,ok:false,error:"WhatsApp disconnected"};
       try{
@@ -1749,7 +1751,6 @@ async function runLiveContentWorker(uid){
      fresh.liveContentManager.deliveryLedger[itemKey]=freshLedger;
      fresh.liveContentManager.runState={...(fresh.liveContentManager.runState||{}),deliveryProgress:Object.keys(freshLedger).length,deliveryTotal:groups.length};
      writeData(uid,fresh);
-     liveContentLastRoundAt.set(uid,Date.now());
      lastFailures=results.filter(x=>!x.ok).map(x=>String(x.groupId||"unknown")+"="+String(x.error||"unknown error"));
      for(const failure of results.filter(x=>!x.ok))termLog("WARN","Live Content send failed · group="+String(failure.groupId||"unknown")+" · "+String(failure.error||"unknown error").slice(0,240)+" · "+uid);
      termLog("INFO","Live Content delivery progress · "+Object.keys(freshLedger).length+"/"+groups.length+" groups confirmed · configured gap="+gapSeconds+"s · "+uid);
@@ -1860,12 +1861,13 @@ app.post("/api/live-content-manager/send-one",async(req,res)=>{
   // Use the same configured posting gap as Live Posting between Content Manager rounds.
   const gapSeconds=await waitLiveContentGap(uid);
   if(sockets.get(uid)!==sock||!sock.user)return res.status(503).json({ok:false,error:"WhatsApp disconnected before Live Content send."});
+  // Start-to-start pacing avoids adding the previous send duration to the configured gap.
+  liveContentLastRoundAt.set(uid,Date.now());
   const results=await Promise.all(groups.map(async(groupId)=>{
    if(sockets.get(uid)!==sock||!sock.user)return {groupId,ok:false,error:"WhatsApp disconnected"};
    try{const sent=await sock.sendMessage(groupId,{image,caption});return {groupId,ok:!!sent?.key?.id};}
    catch(e){return {groupId,ok:false,error:String(e?.message||e).slice(0,180)};}
   }));
-  liveContentLastRoundAt.set(uid,Date.now());
   const ok=results.filter(x=>x.ok).length;
   const entryId=String(req.body?.entryId||"").slice(0,100);
   if(entryId&&ok===groups.length&&results.length===groups.length){
