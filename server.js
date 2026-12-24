@@ -1719,7 +1719,13 @@ app.post("/api/live-content-manager/clear-jokes",(req,res)=>{
 });
 app.post("/api/live-content-manager/start",async(req,res)=>{
  const uid=req.controlUserId,d=readData(uid),box=d.liveContentManager||{};
- if(liveContentWorkers.has(uid)||(box.runState?.running))return res.status(409).json({ok:false,error:"Live Content posting is already running."});
+ // A persisted RUNNING flag without an in-memory worker is stale (e.g. after a
+ // restart or an interrupted worker). Clear it so START is not locked forever.
+ if(box.runState?.running&&!liveContentWorkers.has(uid)){
+  box.runState={...(box.runState||{}),running:false,stopRequested:false,status:"stopped",message:"Previous run was interrupted. Ready to start again.",finishedAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+  d.liveContentManager=box;writeData(uid,d);
+ }
+ if(liveContentWorkers.has(uid))return res.status(409).json({ok:false,error:"Live Content posting is already running. Wait for the current send to finish or use STOP."});
  const type=req.body?.type==="jokes"?"jokes":"shayari";
  const selectedIds=Array.isArray(req.body?.selectedIds)?req.body.selectedIds.map(String).slice(0,1000):[];
  const items=Array.isArray(box[type])?box[type]:[];
