@@ -23,6 +23,8 @@ const pendingSelfChatReports = new Map();
 const pairing = new Set();
 const waReconnectTimers = new Map();
 const waReconnectSuppressed = new Set();
+// Coalesce simultaneous startup requests so pairing, boot recovery and reconnect cannot create competing sockets.
+const waStartPromises = new Map();
 function cancelWhatsAppReconnect(uid){const timer=waReconnectTimers.get(uid);if(timer)clearTimeout(timer);waReconnectTimers.delete(uid);}
 function scheduleWhatsAppReconnect(uid,delay=7000){
  if(waReconnectSuppressed.has(uid)||waReconnectTimers.has(uid))return;
@@ -166,7 +168,7 @@ app.use("/api",(req,res,next)=>{
 function requireWA(req,res){const s=sockets.get(req.controlUserId||req.user.id);if(!s||!s.user){res.status(409).json({ok:false,error:"Your WhatsApp account is not connected."});return null;}return s;}
 async function getStatus(uid){const s=sockets.get(uid);const me=s?.user||s?.__waMe||s?.__waCreds?.me||null;const rawName=whatsappLinkedName(s);const jid=me?.id||s?.user?.id||null;const connected=!!s&&(s.__connectionState==="open"||!!s.user);const connecting=!!s&&(s.__connectionState==="connecting"||!!s.__connecting)&&!connected;let profilePic=null;if(s&&jid&&connected){try{profilePic=await s.profilePictureUrl(jid,"image");}catch{}}return {connected,connecting,phone:jid?.split(":")[0]?.split("@")[0]||null,name:rawName,profilePic,identitySource:rawName?"whatsapp-linked-profile":"unavailable",accountType:s?.__accountType||"detecting",pairing:pairing.has(uid)};}
 
-async function startWhatsApp(uid){
+async function createWhatsAppSocket(uid){
  if(sockets.get(uid))return sockets.get(uid);
  cancelWhatsAppReconnect(uid);
  const baileys=await import("@whiskeysockets/baileys");
@@ -236,6 +238,17 @@ sock.pairingReady.catch(()=>{}); // Prevent unhandled rejection when WhatsApp di
  });
  sock.ev.on("messages.upsert",ev=>handleIncoming(uid,ev).catch(e=>termLog("ERROR","Auto reply failed · "+e.message)));
  return sock;
+}
+function startWhatsApp(uid){
+ const existing=sockets.get(uid);
+ if(existing)return Promise.resolve(existing);
+ const pending=waStartPromises.get(uid);
+ if(pending)return pending;
+ const task=createWhatsAppSocket(uid).finally(()=>{
+  if(waStartPromises.get(uid)===task)waStartPromises.delete(uid);
+ });
+ waStartPromises.set(uid,task);
+ return task;
 }
 const selfChatFormatPending = new Map();
 function formatImportantWords(text){
@@ -1704,17 +1717,19 @@ async function runLiveContentWorker(uid){
      if(state.stopRequested||String(state.runId||"")!==runId)break;
      const latestBox=readData(uid).liveContentManager||{};
      const allLedger=latestBox.deliveryLedger&&typeof latestBox.deliveryLedger==="object"?latestBox.deliveryLedger:{};
-     freshLedger=allLedger[itemKey]&&typeof allLedger[itemKey]==="object"?allLedger[itemKey]:{};
+     const savedLedger=allLedger[itemKey]&&typeof allLedger[itemKey]==="object"?allLedger[itemKey]:{};
+     freshLedger=Object.fromEntries(groups.filter(groupId=>savedLedger[groupId]).map(groupId=>[groupId,savedLedger[groupId]]));
      const pendingGroups=groups.filter(groupId=>!freshLedger[groupId]);
      if(!pendingGroups.length)break;
      if(attempt>1){
-      const retryDelay=Math.min(30000,5000*Math.pow(2,attempt-2));
+      const retryDelay=Math.min(8000,2000*Math.pow(2,attempt-2));
       termLog("WARN","Live Content retry "+(attempt-1)+"/3 · "+pendingGroups.length+" unconfirmed groups · waiting "+Math.round(retryDelay/1000)+"s · "+uid);
       await new Promise(resolve=>setTimeout(resolve,retryDelay));
       const retryState=readData(uid).liveContentManager?.runState||{};
       if(retryState.stopRequested||String(retryState.runId||"")!==runId)break;
      }
-     const gapSeconds=await waitLiveContentGap(uid);
+     // Apply the configured posting gap once per content item, not again for each retry.
+      const gapSeconds=attempt===1?await waitLiveContentGap(uid):Number(readData(uid).settings?.autoPosting?.intervalSeconds)||0;
      const results=await Promise.all(pendingGroups.map(async groupId=>{
       if(sockets.get(uid)!==sock||!sock.user)return {groupId,ok:false,error:"WhatsApp disconnected"};
       try{
@@ -1728,13 +1743,15 @@ async function runLiveContentWorker(uid){
      }));
      const fresh=readData(uid);fresh.liveContentManager=fresh.liveContentManager||{};
      fresh.liveContentManager.deliveryLedger=fresh.liveContentManager.deliveryLedger&&typeof fresh.liveContentManager.deliveryLedger==="object"?fresh.liveContentManager.deliveryLedger:{};
-     freshLedger=fresh.liveContentManager.deliveryLedger[itemKey]&&typeof fresh.liveContentManager.deliveryLedger[itemKey]==="object"?fresh.liveContentManager.deliveryLedger[itemKey]:{};
+     const persistedLedger=fresh.liveContentManager.deliveryLedger[itemKey]&&typeof fresh.liveContentManager.deliveryLedger[itemKey]==="object"?fresh.liveContentManager.deliveryLedger[itemKey]:{};
+     freshLedger=Object.fromEntries(groups.filter(groupId=>persistedLedger[groupId]).map(groupId=>[groupId,persistedLedger[groupId]]));
      for(const result of results)if(result.ok)freshLedger[result.groupId]={messageId:result.messageId,confirmedAt:new Date().toISOString()};
      fresh.liveContentManager.deliveryLedger[itemKey]=freshLedger;
      fresh.liveContentManager.runState={...(fresh.liveContentManager.runState||{}),deliveryProgress:Object.keys(freshLedger).length,deliveryTotal:groups.length};
      writeData(uid,fresh);
      liveContentLastRoundAt.set(uid,Date.now());
      lastFailures=results.filter(x=>!x.ok).map(x=>String(x.groupId||"unknown")+"="+String(x.error||"unknown error"));
+     for(const failure of results.filter(x=>!x.ok))termLog("WARN","Live Content send failed · group="+String(failure.groupId||"unknown")+" · "+String(failure.error||"unknown error").slice(0,240)+" · "+uid);
      termLog("INFO","Live Content delivery progress · "+Object.keys(freshLedger).length+"/"+groups.length+" groups confirmed · configured gap="+gapSeconds+"s · "+uid);
     }
     const latestRun=readData(uid).liveContentManager?.runState||{};
