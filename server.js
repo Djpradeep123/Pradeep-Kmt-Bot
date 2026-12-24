@@ -1217,7 +1217,12 @@ async function scheduledPost(uid,mode){
   }
   termLog("INFO","Post timing · WhatsApp send "+((Date.now()-groupSendStartedAt)/1000).toFixed(2)+"s · group "+groupId);
   termLog("BOT",mode.toUpperCase()+" send request accepted · "+groupId+" ("+sent+"/"+groups.length+")");
-  if(groupIndex<eligible.length-1)await new Promise(resolve=>setTimeout(resolve,2000));
+  if(groupIndex<eligible.length-1){
+   const latestCfg=readData(uid).settings?.autoPosting||{};
+   const selectedGap=Number(latestCfg.intervalSeconds);
+   const groupGapMs=Math.max(0,Math.min(20,Number.isFinite(selectedGap)?selectedGap:0))*1000;
+   if(groupGapMs>0)await new Promise(resolve=>setTimeout(resolve,groupGapMs));
+  }
  }
  if(successfulPostIds.length){
   const saved=readData(uid);saved.settings=saved.settings||{};saved.settings.autoPosting=saved.settings.autoPosting||{};
