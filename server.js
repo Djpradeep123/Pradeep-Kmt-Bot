@@ -40,6 +40,8 @@ const timers = new Map();
 const activePostingCycles = new Set();
 const schedulerGeneration = new Map();
 const replySeen = new Set();
+// Throttle informational logs for real inbound messages; do not throttle message processing.
+const incomingEventLogLastAt = new Map();
 const aiReplyRecent = new Map();
 const aiGroupConversation = new Map();
 const autoReplySpamCooldown = new Map();
@@ -599,7 +601,15 @@ async function handleSelfChatPostingCommand(uid,command,waSocket,jid,m){
 
 async function handleIncoming(uid,ev){
  const waSocket=sockets.get(uid);
- termLog("INFO","WhatsApp incoming event · messages="+(ev.messages||[]).length+" · user "+uid);
+ const inboundMessages=(ev.messages||[]).filter(m=>{
+  const key=m?.key||{},jid=String(key.remoteJid||"");
+  return !!m?.message&&!key.fromMe&&!!jid&&jid!=="status@broadcast"&&!jid.endsWith("@newsletter");
+ });
+ const logNow=Date.now(),lastInboundLog=incomingEventLogLastAt.get(uid)||0;
+ if(inboundMessages.length&&logNow-lastInboundLog>=30000){
+  incomingEventLogLastAt.set(uid,logNow);
+  termLog("INFO","WhatsApp incoming messages · count="+inboundMessages.length+" · user "+uid);
+ }
  await handleSelfChatPhotoImport(uid,ev,waSocket);
  const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
  const previousListCount=Array.isArray(cfg.commentLists)?cfg.commentLists.length:0;
