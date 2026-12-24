@@ -94,6 +94,7 @@ app.use((req,res,next)=>{
 });
 app.use((req,res,next)=>{
  if(req.method==="POST"&&req.path==="/api/gallery/batch")return next();
+ if(req.method==="POST"&&req.path==="/api/media-queues/batch")return express.json({limit:"150mb"})(req,res,next);
  express.json({limit:"18mb"})(req,res,next);
 });
 app.use(express.static(path.join(ROOT,"public")));
@@ -135,7 +136,8 @@ function cleanUser(u){const sock=sockets.get(u.id);return {id:u.id,login:u.login
 function userDir(uid){return path.join(USERS_DIR,uid);}
 function userDataFile(uid){return path.join(userDir(uid),"data.json");}
 function galleryDir(uid){return path.join(userDir(uid),"uploads");}
-function ensureUserFiles(uid){fs.mkdirSync(galleryDir(uid),{recursive:true});if(!fs.existsSync(userDataFile(uid)))fs.writeFileSync(userDataFile(uid),JSON.stringify({shayari:[],jokes:[],settings:{watermark:"Pradeep kmt",watermarkEnabled:true,autoPosting:{enabled:false,manualEnabled:false,aiEnabled:false,intervalSeconds:0,groupIds:[]},autoReply:{enabled:false,groupIds:[],comments:["Wow","Super","Nyc"]},commentGroups:[]}},null,2));}
+function mediaQueueDir(uid,type){return path.join(userDir(uid),type==="sp"?"sp-photos":"vc-media");}
+function ensureUserFiles(uid){fs.mkdirSync(galleryDir(uid),{recursive:true});fs.mkdirSync(mediaQueueDir(uid,"sp"),{recursive:true});fs.mkdirSync(mediaQueueDir(uid,"vc"),{recursive:true});if(!fs.existsSync(userDataFile(uid)))fs.writeFileSync(userDataFile(uid),JSON.stringify({shayari:[],jokes:[],settings:{watermark:"Pradeep kmt",watermarkEnabled:true,autoPosting:{enabled:false,manualEnabled:false,aiEnabled:false,intervalSeconds:0,groupIds:[]},autoReply:{enabled:false,groupIds:[],comments:["Wow","Super","Nyc"]},commentGroups:[]}},null,2));}
 function readData(uid){
  ensureUserFiles(uid);
  try{
@@ -2001,6 +2003,34 @@ app.post("/api/gallery/free/import",async(req,res)=>{
   d.settings.freePhotoCredits[name]={title,author:String(req.body?.author||"").slice(0,300),license:String(req.body?.license||"").slice(0,100),sourcePage};
   writeData(req.controlUserId,d);res.status(201).json({ok:true,name});
  }catch(e){res.status(502).json({ok:false,error:"Could not prepare this photo for WhatsApp. "+e.message});}
+});
+app.get("/api/media-queues/:type",(req,res)=>{
+ const type=String(req.params.type||"").toLowerCase();if(!["sp","vc"].includes(type))return res.status(400).json({ok:false,error:"Queue must be SP or VC."});
+ const dir=mediaQueueDir(req.controlUserId,type);fs.mkdirSync(dir,{recursive:true});
+ const files=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp|mp4|mov|m4v)$/i.test(n)).map(name=>({name,type:/\.(mp4|mov|m4v)$/i.test(name)?"video":"image",size:fs.statSync(path.join(dir,name)).size}));
+ res.json({ok:true,files});
+});
+app.post("/api/media-queues/batch",express.json({limit:"150mb"}),async(req,res)=>{
+ const type=String(req.body?.type||"").toLowerCase(),items=req.body?.items,uid=req.controlUserId;
+ if(!["sp","vc"].includes(type)||!Array.isArray(items)||!items.length||items.length>20)return res.status(400).json({ok:false,error:"Choose SP or VC and upload 1–20 files."});
+ const dir=mediaQueueDir(uid,type);fs.mkdirSync(dir,{recursive:true});let added=0,rejected=0;
+ for(const item of items){
+  try{
+   const mime=String(item?.mime||""),data=String(item?.data||""),video=mime.startsWith("video/");
+   const allowed=type==="sp"?["image/jpeg","image/png","image/webp"]:["image/jpeg","image/png","image/webp","video/mp4","video/quicktime","video/x-m4v"];
+   if(!allowed.includes(mime)||!data.startsWith("data:"+mime+";base64,")){rejected++;continue;}
+   const raw=Buffer.from(data.slice(data.indexOf(",")+1),"base64"),limit=video?64*1024*1024:16*1024*1024;
+   if(!raw.length||raw.length>limit){rejected++;continue;}
+   const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","video/mp4":"mp4","video/quicktime":"mov","video/x-m4v":"m4v"})[mime];
+   const name=crypto.randomUUID()+"."+ext;fs.writeFileSync(path.join(dir,name),raw,{flag:"wx"});added++;
+  }catch{rejected++;}
+ }
+ res.status(200).json({ok:true,added,rejected});
+});
+app.delete("/api/media-queues/:type",(req,res)=>{
+ const type=String(req.params.type||"").toLowerCase();if(!["sp","vc"].includes(type))return res.status(400).json({ok:false,error:"Queue must be SP or VC."});
+ try{const dir=mediaQueueDir(req.controlUserId,type);fs.mkdirSync(dir,{recursive:true});const files=fs.readdirSync(dir);for(const name of files){const file=path.join(dir,name);if(fs.statSync(file).isFile())fs.unlinkSync(file);}res.json({ok:true,deleted:files.length});}
+ catch(e){res.status(500).json({ok:false,error:"Could not clear queue: "+e.message});}
 });
 app.get("/api/gallery",(req,res)=>{
  const dir=galleryDir(req.controlUserId),files=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp)$/i.test(n)),data=readData(req.controlUserId),credits=data.settings?.freePhotoCredits||{},categories=data.settings?.photoCategories||{};
