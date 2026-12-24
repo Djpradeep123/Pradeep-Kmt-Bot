@@ -1722,8 +1722,10 @@ async function runLiveContentWorker(uid){
      const pendingGroups=groups.filter(groupId=>!freshLedger[groupId]);
      if(!pendingGroups.length)break;
      if(attempt>1){
-      const retryDelay=Math.min(8000,2000*Math.pow(2,attempt-2));
-      termLog("WARN","Live Content retry "+(attempt-1)+"/3 · "+pendingGroups.length+" unconfirmed groups · waiting "+Math.round(retryDelay/1000)+"s · "+uid);
+      const previousHadRateLimit=lastFailures.some(message=>/rate.?over.?limit|rate.?limit|429|too many requests/i.test(message));
+      const retrySchedule=previousHadRateLimit?[10000,20000,40000]:[3000,7000,15000];
+      const retryDelay=retrySchedule[attempt-2]||retrySchedule[retrySchedule.length-1];
+      termLog("WARN","Live Content retry "+(attempt-1)+"/3 · "+pendingGroups.length+" unconfirmed groups · "+(previousHadRateLimit?"WhatsApp rate limit":"send error")+" · waiting "+Math.round(retryDelay/1000)+"s · "+uid);
       await new Promise(resolve=>setTimeout(resolve,retryDelay));
       const retryState=readData(uid).liveContentManager?.runState||{};
       if(retryState.stopRequested||String(retryState.runId||"")!==runId)break;
