@@ -3226,14 +3226,14 @@ html body #appView #vcQueueCard #vcQueueMessage{
  <div class="eyebrow">SEPARATE POSTING QUEUE</div><h3>🖼️ SP Photos</h3>
  <p class="muted small">सिर्फ SP पोस्टिंग की फोटो यहाँ सेव होंगी। सामान्य Photo Studio से अलग।</p>
  <input id="spQueueFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple style="margin:8px 0">
- <div class="row"><button class="btn primary" type="button" onclick="uploadMediaQueue('sp')">Add SP Photos</button><button class="btn danger" type="button" onclick="clearMediaQueue('sp')">Clear SP Queue</button><strong class="small" id="spQueueCount">0 photos</strong></div>
+ <div class="row"><button class="btn primary" type="button" onclick="uploadMediaQueue('sp')">Add SP Photos</button><button class="btn danger" type="button" onclick="clearMediaQueue('sp')">Clear SP Queue</button><strong class="small" id="spQueueCount">0 photos</strong></div><div class="row" style="margin-top:10px"><button class="btn primary" type="button" onclick="startMediaQueue('sp')">▶ START SP</button><button class="btn danger" type="button" onclick="stopMediaQueue('sp')">■ STOP SP</button></div><p class="muted small" id="spQueueProgress" role="status" aria-live="polite">Ready</p>
  <p class="muted small" id="spQueueMessage"></p>
 </div>
 <div class="card" id="vcQueueCard">
  <div class="eyebrow">SEPARATE MEDIA QUEUE</div><h3>🎬 VC Photos & Videos</h3>
  <p class="muted small">सिर्फ VC की फोटो और वीडियो यहाँ सेव होंगे। सामान्य Photo Studio से अलग।</p>
  <input id="vcQueueFiles" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-m4v" multiple style="margin:8px 0">
- <div class="row"><button class="btn primary" type="button" onclick="uploadMediaQueue('vc')">Add VC Media</button><button class="btn danger" type="button" onclick="clearMediaQueue('vc')">Clear VC Queue</button><strong class="small" id="vcQueueCount">0 media</strong></div>
+ <div class="row"><button class="btn primary" type="button" onclick="uploadMediaQueue('vc')">Add VC Media</button><button class="btn danger" type="button" onclick="clearMediaQueue('vc')">Clear VC Queue</button><strong class="small" id="vcQueueCount">0 media</strong></div><div class="row" style="margin-top:10px"><button class="btn primary" type="button" onclick="startMediaQueue('vc')">▶ START VC</button><button class="btn danger" type="button" onclick="stopMediaQueue('vc')">■ STOP VC</button></div><p class="muted small" id="vcQueueProgress" role="status" aria-live="polite">Ready</p>
  <div class="card vc-watermark-settings" id="vcWatermarkSettings" style="margin-top:16px;padding:15px;border:1px solid #83b99a;border-radius:16px;background:rgba(244,255,247,.92)">
   <div class="eyebrow">VC ONLY · WATERMARK CONTROL</div>
   <h4 style="margin:5px 0 10px;color:#164d39;font-size:16px">🖋️ VC Watermark Settings</h4>
@@ -3776,6 +3776,32 @@ async function loadMediaQueue(type){
  const d=await api("/media-queues/"+type),files=d.files||[],count=$(type+"QueueCount");
  if(count)count.textContent=files.length+(type==="sp"?" photos":" media");
  const msg=$(type+"QueueMessage");if(msg)msg.textContent=files.length?files.filter(x=>x.type==="video").length+" videos · "+files.filter(x=>x.type==="image").length+" photos waiting.":"Queue खाली है।";
+ await refreshMediaQueueStatus(type);
+}
+async function refreshMediaQueueStatus(type){
+ try{
+  const d=await api("/media-queues/"+type+"/status"),s=d.status||{},el=$(type+"QueueProgress");
+  if(el)el.textContent=(s.status||"idle").toUpperCase()+" · "+(s.sent||0)+" posts sent · "+(s.cleared||0)+" files auto-cleared · "+(s.message||"");
+  return s;
+ }catch(e){const el=$(type+"QueueProgress");if(el)el.textContent="Status unavailable: "+e.message;return null;}
+}
+async function pollMediaQueue(type){
+ const s=await refreshMediaQueueStatus(type);
+ await loadMediaQueue(type);
+ if(s&&["running","starting"].includes(s.status))setTimeout(()=>pollMediaQueue(type),2500);
+}
+async function startMediaQueue(type){
+ const msg=$(type+"QueueProgress");
+ try{
+  const d=await api("/media-queues/"+type+"/start",{method:"POST",body:JSON.stringify({})});
+  if(msg)msg.textContent=d.message||"Posting started.";
+  pollMediaQueue(type);
+ }catch(e){if(msg)msg.textContent="START नहीं हुआ: "+e.message;await loadMediaQueue(type).catch(()=>{});}
+}
+async function stopMediaQueue(type){
+ const msg=$(type+"QueueProgress");
+ try{const d=await api("/media-queues/"+type+"/stop",{method:"POST",body:JSON.stringify({})});if(msg)msg.textContent=d.message||"STOP requested.";pollMediaQueue(type);}
+ catch(e){if(msg)msg.textContent="STOP नहीं हुआ: "+e.message;}
 }
 async function uploadMediaQueue(type){
  const input=$(type+"QueueFiles"),msg=$(type+"QueueMessage"),files=[...(input?.files||[])];
