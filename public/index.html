@@ -3197,6 +3197,20 @@ html body #appView #wmStyleGrid .wm-style-meta{font-size:12px!important;font-wei
  >
  <div class="photo-library-footer"><span>QUEUE <strong id="clearPhotoCount">0</strong> PHOTOS WAITING</span><button class="btn danger" id="clearGalleryBtn" type="button" onclick="clearGallery()">Clear All Photos</button></div>
 </div>
+<div class="card" id="spQueueCard">
+ <div class="eyebrow">SEPARATE POSTING QUEUE</div><h3>🖼️ SP Photos</h3>
+ <p class="muted small">सिर्फ SP पोस्टिंग की फोटो यहाँ सेव होंगी। सामान्य Photo Studio से अलग।</p>
+ <input id="spQueueFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple style="margin:8px 0">
+ <div class="row"><button class="btn primary" type="button" onclick="uploadMediaQueue('sp')">Add SP Photos</button><button class="btn danger" type="button" onclick="clearMediaQueue('sp')">Clear SP Queue</button><strong class="small" id="spQueueCount">0 photos</strong></div>
+ <p class="muted small" id="spQueueMessage"></p>
+</div>
+<div class="card" id="vcQueueCard">
+ <div class="eyebrow">SEPARATE MEDIA QUEUE</div><h3>🎬 VC Photos & Videos</h3>
+ <p class="muted small">सिर्फ VC की फोटो और वीडियो यहाँ सेव होंगे। सामान्य Photo Studio से अलग।</p>
+ <input id="vcQueueFiles" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-m4v" multiple style="margin:8px 0">
+ <div class="row"><button class="btn primary" type="button" onclick="uploadMediaQueue('vc')">Add VC Media</button><button class="btn danger" type="button" onclick="clearMediaQueue('vc')">Clear VC Queue</button><strong class="small" id="vcQueueCount">0 media</strong></div>
+ <p class="muted small" id="vcQueueMessage"></p>
+</div>
 <div id="galleryProgress" class="card hidden"><div class="row" style="justify-content:space-between"><strong>Upload progress</strong><strong id="galleryPercent">0%</strong></div><div class="gallery-progress-track"><div id="galleryProgressBar" class="gallery-progress-bar"></div></div><div class="grid" style="margin-top:10px"><div class="stat"><small>TOTAL</small><strong id="galleryTotal">0</strong></div><div class="stat"><small>SAVED</small><strong id="galleryUploaded">0</strong></div><div class="stat"><small>REJECTED</small><strong id="galleryRejected">0</strong></div><div class="stat"><small>DUPLICATES</small><strong id="galleryDuplicates">0</strong></div></div><p id="galleryProgressStatus" class="muted small">Preparing photos…</p></div><p id="galleryMessage" class="muted small"></p>
 <div id="galleryCountOnly" class="muted small">Photo previews are hidden. Only the total library count is shown.</div></section>
 <section id="aiPhotoContentSection" class="card">
@@ -3685,6 +3699,39 @@ async function addFreePhoto(index){
  try{const d=await api("/gallery/free/import",{method:"POST",body:JSON.stringify({url:p.original,title:p.title,author:p.author,license:p.license,sourcePage:p.sourcePage})});await loadGallery();msg.textContent=d.duplicate?"This photo is already in your Photo Studio.":"Photo added successfully to this account’s Photo Studio.";}
  catch(e){msg.textContent="Could not add photo: "+e.message;}
 }
+async function loadMediaQueue(type){
+ const d=await api("/media-queues/"+type),files=d.files||[],count=$(type+"QueueCount");
+ if(count)count.textContent=files.length+(type==="sp"?" photos":" media");
+ const msg=$(type+"QueueMessage");if(msg)msg.textContent=files.length?files.filter(x=>x.type==="video").length+" videos · "+files.filter(x=>x.type==="image").length+" photos waiting.":"Queue खाली है।";
+}
+async function uploadMediaQueue(type){
+ const input=$(type+"QueueFiles"),msg=$(type+"QueueMessage"),files=[...(input?.files||[])];
+ if(!files.length){if(msg)msg.textContent="पहले files चुनें।";return;}
+ const allowed=type==="sp"?["image/jpeg","image/png","image/webp"]:["image/jpeg","image/png","image/webp","video/mp4","video/quicktime","video/x-m4v"];
+ let added=0,rejected=0;
+ if(msg)msg.textContent="Files तैयार हो रही हैं…";
+ try{
+  for(let i=0;i<files.length;i++){
+   const file=files[i],mime=file.type||(/\.png$/i.test(file.name)?"image/png":/\.webp$/i.test(file.name)?"image/webp":/\.jpe?g$/i.test(file.name)?"image/jpeg":/\.mov$/i.test(file.name)?"video/quicktime":/\.m4v$/i.test(file.name)?"video/x-m4v":"video/mp4");
+   const limit=mime.startsWith("video/")?64*1024*1024:16*1024*1024;
+   if(!allowed.includes(mime)||!file.size||file.size>limit){rejected++;continue;}
+   let data;
+   if(mime.startsWith("image/")){const prepared=await prepareFastPhoto(file);data=prepared.data;}
+   else data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file);});
+   const result=await api("/media-queues/batch",{method:"POST",body:JSON.stringify({type,items:[{mime:mime.startsWith("image/")?"image/jpeg":mime,data}] }),timeoutMs:120000});
+   added+=Number(result.added||0);rejected+=Number(result.rejected||0);
+   if(msg)msg.textContent=(i+1)+" / "+files.length+" files processed…";
+  }
+  input.value="";await loadMediaQueue(type);
+  if(msg)msg.textContent=added+" files added to "+type.toUpperCase()+" queue · "+rejected+" skipped.";
+ }catch(e){if(msg)msg.textContent="Import failed: "+(e.message||"Server error");}
+}
+async function clearMediaQueue(type){
+ if(!confirm("Clear all "+type.toUpperCase()+" queue files?"))return;
+ const msg=$(type+"QueueMessage");
+ try{const d=await api("/media-queues/"+type,{method:"DELETE"});await loadMediaQueue(type);if(msg)msg.textContent=(d.deleted||0)+" files cleared.";}
+ catch(e){if(msg)msg.textContent="Clear failed: "+(e.message||"Server error");}
+}
 function renderGallery(){
  const count=$("galleryCountOnly");
  if(count)count.textContent="Posting queue: "+photos.length+" photos waiting. Successfully posted photos are deleted automatically.";
@@ -3696,7 +3743,7 @@ async function armSelfChatPhotoImportFromDashboard(){
  catch(e){if(msg)msg.textContent="Import चालू नहीं हुआ: "+(e.message||"Server error");}
  finally{if(btn)btn.disabled=false;}
 }
-async function loadGallery(){let d=await api("/gallery");photos=d.files;if($("clearPhotoCount"))$("clearPhotoCount").textContent=photos.length;if($("clearPhotoCountOverview"))$("clearPhotoCountOverview").textContent=photos.length;renderGallery();rotateDashboardBackground();rotateFeatureCardPhotos();}
+async function loadGallery(){let d=await api("/gallery");photos=d.files;if($("clearPhotoCount"))$("clearPhotoCount").textContent=photos.length;if($("clearPhotoCountOverview"))$("clearPhotoCountOverview").textContent=photos.length;renderGallery();rotateDashboardBackground();rotateFeatureCardPhotos();await Promise.all([loadMediaQueue("sp"),loadMediaQueue("vc")]);}
 let dashboardBgTimer=null,dashboardBgObjectUrl=null,dashboardBgLastName="";
 async function rotateDashboardBackground(){const img=$("dashboardBackdropImage");if(!img)return;if(!Array.isArray(photos)||!photos.length){img.style.opacity="0";return;}let pool=photos.filter(p=>p&&p.url&&p.name!==dashboardBgLastName);if(!pool.length)pool=photos.filter(p=>p&&p.url);const photo=pool[Math.floor(Math.random()*pool.length)];if(!photo)return;try{const headers={...(token?{Authorization:"Bearer "+token}:{}),};const response=await fetch(photo.url,{headers});if(!response.ok)throw new Error("Background photo unavailable");const nextUrl=URL.createObjectURL(await response.blob());const previousUrl=dashboardBgObjectUrl;img.style.opacity="0";const reveal=()=>{try{const canvas=document.createElement("canvas"),w=48,h=48;canvas.width=w;canvas.height=h;const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);const px=ctx.getImageData(0,0,w,h).data;let rr=0,gg=0,bb=0,n=0;for(let i=0;i<px.length;i+=16){rr+=px[i];gg+=px[i+1];bb+=px[i+2];n++;}rr/=n;gg/=n;bb/=n;const max=Math.max(rr,gg,bb)/255,min=Math.min(rr,gg,bb)/255,delta=max-min;let hue=0;if(delta){if(max===rr/255)hue=60*(((gg-bb)/255/delta)%6);else if(max===gg/255)hue=60*((bb-rr)/255/delta+2);else hue=60*((rr-gg)/255/delta+4);}hue=(hue+360)%360;document.getElementById("appView")?.style.setProperty("--photo-hue",String(Math.round(hue)));}catch{}img.style.opacity="1";if(previousUrl&&previousUrl!==nextUrl)URL.revokeObjectURL(previousUrl);};img.onload=reveal;img.src=nextUrl;dashboardBgObjectUrl=nextUrl;dashboardBgLastName=photo.name||photo.url;if(img.complete&&img.naturalWidth)reveal();}catch(e){if(!img.src)img.style.opacity="0";}}
 let featurePhotoObjectUrls=[];
