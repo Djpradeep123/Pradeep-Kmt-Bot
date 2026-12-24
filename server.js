@@ -703,7 +703,7 @@ async function handleIncoming(uid,ev){
   if(/^VC$/i.test(command)){
    const dir=mediaQueueDir(uid,"vc");fs.mkdirSync(dir,{recursive:true});
    const queueFiles=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp|mp4|mov|m4v)$/i.test(n));
-   const queuedItems=queueFiles.map(name=>{const video=/\.(mp4|mov|m4v)$/i.test(name);return {type:video?"video":"image",buffer:fs.readFileSync(path.join(dir,name)),mimetype:video:(/\.mov$/i.test(name)?"video/quicktime":/\.m4v$/i.test(name)?"video/x-m4v":"video/mp4"):(/\.png$/i.test(name)?"image/png":/\.webp$/i.test(name)?"image/webp":"image/jpeg"),queueName:name};});
+   const queuedItems=queueFiles.map(name=>{const video=/\.(mp4|mov|m4v)$/i.test(name);return {type:video?"video":"image",buffer:fs.readFileSync(path.join(dir,name)),mimetype:video?(/\.mov$/i.test(name)?"video/quicktime":/\.m4v$/i.test(name)?"video/x-m4v":"video/mp4"):(/\.png$/i.test(name)?"image/png":/\.webp$/i.test(name)?"image/webp":"image/jpeg"),queueName:name};});
    selfChatVcBatches.set(uid,{items:queuedItems,queueFiles,stage:"media",startedAt:Date.now()});
    await sendSelfChatNotice(uid,queuedItems.length?"🎬 *VC QUEUE READY*\nDashboard के VC सेक्शन से *"+queuedItems.length+" media files* ली गई हैं। और media जोड़ें या *DONE* भेजें।":"🎬 *VC MEDIA BATCH READY*\nVC सेक्शन खाली है। अब photos/videos भेजें। Media पूरी होने के बाद *DONE* भेजें।");
    continue;
