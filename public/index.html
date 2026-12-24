@@ -3156,6 +3156,20 @@ html body #appView #wmStyleGrid .wm-style-meta{font-size:12px!important;font-wei
  </div>
  <p class="muted small" style="margin:8px 0 0">यह कंट्रोल Live Posting से अलग है।</p>
 </section>
+<div class="card" id="spQueueCard">
+ <div class="eyebrow">SEPARATE POSTING QUEUE</div><h3>🖼️ SP Photos</h3>
+ <p class="muted small">सिर्फ SP पोस्टिंग की फोटो यहाँ सेव होंगी। सामान्य Photo Studio से अलग।</p>
+ <input id="spQueueFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple style="margin:8px 0">
+ <div class="row"><button class="btn primary" type="button" onclick="uploadMediaQueue('sp')">Add SP Photos</button><button class="btn danger" type="button" onclick="clearMediaQueue('sp')">Clear SP Queue</button><strong class="small" id="spQueueCount">0 photos</strong></div>
+ <p class="muted small" id="spQueueMessage"></p>
+</div>
+<div class="card" id="vcQueueCard">
+ <div class="eyebrow">SEPARATE MEDIA QUEUE</div><h3>🎬 VC Photos & Videos</h3>
+ <p class="muted small">सिर्फ VC की फोटो और वीडियो यहाँ सेव होंगे। सामान्य Photo Studio से अलग।</p>
+ <input id="vcQueueFiles" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-m4v" multiple style="margin:8px 0">
+ <div class="row"><button class="btn primary" type="button" onclick="uploadMediaQueue('vc')">Add VC Media</button><button class="btn danger" type="button" onclick="clearMediaQueue('vc')">Clear VC Queue</button><strong class="small" id="vcQueueCount">0 media</strong></div>
+ <p class="muted small" id="vcQueueMessage"></p>
+</div>
 </section>
 <section id="appStatsScreen" class="app-screen app-secondary-screen" hidden>
  <div class="app-greeting"><span class="app-kicker">YOUR ACTIVITY</span><h1>Statistics</h1><p>आपके bot और content की एक जगह summary.</p></div>
@@ -3229,26 +3243,7 @@ html body #appView #wmStyleGrid .wm-style-meta{font-size:12px!important;font-wei
  </div>
 <p class="muted small">WhatsApp से कॉपी किए गए सभी line breaks, खाली लाइनें, Unicode और emoji इसी क्रम में सुरक्षित रहेंगे।</p><label><input type="checkbox" id="watermarkEnabled" checked> Add watermark below caption</label><p class="muted small">Watermark is appended as a separate caption line. Change watermark in WhatsApp self-chat: wm: Your Text, wm on, wm off. Comments: comment add: text, comment remove: text, comment clear.</p><div id="geminiAdminBox" class="card"><h3>Gemini AI · 10 Key Rotation</h3><p class="muted small">एक ही बॉक्स में API Key डालें और Add Key दबाएँ। हर बार नई Key नीचे जुड़ती जाएगी। सभी Keys जोड़ने के बाद Verify All दबाएँ। Quota खत्म होने पर अगली Verified Key चलेगी और आखिरी के बाद फिर पहली Key पर लौटेगी।</p><div class="card gemini-slot" style="transform:perspective(900px) rotateX(1deg);border:1px solid #65738a66;box-shadow:0 12px 26px #0007,inset 0 1px 0 #ffffff18;border-radius:18px"><input id="geminiKeyInput" type="password" autocomplete="off" placeholder="Paste Gemini API Key"><button class="btn primary" id="addGeminiKeyBtn" onclick="saveGeminiKey()">＋ Add Key</button><p class="muted small" id="geminiKeyAddError"></p></div><div class="row"><button class="btn primary" onclick="verifyAllGeminiKeys(this)">✓ Verify All Keys</button><button class="btn" onclick="loadGeminiKeyStatus()">Refresh Status</button><button class="btn danger" id="removeAllGeminiKeysBtn" onclick="removeAllGeminiKeys(this)">Remove All Keys</button></div><p id="geminiKeyStatus" class="muted small">Gemini AI status checking…</p><p id="geminiKeyError" class="muted small"></p><div id="geminiKeyList" class="stack-list"></div></div><p id="settingsMessage" class="muted small"></p></section>
 <div class="notice" hidden>Unofficial WhatsApp Web automation may violate WhatsApp terms and may lead to account restrictions. Termux/Android may stop background processes; 24/7 uptime is not guaranteed.</div><section id="importResultsSection" class="card" hidden><div class="eyebrow">IMPORT RESULTS</div><h2>Added Shayari & Jokes</h2><div id="importResults" class="muted small">Import results</div></section>
-<section id="separateMediaQueues" class="card" style="margin-top:18px">
- <div class="eyebrow">INDEPENDENT POSTING QUEUES</div>
- <h2>SP & VC Media</h2>
- <p class="muted small">दोनों queues Photo Studio से अलग हैं और स्वतंत्र रूप से काम करती हैं।</p>
- <div class="card" id="spQueueCard">
- <div class="eyebrow">SEPARATE POSTING QUEUE</div><h3>🖼️ SP Photos</h3>
- <p class="muted small">सिर्फ SP पोस्टिंग की फोटो यहाँ सेव होंगी। सामान्य Photo Studio से अलग।</p>
- <input id="spQueueFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple style="margin:8px 0">
- <div class="row"><button class="btn primary" type="button" onclick="uploadMediaQueue('sp')">Add SP Photos</button><button class="btn danger" type="button" onclick="clearMediaQueue('sp')">Clear SP Queue</button><strong class="small" id="spQueueCount">0 photos</strong></div>
- <p class="muted small" id="spQueueMessage"></p>
-</div>
-<div class="card" id="vcQueueCard">
- <div class="eyebrow">SEPARATE MEDIA QUEUE</div><h3>🎬 VC Photos & Videos</h3>
- <p class="muted small">सिर्फ VC की फोटो और वीडियो यहाँ सेव होंगे। सामान्य Photo Studio से अलग।</p>
- <input id="vcQueueFiles" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-m4v" multiple style="margin:8px 0">
- <div class="row"><button class="btn primary" type="button" onclick="uploadMediaQueue('vc')">Add VC Media</button><button class="btn danger" type="button" onclick="clearMediaQueue('vc')">Clear VC Queue</button><strong class="small" id="vcQueueCount">0 media</strong></div>
- <p class="muted small" id="vcQueueMessage"></p>
-</div>
 
-</section>
 </main>
 
 
