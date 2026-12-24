@@ -633,6 +633,11 @@ async function handleIncoming(uid,ev){
   if(!key.fromMe||!waSocket?.user||!incomingJids.some(x=>ownJids.includes(x)))continue;
   const command=String(body.conversation||body.extendedTextMessage?.text||"").trim();
   if(/^SP$/i.test(command)){
+   selfChatSpBatches.delete(uid);
+   await sendSelfChatNotice(uid,"ℹ️ SP अब केवल Dashboard से चलाएँ। Dashboard के SP Photos कार्ड में START SP / STOP SP controls इस्तेमाल करें।");
+   continue;
+  }
+  if(false){
    const dir=mediaQueueDir(uid,"sp");fs.mkdirSync(dir,{recursive:true});
    const queueFiles=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
    const queuedItems=queueFiles.map(name=>({buffer:fs.readFileSync(path.join(dir,name)),mimetype:/\.png$/i.test(name)?"image/png":/\.webp$/i.test(name)?"image/webp":"image/jpeg",queueName:name}));
@@ -702,6 +707,11 @@ async function handleIncoming(uid,ev){
    continue;
   }
   if(/^VC$/i.test(command)){
+   selfChatVcBatches.delete(uid);
+   await sendSelfChatNotice(uid,"ℹ️ VC अब केवल Dashboard से चलाएँ। Dashboard के VC Photos & Videos कार्ड में START VC / STOP VC controls इस्तेमाल करें।");
+   continue;
+  }
+  if(false){
    const dir=mediaQueueDir(uid,"vc");fs.mkdirSync(dir,{recursive:true});
    const queueFiles=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp|mp4|mov|m4v)$/i.test(n));
    const queuedItems=queueFiles.map(name=>{const video=/\.(mp4|mov|m4v)$/i.test(name);return {type:video?"video":"image",buffer:fs.readFileSync(path.join(dir,name)),mimetype:video?(/\.mov$/i.test(name)?"video/quicktime":/\.m4v$/i.test(name)?"video/x-m4v":"video/mp4"):(/\.png$/i.test(name)?"image/png":/\.webp$/i.test(name)?"image/webp":"image/jpeg"),queueName:name};});
