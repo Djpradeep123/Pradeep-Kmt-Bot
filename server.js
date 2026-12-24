@@ -1735,11 +1735,8 @@ async function runLiveContentWorker(uid){
      const results=await Promise.all(pendingGroups.map(async groupId=>{
       if(sockets.get(uid)!==sock||!sock.user)return {groupId,ok:false,error:"WhatsApp disconnected"};
       try{
-       let sendTimer;
-       const delivery=await Promise.race([
-        sock.sendMessage(groupId,{image,caption}),
-        new Promise((_,reject)=>{sendTimer=setTimeout(()=>reject(new Error("WhatsApp send timed out after 15 seconds")),15000);})
-       ]).finally(()=>clearTimeout(sendTimer));
+       // Match Live Posting: await the real WhatsApp result instead of timing out an in-flight send.
+       const delivery=await sock.sendMessage(groupId,{image,caption});
        return {groupId,ok:!!delivery?.key?.id,messageId:delivery?.key?.id||"",error:delivery?.key?.id?"":"WhatsApp returned no message ID"};
       }catch(e){return {groupId,ok:false,error:String(e?.message||e).slice(0,240)};}
      }));
