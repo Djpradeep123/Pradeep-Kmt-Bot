@@ -3095,6 +3095,26 @@ html body #appView .dashboard-count-card{display:block!important;visibility:visi
 .wm-style-meta{font-size:11px;color:var(--ad-muted,#667085);margin-bottom:7px}.wm-style-card .btn{width:100%;min-height:34px}
 @media(max-width:480px){.wm-style-grid{grid-template-columns:1fr}.wm-style-preview{min-height:54px}}
 </style>
+<style id="watermark-gallery-touch-scroll-and-rich-designs">
+html body #appView .feature-modal.open .feature-dialog{
+ overflow-x:hidden!important;overflow-y:auto!important;
+ -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
+ touch-action:pan-y!important;
+}
+html body #appView #watermarkGallery{overflow:visible!important;touch-action:pan-y!important}
+html body #appView #wmStyleGrid{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+ max-height:58vh!important;overflow-x:hidden!important;overflow-y:auto!important;
+ overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;
+ touch-action:pan-y!important;padding:3px 5px 10px 2px!important;scrollbar-width:thin!important;
+}
+html body #appView #wmStyleGrid .wm-style-card{min-width:0!important}
+html body #appView #wmStyleGrid .wm-style-preview{
+ min-height:94px!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;
+ word-break:break-word!important;font-size:15px!important;line-height:1.8!important;padding:13px 8px!important;
+}
+html body #appView #wmMoreBtn{display:block!important;width:100%!important;margin-top:10px!important;min-height:42px!important}
+</style>
 </head><body class="login-locked">
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="password" type="password" minlength="3" maxlength="128" autocomplete="current-password" placeholder="Login Code / Password" aria-label="Login Code or Password" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
@@ -3784,7 +3804,47 @@ async function removeAllGeminiKeys(btn){if(!confirm("क्या आप सभ�
 let wmGalleryPage=0;
 const wmStyleNames=["Clean Signature","Double Line","Minimal Frame","Classic Divider","Star Signature","Diamond Frame","Royal Lines","Soft Brackets","Modern Label","Corner Marks","Bold Signature","Elegant Dots","Wave Style","Crown Signature","Mono Frame","Side Stars","Premium Seal","Minimal Caps","Arrow Style","Floral Edge","Classic Badge","Double Divider","Creator Mark","Simple Credit"];
 function wmFancy(text,kind){const maps=[["abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ","𝒶𝒷𝒸𝒹𝑒𝒻𝑔𝒽𝒾𝒿𝓀𝓁𝓂𝓃𝑜𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏𝒜𝐵𝒞𝒟𝐸𝐹𝒢𝐻𝐼𝒥𝒦𝐿𝑀𝒩𝒪𝒫𝒬𝑅𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵"],["abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ","𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭"]];if(kind===10||kind===17){const [a,b]=maps[kind===10?1:0];return [...text].map(ch=>{const n=a.indexOf(ch);return n<0?ch:b[n]}).join("");}return text;}
-function wmBuildStyle(text,n){const t=String(text||"Pradeep KMT").trim()||"Pradeep KMT";const lines=t.split("\n");const s=wmFancy(t,n);const patterns=[s,"━━ "+s+" ━━","〔 "+s+" 〕","• "+s+" •","✦ "+s+" ✦","◆ "+s+" ◆","═❖ "+s+" ❖═","『 "+s+" 』","【 "+s+" 】","⌜ "+s+" ⌟",s.toUpperCase(),"· "+s+" ·","〜 "+s+" 〜","♛ "+s+" ♛","⟦ "+s+" ⟧","★ "+s+" ★","✧༺ "+s+" ༻✧",s,"➤ "+s,"❀ "+s+" ❀","╔══ "+s+" ══╗","─── "+s+" ───","© "+s,""+s+" ™"];return patterns[n%patterns.length];}
+function wmBuildStyle(text,n){
+ const raw=String(text||"Pradeep KMT").replace(/\r/g,"");
+ const lines=raw.split("\n");
+ const ornaments=[
+  ["❤️ ◆ ❖ ✦","✦ ❖ ◆ ❤️"],["꧁༺ ✿","✿ ༻꧂"],["╔═══ ۞","۞ ═══╗"],["❀༉‧₊˚","˚₊‧༉❀"],
+  ["♛ ━━ ✧","✧ ━━ ♛"],["◈•°¯","´¯°•◈"],["༺═❖","❖═༻"],["🌿 ♧ ✧","✧ ♧ 🌿"],
+  ["💎 ┊","┊ 💎"],["⋆｡°✩","✩°｡⋆"],["『ღ』","『ღ』"],["╭─❀","❀─╮"],
+  ["🦋 ━","━ 🦋"],["✧･ﾟ: *","* :ﾟ･✧"],["♕ ❦","❦ ♕"],["┏━━ ♡","♡ ━━┓"],
+  ["༄˖°.","°˖༄"],["✿ 𓆩","𓆪 ✿"],["♥︎ ──","── ♥︎"],["ꕤ •","• ꕤ"],
+  ["╰┈➤","➤┈╯"],["★彡","彡★"],["❁༺","༻❁"],["⟡ ༶","༶ ⟡"]
+ ];
+ const [left,right]=ornaments[n%ornaments.length];
+ const fancy=lines.map((line,i)=>i%2===0?left+" "+wmFancy(line,n)+" "+right:"  ✦ "+wmFancy(line,n)+" ✦");
+ const frames=[
+  x=>"╭━━━━━━━━━━━━━━╮\n"+x.join("\n")+"\n╰━━━━━━━━━━━━━━╯",
+  x=>"༺━━━━━━━━━━━━༻\n"+x.join("\n")+"\n༺━━━━━━━━━━━━༻",
+  x=>"✦═══════✦\n"+x.join("\n")+"\n✦═══════✦",
+  x=>"꧁━━━━━━━━━━꧂\n"+x.join("\n")+"\n꧁━━━━━━━━━━꧂",
+  x=>"♥︎━━━━━━━━━━♥︎\n"+x.join("\n")+"\n♥︎━━━━━━━━━━♥︎",
+  x=>"╔══════════╗\n"+x.join("\n")+"\n╚══════════╝",
+  x=>"┏━━━༺❀༻━━━┓\n"+x.join("\n")+"\n┗━━━༺❀༻━━━┛",
+  x=>"⋆｡°✩\n"+x.join("\n")+"\n✩°｡⋆",
+  x=>"『 "+x.join("  ✧  ")+" 』",
+  x=>"【 "+x.join(" 】\n【 ")+" 】",
+  x=>"༄ "+x.join("\n༄ ")+" ༄",
+  x=>"♛ "+x.join("\n♛ ")+" ♛",
+  x=>"❀ "+x.join("\n✿ ")+" ❀",
+  x=>"🦋 "+x.join("\n🦋 ")+" 🦋",
+  x=>"💫 "+x.join("\n✦ ")+" 💫",
+  x=>"◆ "+x.join("\n◇ ")+" ◆",
+  x=>"╭･ﾟ: *✧ "+x.join(" ✧ * :ﾟ･╮"),
+  x=>"ꕤ "+x.join(" ꕤ\nꕤ ")+" ꕤ",
+  x=>"•°¯•• "+x.join("\n")+" ••´¯°•",
+  x=>"═❖═ "+x.join(" ═❖═\n═❖═ ")+" ═❖═",
+  x=>"╰┈➤ "+x.join("\n╰┈➤"),
+  x=>"✧༺ "+x.join(" ༻✧\n✧༺ ")+" ༻✧",
+  x=>"♥︎ "+x.join(" ♥︎\n♥︎ ")+" ♥︎",
+  x=>"✦ "+x.join("\n✦ ")+" ✦"
+ ];
+ return frames[n%frames.length](fancy);
+}
 function renderWatermarkGallery(reset=false){const input=$("watermarkText");if(!input||!$("wmStyleGrid"))return;const original=input.value.trim()||"Pradeep KMT";if(reset){wmGalleryPage=0;$("wmStyleGrid").innerHTML="";}const start=wmGalleryPage*24;for(let i=start;i<start+24;i++){const value=wmBuildStyle(original,i);const card=document.createElement("div");card.className="wm-style-card";const preview=document.createElement("div");preview.className="wm-style-preview";preview.textContent=value;const meta=document.createElement("div");meta.className="wm-style-meta";meta.textContent=wmStyleNames[i%wmStyleNames.length]+" · Style "+(i+1);const btn=document.createElement("button");btn.type="button";btn.className="btn";btn.textContent="Use This Watermark";btn.addEventListener("click",()=>{input.value=value;$("wmGalleryStatus").textContent="Style "+(i+1)+" चुना गया है। Save Settings दबाकर सेव करें।";input.dispatchEvent(new Event("input",{bubbles:true}));});card.append(preview,meta,btn);$("wmStyleGrid").appendChild(card);}wmGalleryPage++;$("wmStyleCount").textContent=(wmGalleryPage*24)+" styles";$("wmMoreBtn").textContent="＋ Load More Styles";}
 function loadMoreWatermarkStyles(){renderWatermarkGallery(false);}
 document.addEventListener("DOMContentLoaded",()=>{const input=$("watermarkText");if(input){input.addEventListener("input",()=>renderWatermarkGallery(true));renderWatermarkGallery(true);}});
