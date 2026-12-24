@@ -1130,6 +1130,7 @@ async function scheduledPost(uid,mode){
  if(postFormat&&!aiCaptionVerbatim)caption=applySelfChatFormat(caption,postFormat);
  const wm=data.settings?.watermarkEnabled===false?"":String(data.settings?.watermark||"Pradeep kmt");
  if(wm)caption=caption+"\n\n"+wm;
+ if(wm){try{buf=await applyFullImageWatermark(buf,wm);termLog("INFO","Full-image watermark tiled across photo · "+photo+" · user "+uid);}catch(e){termLog("ERROR","Full-image watermark render failed; photo will not be posted · "+e.message);throw e;}}
  let participating={};
  try{participating=await getParticipatingGroups(uid,sock);}
  catch(e){termLog("ERROR",mode.toUpperCase()+" could not load cached WhatsApp groups · "+e.message);}
@@ -1231,6 +1232,34 @@ async function scheduledPost(uid,mode){
   logPostSkip(uid,mode,"Photo was accepted by "+sent+"/"+groups.length+" selected groups. It remains in Photo Studio because at least one group failed.");
  }
  termLog("OK",mode.toUpperCase()+" posting cycle finished · accepted "+sent+" groups · failed "+failed+" · "+(sent===groups.length&&failed===0?"photo deleted after all selected groups accepted":"photo retained in Photo Studio because delivery was incomplete")+" · user "+uid);
+}
+async function applyFullImageWatermark(input,watermark){
+ const source=Buffer.isBuffer(input)?input:Buffer.from(input);
+ const text=String(watermark||"").replace(/\s+/g," ").trim();
+ if(!text)return source;
+ const image=await Jimp.read(source);
+ const width=image.bitmap.width,height=image.bitmap.height;
+ if(!width||!height)return source;
+ // Use a built-in legible font so this works without installing native font packages.
+ const font=await Jimp.loadFont(Jimp.FONT_SANS_16_WHITE);
+ const overlay=new Jimp({width,height,color:0x00000000});
+ const label=("✦ "+text+" ✦").replace(/[^\x20-\x7E]/g,"").trim()||"Pradeep KMT";
+ const stepX=Math.max(170,Math.floor(width*0.43));
+ const stepY=Math.max(105,Math.floor(height*0.25));
+ const measured=Jimp.measureText(font,label);
+ const cellW=Math.max(150,Math.min(stepX,measured+24));
+ const cellH=Jimp.measureTextHeight(font,label,cellW)+12;
+ for(let row=-1;row<Math.ceil(height/stepY)+1;row++){
+  for(let col=-1;col<Math.ceil(width/stepX)+1;col++){
+   const x=col*stepX+((row%2)?Math.floor(stepX/2):0);
+   const y=row*stepY;
+   if(x>width||y>height||x+cellW<0||y+cellH<0)continue;
+   overlay.print({font,x,y,text:label,maxWidth:cellW});
+  }
+ }
+ overlay.opacity(0.22);
+ image.composite(overlay,0,0);
+ return await image.getBuffer("image/jpeg",{quality:88});
 }
 async function normalizeWhatsAppImage(input){
  let source=Buffer.isBuffer(input)?input:Buffer.from(input);
