@@ -2066,8 +2066,10 @@ async function runDashboardMediaQueue(uid,type,job){
   for(let index=0;index<names.length;index++){
    if(job.stopRequested)break;
    const name=names[index],file=path.join(dir,name);if(!fs.existsSync(file))continue;
-   const buffer=fs.readFileSync(file),video=/\.(mp4|mov|m4v)$/i.test(name);
-   const mimetype=video?(/\.mov$/i.test(name)?"video/quicktime":/\.m4v$/i.test(name)?"video/x-m4v":"video/mp4"):(/\.png$/i.test(name)?"image/png":/\.webp$/i.test(name)?"image/webp":"image/jpeg");
+   let buffer=fs.readFileSync(file);const video=/\.(mp4|mov|m4v)$/i.test(name);
+   // SP images use the exact same normalization pipeline as Live Posting before Baileys sends them.
+   const mimetype=video?(/\.mov$/i.test(name)?"video/quicktime":/\.m4v$/i.test(name)?"video/x-m4v":"video/mp4"):"image/jpeg";
+   if(!video)buffer=await normalizeWhatsAppImage(buffer);
    let jpegThumbnail=null;
    if(video){
     if(!videoThumbnailCache.has(name))videoThumbnailCache.set(name,Promise.resolve().then(()=>makeVideoJpegThumbnail(buffer)));
