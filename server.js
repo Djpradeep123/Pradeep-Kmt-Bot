@@ -5,7 +5,7 @@ const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
 const pino = require("pino");
-const { Jimp, loadFont, SANS_16_WHITE } = require("jimp");
+const { Jimp } = require("jimp");
 const os = require("os");
 const { spawnSync } = require("child_process");
 
@@ -1235,29 +1235,56 @@ async function scheduledPost(uid,mode){
 }
 async function applyFullImageWatermark(input,watermark){
  const source=Buffer.isBuffer(input)?input:Buffer.from(input);
- const text=String(watermark||"").replace(/\s+/g," ").trim();
- if(!text)return source;
  const image=await Jimp.read(source);
  const width=image.bitmap.width,height=image.bitmap.height;
  if(!width||!height)return source;
- // Use a built-in legible font so this works without installing native font packages.
- const font=await loadFont(SANS_16_WHITE);
+ // Draw a repeated, semi-transparent bitmap signature without external font files.
+ const glyphs={
+  A:["01110","10001","10001","11111","10001","10001","10001"],B:["11110","10001","10001","11110","10001","10001","11110"],
+  C:["01111","10000","10000","10000","10000","10000","01111"],D:["11110","10001","10001","10001","10001","10001","11110"],
+  E:["11111","10000","10000","11110","10000","10000","11111"],F:["11111","10000","10000","11110","10000","10000","10000"],
+  G:["01111","10000","10000","10111","10001","10001","01111"],H:["10001","10001","10001","11111","10001","10001","10001"],
+  I:["11111","00100","00100","00100","00100","00100","11111"],J:["00111","00010","00010","00010","10010","10010","01100"],
+  K:["10001","10010","10100","11000","10100","10010","10001"],L:["10000","10000","10000","10000","10000","10000","11111"],
+  M:["10001","11011","10101","10101","10001","10001","10001"],N:["10001","11001","10101","10011","10001","10001","10001"],
+  O:["01110","10001","10001","10001","10001","10001","01110"],P:["11110","10001","10001","11110","10000","10000","10000"],
+  Q:["01110","10001","10001","10001","10101","10010","01101"],R:["11110","10001","10001","11110","10100","10010","10001"],
+  S:["01111","10000","10000","01110","00001","00001","11110"],T:["11111","00100","00100","00100","00100","00100","00100"],
+  U:["10001","10001","10001","10001","10001","10001","01110"],V:["10001","10001","10001","10001","10001","01010","00100"],
+  W:["10001","10001","10001","10101","10101","10101","01010"],X:["10001","10001","01010","00100","01010","10001","10001"],
+  Y:["10001","10001","01010","00100","00100","00100","00100"],Z:["11111","00001","00010","00100","01000","10000","11111"],
+  "0":["01110","10001","10011","10101","11001","10001","01110"],"1":["00100","01100","00100","00100","00100","00100","01110"],
+  "2":["01110","10001","00001","00010","00100","01000","11111"],"3":["11110","00001","00001","01110","00001","00001","11110"],
+  " ":["00000","00000","00000","00000","00000","00000","00000"]
+ };
+ const text=String(watermark||"Pradeep KMT").replace(/[^a-z0-9 ]/gi," ").replace(/\\s+/g," ").trim().toUpperCase()||"PRADEEP KMT";
+ const label="✦ "+text+" ✦";
+ const clean=label.replace(/[^A-Z0-9 ]/g," ");
+ const scale=Math.max(2,Math.min(5,Math.floor(Math.min(width,height)/170)));
+ const charW=6*scale,charH=7*scale;
+ const labelW=clean.length*charW;
+ const stepX=Math.max(labelW+scale*4,Math.floor(width*0.62));
+ const stepY=Math.max(charH+scale*4,Math.floor(height*0.30));
  const overlay=new Jimp({width,height,color:0x00000000});
- const label=("✦ "+text+" ✦").replace(/[^\x20-\x7E]/g,"").trim()||"Pradeep KMT";
- const stepX=Math.max(170,Math.floor(width*0.43));
- const stepY=Math.max(105,Math.floor(height*0.25));
- const measured=Jimp.measureText(font,label);
- const cellW=Math.max(150,Math.min(stepX,measured+24));
- const cellH=Jimp.measureTextHeight(font,label,cellW)+12;
+ const ink=0xFFFFFF75;
+ const drawLabel=(startX,startY)=>{
+  for(let ci=0;ci<clean.length;ci++){
+   const rows=glyphs[clean[ci]]||glyphs[" "];
+   for(let gy=0;gy<7;gy++)for(let gx=0;gx<5;gx++){
+    if(rows[gy][gx]!=="1")continue;
+    const px=startX+ci*charW+gx*scale,py=startY+gy*scale;
+    for(let dy=0;dy<scale;dy++)for(let dx=0;dx<scale;dx++){
+     const x=px+dx,y=py+dy;
+     if(x>=0&&y>=0&&x<width&&y<height)overlay.setPixelColor(ink,x,y);
+    }
+   }
+  }
+ };
  for(let row=-1;row<Math.ceil(height/stepY)+1;row++){
   for(let col=-1;col<Math.ceil(width/stepX)+1;col++){
-   const x=col*stepX+((row%2)?Math.floor(stepX/2):0);
-   const y=row*stepY;
-   if(x>width||y>height||x+cellW<0||y+cellH<0)continue;
-   overlay.print({font,x,y,text:label,maxWidth:cellW});
+   drawLabel(col*stepX+((row%2)?Math.floor(stepX/2):0),row*stepY);
   }
  }
- overlay.opacity(0.22);
  image.composite(overlay,0,0);
  return await image.getBuffer("image/jpeg",{quality:88});
 }
