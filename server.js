@@ -2042,7 +2042,7 @@ async function runDashboardMediaQueue(uid,type,job){
    if(job.stopRequested)break;
    const name=names[index],file=path.join(dir,name);
    if(!fs.existsSync(file))continue;
-   const buffer=fs.readFileSync(file),video=/\.(mp4|mov|m4v)$/i.test(name);
+   let buffer=fs.readFileSync(file);const video=/\.(mp4|mov|m4v)$/i.test(name);
    const mimetype=video?(/\.mov$/i.test(name)?"video/quicktime":/\.m4v$/i.test(name)?"video/x-m4v":"video/mp4"):(/\.png$/i.test(name)?"image/png":/\.webp$/i.test(name)?"image/webp":"image/jpeg");
    let caption="";
    if(type==="vc"){
@@ -2076,7 +2076,7 @@ async function runDashboardMediaQueue(uid,type,job){
     await new Promise(resolve=>setTimeout(resolve,1200));
    }
    if(job.stopRequested)break;
-   if(completed.size===groups.length&&fs.existsSync(file)){fs.unlinkSync(file);job.completedGroups.delete(name);job.cleared++;update({message:"✓ "+name+" पोस्ट होकर Queue से हट गई।"});}
+   if(completed.size===groups.length&&fs.existsSync(file)){fs.unlinkSync(file);job.completedGroups.delete(name);buffer=null;job.cleared++;update({message:"✓ "+name+" पोस्ट होकर तुरंत Queue से हट गई; memory buffer release कर दिया गया।"});}
   }
   if(job.stopRequested)update({status:"stopped",message:"STOP किया गया। बाकी files Queue में सुरक्षित हैं。",current:""});
   else update({status:"completed",message:"Queue posting पूरी हुई।",current:""});
