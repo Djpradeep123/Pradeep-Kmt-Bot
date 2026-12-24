@@ -1249,6 +1249,8 @@ async function scheduledPost(uid,mode){
   }
   const photoSession=photoPostingSessions.get(uid);
   if(photoSession&&photo)photoSession.posted=Math.min(photoSession.total,photoSession.posted+1);
+  // Once every selected group has accepted this photo post, permanently remove the source from Photo Studio.
+  if(photo&&removePostedPhoto(uid,photo))termLog("OK",mode.toUpperCase()+" posted photo permanently deleted from Photo Studio · "+photo+" · user "+uid);
   clearPostSkip(uid,mode);
   if(chosenItem){
    if(chosenItem.id){
@@ -1265,7 +1267,7 @@ async function scheduledPost(uid,mode){
  }else{
   logPostSkip(uid,mode,"Photo was accepted by "+sent+"/"+groups.length+" selected groups. It remains in Photo Studio because at least one group failed.");
  }
- termLog("OK",mode.toUpperCase()+" posting cycle finished · WhatsApp send requests accepted "+sent+" groups · failed "+failed+" · original photo retained in Photo Studio · user "+uid);
+ termLog("OK",mode.toUpperCase()+" posting cycle finished · WhatsApp send requests accepted "+sent+" groups · failed "+failed+" · photo deleted from Photo Studio after complete success · user "+uid);
 }
 async function normalizeWhatsAppImage(input){
  let source=Buffer.isBuffer(input)?input:Buffer.from(input);
