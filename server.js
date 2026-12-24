@@ -2081,7 +2081,23 @@ async function runDashboardMediaQueue(uid,type,job){
     job.failed++;const reason=String(failedResult.reason?.message||failedResult.reason||"Send failed");
     update({status:"error",message:"कुछ groups में पोस्ट नहीं हुई; फाइल सुरक्षित है। "+reason.slice(0,150),current:name});return;
    }
-   if(completed.size===groups.length&&fs.existsSync(file)){fs.unlinkSync(file);job.completedGroups.delete(name);buffer=null;job.cleared++;update({message:"✓ "+name+" सभी selected groups में भेजकर तुरंत Queue से हट गई; memory buffer release कर दिया गया।"});}
+   if(completed.size===groups.length&&fs.existsSync(file)){
+    fs.unlinkSync(file);job.completedGroups.delete(name);buffer=null;job.cleared++;
+    update({message:"✓ "+name+" सभी selected groups में भेजकर तुरंत Queue से हट गई; memory buffer release कर दिया गया।"});
+   }
+   // Match Live Posting: wait only the configured gap after the current media has finished all group sends.
+   if(index<names.length-1&&!job.stopRequested){
+    const latestSettings=readData(uid).settings?.autoPosting||{};
+    const rawGap=Number(latestSettings.intervalSeconds);
+    const gapMs=Math.max(0,Math.min(20,Number.isFinite(rawGap)?rawGap:0))*1000;
+    if(gapMs>0){
+     update({message:"Live Posting जैसा gap: अगली media "+(gapMs/1000)+" सेकंड बाद जाएगी।"});
+     const waitUntil=Date.now()+gapMs;
+     while(Date.now()<waitUntil&&!job.stopRequested){
+      await new Promise(resolve=>setTimeout(resolve,Math.min(250,waitUntil-Date.now())));
+     }
+    }
+   }
   }
   if(job.stopRequested)update({status:"stopped",message:"STOP किया गया। बाकी files Queue में सुरक्षित हैं。",current:""});
   else update({status:"completed",message:"Queue posting पूरी हुई।",current:""});
