@@ -1349,7 +1349,7 @@ function resetScheduler(uid,runImmediately=false){
    if(schedulerGeneration.get(uid)!==generation)return;
    const latest=readData(uid).settings?.autoPosting||{};
    if(latest.manualEnabled||latest.aiEnabled){
-    schedule(Math.max(retryDelayMs,1000,getIntervalMs()));
+    schedule(Math.max(retryDelayMs,getIntervalMs()));
    }else if(timers.has(uid)){
     clearTimeout(timers.get(uid));
     timers.delete(uid);
