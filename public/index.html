@@ -3119,7 +3119,73 @@ html body #appView #wmMoreBtn{display:block!important;width:100%!important;margi
 html body #appView #wmStyleGrid .wm-style-preview{min-height:150px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;text-align:center!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:break-word!important;font-size:14px!important;line-height:1.9!important;padding:16px 8px!important;background:linear-gradient(145deg,#f4fbf5,#e6f4e9)!important;color:#194b36!important;border:1px solid #b9d8c2!important;border-radius:12px!important}
 html body #appView #wmStyleGrid .wm-style-card{padding:12px!important;background:#edf7ef!important;border-color:#b9d8c2!important}
 html body #appView #wmStyleGrid .wm-style-meta{font-size:12px!important;font-weight:750!important;color:#315e43!important}
-</style></head><body class="login-locked">
+</style>
+<style id="sp-vc-premium-visible-cards">
+html body #appView #spQueueCard,
+html body #appView #vcQueueCard{
+ display:block!important;position:relative!important;isolation:isolate!important;
+ width:100%!important;min-width:0!important;margin:18px 0!important;padding:20px!important;
+ border:2px solid rgba(35,112,82,.42)!important;border-radius:22px!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(222,245,232,.96))!important;
+ color:#164d39!important;box-shadow:0 12px 30px rgba(19,82,58,.16),inset 0 1px 0 rgba(255,255,255,.95)!important;
+ backdrop-filter:blur(12px)!important;overflow:hidden!important;
+}
+html body #appView #spQueueCard:before,
+html body #appView #vcQueueCard:before{
+ content:"";position:absolute;inset:0 0 auto;height:6px;
+ background:linear-gradient(90deg,#176b4d,#65b58b,#c7a66a);z-index:-1;
+}
+html body #appView #spQueueCard .eyebrow,
+html body #appView #vcQueueCard .eyebrow{
+ color:#287654!important;font-size:10px!important;font-weight:900!important;
+ letter-spacing:2px!important;margin:0 0 10px!important;
+}
+html body #appView #spQueueCard h3,
+html body #appView #vcQueueCard h3{
+ color:#124b36!important;font-size:22px!important;font-weight:900!important;
+ line-height:1.25!important;margin:0 0 12px!important;
+}
+html body #appView #spQueueCard p,
+html body #appView #vcQueueCard p{color:#426c5a!important;font-size:13px!important;line-height:1.65!important}
+html body #appView #spQueueCard input[type=file],
+html body #appView #vcQueueCard input[type=file]{
+ display:block!important;width:100%!important;min-height:54px!important;margin:14px 0!important;
+ padding:10px!important;border:1.5px dashed #6ca98a!important;border-radius:14px!important;
+ background:#f5fff8!important;color:#285b43!important;font-size:13px!important;
+}
+html body #appView #spQueueCard .row,
+html body #appView #vcQueueCard .row{display:flex!important;align-items:center!important;gap:9px!important;flex-wrap:wrap!important;margin-top:12px!important}
+html body #appView #spQueueCard .row .btn,
+html body #appView #vcQueueCard .row .btn{
+ min-height:42px!important;padding:10px 14px!important;border-radius:12px!important;
+ font-size:12px!important;font-weight:850!important;box-shadow:0 5px 12px rgba(20,80,55,.12)!important;
+}
+html body #appView #spQueueCard .row .btn.primary,
+html body #appView #vcQueueCard .row .btn.primary{
+ background:linear-gradient(135deg,#167451,#24966b)!important;border:1px solid #167451!important;color:#fff!important;
+}
+html body #appView #spQueueCard .row .btn.danger,
+html body #appView #vcQueueCard .row .btn.danger{
+ background:linear-gradient(135deg,#fff2ed,#f9ded6)!important;border:1px solid #d8a99b!important;color:#8b493d!important;
+}
+html body #appView #spQueueCard .row strong,
+html body #appView #vcQueueCard .row strong{
+ display:inline-flex!important;align-items:center!important;min-height:34px!important;padding:7px 11px!important;
+ border-radius:10px!important;background:#e4f5e9!important;border:1px solid #b4d9c1!important;
+ color:#176345!important;font-size:12px!important;font-weight:900!important;
+}
+html body #appView #spQueueCard #spQueueMessage,
+html body #appView #vcQueueCard #vcQueueMessage{
+ display:block!important;margin:12px 0 0!important;padding:10px 12px!important;
+ border-radius:11px!important;background:rgba(231,247,236,.9)!important;
+ border:1px solid rgba(103,164,126,.35)!important;color:#376b50!important;
+}
+@media(max-width:480px){
+ html body #appView #spQueueCard,html body #appView #vcQueueCard{padding:17px!important;border-radius:20px!important;margin:16px 0!important}
+ html body #appView #spQueueCard h3,html body #appView #vcQueueCard h3{font-size:20px!important}
+}
+</style>
+</head><body class="login-locked">
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="password" type="password" minlength="3" maxlength="128" autocomplete="current-password" placeholder="Login Code / Password" aria-label="Login Code or Password" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
 <div id="appView" class="hidden"><header class="app-header"><div class="header-glass-card"><div class="brand" role="button" tabindex="0" onclick="openToolCard('whatsapp')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openToolCard('whatsapp')}" aria-label="Open WhatsApp panel" title="WhatsApp"><i>♛</i><span>PRADEEP <b>KMT</b></span></div><div class="header-actions"><span class="tag" id="whoami">Account</span><span class="photo-session-counter" id="photoSessionCounter"><b>📸 0 / 0</b><small>Posted · Left 0</small></span><button class="btn header-watermark" type="button" onclick="openToolCard('watermark')" aria-label="Watermark settings" title="Watermark">©</button><button class="btn header-logout" onclick="logout()">LOG OUT</button></div></div></header>
