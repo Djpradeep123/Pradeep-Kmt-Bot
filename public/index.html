@@ -3807,7 +3807,7 @@ async function removeAllGeminiKeys(btn){if(!confirm("क्या आप सभ�
 
 let wmGalleryPage=0;
 const wmStyleNames=["Clean Signature","Double Line","Minimal Frame","Classic Divider","Star Signature","Diamond Frame","Royal Lines","Soft Brackets","Modern Label","Corner Marks","Bold Signature","Elegant Dots","Wave Style","Crown Signature","Mono Frame","Side Stars","Premium Seal","Minimal Caps","Arrow Style","Floral Edge","Classic Badge","Double Divider","Creator Mark","Simple Credit"];
-function wmFancy(text,kind){const maps=[["abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ","𝒶𝒷𝒸𝒹𝑒𝒻𝑔𝒽𝒾𝒿𝓀𝓁𝓂𝓃𝑜𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏𝒜𝐵𝒞𝒟𝐸𝐹𝒢𝐻𝐼𝒥𝒦𝐿𝑀𝒩𝒪𝒫𝒬𝑅𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵"],["abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ","𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭"]];if(kind===10||kind===17){const [a,b]=maps[kind===10?1:0];return [...text].map(ch=>{const n=a.indexOf(ch);return n<0?ch:b[n]}).join("");}return text;}
+function wmFancy(text,kind){const maps=[["abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ","𝒶𝒷𝒸𝒹𝑒𝒻𝑔𝒽𝒾𝒿𝓀𝓁𝓂𝓃𝑜𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏𝒜𝐵𝒞𝒟𝐸𝐹𝒢𝐻𝐼𝒥𝒦𝐿𝑀𝒩𝒪𝒫𝒬𝑅𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵"],["abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ","𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭"]];const [a,b]=maps[Math.abs(Number(kind)||0)%2];return [...String(text)].map(ch=>{const n=a.indexOf(ch);return n<0?ch:b[n]}).join("");}
 function wmBuildStyle(text,n){
  const raw=String(text||'Pradeep KMT').replace(/\r/g,'').trim()||'Pradeep KMT';
  const lines=raw.split('\n').filter(x=>x.trim());
@@ -3838,7 +3838,7 @@ function wmBuildStyle(text,n){
  ['❤️ ◆ ♣ ❖ ♧ ◆ ❤️','꧁༺ '+name+' ༻꧂','❤️ ◆ ♣ ❖ ♧ ◆ ❤️']
  ];
  const v=sets[n%sets.length];
- const extra=lines.length>1?lines.filter(x=>x!==name).join('\n'):'✧ '+name+' ✧';
+ const extra=lines.length>1?lines.filter(x=>!x.toLocaleLowerCase().includes(name.toLocaleLowerCase())).join("\n"):"";
  return [v[0],v[1],extra,v[2]].join('\n');
 }
 function renderWatermarkGallery(reset=false){const input=$("watermarkText");if(!input||!$("wmStyleGrid"))return;const original=input.value.trim()||"Pradeep KMT";if(reset){wmGalleryPage=0;$("wmStyleGrid").innerHTML="";}const start=wmGalleryPage*24;for(let i=start;i<start+24;i++){const value=wmBuildStyle(original,i);const card=document.createElement("div");card.className="wm-style-card";const preview=document.createElement("div");preview.className="wm-style-preview";preview.textContent=value;const meta=document.createElement("div");meta.className="wm-style-meta";meta.textContent=wmStyleNames[i%wmStyleNames.length]+" · Style "+(i+1);const btn=document.createElement("button");btn.type="button";btn.className="btn";btn.textContent="Use This Watermark";btn.addEventListener("click",()=>{input.value=value;$("wmGalleryStatus").textContent="Style "+(i+1)+" चुना गया है। Save Settings दबाकर सेव करें।";input.dispatchEvent(new Event("input",{bubbles:true}));});card.append(preview,meta,btn);$("wmStyleGrid").appendChild(card);}wmGalleryPage++;$("wmStyleCount").textContent=(wmGalleryPage*24)+" styles";$("wmMoreBtn").textContent="＋ Load More Styles";}
