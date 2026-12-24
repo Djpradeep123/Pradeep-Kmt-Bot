@@ -3115,7 +3115,11 @@ html body #appView #wmStyleGrid .wm-style-preview{
 }
 html body #appView #wmMoreBtn{display:block!important;width:100%!important;margin-top:10px!important;min-height:42px!important}
 </style>
-</head><body class="login-locked">
+<style id="watermark-gallery-full-compositions">
+html body #appView #wmStyleGrid .wm-style-preview{min-height:150px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;text-align:center!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:break-word!important;font-size:14px!important;line-height:1.9!important;padding:16px 8px!important;background:linear-gradient(145deg,#f4fbf5,#e6f4e9)!important;color:#194b36!important;border:1px solid #b9d8c2!important;border-radius:12px!important}
+html body #appView #wmStyleGrid .wm-style-card{padding:12px!important;background:#edf7ef!important;border-color:#b9d8c2!important}
+html body #appView #wmStyleGrid .wm-style-meta{font-size:12px!important;font-weight:750!important;color:#315e43!important}
+</style></head><body class="login-locked">
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="password" type="password" minlength="3" maxlength="128" autocomplete="current-password" placeholder="Login Code / Password" aria-label="Login Code or Password" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
 <div id="appView" class="hidden"><header class="app-header"><div class="header-glass-card"><div class="brand" role="button" tabindex="0" onclick="openToolCard('whatsapp')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openToolCard('whatsapp')}" aria-label="Open WhatsApp panel" title="WhatsApp"><i>♛</i><span>PRADEEP <b>KMT</b></span></div><div class="header-actions"><span class="tag" id="whoami">Account</span><span class="photo-session-counter" id="photoSessionCounter"><b>📸 0 / 0</b><small>Posted · Left 0</small></span><button class="btn header-watermark" type="button" onclick="openToolCard('watermark')" aria-label="Watermark settings" title="Watermark">©</button><button class="btn header-logout" onclick="logout()">LOG OUT</button></div></div></header>
@@ -3805,45 +3809,37 @@ let wmGalleryPage=0;
 const wmStyleNames=["Clean Signature","Double Line","Minimal Frame","Classic Divider","Star Signature","Diamond Frame","Royal Lines","Soft Brackets","Modern Label","Corner Marks","Bold Signature","Elegant Dots","Wave Style","Crown Signature","Mono Frame","Side Stars","Premium Seal","Minimal Caps","Arrow Style","Floral Edge","Classic Badge","Double Divider","Creator Mark","Simple Credit"];
 function wmFancy(text,kind){const maps=[["abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ","𝒶𝒷𝒸𝒹𝑒𝒻𝑔𝒽𝒾𝒿𝓀𝓁𝓂𝓃𝑜𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏𝒜𝐵𝒞𝒟𝐸𝐹𝒢𝐻𝐼𝒥𝒦𝐿𝑀𝒩𝒪𝒫𝒬𝑅𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵"],["abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ","𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭"]];if(kind===10||kind===17){const [a,b]=maps[kind===10?1:0];return [...text].map(ch=>{const n=a.indexOf(ch);return n<0?ch:b[n]}).join("");}return text;}
 function wmBuildStyle(text,n){
- const raw=String(text||"Pradeep KMT").replace(/\r/g,"");
- const lines=raw.split("\n");
- const ornaments=[
-  ["❤️ ◆ ❖ ✦","✦ ❖ ◆ ❤️"],["꧁༺ ✿","✿ ༻꧂"],["╔═══ ۞","۞ ═══╗"],["❀༉‧₊˚","˚₊‧༉❀"],
-  ["♛ ━━ ✧","✧ ━━ ♛"],["◈•°¯","´¯°•◈"],["༺═❖","❖═༻"],["🌿 ♧ ✧","✧ ♧ 🌿"],
-  ["💎 ┊","┊ 💎"],["⋆｡°✩","✩°｡⋆"],["『ღ』","『ღ』"],["╭─❀","❀─╮"],
-  ["🦋 ━","━ 🦋"],["✧･ﾟ: *","* :ﾟ･✧"],["♕ ❦","❦ ♕"],["┏━━ ♡","♡ ━━┓"],
-  ["༄˖°.","°˖༄"],["✿ 𓆩","𓆪 ✿"],["♥︎ ──","── ♥︎"],["ꕤ •","• ꕤ"],
-  ["╰┈➤","➤┈╯"],["★彡","彡★"],["❁༺","༻❁"],["⟡ ༶","༶ ⟡"]
+ const raw=String(text||'Pradeep KMT').replace(/\r/g,'').trim()||'Pradeep KMT';
+ const lines=raw.split('\n').filter(x=>x.trim());
+ const name=lines.find(x=>/pradeep|kmt/i.test(x))||lines[Math.floor(lines.length/2)]||raw;
+ const sets=[
+ ['❤️◆❖░▒▓♣♧▓▒░❖◆❤️','❧༺ '+name+' ༻❧','❤️◆❖░▒▓♣♧▓▒░❖◆❤️'],
+ ['꧁༺✿༻꧂ 𓆩♡𓆪 ꧁༺✿༻꧂','✧･ﾟ: '+name+' :ﾟ･✧','꧁༺✿༻꧂ 𓆩♡𓆪 ꧁༺✿༻꧂'],
+ ['╔═══ஓ๑♡๑ஓ═══╗','♛ '+name+' ♛','╚═══ஓ๑♡๑ஓ═══╝'],
+ ['🦋 ⋆｡˚ ☁︎ ˚｡⋆ 🦋','༄ '+name+' ༄','🦋 ⋆｡˚ ☁︎ ˚｡⋆ 🦋'],
+ ['🌹❀༉‧₊˚ 𓍯 ˚₊‧༉❀🌹','『 '+name+' 』','🌹❀༉‧₊˚ 𓍯 ˚₊‧༉❀🌹'],
+ ['▰▱▰▱▰ ◆ ♡ ◆ ▰▱▰▱▰','◈ '+name+' ◈','▰▱▰▱▰ ◆ ♡ ◆ ▰▱▰▱▰'],
+ ['༺═────────═༻','✦ '+name+' ✦','༺═────────═༻'],
+ ['💎 ━━ ✧ ━━ 💎','꧁ '+name+' ꧂','💎 ━━ ✧ ━━ 💎'],
+ ['╭━━━ ⋆｡˚✩˚｡⋆ ━━━╮','♡ '+name+' ♡','╰━━━ ⋆｡˚✩˚｡⋆ ━━━╯'],
+ ['♕ ❦ ── ✧ ── ❦ ♕','༺ '+name+' ༻','♕ ❦ ── ✧ ── ❦ ♕'],
+ ['░▒▓█ ✿ █▓▒░','✿ '+name+' ✿','░▒▓█ ✿ █▓▒░'],
+ ['ꕤ ── 𓂃 ࣪˖ ── ꕤ','✧ '+name+' ✧','ꕤ ── 𓂃 ࣪˖ ── ꕤ'],
+ ['❤️‍🔥 ◆ ◇ ◆ ❤️‍🔥','༄ '+name+' ༄','❤️‍🔥 ◆ ◇ ◆ ❤️‍🔥'],
+ ['༄༅།། ✨ 🌺 ✨ །།༅༄','❥ '+name+' ❥','༄༅།། ✨ 🌺 ✨ །།༅༄'],
+ ['╔══❖═══ஓ๑♡๑ஓ══❖══╗','𓆩 '+name+' 𓆪','╚══❖═══ஓ๑♡๑ஓ══❖══╝'],
+ ['✦•┈๑⋅⋯ ⋯⋅๑┈•✦','♛ '+name+' ♛','✦•┈๑⋅⋯ ⋯⋅๑┈•✦'],
+ ['🌿༺ 𓆩❀𓆪 ༻🌿','『 '+name+' 』','🌿༺ 𓆩❀𓆪 ༻🌿'],
+ ['★彡 ━━━━ 彡★','✧ '+name+' ✧','★彡 ━━━━ 彡★'],
+ ['♥︎·.¸¸.·´¯`·.¸¸.·♥︎','♡ '+name+' ♡','♥︎·.¸¸.·´¯`·.¸¸.·♥︎'],
+ ['🪷 𓇬 𓆸 𓆹 𓇬 🪷','༺ '+name+' ༻','🪷 𓇬 𓆸 𓆹 𓇬 🪷'],
+ ['⫷━━━━━━✦━━━━━━⫸','♕ '+name+' ♕','⫷━━━━━━✦━━━━━━⫸'],
+ ['❀༉‧₊˚ 𓋼𓍊 𓆏 ˚₊‧༉❀','✦ '+name+' ✦','❀༉‧₊˚ 𓋼𓍊 𓆏 ˚₊‧༉❀'],
+ ['❤️ ◆ ♣ ❖ ♧ ◆ ❤️','꧁༺ '+name+' ༻꧂','❤️ ◆ ♣ ❖ ♧ ◆ ❤️']
  ];
- const [left,right]=ornaments[n%ornaments.length];
- const fancy=lines.map((line,i)=>i%2===0?left+" "+wmFancy(line,n)+" "+right:"  ✦ "+wmFancy(line,n)+" ✦");
- const frames=[
-  x=>"╭━━━━━━━━━━━━━━╮\n"+x.join("\n")+"\n╰━━━━━━━━━━━━━━╯",
-  x=>"༺━━━━━━━━━━━━༻\n"+x.join("\n")+"\n༺━━━━━━━━━━━━༻",
-  x=>"✦═══════✦\n"+x.join("\n")+"\n✦═══════✦",
-  x=>"꧁━━━━━━━━━━꧂\n"+x.join("\n")+"\n꧁━━━━━━━━━━꧂",
-  x=>"♥︎━━━━━━━━━━♥︎\n"+x.join("\n")+"\n♥︎━━━━━━━━━━♥︎",
-  x=>"╔══════════╗\n"+x.join("\n")+"\n╚══════════╝",
-  x=>"┏━━━༺❀༻━━━┓\n"+x.join("\n")+"\n┗━━━༺❀༻━━━┛",
-  x=>"⋆｡°✩\n"+x.join("\n")+"\n✩°｡⋆",
-  x=>"『 "+x.join("  ✧  ")+" 』",
-  x=>"【 "+x.join(" 】\n【 ")+" 】",
-  x=>"༄ "+x.join("\n༄ ")+" ༄",
-  x=>"♛ "+x.join("\n♛ ")+" ♛",
-  x=>"❀ "+x.join("\n✿ ")+" ❀",
-  x=>"🦋 "+x.join("\n🦋 ")+" 🦋",
-  x=>"💫 "+x.join("\n✦ ")+" 💫",
-  x=>"◆ "+x.join("\n◇ ")+" ◆",
-  x=>"╭･ﾟ: *✧ "+x.join(" ✧ * :ﾟ･╮"),
-  x=>"ꕤ "+x.join(" ꕤ\nꕤ ")+" ꕤ",
-  x=>"•°¯•• "+x.join("\n")+" ••´¯°•",
-  x=>"═❖═ "+x.join(" ═❖═\n═❖═ ")+" ═❖═",
-  x=>"╰┈➤ "+x.join("\n╰┈➤"),
-  x=>"✧༺ "+x.join(" ༻✧\n✧༺ ")+" ༻✧",
-  x=>"♥︎ "+x.join(" ♥︎\n♥︎ ")+" ♥︎",
-  x=>"✦ "+x.join("\n✦ ")+" ✦"
- ];
- return frames[n%frames.length](fancy);
+ const v=sets[n%sets.length];
+ const extra=lines.length>1?lines.filter(x=>x!==name).join('\n'):'✧ '+name+' ✧';
+ return [v[0],v[1],extra,v[2]].join('\n');
 }
 function renderWatermarkGallery(reset=false){const input=$("watermarkText");if(!input||!$("wmStyleGrid"))return;const original=input.value.trim()||"Pradeep KMT";if(reset){wmGalleryPage=0;$("wmStyleGrid").innerHTML="";}const start=wmGalleryPage*24;for(let i=start;i<start+24;i++){const value=wmBuildStyle(original,i);const card=document.createElement("div");card.className="wm-style-card";const preview=document.createElement("div");preview.className="wm-style-preview";preview.textContent=value;const meta=document.createElement("div");meta.className="wm-style-meta";meta.textContent=wmStyleNames[i%wmStyleNames.length]+" · Style "+(i+1);const btn=document.createElement("button");btn.type="button";btn.className="btn";btn.textContent="Use This Watermark";btn.addEventListener("click",()=>{input.value=value;$("wmGalleryStatus").textContent="Style "+(i+1)+" चुना गया है। Save Settings दबाकर सेव करें।";input.dispatchEvent(new Event("input",{bubbles:true}));});card.append(preview,meta,btn);$("wmStyleGrid").appendChild(card);}wmGalleryPage++;$("wmStyleCount").textContent=(wmGalleryPage*24)+" styles";$("wmMoreBtn").textContent="＋ Load More Styles";}
 function loadMoreWatermarkStyles(){renderWatermarkGallery(false);}
