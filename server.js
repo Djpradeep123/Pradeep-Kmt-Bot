@@ -1581,9 +1581,13 @@ app.post("/api/live-content-manager/save",(req,res)=>{
 const liveContentSendQueues=new Map();
 const liveContentWorkers=new Map();
 const liveContentLastRoundAt=new Map();
-async function waitLiveContentGap(uid,cfg){
- const seconds=Math.max(0,Math.min(20,Number(cfg?.intervalSeconds)||0));
- const remaining=Math.max(0,seconds*1000-(Date.now()-(liveContentLastRoundAt.get(uid)||0)));
+async function waitLiveContentGap(uid){
+ // Read the latest Live Posting gap before every Content Manager round.
+ const latest=readData(uid).settings?.autoPosting||{};
+ const raw=Number(latest.intervalSeconds);
+ const seconds=Math.max(0,Math.min(20,Number.isFinite(raw)?raw:0));
+ const previousRoundFinishedAt=liveContentLastRoundAt.get(uid)||0;
+ const remaining=Math.max(0,seconds*1000-(Date.now()-previousRoundFinishedAt));
  if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
  return seconds;
 }
@@ -1632,7 +1636,7 @@ async function runLiveContentWorker(uid){
     const formattedCaption=postFormat?applySelfChatFormat(rawCaption,postFormat):rawCaption;
     const watermark=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"").trim().slice(0,500);
     const caption=[formattedCaption,watermark].filter(Boolean).join("\n\n");
-    const gapSeconds=await waitLiveContentGap(uid,cfg);
+    const gapSeconds=await waitLiveContentGap(uid);
     const beforeRound=readData(uid).liveContentManager?.runState||{};
     if(beforeRound.stopRequested||String(beforeRound.runId||"")!==runId)break;
     // Deliver this content item to every selected group in the same round.
@@ -1649,7 +1653,7 @@ async function runLiveContentWorker(uid){
      }catch(e){return {groupId,ok:false,error:String(e?.message||e).slice(0,240)};}
     }));
     liveContentLastRoundAt.set(uid,Date.now());
-    termLog("INFO","Live Content round delivered to selected groups together · gap="+gapSeconds+"s · "+uid);
+    termLog("INFO","Live Content round finished · selected groups="+groups.length+" · configured gap="+gapSeconds+"s · next round waits after this delivery · "+uid);
     const latestRun=readData(uid).liveContentManager?.runState||{};
     if(String(latestRun.runId||"")!==runId) return;
     const stopAfterDelivery=!!latestRun.stopRequested;
@@ -1752,7 +1756,7 @@ app.post("/api/live-content-manager/send-one",async(req,res)=>{
  await previous;
  try{
   // Use the same configured posting gap as Live Posting between Content Manager rounds.
-  const gapSeconds=await waitLiveContentGap(uid,cfg);
+  const gapSeconds=await waitLiveContentGap(uid);
   if(sockets.get(uid)!==sock||!sock.user)return res.status(503).json({ok:false,error:"WhatsApp disconnected before Live Content send."});
   const results=await Promise.all(groups.map(async(groupId)=>{
    if(sockets.get(uid)!==sock||!sock.user)return {groupId,ok:false,error:"WhatsApp disconnected"};
