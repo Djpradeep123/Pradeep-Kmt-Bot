@@ -2059,6 +2059,7 @@ async function runDashboardMediaQueue(uid,type,job){
    }
   }
   const completedByFile=job.completedGroups||new Map();job.completedGroups=completedByFile;
+  const videoThumbnailCache=new Map();
   // Match the original VC flow: each selected group processes the queue independently in parallel.
   const groupResults=await Promise.allSettled(groups.map(async(groupId,groupIndex)=>{
    for(let index=0;index<names.length;index++){
@@ -2069,7 +2070,11 @@ async function runDashboardMediaQueue(uid,type,job){
     if(completed.has(groupId))continue;
     const buffer=fs.readFileSync(file),video=/\.(mp4|mov|m4v)$/i.test(name);
     const mimetype=video?(/\.mov$/i.test(name)?"video/quicktime":/\.m4v$/i.test(name)?"video/x-m4v":"video/mp4"):(/\.png$/i.test(name)?"image/png":/\.webp$/i.test(name)?"image/webp":"image/jpeg");
-    const jpegThumbnail=video?makeVideoJpegThumbnail(buffer):null;
+    let jpegThumbnail=null;
+    if(video){
+     if(!videoThumbnailCache.has(name))videoThumbnailCache.set(name,Promise.resolve().then(()=>makeVideoJpegThumbnail(buffer)));
+     jpegThumbnail=await videoThumbnailCache.get(name);
+    }
     const caption=type==="vc"?(settings.vcWatermarkEnabled===false?"":String(settings.vcWatermark||"").trim().slice(0,500)):(captionsByName.get(name)||"");
     if(job.stopRequested)break;
     let sent=false,lastError=null;
