@@ -324,6 +324,7 @@ function isLikelyShayari(text){const t=String(text||"").trim();if(t.length<18)re
 const selfChatPhotoImports = new Map();
 const selfChatVcBatches = new Map();
 const selfChatSpBatches = new Map();
+const dashboardMediaJobs = new Map();
 const processedSelfChatMessageIds = new Map();
 const selfChatBotSentMessageIds = new Map();
 const selfChatPhotoFlushTimers = new Map();
@@ -2014,6 +2015,63 @@ app.post("/api/gallery/free/import",async(req,res)=>{
   writeData(req.controlUserId,d);res.status(201).json({ok:true,name});
  }catch(e){res.status(502).json({ok:false,error:"Could not prepare this photo for WhatsApp. "+e.message});}
 });
+
+function dashboardMediaJobKey(uid,type){return String(uid)+":"+String(type);}
+async function runDashboardMediaQueue(uid,type,job){
+ const key=dashboardMediaJobKey(uid,type),dir=mediaQueueDir(uid,type);
+ const update=patch=>Object.assign(job,patch,{updatedAt:Date.now()});
+ try{
+  const data=readData(uid),settings=data.settings||{},postCfg=settings.autoPosting||{};
+  const groups=[...new Set((Array.isArray(postCfg.groupIds)?postCfg.groupIds:[]).filter(x=>typeof x==="string"&&x.endsWith("@g.us")))];
+  if(!groups.length)throw new Error("LIVE POSTING में कोई group selected नहीं है।");
+  const sock=sockets.get(uid);if(!sock?.user)throw new Error("WhatsApp connected नहीं है।");
+  if(type==="sp"&&!getGeminiKeys(uid).length)throw new Error("SP के लिए Gemini API Key नहीं मिली।");
+  const names=fs.readdirSync(dir).filter(n=>type==="sp"?/\.(png|jpe?g|webp)$/i.test(n):/\.(png|jpe?g|webp|mp4|mov|m4v)$/i.test(n));
+  job.total=names.length;job.sent=0;job.failed=0;job.current="";update({status:"running",message:"Posting शुरू हो रही है।"});
+  for(let index=0;index<names.length;index++){
+   if(job.stopRequested)break;
+   const name=names[index],file=path.join(dir,name);
+   if(!fs.existsSync(file))continue;
+   const buffer=fs.readFileSync(file),video=/\.(mp4|mov|m4v)$/i.test(name);
+   const mimetype=video?(/\.mov$/i.test(name)?"video/quicktime":/\.m4v$/i.test(name)?"video/x-m4v":"video/mp4"):(/\.png$/i.test(name)?"image/png":/\.webp$/i.test(name)?"image/webp":"image/jpeg");
+   let caption="";
+   if(type==="vc"){
+    caption=settings.vcWatermarkEnabled===false?"":String(settings.vcWatermark||"").trim().slice(0,500);
+   }else{
+    const prompt="Extract ONLY the main shayari/poem or joke text intended as the central quote on this image, preserving its original words, line breaks, punctuation and emojis. Ignore watermarks, creator names, social handles, logos, URLs and peripheral text. Do not rewrite or add words. If there is no clearly identifiable central quote, return exactly: NO_READABLE_TEXT";
+    const extracted=String(await geminiText(uid,prompt,buffer,mimetype,undefined,900,0.1)).trim();
+    if(!extracted||/^NO_READABLE_TEXT$/i.test(extracted))throw new Error("SP photo "+(index+1)+" में पढ़ने योग्य text नहीं मिला। Queue सुरक्षित रखी गई।");
+    const format=getSharedPostFormat(),formatted=format?applySelfChatFormat(extracted,format):extracted;
+    const watermark=settings.watermarkEnabled===false?"":String(settings.watermark||"").trim();
+    caption=formatted+(watermark?"\n\n"+watermark:"");
+   }
+   update({current:name,message:(index+1)+"/"+names.length+" · "+name});
+   const completed=job.completedGroups.get(name)||new Set();
+   for(const groupId of groups){
+    if(job.stopRequested)break;
+    if(completed.has(groupId))continue;
+    let sent=false,lastError=null;
+    for(let attempt=1;attempt<=5;attempt++){
+     if(job.stopRequested)break;
+     try{
+      const liveSock=sockets.get(uid);if(!liveSock?.user)throw new Error("WhatsApp disconnected.");
+      const payload=video?{video:buffer,mimetype,caption}:{image:buffer,mimetype,caption};
+      await liveSock.sendMessage(groupId,payload);sent=true;break;
+     }catch(e){lastError=e;if(attempt<5&&!job.stopRequested)await new Promise(resolve=>setTimeout(resolve,Math.min(30000,2000*Math.pow(2,attempt-1))));}
+    }
+    if(job.stopRequested)break;
+    if(!sent){job.failed++;update({status:"error",message:"Posting रुकी: "+String(lastError?.message||lastError).slice(0,180),current:name});return;}
+    completed.add(groupId);job.completedGroups.set(name,completed);job.sent++;
+    await new Promise(resolve=>setTimeout(resolve,1200));
+   }
+   if(job.stopRequested)break;
+   if(completed.size===groups.length&&fs.existsSync(file)){fs.unlinkSync(file);job.completedGroups.delete(name);job.cleared++;update({message:"✓ "+name+" पोस्ट होकर Queue से हट गई।"});}
+  }
+  if(job.stopRequested)update({status:"stopped",message:"STOP किया गया। बाकी files Queue में सुरक्षित हैं。",current:""});
+  else update({status:"completed",message:"Queue posting पूरी हुई।",current:""});
+ }catch(e){update({status:"error",message:String(e.message||e).slice(0,250),current:""});}
+}
+
 app.get("/api/media-queues/:type",(req,res)=>{
  const type=String(req.params.type||"").toLowerCase();if(!["sp","vc"].includes(type))return res.status(400).json({ok:false,error:"Queue must be SP or VC."});
  const dir=mediaQueueDir(req.controlUserId,type);fs.mkdirSync(dir,{recursive:true});
@@ -2036,6 +2094,30 @@ app.post("/api/media-queues/batch",express.json({limit:"150mb"}),async(req,res)=
   }catch{rejected++;}
  }
  res.status(200).json({ok:true,added,rejected});
+});
+app.get("/api/media-queues/:type/status",(req,res)=>{
+ const type=String(req.params.type||"").toLowerCase();if(!["sp","vc"].includes(type))return res.status(400).json({ok:false,error:"Queue must be SP or VC."});
+ const job=dashboardMediaJobs.get(dashboardMediaJobKey(req.controlUserId,type));
+ res.json({ok:true,status:job?{status:job.status,total:job.total,sent:job.sent,failed:job.failed,cleared:job.cleared,current:job.current,message:job.message}: {status:"idle",total:0,sent:0,failed:0,cleared:0,current:"",message:"Ready"}});
+});
+app.post("/api/media-queues/:type/start",(req,res)=>{
+ const type=String(req.params.type||"").toLowerCase(),uid=req.controlUserId;
+ if(!["sp","vc"].includes(type))return res.status(400).json({ok:false,error:"Queue must be SP or VC."});
+ const key=dashboardMediaJobKey(uid,type),existing=dashboardMediaJobs.get(key);
+ if(existing?.status==="running")return res.status(409).json({ok:false,error:"यह Queue पहले से चल रही है।"});
+ if((type==="sp"&&selfChatSpBatches.has(uid))||(type==="vc"&&selfChatVcBatches.has(uid)))return res.status(409).json({ok:false,error:"इस Queue का Self Chat batch active है। पहले उसे पूरा या cancel करें।"});
+ const dir=mediaQueueDir(uid,type);fs.mkdirSync(dir,{recursive:true});
+ const files=fs.readdirSync(dir).filter(n=>type==="sp"?/\.(png|jpe?g|webp)$/i.test(n):/\.(png|jpe?g|webp|mp4|mov|m4v)$/i.test(n));
+ if(!files.length)return res.status(400).json({ok:false,error:"Queue खाली है। पहले files add करें।"});
+ const job={status:"starting",total:files.length,sent:0,failed:0,cleared:0,current:"",message:"Starting…",stopRequested:false,completedGroups:existing?.completedGroups||new Map(),updatedAt:Date.now()};
+ dashboardMediaJobs.set(key,job);void runDashboardMediaQueue(uid,type,job);
+ res.json({ok:true,message:type.toUpperCase()+" posting started."});
+});
+app.post("/api/media-queues/:type/stop",(req,res)=>{
+ const type=String(req.params.type||"").toLowerCase();if(!["sp","vc"].includes(type))return res.status(400).json({ok:false,error:"Queue must be SP or VC."});
+ const job=dashboardMediaJobs.get(dashboardMediaJobKey(req.controlUserId,type));
+ if(!job||job.status!=="running"&&job.status!=="starting")return res.json({ok:true,message:"Queue अभी नहीं चल रही।"});
+ job.stopRequested=true;job.message="STOP request भेज दी गई है। मौजूदा send पूरा होने के बाद रुकेगा।";res.json({ok:true,message:job.message});
 });
 app.delete("/api/media-queues/:type",(req,res)=>{
  const type=String(req.params.type||"").toLowerCase();if(!["sp","vc"].includes(type))return res.status(400).json({ok:false,error:"Queue must be SP or VC."});
