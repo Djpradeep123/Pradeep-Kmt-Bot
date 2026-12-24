@@ -1079,11 +1079,18 @@ async function scheduledPost(uid,mode){
  if(!groups.length){logPostSkip(uid,mode,"no Auto Posting Groups selected");return;}
  const photos=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
  if(!photos.length){stopPostingMode(uid,mode,"Auto Posting Queue is empty. Previously processed photos remain safely in Gallery. Add new photos to continue.");return;}
- const manualItems=(data.shayari||[]).map((x,index)=>({
-  id:x&&typeof x==="object"?x.id:null,
-  text:typeof x==="string"?x:(x&&typeof x.text==="string"?x.text:""),
-  type:"shayari",sourceIndex:index
- })).filter(x=>x.text.trim());
+ const manualItems=[
+  ...(Array.isArray(data.shayari)?data.shayari:[]).map((x,index)=>({
+   id:x&&typeof x==="object"?x.id:null,
+   text:typeof x==="string"?x:(x&&typeof x.text==="string"?x.text:""),
+   type:"shayari",sourceIndex:index
+  })),
+  ...(Array.isArray(data.jokes)?data.jokes:[]).map((x,index)=>({
+   id:x&&typeof x==="object"?x.id:null,
+   text:typeof x==="string"?x:(x&&typeof x.text==="string"?x.text:""),
+   type:"jokes",sourceIndex:index
+  }))
+ ].filter(x=>x.text.trim());
  if(mode==="manual"&&!manualItems.length){stopPostingMode(uid,mode,"Manual queue is empty (no Shayari/Jokes). Add content and start Manual again from Dashboard.");return;}
  if(mode==="ai"&&!getGeminiKey(uid)){stopPostingMode(uid,mode,"Gemini API key is missing. Fix the key and start AI again from Dashboard.");return;}
  termLog("INFO",mode.toUpperCase()+" posting cycle · selected groups "+groups.length+" · photos "+photos.length+" · content "+manualItems.length+" · user "+uid);
