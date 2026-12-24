@@ -1638,15 +1638,15 @@ async function runLiveContentWorker(uid){
     // Deliver this content item to every selected group in the same round.
     // WhatsApp's own throttling and errors are still respected; no retry/rate-limit bypass.
     const results=await Promise.all(groups.map(async groupId=>{
-     if(sockets.get(uid)!==sock||!sock.user)return {ok:false,error:"WhatsApp disconnected"};
+     if(sockets.get(uid)!==sock||!sock.user)return {groupId,ok:false,error:"WhatsApp disconnected"};
      try{
       let sendTimer;
       const delivery=await Promise.race([
        sock.sendMessage(groupId,{image,caption}),
        new Promise((_,reject)=>{sendTimer=setTimeout(()=>reject(new Error("WhatsApp send timed out after 8 seconds")),8000);})
       ]).finally(()=>clearTimeout(sendTimer));
-      return {ok:!!delivery?.key?.id};
-     }catch(e){return {ok:false,error:String(e?.message||e).slice(0,160)};}
+      return {groupId,ok:!!delivery?.key?.id,error:delivery?.key?.id?"": "WhatsApp returned no message ID"};
+     }catch(e){return {groupId,ok:false,error:String(e?.message||e).slice(0,240)};}
     }));
     liveContentLastRoundAt.set(uid,Date.now());
     termLog("INFO","Live Content round delivered to selected groups together · gap="+gapSeconds+"s · "+uid);
@@ -1666,8 +1666,10 @@ async function runLiveContentWorker(uid){
      termLog("OK","Live Content item completed and removed · "+type+" · "+uid);
     }else{
      failed++;
-     saveLiveRunState(uid,{running:true,sent,failed,total:initial.length,message:"One item could not reach every selected group; it remains in the queue."});
-     termLog("WARN","Live Content item failed in one or more groups · "+uid);
+     const delivered=results.filter(x=>x.ok).length;
+     const failures=results.filter(x=>!x.ok).map(x=>String(x.groupId||"unknown")+"="+String(x.error||"unknown error")).join(" | ").slice(0,900);
+     saveLiveRunState(uid,{running:true,sent,failed,total:initial.length,message:"Delivered to "+delivered+"/"+groups.length+" groups. Failed groups: "+failures+" · item remains in queue."});
+     termLog("WARN","Live Content item delivery "+delivered+"/"+groups.length+" groups · failures: "+failures+" · user "+uid);
     }
    }
   }catch(e){
