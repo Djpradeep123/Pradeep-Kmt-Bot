@@ -1232,7 +1232,6 @@ async function scheduledPost(uid,mode){
  }
  termLog("OK",mode.toUpperCase()+" posting cycle finished · accepted "+sent+" groups · failed "+failed+" · "+(sent===groups.length&&failed===0?"photo deleted after all selected groups accepted":"photo retained in Photo Studio because delivery was incomplete")+" · user "+uid);
 }
-
 async function normalizeWhatsAppImage(input){
  let source=Buffer.isBuffer(input)?input:Buffer.from(input);
  // Jimp does not decode WebP. Convert it to PNG with libwebp's dwebp first.
