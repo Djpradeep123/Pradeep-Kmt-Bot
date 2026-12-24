@@ -730,12 +730,12 @@ async function handleIncoming(uid,ev){
    const photoCount=vcBatch.items.filter(x=>x.type==="image").length;
    const videoCount=vcBatch.items.filter(x=>x.type==="video").length;
    await sendSelfChatNotice(uid,"📦 *VC MEDIA RECEIVED*\n📸 Photos: *"+photoCount+"*\n🎬 Videos: *"+videoCount+"*\n📁 Total media: *"+vcBatch.items.length+"*");
-   await sendSelfChatNotice(uid,"🖋️ *कृपया अपना WATERMARK भेजें।*\nजो भी text/caption आप भेजेंगे, वही हर photo और video के साथ लगेगा।");
+   const vcSettings=readData(uid).settings||{};\n   vcBatch.watermark=vcSettings.vcWatermarkEnabled===false?"":String(vcSettings.vcWatermark||"").trim().slice(0,500);\n   await sendSelfChatNotice(uid,vcBatch.watermark?"🖋️ Dashboard का अलग VC watermark लागू कर दिया गया है। पोस्टिंग शुरू करने के लिए *DONE* भेजें।":"ℹ️ VC watermark OFF है या खाली है। बिना watermark पोस्ट करने के लिए *DONE* भेजें।");
    continue;
   }
   if(vcBatch&&vcBatch.stage==="watermark"&&command){
    if(/^DONE$/i.test(command)){
-    if(!vcBatch.watermark){await sendSelfChatNotice(uid,"⚠️ पहले अपना watermark भेजें, फिर DONE लिखें।");continue;}
+
     const finalCaption=vcBatch.watermark;
     const dataNow=readData(uid),postCfg=dataNow.settings?.autoPosting||{};
     const groups=[...new Set((Array.isArray(postCfg.groupIds)?postCfg.groupIds:[]).filter(x=>typeof x==="string"&&x.endsWith("@g.us")))];
@@ -2177,6 +2177,8 @@ app.put("/api/settings",(req,res)=>{
  if(incoming.autoPosting&&typeof incoming.autoPosting==="object")termLog("INFO","Posting settings request · user "+req.controlUserId+" · manual="+!!incoming.autoPosting.manualEnabled+" · ai="+!!incoming.autoPosting.aiEnabled+" · groups="+(Array.isArray(incoming.autoPosting.groupIds)?incoming.autoPosting.groupIds.length:0));
  if(incoming.watermark!==undefined)d.settings.watermark=String(incoming.watermark).slice(0,500);
  if(typeof incoming.watermarkEnabled==="boolean")d.settings.watermarkEnabled=incoming.watermarkEnabled;
+ if(incoming.vcWatermark!==undefined)d.settings.vcWatermark=String(incoming.vcWatermark).slice(0,500);
+ if(typeof incoming.vcWatermarkEnabled==="boolean")d.settings.vcWatermarkEnabled=incoming.vcWatermarkEnabled;
  if(incoming.autoPosting&&typeof incoming.autoPosting==="object"){
   const a=incoming.autoPosting;const rawSeconds=Number(a.intervalSeconds);const manualEnabled=typeof a.manualEnabled==="boolean"?a.manualEnabled:!!d.settings.autoPosting?.manualEnabled;const aiEnabled=typeof a.aiEnabled==="boolean"?a.aiEnabled:!!d.settings.autoPosting?.aiEnabled;d.settings.autoPosting={...d.settings.autoPosting,enabled:manualEnabled||aiEnabled,manualEnabled,aiEnabled,intervalSeconds:Number.isFinite(rawSeconds)?Math.max(0,Math.min(20,rawSeconds)):0,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):(Array.isArray(d.settings.autoPosting?.groupIds)?d.settings.autoPosting.groupIds:[])};if(a.manualEnabled===true){delete d.settings.autoPosting.manualStopReason;delete d.settings.autoPosting.manualStoppedAt;}if(a.aiEnabled===true){delete d.settings.autoPosting.aiStopReason;delete d.settings.autoPosting.aiStoppedAt;}delete d.settings.autoPosting.intervalMinutes;
  }
