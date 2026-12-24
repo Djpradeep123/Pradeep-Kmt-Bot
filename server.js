@@ -2058,25 +2058,30 @@ async function runDashboardMediaQueue(uid,type,job){
    update({current:name,message:(index+1)+"/"+names.length+" · "+name});
    if(job.stopRequested)break;
    const completed=job.completedGroups.get(name)||new Set();
-   for(const groupId of groups){
-    if(job.stopRequested)break;
-    if(completed.has(groupId))continue;
-    let sent=false,lastError=null;
+   // Send this one media item to all selected groups concurrently, then move to the next item.
+   const pendingGroups=groups.filter(groupId=>!completed.has(groupId));
+   const groupResults=await Promise.allSettled(pendingGroups.map(async groupId=>{
+    let lastError=null;
     for(let attempt=1;attempt<=5;attempt++){
-     if(job.stopRequested)break;
+     if(job.stopRequested)throw new Error("STOP requested");
      try{
       const liveSock=sockets.get(uid);if(!liveSock?.user)throw new Error("WhatsApp disconnected.");
       const payload=video?{video:buffer,mimetype,caption}:{image:buffer,mimetype,caption};
-      await liveSock.sendMessage(groupId,payload);sent=true;break;
+      await liveSock.sendMessage(groupId,payload);
+      completed.add(groupId);job.completedGroups.set(name,completed);job.sent++;
+      update({message:(index+1)+"/"+names.length+" · "+completed.size+"/"+groups.length+" groups accepted this media"});
+      return groupId;
      }catch(e){lastError=e;if(attempt<5&&!job.stopRequested)await new Promise(resolve=>setTimeout(resolve,Math.min(30000,2000*Math.pow(2,attempt-1))));}
     }
-    if(job.stopRequested)break;
-    if(!sent){job.failed++;update({status:"error",message:"Posting रुकी: "+String(lastError?.message||lastError).slice(0,180),current:name});return;}
-    completed.add(groupId);job.completedGroups.set(name,completed);job.sent++;
-    await new Promise(resolve=>setTimeout(resolve,1200));
-   }
+    throw lastError||new Error("Send failed");
+   }));
    if(job.stopRequested)break;
-   if(completed.size===groups.length&&fs.existsSync(file)){fs.unlinkSync(file);job.completedGroups.delete(name);buffer=null;job.cleared++;update({message:"✓ "+name+" पोस्ट होकर तुरंत Queue से हट गई; memory buffer release कर दिया गया।"});}
+   const failedResult=groupResults.find(result=>result.status==="rejected");
+   if(failedResult){
+    job.failed++;const reason=String(failedResult.reason?.message||failedResult.reason||"Send failed");
+    update({status:"error",message:"कुछ groups में पोस्ट नहीं हुई; फाइल सुरक्षित है। "+reason.slice(0,150),current:name});return;
+   }
+   if(completed.size===groups.length&&fs.existsSync(file)){fs.unlinkSync(file);job.completedGroups.delete(name);buffer=null;job.cleared++;update({message:"✓ "+name+" सभी selected groups में भेजकर तुरंत Queue से हट गई; memory buffer release कर दिया गया।"});}
   }
   if(job.stopRequested)update({status:"stopped",message:"STOP किया गया। बाकी files Queue में सुरक्षित हैं。",current:""});
   else update({status:"completed",message:"Queue posting पूरी हुई।",current:""});
