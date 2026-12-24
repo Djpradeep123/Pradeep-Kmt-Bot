@@ -5,7 +5,7 @@ const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
 const pino = require("pino");
-const { Jimp } = require("jimp");
+const { Jimp, loadFont, SANS_16_WHITE } = require("jimp");
 const os = require("os");
 const { spawnSync } = require("child_process");
 
@@ -1241,7 +1241,7 @@ async function applyFullImageWatermark(input,watermark){
  const width=image.bitmap.width,height=image.bitmap.height;
  if(!width||!height)return source;
  // Use a built-in legible font so this works without installing native font packages.
- const font=await Jimp.loadFont(Jimp.FONT_SANS_16_WHITE);
+ const font=await loadFont(SANS_16_WHITE);
  const overlay=new Jimp({width,height,color:0x00000000});
  const label=("✦ "+text+" ✦").replace(/[^\x20-\x7E]/g,"").trim()||"Pradeep KMT";
  const stepX=Math.max(170,Math.floor(width*0.43));
