@@ -3144,6 +3144,18 @@ html body #appView #wmStyleGrid .wm-style-meta{font-size:12px!important;font-wei
   <button class="stat overview-action-tile mood-overview-tile" type="button" onclick="openAiMoodModal()" aria-label="Open AI Post Mood Control"><small>AI POST</small><strong>MOOD</strong><span>Tap to Control ↗</span></button>
  </div>
 </section>
+<section class="card dashboard-folder-import-card" style="margin-top:14px;padding:16px">
+ <div class="eyebrow">DIRECT FOLDER IMPORT</div>
+ <h2 style="margin:5px 0">📁 Folder Import</h2>
+ <p class="muted small">यह सुविधा Overview Dashboard पर उपलब्ध है। एक से अधिक फ़ोल्डर चुनकर उनकी फोटो Bot Gallery में जोड़ें।</p>
+ <div class="photo-import-row">
+  <div class="photo-import-icon folder">▱</div><div class="photo-import-copy"><strong>Import Photos from Folders</strong><span>Add folders one by one. Photos are collected into your Bot Gallery for posting.</span><small id="folderPickLabel">No folders added</small></div>
+  <input id="folderFiles" class="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple webkitdirectory directory onchange="addSelectedFolderFiles()">
+  <button class="btn primary photo-select-btn" type="button" onclick="chooseFolderPhotos()">＋ Add Folder</button>
+  <button class="btn photo-upload-btn" id="importFolderBtn" type="button" onclick="uploadGallery('folderFallback')">Import All</button>
+ </div
+ <div class="muted small" id="dashboardFolderMessage" style="margin-top:8px">फोल्डर चुनकर Import All दबाएँ।</div>
+</section>
 <section class="card live-content-control-card" style="margin-top:14px;padding:14px 16px">
  <div class="posting-control-heading" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
   <span>LIVE CONTENT MANAGER</span><span class="muted small" style="font-size:10px">INDEPENDENT CONTROL</span>
@@ -3194,12 +3206,7 @@ html body #appView #wmStyleGrid .wm-style-meta{font-size:12px!important;font-wei
   <button class="btn photo-upload-btn" id="importPhotosBtn" type="button" onclick="uploadGallery('photos')">Upload</button>
  </div>
  <div class="photo-import-divider"></div>
- <div class="photo-import-row">
-  <div class="photo-import-icon folder">▱</div><div class="photo-import-copy"><strong>Import Photos from Folders</strong><span>Add folders one by one. Photos are collected into your Bot Gallery for posting.</span><small id="folderPickLabel">No folders added</small></div>
-  <input id="folderFiles" class="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple webkitdirectory directory onchange="addSelectedFolderFiles()">
-  <button class="btn primary photo-select-btn" type="button" onclick="chooseFolderPhotos()">＋ Add Folder</button>
-  <button class="btn photo-upload-btn" id="importFolderBtn" type="button" onclick="uploadGallery('folderFallback')">Import All</button>
- </div>
+ >
  <div class="photo-library-footer"><span>QUEUE <strong id="clearPhotoCount">0</strong> PHOTOS WAITING</span><button class="btn danger" id="clearGalleryBtn" type="button" onclick="clearGallery()">Clear All Photos</button></div>
 </div>
 <div id="galleryProgress" class="card hidden"><div class="row" style="justify-content:space-between"><strong>Upload progress</strong><strong id="galleryPercent">0%</strong></div><div class="gallery-progress-track"><div id="galleryProgressBar" class="gallery-progress-bar"></div></div><div class="grid" style="margin-top:10px"><div class="stat"><small>TOTAL</small><strong id="galleryTotal">0</strong></div><div class="stat"><small>SAVED</small><strong id="galleryUploaded">0</strong></div><div class="stat"><small>REJECTED</small><strong id="galleryRejected">0</strong></div><div class="stat"><small>DUPLICATES</small><strong id="galleryDuplicates">0</strong></div></div><p id="galleryProgressStatus" class="muted small">Preparing photos…</p></div><p id="galleryMessage" class="muted small"></p>
