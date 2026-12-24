@@ -913,9 +913,9 @@ async function handleIncoming(uid,ev){
     ].join(String.fromCharCode(10));
     try{comment=String(await geminiText(uid,prompt,replyImageBuffer,replyImageMime,undefined,100,1.0)).trim().slice(0,260);}
     catch(e){termLog("WARN","AI Auto Reply generation failed; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
-    if(!comment||/^\\[SKIP\\]$/i.test(comment)){termLog("INFO","AI Auto Reply skipped: no natural response needed · user "+uid);continue;}
-    const normalizeReply=value=>String(value||"").normalize("NFKC").toLocaleLowerCase("hi-IN").replace(/[\\p{P}\\p{S}\\s]/gu,"");
+    const normalizeReply=value=>String(value||"").normalize("NFKC").toLocaleLowerCase("hi-IN").replace(/[\p{P}\p{S}\s]/gu,"");
     const normalized=normalizeReply(comment);
+    if(!comment||normalized==="skip"){termLog("INFO","AI Auto Reply skipped: no natural response needed · user "+uid);continue;}
     if(recentAiReplies.some(x=>normalizeReply(x)===normalized)){
      termLog("INFO","AI Auto Reply duplicate blocked · group "+jid+" · user "+uid);continue;
     }
