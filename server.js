@@ -2082,11 +2082,10 @@ async function runDashboardMediaQueue(uid,type,job){
     }else{
      update({current:name,message:(index+1)+"/"+names.length+" · "+completed.size+"/"+groups.length+" groups accepted · group "+(groupIndex+1)+" progressing"});
     }
-    // Same shared Live Posting gap, independently applied to each group's next media.
+    // SP/VC use a dedicated fixed one-second interval, independent of Live Posting settings.
     if(index<names.length-1&&!job.stopRequested){
-     const latest=readData(uid).settings?.autoPosting||{},raw=Number(latest.intervalSeconds);
-     const gapMs=Math.max(0,Math.min(20,Number.isFinite(raw)?raw:0))*1000;
-     if(gapMs>0){const until=Date.now()+gapMs;while(Date.now()<until&&!job.stopRequested)await new Promise(resolve=>setTimeout(resolve,Math.min(250,until-Date.now())));}
+     const until=Date.now()+1000;
+     while(Date.now()<until&&!job.stopRequested)await new Promise(resolve=>setTimeout(resolve,Math.min(100,until-Date.now())));
     }
    }
   }));
