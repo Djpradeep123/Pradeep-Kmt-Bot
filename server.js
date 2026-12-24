@@ -1009,7 +1009,26 @@ function removePostedLibraryItem(uid,itemId){
  if(removed){delete d.trash;writeData(uid,d);}
  return removed;
 }
-function removePostedPhoto(uid,name){if(!name)return false;const safeName=path.basename(name),file=path.join(galleryDir(uid),safeName);if(!fs.existsSync(file))return false;fs.unlinkSync(file);const data=readData(uid);if(data.settings?.photoCategories)delete data.settings.photoCategories[safeName];if(data.settings?.freePhotoCredits)delete data.settings.freePhotoCredits[safeName];writeData(uid,data);return true;}
+function removePostedPhoto(uid,name){
+ if(!name)return false;
+ const safeName=path.basename(name),file=path.join(galleryDir(uid),safeName);
+ if(!fs.existsSync(file))return false;
+ // Remove the posted Gallery original permanently.
+ const postedBytes=fs.readFileSync(file);
+ fs.unlinkSync(file);
+ // The one-time legacy migration copied files from ROOT/uploads. Remove only an
+ // exact byte-for-byte duplicate there so a migrated original is not left behind.
+ const legacyFile=path.join(ROOT,"uploads",safeName);
+ if(legacyFile!==file&&fs.existsSync(legacyFile)){
+  try{const legacyBytes=fs.readFileSync(legacyFile);if(legacyBytes.equals(postedBytes))fs.unlinkSync(legacyFile);}
+  catch(e){termLog("WARN","Could not remove identical legacy photo copy · "+safeName+" · "+e.message);}
+ }
+ const data=readData(uid);
+ if(data.settings?.photoCategories)delete data.settings.photoCategories[safeName];
+ if(data.settings?.freePhotoCredits)delete data.settings.freePhotoCredits[safeName];
+ writeData(uid,data);
+ return true;
+}
 function markAutoQueuePhotoProcessed(uid,name){
  if(!name)return;
  const d=readData(uid);
