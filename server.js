@@ -1717,17 +1717,19 @@ async function runLiveContentWorker(uid){
      if(state.stopRequested||String(state.runId||"")!==runId)break;
      const latestBox=readData(uid).liveContentManager||{};
      const allLedger=latestBox.deliveryLedger&&typeof latestBox.deliveryLedger==="object"?latestBox.deliveryLedger:{};
-     freshLedger=allLedger[itemKey]&&typeof allLedger[itemKey]==="object"?allLedger[itemKey]:{};
+     const savedLedger=allLedger[itemKey]&&typeof allLedger[itemKey]==="object"?allLedger[itemKey]:{};
+     freshLedger=Object.fromEntries(groups.filter(groupId=>savedLedger[groupId]).map(groupId=>[groupId,savedLedger[groupId]]));
      const pendingGroups=groups.filter(groupId=>!freshLedger[groupId]);
      if(!pendingGroups.length)break;
      if(attempt>1){
-      const retryDelay=Math.min(30000,5000*Math.pow(2,attempt-2));
+      const retryDelay=Math.min(8000,2000*Math.pow(2,attempt-2));
       termLog("WARN","Live Content retry "+(attempt-1)+"/3 · "+pendingGroups.length+" unconfirmed groups · waiting "+Math.round(retryDelay/1000)+"s · "+uid);
       await new Promise(resolve=>setTimeout(resolve,retryDelay));
       const retryState=readData(uid).liveContentManager?.runState||{};
       if(retryState.stopRequested||String(retryState.runId||"")!==runId)break;
      }
-     const gapSeconds=await waitLiveContentGap(uid);
+     // Apply the configured posting gap once per content item, not again for each retry.
+      const gapSeconds=attempt===1?await waitLiveContentGap(uid):Number(readData(uid).settings?.autoPosting?.intervalSeconds)||0;
      const results=await Promise.all(pendingGroups.map(async groupId=>{
       if(sockets.get(uid)!==sock||!sock.user)return {groupId,ok:false,error:"WhatsApp disconnected"};
       try{
@@ -1741,7 +1743,8 @@ async function runLiveContentWorker(uid){
      }));
      const fresh=readData(uid);fresh.liveContentManager=fresh.liveContentManager||{};
      fresh.liveContentManager.deliveryLedger=fresh.liveContentManager.deliveryLedger&&typeof fresh.liveContentManager.deliveryLedger==="object"?fresh.liveContentManager.deliveryLedger:{};
-     freshLedger=fresh.liveContentManager.deliveryLedger[itemKey]&&typeof fresh.liveContentManager.deliveryLedger[itemKey]==="object"?fresh.liveContentManager.deliveryLedger[itemKey]:{};
+     const persistedLedger=fresh.liveContentManager.deliveryLedger[itemKey]&&typeof fresh.liveContentManager.deliveryLedger[itemKey]==="object"?fresh.liveContentManager.deliveryLedger[itemKey]:{};
+     freshLedger=Object.fromEntries(groups.filter(groupId=>persistedLedger[groupId]).map(groupId=>[groupId,persistedLedger[groupId]]));
      for(const result of results)if(result.ok)freshLedger[result.groupId]={messageId:result.messageId,confirmedAt:new Date().toISOString()};
      fresh.liveContentManager.deliveryLedger[itemKey]=freshLedger;
      fresh.liveContentManager.runState={...(fresh.liveContentManager.runState||{}),deliveryProgress:Object.keys(freshLedger).length,deliveryTotal:groups.length};
