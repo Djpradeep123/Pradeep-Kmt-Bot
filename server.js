@@ -1722,8 +1722,10 @@ async function runLiveContentWorker(uid){
      const pendingGroups=groups.filter(groupId=>!freshLedger[groupId]);
      if(!pendingGroups.length)break;
      if(attempt>1){
-      const retryDelay=Math.min(8000,2000*Math.pow(2,attempt-2));
-      termLog("WARN","Live Content retry "+(attempt-1)+"/3 · "+pendingGroups.length+" unconfirmed groups · waiting "+Math.round(retryDelay/1000)+"s · "+uid);
+      const previousHadRateLimit=lastFailures.some(message=>/rate.?over.?limit|rate.?limit|429|too many requests/i.test(message));
+      const retrySchedule=previousHadRateLimit?[10000,20000,40000]:[3000,7000,15000];
+      const retryDelay=retrySchedule[attempt-2]||retrySchedule[retrySchedule.length-1];
+      termLog("WARN","Live Content retry "+(attempt-1)+"/3 · "+pendingGroups.length+" unconfirmed groups · "+(previousHadRateLimit?"WhatsApp rate limit":"send error")+" · waiting "+Math.round(retryDelay/1000)+"s · "+uid);
       await new Promise(resolve=>setTimeout(resolve,retryDelay));
       const retryState=readData(uid).liveContentManager?.runState||{};
       if(retryState.stopRequested||String(retryState.runId||"")!==runId)break;
@@ -1735,11 +1737,8 @@ async function runLiveContentWorker(uid){
      const results=await Promise.all(pendingGroups.map(async groupId=>{
       if(sockets.get(uid)!==sock||!sock.user)return {groupId,ok:false,error:"WhatsApp disconnected"};
       try{
-       let sendTimer;
-       const delivery=await Promise.race([
-        sock.sendMessage(groupId,{image,caption}),
-        new Promise((_,reject)=>{sendTimer=setTimeout(()=>reject(new Error("WhatsApp send timed out after 15 seconds")),15000);})
-       ]).finally(()=>clearTimeout(sendTimer));
+       // Match Live Posting: await the real WhatsApp result instead of timing out an in-flight send.
+       const delivery=await sock.sendMessage(groupId,{image,caption});
        return {groupId,ok:!!delivery?.key?.id,messageId:delivery?.key?.id||"",error:delivery?.key?.id?"":"WhatsApp returned no message ID"};
       }catch(e){return {groupId,ok:false,error:String(e?.message||e).slice(0,240)};}
      }));
