@@ -2026,6 +2026,13 @@ app.post("/api/gallery/free/import",async(req,res)=>{
  }catch(e){res.status(502).json({ok:false,error:"Could not prepare this photo for WhatsApp. "+e.message});}
 });
 
+function makeVideoJpegThumbnail(buffer){
+ try{
+  const result=spawnSync("ffmpeg",["-hide_banner","-loglevel","error","-ss","1","-i","pipe:0","-frames:v","1","-vf","scale=320:-2","-f","image2pipe","-vcodec","mjpeg","pipe:1"],{input:buffer,encoding:null,timeout:20000,maxBuffer:8*1024*1024});
+  if(result.error||result.status!==0||!result.stdout?.length)return null;
+  return Buffer.from(result.stdout);
+ }catch{return null;}
+}
 function dashboardMediaJobKey(uid,type){return String(uid)+":"+String(type);}
 async function runDashboardMediaQueue(uid,type,job){
  const dir=mediaQueueDir(uid,type),update=patch=>Object.assign(job,patch,{updatedAt:Date.now()});
@@ -2062,6 +2069,7 @@ async function runDashboardMediaQueue(uid,type,job){
     if(completed.has(groupId))continue;
     const buffer=fs.readFileSync(file),video=/\.(mp4|mov|m4v)$/i.test(name);
     const mimetype=video?(/\.mov$/i.test(name)?"video/quicktime":/\.m4v$/i.test(name)?"video/x-m4v":"video/mp4"):(/\.png$/i.test(name)?"image/png":/\.webp$/i.test(name)?"image/webp":"image/jpeg");
+    const jpegThumbnail=video?makeVideoJpegThumbnail(buffer):null;
     const caption=type==="vc"?(settings.vcWatermarkEnabled===false?"":String(settings.vcWatermark||"").trim().slice(0,500)):(captionsByName.get(name)||"");
     if(job.stopRequested)break;
     let sent=false,lastError=null;
@@ -2069,7 +2077,7 @@ async function runDashboardMediaQueue(uid,type,job){
      if(job.stopRequested)break;
      try{
       const liveSock=sockets.get(uid);if(!liveSock?.user)throw new Error("WhatsApp disconnected.");
-      const payload=video?{video:buffer,mimetype,caption}:{image:buffer,mimetype,caption};
+      const payload=video?{video:buffer,mimetype,caption,...(jpegThumbnail?{jpegThumbnail}:{})}:{image:buffer,mimetype,caption};
       await liveSock.sendMessage(groupId,payload);sent=true;break;
      }catch(e){lastError=e;if(attempt<5&&!job.stopRequested)await new Promise(resolve=>setTimeout(resolve,Math.min(30000,2000*Math.pow(2,attempt-1))));}
     }
