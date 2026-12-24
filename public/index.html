@@ -3195,10 +3195,10 @@ html body #appView #wmStyleGrid .wm-style-meta{font-size:12px!important;font-wei
  </div>
  <div class="photo-import-divider"></div>
  <div class="photo-import-row">
-  <div class="photo-import-icon folder">▱</div><div class="photo-import-copy"><strong>Import Photos from Folder</strong><span>Select one folder; JPG, PNG and WEBP photos inside it import automatically in mobile-friendly batches.</span><small id="folderPickLabel">No folder photos selected</small></div>
-  <input id="folderFiles" class="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple webkitdirectory directory onchange="updatePhotoPickLabel('folder');uploadGallery('folderFallback')">
-  <button class="btn primary photo-select-btn" type="button" onclick="chooseFolderPhotos()">Browse Folder</button>
-  <button class="btn photo-upload-btn" id="importFolderBtn" type="button" onclick="uploadGallery('folderFallback')">Import</button>
+  <div class="photo-import-icon folder">▱</div><div class="photo-import-copy"><strong>Import Photos from Folders</strong><span>Add folders one by one. Photos are collected into your Bot Gallery for posting.</span><small id="folderPickLabel">No folders added</small></div>
+  <input id="folderFiles" class="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple webkitdirectory directory onchange="addSelectedFolderFiles()">
+  <button class="btn primary photo-select-btn" type="button" onclick="chooseFolderPhotos()">＋ Add Folder</button>
+  <button class="btn photo-upload-btn" id="importFolderBtn" type="button" onclick="uploadGallery('folderFallback')">Import All</button>
  </div>
  <div class="photo-library-footer"><span>QUEUE <strong id="clearPhotoCount">0</strong> PHOTOS WAITING</span><button class="btn danger" id="clearGalleryBtn" type="button" onclick="clearGallery()">Clear All Photos</button></div>
 </div>
@@ -3596,6 +3596,25 @@ async function importBulk(){
  }catch(e){$("importResults").textContent="IMPORT FAILED: "+(e.message||e);showImportResults();}
  finally{if(btn){btn.disabled=false;btn.textContent="Import file";}}
 }
+let selectedFolderFiles=[];
+let selectedFolderNames=new Set();
+function addSelectedFolderFiles(){
+ const input=$("folderFiles"),files=[...(input?.files||[])];
+ if(!files.length)return;
+ const folderNames=new Set(files.map(f=>String(f.webkitRelativePath||f.name).split("/")[0]).filter(Boolean));
+ folderNames.forEach(n=>selectedFolderNames.add(n));
+ const known=new Set(selectedFolderFiles.map(f=>String(f.webkitRelativePath||f.name)+"|"+f.size+"|"+f.lastModified));
+ let added=0;
+ for(const file of files){
+  const key=String(file.webkitRelativePath||file.name)+"|"+file.size+"|"+file.lastModified;
+  if(!known.has(key)){selectedFolderFiles.push(file);known.add(key);added++;}
+ }
+ updatePhotoPickLabel("folder");
+ const label=$("folderPickLabel");
+ if(label)label.textContent=selectedFolderNames.size+" folders · "+selectedFolderFiles.length+" files selected";
+ if($("galleryMessage"))$("galleryMessage").textContent=added+" नई फाइलें जोड़ी गईं। और फोल्डर जोड़ सकते हैं।";
+ input.value="";
+}
 function chooseFolderPhotos(){
  const input=$("folderFiles");
  if(!input){$("galleryMessage").textContent="File picker is unavailable in this browser.";return;}
@@ -3607,7 +3626,7 @@ function updatePhotoPickLabel(source){
  const isFolder=source==="folder"||source==="folderFallback";
  const files=[...($(isFolder?"folderFiles":"galleryFiles")?.files||[])],count=files.length;
  const label=$(isFolder?"folderPickLabel":"photoPickLabel");
- if(label)label.textContent=count?"चुनी: "+count+" फाइलें":"0 फोटो चुनी";
+ if(label)label.textContent=isFolder?(selectedFolderNames.size+" folders · "+selectedFolderFiles.length+" files selected"):(count?"चुनी: "+count+" फाइलें":"0 फोटो चुनी");
 }
 
 
@@ -3625,7 +3644,7 @@ async function prepareFastPhoto(file){
 }
 async function uploadGallery(source){
  const isFolder=source==="folderFallback"||source==="folder",input=$(isFolder?"folderFiles":"galleryFiles");
- const files=[...(input?.files||[])],msg=$("galleryMessage"),btn=$(isFolder?"importFolderBtn":"importPhotosBtn"),progress=$("galleryProgress");
+ const files=isFolder?[...selectedFolderFiles]:[...(input?.files||[])],msg=$("galleryMessage"),btn=$(isFolder?"importFolderBtn":"importPhotosBtn"),progress=$("galleryProgress");
  const supported=files.filter(f=>/\.(jpe?g|png|webp)$/i.test(f.name)||["image/jpeg","image/png","image/webp"].includes(f.type));
  if(!files.length){if(msg)msg.textContent="पहले फोटो वाला फोल्डर चुनें।";return;}
  if(!supported.length){if(msg)msg.textContent="JPG, PNG या WEBP फोटो नहीं मिलीं।";return;}
@@ -3645,7 +3664,7 @@ async function uploadGallery(source){
    if(ready.length){const d=await api("/gallery/batch",{method:"POST",body:JSON.stringify({photos:ready}),timeoutMs:120000});added+=Number(d.added||0);duplicates+=Number(d.duplicates||0);rejected+=(d.results||[]).filter(x=>!x.ok).length;}
    processed+=batch.length;update(processed,processed+" / "+valid.length+" फोटो ऑप्टिमाइज़ और इम्पोर्ट हुईं…");
   }
-  await loadGallery();input.value="";updatePhotoPickLabel(isFolder?"folder":"photos");
+  await loadGallery();input.value="";if(isFolder){selectedFolderFiles=[];selectedFolderNames.clear();}updatePhotoPickLabel(isFolder?"folder":"photos");
   if($("galleryRejected"))$("galleryRejected").textContent=rejected;if($("galleryDuplicates"))$("galleryDuplicates").textContent=duplicates;
   const summary="Fast Import पूरा: "+added+" नई फोटो जोड़ी गईं, "+duplicates+" डुप्लीकेट छोड़ी गईं, "+rejected+" फाइलें छोड़ी गईं।";
   if(msg)msg.textContent=summary;update(valid.length,summary);
