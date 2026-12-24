@@ -23,6 +23,8 @@ const pendingSelfChatReports = new Map();
 const pairing = new Set();
 const waReconnectTimers = new Map();
 const waReconnectSuppressed = new Set();
+// Coalesce simultaneous startup requests so pairing, boot recovery and reconnect cannot create competing sockets.
+const waStartPromises = new Map();
 function cancelWhatsAppReconnect(uid){const timer=waReconnectTimers.get(uid);if(timer)clearTimeout(timer);waReconnectTimers.delete(uid);}
 function scheduleWhatsAppReconnect(uid,delay=7000){
  if(waReconnectSuppressed.has(uid)||waReconnectTimers.has(uid))return;
@@ -166,7 +168,7 @@ app.use("/api",(req,res,next)=>{
 function requireWA(req,res){const s=sockets.get(req.controlUserId||req.user.id);if(!s||!s.user){res.status(409).json({ok:false,error:"Your WhatsApp account is not connected."});return null;}return s;}
 async function getStatus(uid){const s=sockets.get(uid);const me=s?.user||s?.__waMe||s?.__waCreds?.me||null;const rawName=whatsappLinkedName(s);const jid=me?.id||s?.user?.id||null;const connected=!!s&&(s.__connectionState==="open"||!!s.user);const connecting=!!s&&(s.__connectionState==="connecting"||!!s.__connecting)&&!connected;let profilePic=null;if(s&&jid&&connected){try{profilePic=await s.profilePictureUrl(jid,"image");}catch{}}return {connected,connecting,phone:jid?.split(":")[0]?.split("@")[0]||null,name:rawName,profilePic,identitySource:rawName?"whatsapp-linked-profile":"unavailable",accountType:s?.__accountType||"detecting",pairing:pairing.has(uid)};}
 
-async function startWhatsApp(uid){
+async function createWhatsAppSocket(uid){
  if(sockets.get(uid))return sockets.get(uid);
  cancelWhatsAppReconnect(uid);
  const baileys=await import("@whiskeysockets/baileys");
@@ -236,6 +238,17 @@ sock.pairingReady.catch(()=>{}); // Prevent unhandled rejection when WhatsApp di
  });
  sock.ev.on("messages.upsert",ev=>handleIncoming(uid,ev).catch(e=>termLog("ERROR","Auto reply failed · "+e.message)));
  return sock;
+}
+function startWhatsApp(uid){
+ const existing=sockets.get(uid);
+ if(existing)return Promise.resolve(existing);
+ const pending=waStartPromises.get(uid);
+ if(pending)return pending;
+ const task=createWhatsAppSocket(uid).finally(()=>{
+  if(waStartPromises.get(uid)===task)waStartPromises.delete(uid);
+ });
+ waStartPromises.set(uid,task);
+ return task;
 }
 const selfChatFormatPending = new Map();
 function formatImportantWords(text){
@@ -1735,6 +1748,7 @@ async function runLiveContentWorker(uid){
      writeData(uid,fresh);
      liveContentLastRoundAt.set(uid,Date.now());
      lastFailures=results.filter(x=>!x.ok).map(x=>String(x.groupId||"unknown")+"="+String(x.error||"unknown error"));
+     for(const failure of results.filter(x=>!x.ok))termLog("WARN","Live Content send failed · group="+String(failure.groupId||"unknown")+" · "+String(failure.error||"unknown error").slice(0,240)+" · "+uid);
      termLog("INFO","Live Content delivery progress · "+Object.keys(freshLedger).length+"/"+groups.length+" groups confirmed · configured gap="+gapSeconds+"s · "+uid);
     }
     const latestRun=readData(uid).liveContentManager?.runState||{};
