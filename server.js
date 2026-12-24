@@ -730,7 +730,9 @@ async function handleIncoming(uid,ev){
    const photoCount=vcBatch.items.filter(x=>x.type==="image").length;
    const videoCount=vcBatch.items.filter(x=>x.type==="video").length;
    await sendSelfChatNotice(uid,"📦 *VC MEDIA RECEIVED*\n📸 Photos: *"+photoCount+"*\n🎬 Videos: *"+videoCount+"*\n📁 Total media: *"+vcBatch.items.length+"*");
-   const vcSettings=readData(uid).settings||{};\n   vcBatch.watermark=vcSettings.vcWatermarkEnabled===false?"":String(vcSettings.vcWatermark||"").trim().slice(0,500);\n   await sendSelfChatNotice(uid,vcBatch.watermark?"🖋️ Dashboard का अलग VC watermark लागू कर दिया गया है। पोस्टिंग शुरू करने के लिए *DONE* भेजें।":"ℹ️ VC watermark OFF है या खाली है। बिना watermark पोस्ट करने के लिए *DONE* भेजें।");
+   const vcSettings=readData(uid).settings||{};
+   vcBatch.watermark=vcSettings.vcWatermarkEnabled===false?"":String(vcSettings.vcWatermark||"").trim().slice(0,500);
+   await sendSelfChatNotice(uid,vcBatch.watermark?"🖋️ Dashboard का अलग VC watermark लागू कर दिया गया है। पोस्टिंग शुरू करने के लिए *DONE* भेजें।":"ℹ️ VC watermark OFF है या खाली है। बिना watermark पोस्ट करने के लिए *DONE* भेजें।");
    continue;
   }
   if(vcBatch&&vcBatch.stage==="watermark"&&command){
