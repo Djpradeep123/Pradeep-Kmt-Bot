@@ -2143,7 +2143,7 @@ app.post("/api/media-queues/batch",express.json({limit:"150mb"}),async(req,res)=
 app.get("/api/media-queues/:type/status",(req,res)=>{
  const type=String(req.params.type||"").toLowerCase();if(!["sp","vc"].includes(type))return res.status(400).json({ok:false,error:"Queue must be SP or VC."});
  const job=dashboardMediaJobs.get(dashboardMediaJobKey(req.controlUserId,type));
- res.json({ok:true,status:job?{status:job.status,total:job.total,sent:job.sent,failed:job.failed,cleared:job.cleared,current:job.current,message:job.message}: {status:"idle",total:0,sent:0,failed:0,cleared:0,current:"",message:"Ready"}});
+ res.json({ok:true,status:job?{status:job.status,total:job.total,sent:job.sent,failed:job.failed,cleared:job.cleared,current:job.current,message:job.message,groupProgress:job.groupProgress||{}}: {status:"idle",total:0,sent:0,failed:0,cleared:0,current:"",message:"Ready",groupProgress:{}}});
 });
 app.post("/api/media-queues/:type/start",(req,res)=>{
  const type=String(req.params.type||"").toLowerCase(),uid=req.controlUserId;
