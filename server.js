@@ -1174,23 +1174,21 @@ async function scheduledPost(uid,mode){
   termLog("ERROR",mode.toUpperCase()+" skipped selected group · bot not joined or group unavailable · "+groupId);
   return false;
  });
- // Send to selected groups one at a time to avoid simultaneous WhatsApp sends.
+ // Send to all selected groups concurrently; the configured posting gap remains the scheduler gap between cycles.
  let sent=0,failed=groups.length-eligible.length;
  const sendStartedAt=Date.now();
- const successfulPostIds=[];
- for(let groupIndex=0;groupIndex<eligible.length;groupIndex++){
-  const groupId=eligible[groupIndex],groupSendStartedAt=Date.now();
-  let lastError=null,sentMessage=null,pendingReply=null,replyQueue=null;
+ const sendResults=await Promise.allSettled(eligible.map(async groupId=>{
+  const groupSendStartedAt=Date.now();
+  let lastError=null;
   for(let attempt=1;attempt<=4;attempt++){
    if(!isPostingModeEnabled(uid,mode))throw new Error("Posting mode was stopped before send.");
-   replyQueue=pendingPostReplies.get(uid);pendingReply=replyQueue?.get(groupId)?.[0]||null;
+   const replyQueue=pendingPostReplies.get(uid),pendingReply=replyQueue?.get(groupId)?.[0]||null;
    try{
-    sentMessage=pendingReply
+    const sentMessage=pendingReply
      ?await sock.sendMessage(groupId,{image:buf,caption},{quoted:pendingReply.message})
      :await sock.sendMessage(groupId,{image:buf,caption});
     if(!sentMessage?.key?.id)throw new Error("WhatsApp returned no message ID; send acceptance could not be confirmed.");
-    lastError=null;
-    break;
+    return {groupId,sentMessage,pendingReply,replyQueue,elapsedMs:Date.now()-groupSendStartedAt};
    }catch(error){
     lastError=error;
     const message=String(error?.message||error);
@@ -1201,11 +1199,17 @@ async function scheduledPost(uid,mode){
     await new Promise(resolve=>setTimeout(resolve,delay));
    }
   }
-  if(lastError||!sentMessage?.key?.id){
+  throw lastError||new Error("Group send failed after retries.");
+ }));
+ const successfulPostIds=[];
+ for(let index=0;index<sendResults.length;index++){
+  const result=sendResults[index],groupId=eligible[index];
+  if(result.status==="rejected"){
    failed++;
-   termLog("ERROR",mode.toUpperCase()+" group send failed · "+groupId+" · "+String(lastError?.message||lastError||"No WhatsApp message ID returned."));
+   termLog("ERROR",mode.toUpperCase()+" group send failed · "+groupId+" · "+String(result.reason?.message||result.reason));
    continue;
   }
+  const {sentMessage,pendingReply,replyQueue,elapsedMs}=result.value;
   sent++;
   successfulPostIds.push({groupId,messageId:sentMessage.key.id,mode,createdAt:Date.now()});
   if(pendingReply&&replyQueue){
@@ -1215,14 +1219,8 @@ async function scheduledPost(uid,mode){
    if(!replyQueue.size)pendingPostReplies.delete(uid);
    termLog("BOT","Scheduled "+mode.toUpperCase()+" photo posted as quoted shayari reply · "+groupId+" · user "+uid);
   }
-  termLog("INFO","Post timing · WhatsApp send "+((Date.now()-groupSendStartedAt)/1000).toFixed(2)+"s · group "+groupId);
+  termLog("INFO","Post timing · WhatsApp send "+(elapsedMs/1000).toFixed(2)+"s · group "+groupId);
   termLog("BOT",mode.toUpperCase()+" send request accepted · "+groupId+" ("+sent+"/"+groups.length+")");
-  if(groupIndex<eligible.length-1){
-   const latestCfg=readData(uid).settings?.autoPosting||{};
-   const selectedGap=Number(latestCfg.intervalSeconds);
-   const groupGapMs=Math.max(0,Math.min(20,Number.isFinite(selectedGap)?selectedGap:0))*1000;
-   if(groupGapMs>0)await new Promise(resolve=>setTimeout(resolve,groupGapMs));
-  }
  }
  if(successfulPostIds.length){
   const saved=readData(uid);saved.settings=saved.settings||{};saved.settings.autoPosting=saved.settings.autoPosting||{};
@@ -1230,7 +1228,7 @@ async function scheduledPost(uid,mode){
   saved.settings.autoPosting.ownPhotoPostIds=ids.concat(successfulPostIds).slice(-200);
   writeData(uid,saved);
  }
- termLog("INFO","Sequential WhatsApp send window · "+((Date.now()-sendStartedAt)/1000).toFixed(2)+"s · selected "+eligible.length+" groups · user "+uid);
+ termLog("INFO","Parallel WhatsApp send window · "+((Date.now()-sendStartedAt)/1000).toFixed(2)+"s · selected "+eligible.length+" groups · user "+uid);
  if(sent===groups.length&&failed===0){
   if(mode==="ai"&&!aiCaptionVerbatim){
    const historySaved=readData(uid);
