@@ -1174,52 +1174,50 @@ async function scheduledPost(uid,mode){
   termLog("ERROR",mode.toUpperCase()+" skipped selected group · bot not joined or group unavailable · "+groupId);
   return false;
  });
- // Start selected-group sends together instead of waiting for each group sequentially.
+ // Send to selected groups one at a time to avoid simultaneous WhatsApp sends.
  let sent=0,failed=groups.length-eligible.length;
  const sendStartedAt=Date.now();
- const sendResults=await Promise.allSettled(eligible.map(async groupId=>{
-  const groupSendStartedAt=Date.now();
-  let lastError=null;
+ const successfulPostIds=[];
+ for(let groupIndex=0;groupIndex<eligible.length;groupIndex++){
+  const groupId=eligible[groupIndex],groupSendStartedAt=Date.now();
+  let lastError=null,sentMessage=null,pendingReply=null,replyQueue=null;
   for(let attempt=1;attempt<=4;attempt++){
    if(!isPostingModeEnabled(uid,mode))throw new Error("Posting mode was stopped before send.");
-   const replyQueue=pendingPostReplies.get(uid),pendingReply=replyQueue?.get(groupId)?.[0]||null;
+   replyQueue=pendingPostReplies.get(uid);pendingReply=replyQueue?.get(groupId)?.[0]||null;
    try{
-    const sentMessage=pendingReply
+    sentMessage=pendingReply
      ?await sock.sendMessage(groupId,{image:buf,caption},{quoted:pendingReply.message})
      :await sock.sendMessage(groupId,{image:buf,caption});
-    return {groupId,sentMessage,pendingReply,replyQueue,elapsedMs:Date.now()-groupSendStartedAt,attempt};
+    if(!sentMessage?.key?.id)throw new Error("WhatsApp returned no message ID; send acceptance could not be confirmed.");
+    lastError=null;
+    break;
    }catch(error){
     lastError=error;
     const message=String(error?.message||error);
     const rateLimited=/rate.?over.?limit|rate.?limit|429|too many requests/i.test(message);
     if(attempt>=4)break;
-    const delay=rateLimited?[5000,15000,30000][attempt-1]:[2000,5000,10000][attempt-1];
+    const delay=rateLimited?[10000,20000,40000][attempt-1]:[3000,7000,15000][attempt-1];
     termLog("WARN",mode.toUpperCase()+" group retry scheduled · "+groupId+" · attempt "+(attempt+1)+"/4 · "+(rateLimited?"WhatsApp rate limit":"send error")+" · wait "+Math.round(delay/1000)+"s");
     await new Promise(resolve=>setTimeout(resolve,delay));
    }
   }
-  throw lastError||new Error("Group send failed after retries.");
- }));
- const successfulPostIds=[];
- for(let index=0;index<sendResults.length;index++){
-  const result=sendResults[index],groupId=eligible[index];
-  if(result.status==="rejected"){
+  if(lastError||!sentMessage?.key?.id){
    failed++;
-   termLog("ERROR",mode.toUpperCase()+" group send failed · "+groupId+" · "+(result.reason?.message||String(result.reason)));
+   termLog("ERROR",mode.toUpperCase()+" group send failed · "+groupId+" · "+String(lastError?.message||lastError||"No WhatsApp message ID returned."));
    continue;
   }
-  const {sentMessage,pendingReply,replyQueue,elapsedMs}=result.value;
   sent++;
-  if(sentMessage?.key?.id)successfulPostIds.push({groupId,messageId:sentMessage.key.id,mode,createdAt:Date.now()});
-  if(pendingReply&&sentMessage?.key?.id){
+  successfulPostIds.push({groupId,messageId:sentMessage.key.id,mode,createdAt:Date.now()});
+  if(pendingReply&&replyQueue){
    const list=replyQueue.get(groupId)||[];
    replyQueue.set(groupId,list.filter(x=>x.messageId!==pendingReply.messageId));
    if(!replyQueue.get(groupId).length)replyQueue.delete(groupId);
    if(!replyQueue.size)pendingPostReplies.delete(uid);
    termLog("BOT","Scheduled "+mode.toUpperCase()+" photo posted as quoted shayari reply · "+groupId+" · user "+uid);
   }
-  termLog("INFO","Post timing · WhatsApp send "+(elapsedMs/1000).toFixed(2)+"s · group "+groupId);
-  termLog("BOT",mode.toUpperCase()+" post accepted for group "+groupId+" ("+sent+"/"+groups.length+")");
+  termLog("INFO","Post timing · WhatsApp send "+((Date.now()-groupSendStartedAt)/1000).toFixed(2)+"s · group "+groupId);
+  termLog("BOT",mode.toUpperCase()+" send request accepted · "+groupId+" ("+sent+"/"+groups.length+")");
+  if(groupIndex<eligible.length-1)await new Promise(resolve=>setTimeout(resolve,2000));
  }
  if(successfulPostIds.length){
   const saved=readData(uid);saved.settings=saved.settings||{};saved.settings.autoPosting=saved.settings.autoPosting||{};
@@ -1227,10 +1225,8 @@ async function scheduledPost(uid,mode){
   saved.settings.autoPosting.ownPhotoPostIds=ids.concat(successfulPostIds).slice(-200);
   writeData(uid,saved);
  }
- termLog("INFO","Parallel group send window · "+((Date.now()-sendStartedAt)/1000).toFixed(2)+"s · selected "+eligible.length+" groups · user "+uid);
+ termLog("INFO","Sequential WhatsApp send window · "+((Date.now()-sendStartedAt)/1000).toFixed(2)+"s · selected "+eligible.length+" groups · user "+uid);
  if(sent===groups.length&&failed===0){
-  const photoDeleted=removePostedPhoto(uid,photo);
-  if(photoDeleted)termLog("INFO","Used photo permanently deleted from Photo Studio after successful posting · "+photo+" · user "+uid);
   if(mode==="ai"&&!aiCaptionVerbatim){
    const historySaved=readData(uid);
    historySaved.settings=historySaved.settings||{};
@@ -1266,7 +1262,7 @@ async function scheduledPost(uid,mode){
  }else{
   logPostSkip(uid,mode,"Photo was accepted by "+sent+"/"+groups.length+" selected groups. It remains in Photo Studio because at least one group failed.");
  }
- termLog("OK",mode.toUpperCase()+" posting cycle finished · accepted "+sent+" groups · failed "+failed+" · "+(sent===groups.length&&failed===0?"photo deleted after all selected groups accepted":"photo retained in Photo Studio because delivery was incomplete")+" · user "+uid);
+ termLog("OK",mode.toUpperCase()+" posting cycle finished · WhatsApp send requests accepted "+sent+" groups · failed "+failed+" · original photo retained in Photo Studio · user "+uid);
 }
 async function normalizeWhatsAppImage(input){
  let source=Buffer.isBuffer(input)?input:Buffer.from(input);
