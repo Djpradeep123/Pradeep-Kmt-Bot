@@ -1641,39 +1641,50 @@ async function runLiveContentWorker(uid){
     if(beforeRound.stopRequested||String(beforeRound.runId||"")!==runId)break;
     // Deliver this content item to every selected group in the same round.
     // WhatsApp's own throttling and errors are still respected; no retry/rate-limit bypass.
-    const results=await Promise.all(groups.map(async groupId=>{
+    // Keep a per-item delivery ledger. Only retry groups not yet confirmed successful.
+    const itemKey=String(item?.id||crypto.createHash("sha1").update(rawCaption).digest("hex"));
+    const ledgerBox=readData(uid).liveContentManager||{};
+    const deliveryLedger=ledgerBox.deliveryLedger&&typeof ledgerBox.deliveryLedger==="object"?ledgerBox.deliveryLedger:{};
+    const itemLedger=deliveryLedger[itemKey]&&typeof deliveryLedger[itemKey]==="object"?deliveryLedger[itemKey]:{};
+    const pendingGroups=groups.filter(groupId=>!itemLedger[groupId]);
+    const results=await Promise.all(pendingGroups.map(async groupId=>{
      if(sockets.get(uid)!==sock||!sock.user)return {groupId,ok:false,error:"WhatsApp disconnected"};
      try{
       let sendTimer;
       const delivery=await Promise.race([
        sock.sendMessage(groupId,{image,caption}),
-       new Promise((_,reject)=>{sendTimer=setTimeout(()=>reject(new Error("WhatsApp send timed out after 8 seconds")),8000);})
+       new Promise((_,reject)=>{sendTimer=setTimeout(()=>reject(new Error("WhatsApp send timed out after 8 seconds")),15000);})
       ]).finally(()=>clearTimeout(sendTimer));
-      return {groupId,ok:!!delivery?.key?.id,error:delivery?.key?.id?"": "WhatsApp returned no message ID"};
+      return {groupId,ok:!!delivery?.key?.id,messageId:delivery?.key?.id||"",error:delivery?.key?.id?"":"WhatsApp returned no message ID"};
      }catch(e){return {groupId,ok:false,error:String(e?.message||e).slice(0,240)};}
     }));
+    const fresh=readData(uid);fresh.liveContentManager=fresh.liveContentManager||{};
+    fresh.liveContentManager.deliveryLedger=fresh.liveContentManager.deliveryLedger&&typeof fresh.liveContentManager.deliveryLedger==="object"?fresh.liveContentManager.deliveryLedger:{};
+    const freshLedger=fresh.liveContentManager.deliveryLedger[itemKey]&&typeof fresh.liveContentManager.deliveryLedger[itemKey]==="object"?fresh.liveContentManager.deliveryLedger[itemKey]:{};
+    for(const result of results)if(result.ok)freshLedger[result.groupId]={messageId:result.messageId,confirmedAt:new Date().toISOString()};
+    fresh.liveContentManager.deliveryLedger[itemKey]=freshLedger;
+    fresh.liveContentManager.runState={...(fresh.liveContentManager.runState||{}),deliveryProgress:Object.keys(freshLedger).length,deliveryTotal:groups.length};
+    writeData(uid,fresh);
     liveContentLastRoundAt.set(uid,Date.now());
-    termLog("INFO","Live Content round finished · selected groups="+groups.length+" · configured gap="+gapSeconds+"s · next round waits after this delivery · "+uid);
+    termLog("INFO","Live Content delivery progress · "+Object.keys(freshLedger).length+"/"+groups.length+" groups confirmed · configured gap="+gapSeconds+"s · "+uid);
     const latestRun=readData(uid).liveContentManager?.runState||{};
     if(String(latestRun.runId||"")!==runId) return;
     const stopAfterDelivery=!!latestRun.stopRequested;
-    if(stopAfterDelivery&&results.length<groups.length){
-     saveLiveRunState(uid,{running:true,stopRequested:true,status:"stopping",sent,failed,total:initial.length,message:"Stop requested · no further groups or posts will be sent."});
+    if(stopAfterDelivery&&results.some(x=>!x.ok)){
+     saveLiveRunState(uid,{running:true,stopRequested:true,status:"stopping",sent,failed,total:initial.length,message:"Stop requested · some groups remain unconfirmed; their delivery records are retained."});
      break;
     }
-    if(results.length===0&&stopAfterDelivery)break;
-    if(results.length===groups.length&&results.every(x=>x.ok)){
+    if(Object.keys(freshLedger).length===groups.length){
      d=readData(uid);box=d.liveContentManager||{};
      box[type]=(Array.isArray(box[type])?box[type]:[]).filter((x,i)=>String(x?.id||i)!==String(item?.id||""));
      sent++;box.runState={...(box.runState||{}),running:true,sent,failed,total:initial.length,nowText:rawCaption.slice(0,90),message:"Sent successfully · "+sent+"/"+initial.length,updatedAt:new Date().toISOString()};
      d.liveContentManager=box;writeData(uid,d);
      termLog("OK","Live Content item completed and removed · "+type+" · "+uid);
     }else{
-     failed++;
-     const delivered=results.filter(x=>x.ok).length;
+     const delivered=Object.keys(freshLedger).length;
      const failures=results.filter(x=>!x.ok).map(x=>String(x.groupId||"unknown")+"="+String(x.error||"unknown error")).join(" | ").slice(0,900);
-     saveLiveRunState(uid,{running:true,sent,failed,total:initial.length,message:"Delivered to "+delivered+"/"+groups.length+" groups. Failed groups: "+failures+" · item remains in queue."});
-     termLog("WARN","Live Content item delivery "+delivered+"/"+groups.length+" groups · failures: "+failures+" · user "+uid);
+     saveLiveRunState(uid,{running:true,sent,failed,total:initial.length,message:"Delivery pending: "+delivered+"/"+groups.length+" groups confirmed. Retrying unconfirmed groups next round. "+failures});
+     termLog("WARN","Live Content delivery pending "+delivered+"/"+groups.length+" groups · "+failures+" · "+uid);
     }
    }
   }catch(e){
