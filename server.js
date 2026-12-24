@@ -154,7 +154,7 @@ function auth(req,res,next){
 }
 // Enforce authentication for every API route by default. Only health, first-time setup, login and password recovery are public.
 app.use("/api",(req,res,next)=>{
- const publicPaths=new Set(["/health","/setup/status","/setup/admin","/auth/login","/auth/recovery/reset","/auth/local","/companion/upload"]);
+ const publicPaths=new Set(["/health","/setup/status","/setup/admin","/auth/login","/auth/recovery/reset","/auth/local"]);
  const apiPath=String(req.originalUrl||req.url||"").split("?")[0].replace(/^\/api(?=\/|$)/,"")||"/";
  if(publicPaths.has(apiPath))return next();
  return auth(req,res,next);
@@ -2007,31 +2007,6 @@ async function withGalleryImportLock(uid,task){
  try{return await task();}
  finally{release();if(galleryImportQueues.get(uid)===current)galleryImportQueues.delete(uid);}
 }
-// Android Companion: one-time dashboard pairing key, then authenticated photo uploads.
-app.post("/api/companion/key",auth,(req,res)=>{
- const uid=req.controlUserId,raw=crypto.randomBytes(32).toString("hex"),d=readData(uid);
- d.settings=d.settings||{};d.settings.companionKeyHash=crypto.createHash("sha256").update(raw).digest("hex");writeData(uid,d);
- res.set("Cache-Control","no-store").json({ok:true,key:raw,message:"Add this key to the Android Companion app. It is shown only once."});
-});
-app.post("/api/companion/upload",express.json({limit:"12mb"}),async(req,res)=>{
- const key=String(req.headers["x-companion-key"]||""),digest=crypto.createHash("sha256").update(key).digest("hex");
- if(!key||key.length<32)return res.status(401).json({ok:false,error:"Companion key required."});
- const user=readStore().users.find(u=>u.enabled&&u.role==="admin"&&readData(u.id).settings?.companionKeyHash===digest);
- if(!user)return res.status(401).json({ok:false,error:"Companion key is invalid or revoked."});
- req.controlUserId=user.id;
- const mime=String(req.body?.mime||""),dataUrl=String(req.body?.data||""),allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
- if(!allowed[mime]||!dataUrl.startsWith("data:"+mime+";base64,"))return res.status(400).json({ok:false,error:"Only JPG, PNG and WEBP are supported."});
- const raw=Buffer.from(dataUrl.slice(dataUrl.indexOf(",")+1),"base64");
- if(!raw.length||raw.length>8*1024*1024)return res.status(413).json({ok:false,error:"Photo must be under 8 MB."});
- return withGalleryImportLock(user.id,async()=>{
-  const dir=galleryDir(user.id),hash=crypto.createHash("sha256").update(raw).digest("hex");
-  for(const name of fs.readdirSync(dir)){if(!/\.(png|jpe?g|webp)$/i.test(name))continue;try{if(crypto.createHash("sha256").update(fs.readFileSync(path.join(dir,name))).digest("hex")===hash)return res.json({ok:true,duplicate:true});}catch{}}
-  const name=crypto.randomUUID()+"."+allowed[mime];fs.writeFileSync(path.join(dir,name),raw,{flag:"wx"});
-  const d=readData(user.id);d.settings=d.settings||{};d.settings.photoCategories=d.settings.photoCategories||{};d.settings.photoCategories[name]="other";writeData(user.id,d);
-  termLog("OK","Android Companion imported a new photo · "+user.id);
-  return res.json({ok:true,duplicate:false,name});
- });
-});
 app.post("/api/gallery/batch",express.json({limit:"80mb"}),async(req,res)=>{
  const items=req.body?.photos;
  if(!Array.isArray(items)||!items.length||items.length>32)
