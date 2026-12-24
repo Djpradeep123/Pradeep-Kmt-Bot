@@ -1736,7 +1736,7 @@ async function runLiveContentWorker(uid){
      if(attempt===1)liveContentLastRoundAt.set(uid,Date.now());
      // Match Live Posting: every pending group gets its own concurrent send/retry loop.
      // A slow or failed group never blocks the first send attempt to the other groups.
-     const results=await Promise.allSettled(pendingGroups.map(async groupId=>{
+     const settledResults=await Promise.allSettled(pendingGroups.map(async groupId=>{
       let lastError=null;
       for(let groupAttempt=1;groupAttempt<=4;groupAttempt++){
        const sendState=readData(uid).liveContentManager?.runState||{};
@@ -1759,6 +1759,9 @@ async function runLiveContentWorker(uid){
       }
       throw lastError||new Error("Group send failed after retries.");
      }));
+     const results=settledResults.map((result,index)=>result.status==="fulfilled"
+      ?result.value
+      :{groupId:pendingGroups[index],ok:false,error:String(result.reason?.message||result.reason||"Group send failed").slice(0,240)});
      const fresh=readData(uid);fresh.liveContentManager=fresh.liveContentManager||{};
      fresh.liveContentManager.deliveryLedger=fresh.liveContentManager.deliveryLedger&&typeof fresh.liveContentManager.deliveryLedger==="object"?fresh.liveContentManager.deliveryLedger:{};
      const persistedLedger=fresh.liveContentManager.deliveryLedger[itemKey]&&typeof fresh.liveContentManager.deliveryLedger[itemKey]==="object"?fresh.liveContentManager.deliveryLedger[itemKey]:{};
