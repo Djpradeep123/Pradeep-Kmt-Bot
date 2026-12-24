@@ -2046,6 +2046,7 @@ async function runDashboardMediaQueue(uid,type,job){
     caption=formatted+(watermark?"\n\n"+watermark:"");
    }
    update({current:name,message:(index+1)+"/"+names.length+" · "+name});
+   if(job.stopRequested)break;
    const completed=job.completedGroups.get(name)||new Set();
    for(const groupId of groups){
     if(job.stopRequested)break;
@@ -2104,7 +2105,7 @@ app.post("/api/media-queues/:type/start",(req,res)=>{
  const type=String(req.params.type||"").toLowerCase(),uid=req.controlUserId;
  if(!["sp","vc"].includes(type))return res.status(400).json({ok:false,error:"Queue must be SP or VC."});
  const key=dashboardMediaJobKey(uid,type),existing=dashboardMediaJobs.get(key);
- if(existing?.status==="running")return res.status(409).json({ok:false,error:"यह Queue पहले से चल रही है।"});
+ if(existing?.status==="running"||existing?.status==="starting")return res.status(409).json({ok:false,error:"यह Queue पहले से चल रही है।"});
  if((type==="sp"&&selfChatSpBatches.has(uid))||(type==="vc"&&selfChatVcBatches.has(uid)))return res.status(409).json({ok:false,error:"इस Queue का Self Chat batch active है। पहले उसे पूरा या cancel करें।"});
  const dir=mediaQueueDir(uid,type);fs.mkdirSync(dir,{recursive:true});
  const files=fs.readdirSync(dir).filter(n=>type==="sp"?/\.(png|jpe?g|webp)$/i.test(n):/\.(png|jpe?g|webp|mp4|mov|m4v)$/i.test(n));
@@ -2121,6 +2122,7 @@ app.post("/api/media-queues/:type/stop",(req,res)=>{
 });
 app.delete("/api/media-queues/:type",(req,res)=>{
  const type=String(req.params.type||"").toLowerCase();if(!["sp","vc"].includes(type))return res.status(400).json({ok:false,error:"Queue must be SP or VC."});
+ const active=dashboardMediaJobs.get(dashboardMediaJobKey(req.controlUserId,type));if(active&&(active.status==="running"||active.status==="starting"))return res.status(409).json({ok:false,error:"पहले Queue STOP करें।"});
  try{const dir=mediaQueueDir(req.controlUserId,type);fs.mkdirSync(dir,{recursive:true});const files=fs.readdirSync(dir);for(const name of files){const file=path.join(dir,name);if(fs.statSync(file).isFile())fs.unlinkSync(file);}res.json({ok:true,deleted:files.length});}
  catch(e){res.status(500).json({ok:false,error:"Could not clear queue: "+e.message});}
 });
