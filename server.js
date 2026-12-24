@@ -1580,6 +1580,13 @@ app.post("/api/live-content-manager/save",(req,res)=>{
 
 const liveContentSendQueues=new Map();
 const liveContentWorkers=new Map();
+const liveContentLastRoundAt=new Map();
+async function waitLiveContentGap(uid,cfg){
+ const seconds=Math.max(0,Math.min(20,Number(cfg?.intervalSeconds)||0));
+ const remaining=Math.max(0,seconds*1000-(Date.now()-(liveContentLastRoundAt.get(uid)||0)));
+ if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
+ return seconds;
+}
 function saveLiveRunState(uid,patch){
  const d=readData(uid);d.liveContentManager=d.liveContentManager||{shayari:[],jokes:[],photoTitle:""};
  d.liveContentManager.runState={...(d.liveContentManager.runState||{}),...patch,updatedAt:new Date().toISOString()};
@@ -1625,22 +1632,24 @@ async function runLiveContentWorker(uid){
     const formattedCaption=postFormat?applySelfChatFormat(rawCaption,postFormat):rawCaption;
     const watermark=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"").trim().slice(0,500);
     const caption=[formattedCaption,watermark].filter(Boolean).join("\n\n");
-    const results=[];
-    for(const groupId of groups){
-     const latest=readData(uid).liveContentManager?.runState||{};
-     if(latest.stopRequested||String(latest.runId||"")!==runId)break;
-     if(sockets.get(uid)!==sock||!sock.user){results.push({ok:false,error:"WhatsApp disconnected"});continue;}
+    const gapSeconds=await waitLiveContentGap(uid,cfg);
+    const beforeRound=readData(uid).liveContentManager?.runState||{};
+    if(beforeRound.stopRequested||String(beforeRound.runId||"")!==runId)break;
+    // Deliver this content item to every selected group in the same round.
+    // WhatsApp's own throttling and errors are still respected; no retry/rate-limit bypass.
+    const results=await Promise.all(groups.map(async groupId=>{
+     if(sockets.get(uid)!==sock||!sock.user)return {ok:false,error:"WhatsApp disconnected"};
      try{
       let sendTimer;
       const delivery=await Promise.race([
        sock.sendMessage(groupId,{image,caption}),
        new Promise((_,reject)=>{sendTimer=setTimeout(()=>reject(new Error("WhatsApp send timed out after 8 seconds")),8000);})
       ]).finally(()=>clearTimeout(sendTimer));
-      results.push({ok:!!delivery?.key?.id});
-     }catch(e){results.push({ok:false,error:String(e?.message||e).slice(0,160)});}
-     const afterSend=readData(uid).liveContentManager?.runState||{};
-     if(afterSend.stopRequested||String(afterSend.runId||"")!==runId)break;
-    }
+      return {ok:!!delivery?.key?.id};
+     }catch(e){return {ok:false,error:String(e?.message||e).slice(0,160)};}
+    }));
+    liveContentLastRoundAt.set(uid,Date.now());
+    termLog("INFO","Live Content round delivered to selected groups together · gap="+gapSeconds+"s · "+uid);
     const latestRun=readData(uid).liveContentManager?.runState||{};
     if(String(latestRun.runId||"")!==runId) return;
     const stopAfterDelivery=!!latestRun.stopRequested;
@@ -1740,14 +1749,15 @@ app.post("/api/live-content-manager/send-one",async(req,res)=>{
  liveContentSendQueues.set(uid,queueGate);
  await previous;
  try{
-  // Live Content has no app-imposed inter-post gap; keep requests serialized per account.
-  const gapSeconds=0;
+  // Use the same configured posting gap as Live Posting between Content Manager rounds.
+  const gapSeconds=await waitLiveContentGap(uid,cfg);
   if(sockets.get(uid)!==sock||!sock.user)return res.status(503).json({ok:false,error:"WhatsApp disconnected before Live Content send."});
   const results=await Promise.all(groups.map(async(groupId)=>{
    if(sockets.get(uid)!==sock||!sock.user)return {groupId,ok:false,error:"WhatsApp disconnected"};
    try{const sent=await sock.sendMessage(groupId,{image,caption});return {groupId,ok:!!sent?.key?.id};}
    catch(e){return {groupId,ok:false,error:String(e?.message||e).slice(0,180)};}
   }));
+  liveContentLastRoundAt.set(uid,Date.now());
   const ok=results.filter(x=>x.ok).length;
   const entryId=String(req.body?.entryId||"").slice(0,100);
   if(entryId&&ok===groups.length&&results.length===groups.length){
