@@ -632,8 +632,11 @@ async function handleIncoming(uid,ev){
   if(!key.fromMe||!waSocket?.user||!incomingJids.some(x=>ownJids.includes(x)))continue;
   const command=String(body.conversation||body.extendedTextMessage?.text||"").trim();
   if(/^SP$/i.test(command)){
-   selfChatSpBatches.set(uid,{items:[],stage:"media",startedAt:Date.now()});
-   await sendSelfChatNotice(uid,"🖼️ *SP PHOTO BATCH READY*\nअब अपनी photos भेजें। फोटो पूरी होने के बाद *DONE* भेजें।\nफोटो Gallery में add नहीं होंगी।");
+   const dir=mediaQueueDir(uid,"sp");fs.mkdirSync(dir,{recursive:true});
+   const queueFiles=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));
+   const queuedItems=queueFiles.map(name=>({buffer:fs.readFileSync(path.join(dir,name)),mimetype:/\.png$/i.test(name)?"image/png":/\.webp$/i.test(name)?"image/webp":"image/jpeg",queueName:name}));
+   selfChatSpBatches.set(uid,{items:queuedItems,queueFiles,stage:"media",startedAt:Date.now()});
+   await sendSelfChatNotice(uid,queuedItems.length?"🖼️ *SP QUEUE READY*\nDashboard के SP सेक्शन से *"+queuedItems.length+" photos* ली गई हैं। पोस्टिंग शुरू करने के लिए *DONE* भेजें। नई photos भी इसी batch में भेज सकते हैं।":"🖼️ *SP PHOTO BATCH READY*\nSP सेक्शन खाली है। अब WhatsApp Self Chat में photos भेजें। फोटो पूरी होने के बाद *DONE* भेजें।");
    continue;
   }
   const spBatch=selfChatSpBatches.get(uid);
@@ -691,14 +694,18 @@ async function handleIncoming(uid,ev){
    }));
    groupResults.forEach((result,index)=>{if(result.status==="rejected"){failedPosts+=spBatch.items.length;termLog("ERROR","SP group task failed · "+groups[index]+" · "+String(result.reason?.message||result.reason));}});
    const expected=spBatch.items.length*groups.length;
+   if(failedPosts===0&&Array.isArray(spBatch.queueFiles)){const dir=mediaQueueDir(uid,"sp");for(const name of spBatch.queueFiles){const file=path.join(dir,path.basename(name));if(fs.existsSync(file))fs.unlinkSync(file);}}
    selfChatSpBatches.delete(uid);
    await sendSelfChatNotice(uid,"🏁 *SP BATCH RESULT*\n📸 Photos: *"+spBatch.items.length+"*\n👥 LIVE POSTING groups: *"+groups.length+"*\n📨 Expected posts: *"+expected+"*\n✅ Sent: *"+sentPosts+"*\n⚠️ Failed after 5 retries: *"+failedPosts+"*");
    termLog("OK","SP batch finished · photos="+spBatch.items.length+" · groups="+groups.length+" · sent="+sentPosts+" · failed="+failedPosts+" · user "+uid);
    continue;
   }
   if(/^VC$/i.test(command)){
-   selfChatVcBatches.set(uid,{items:[],stage:"media",startedAt:Date.now()});
-   await sendSelfChatNotice(uid,"🎬 *VC MEDIA BATCH READY*\nअब अपनी सभी photos और videos भेजें।\nMedia पूरी होने के बाद *DONE* भेजें।");
+   const dir=mediaQueueDir(uid,"vc");fs.mkdirSync(dir,{recursive:true});
+   const queueFiles=fs.readdirSync(dir).filter(n=>/\.(png|jpe?g|webp|mp4|mov|m4v)$/i.test(n));
+   const queuedItems=queueFiles.map(name=>{const video=/\.(mp4|mov|m4v)$/i.test(name);return {type:video?"video":"image",buffer:fs.readFileSync(path.join(dir,name)),mimetype:video:(/\.mov$/i.test(name)?"video/quicktime":/\.m4v$/i.test(name)?"video/x-m4v":"video/mp4"):(/\.png$/i.test(name)?"image/png":/\.webp$/i.test(name)?"image/webp":"image/jpeg"),queueName:name};});
+   selfChatVcBatches.set(uid,{items:queuedItems,queueFiles,stage:"media",startedAt:Date.now()});
+   await sendSelfChatNotice(uid,queuedItems.length?"🎬 *VC QUEUE READY*\nDashboard के VC सेक्शन से *"+queuedItems.length+" media files* ली गई हैं। और media जोड़ें या *DONE* भेजें।":"🎬 *VC MEDIA BATCH READY*\nVC सेक्शन खाली है। अब photos/videos भेजें। Media पूरी होने के बाद *DONE* भेजें।");
    continue;
   }
   const vcMessage=unwrapWhatsAppMessage(body);
@@ -756,6 +763,7 @@ async function handleIncoming(uid,ev){
     groupResults.forEach((result,index)=>{if(result.status==="rejected"){failedPosts+=vcBatch.items.length;failedDetails.push("Group "+(index+1)+" · send task error");termLog("ERROR","VC group task failed · "+groups[index]+" · "+String(result.reason?.message||result.reason));}});
     const expectedPosts=vcBatch.items.length*groups.length;
     const complete=failedPosts===0;
+    if(complete&&Array.isArray(vcBatch.queueFiles)){const dir=mediaQueueDir(uid,"vc");for(const name of vcBatch.queueFiles){const file=path.join(dir,path.basename(name));if(fs.existsSync(file))fs.unlinkSync(file);}}
     await sendSelfChatNotice(uid,"🏁 *VC BATCH RESULT*\n📦 Media: *"+vcBatch.items.length+"*\n👥 LIVE POSTING groups: *"+groups.length+"*\n📨 Expected posts: *"+expectedPosts+"*\n✅ Sent successfully: *"+sentPosts+"*\n⚠️ Failed posts after 5 retries: *"+failedPosts+"*"+(complete?"\n🎉 सभी selected groups में पूरी batch भेजी गई।": "\n❗कुछ पोस्ट अभी नहीं भेजी जा सकीं:\n"+failedDetails.slice(0,20).join("\n")));
     termLog("OK","VC batch finished · media="+vcBatch.items.length+" · groups="+groups.length+" · sent="+sentPosts+" · failed="+failedPosts+" · user "+uid);
     continue;
