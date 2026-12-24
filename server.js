@@ -1636,55 +1636,63 @@ async function runLiveContentWorker(uid){
     const formattedCaption=postFormat?applySelfChatFormat(rawCaption,postFormat):rawCaption;
     const watermark=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"").trim().slice(0,500);
     const caption=[formattedCaption,watermark].filter(Boolean).join("\n\n");
-    const gapSeconds=await waitLiveContentGap(uid);
-    const beforeRound=readData(uid).liveContentManager?.runState||{};
-    if(beforeRound.stopRequested||String(beforeRound.runId||"")!==runId)break;
-    // Deliver this content item to every selected group in the same round.
-    // WhatsApp's own throttling and errors are still respected; no retry/rate-limit bypass.
-    // Keep a per-item delivery ledger. Only retry groups not yet confirmed successful.
-    const itemKey=String(item?.id||crypto.createHash("sha1").update(rawCaption).digest("hex"));
-    const ledgerBox=readData(uid).liveContentManager||{};
-    const deliveryLedger=ledgerBox.deliveryLedger&&typeof ledgerBox.deliveryLedger==="object"?ledgerBox.deliveryLedger:{};
-    const itemLedger=deliveryLedger[itemKey]&&typeof deliveryLedger[itemKey]==="object"?deliveryLedger[itemKey]:{};
-    const pendingGroups=groups.filter(groupId=>!itemLedger[groupId]);
-    const results=await Promise.all(pendingGroups.map(async groupId=>{
-     if(sockets.get(uid)!==sock||!sock.user)return {groupId,ok:false,error:"WhatsApp disconnected"};
-     try{
-      let sendTimer;
-      const delivery=await Promise.race([
-       sock.sendMessage(groupId,{image,caption}),
-       new Promise((_,reject)=>{sendTimer=setTimeout(()=>reject(new Error("WhatsApp send timed out after 8 seconds")),15000);})
-      ]).finally(()=>clearTimeout(sendTimer));
-      return {groupId,ok:!!delivery?.key?.id,messageId:delivery?.key?.id||"",error:delivery?.key?.id?"":"WhatsApp returned no message ID"};
-     }catch(e){return {groupId,ok:false,error:String(e?.message||e).slice(0,240)};}
-    }));
-    const fresh=readData(uid);fresh.liveContentManager=fresh.liveContentManager||{};
-    fresh.liveContentManager.deliveryLedger=fresh.liveContentManager.deliveryLedger&&typeof fresh.liveContentManager.deliveryLedger==="object"?fresh.liveContentManager.deliveryLedger:{};
-    const freshLedger=fresh.liveContentManager.deliveryLedger[itemKey]&&typeof fresh.liveContentManager.deliveryLedger[itemKey]==="object"?fresh.liveContentManager.deliveryLedger[itemKey]:{};
-    for(const result of results)if(result.ok)freshLedger[result.groupId]={messageId:result.messageId,confirmedAt:new Date().toISOString()};
-    fresh.liveContentManager.deliveryLedger[itemKey]=freshLedger;
-    fresh.liveContentManager.runState={...(fresh.liveContentManager.runState||{}),deliveryProgress:Object.keys(freshLedger).length,deliveryTotal:groups.length};
-    writeData(uid,fresh);
-    liveContentLastRoundAt.set(uid,Date.now());
-    termLog("INFO","Live Content delivery progress · "+Object.keys(freshLedger).length+"/"+groups.length+" groups confirmed · configured gap="+gapSeconds+"s · "+uid);
-    const latestRun=readData(uid).liveContentManager?.runState||{};
-    if(String(latestRun.runId||"")!==runId) return;
-    const stopAfterDelivery=!!latestRun.stopRequested;
-    if(stopAfterDelivery&&results.some(x=>!x.ok)){
-     saveLiveRunState(uid,{running:true,stopRequested:true,status:"stopping",sent,failed,total:initial.length,message:"Stop requested · some groups remain unconfirmed; their delivery records are retained."});
-     break;
+    const itemKey=String(item?.id||crypto.createHash("sha1").update(runId+"|"+rawCaption).digest("hex"));
+    let freshLedger={},lastFailures=[];
+    // Retry only unconfirmed groups; confirmed groups are never sent the same item twice.
+    for(let attempt=1;attempt<=4;attempt++){
+     const state=readData(uid).liveContentManager?.runState||{};
+     if(state.stopRequested||String(state.runId||"")!==runId)break;
+     const latestBox=readData(uid).liveContentManager||{};
+     const allLedger=latestBox.deliveryLedger&&typeof latestBox.deliveryLedger==="object"?latestBox.deliveryLedger:{};
+     freshLedger=allLedger[itemKey]&&typeof allLedger[itemKey]==="object"?allLedger[itemKey]:{};
+     const pendingGroups=groups.filter(groupId=>!freshLedger[groupId]);
+     if(!pendingGroups.length)break;
+     if(attempt>1){
+      const retryDelay=Math.min(30000,5000*Math.pow(2,attempt-2));
+      termLog("WARN","Live Content retry "+(attempt-1)+"/3 · "+pendingGroups.length+" unconfirmed groups · waiting "+Math.round(retryDelay/1000)+"s · "+uid);
+      await new Promise(resolve=>setTimeout(resolve,retryDelay));
+      const retryState=readData(uid).liveContentManager?.runState||{};
+      if(retryState.stopRequested||String(retryState.runId||"")!==runId)break;
+     }
+     const gapSeconds=await waitLiveContentGap(uid);
+     const results=await Promise.all(pendingGroups.map(async groupId=>{
+      if(sockets.get(uid)!==sock||!sock.user)return {groupId,ok:false,error:"WhatsApp disconnected"};
+      try{
+       let sendTimer;
+       const delivery=await Promise.race([
+        sock.sendMessage(groupId,{image,caption}),
+        new Promise((_,reject)=>{sendTimer=setTimeout(()=>reject(new Error("WhatsApp send timed out after 15 seconds")),15000);})
+       ]).finally(()=>clearTimeout(sendTimer));
+       return {groupId,ok:!!delivery?.key?.id,messageId:delivery?.key?.id||"",error:delivery?.key?.id?"":"WhatsApp returned no message ID"};
+      }catch(e){return {groupId,ok:false,error:String(e?.message||e).slice(0,240)};}
+     }));
+     const fresh=readData(uid);fresh.liveContentManager=fresh.liveContentManager||{};
+     fresh.liveContentManager.deliveryLedger=fresh.liveContentManager.deliveryLedger&&typeof fresh.liveContentManager.deliveryLedger==="object"?fresh.liveContentManager.deliveryLedger:{};
+     freshLedger=fresh.liveContentManager.deliveryLedger[itemKey]&&typeof fresh.liveContentManager.deliveryLedger[itemKey]==="object"?fresh.liveContentManager.deliveryLedger[itemKey]:{};
+     for(const result of results)if(result.ok)freshLedger[result.groupId]={messageId:result.messageId,confirmedAt:new Date().toISOString()};
+     fresh.liveContentManager.deliveryLedger[itemKey]=freshLedger;
+     fresh.liveContentManager.runState={...(fresh.liveContentManager.runState||{}),deliveryProgress:Object.keys(freshLedger).length,deliveryTotal:groups.length};
+     writeData(uid,fresh);
+     liveContentLastRoundAt.set(uid,Date.now());
+     lastFailures=results.filter(x=>!x.ok).map(x=>String(x.groupId||"unknown")+"="+String(x.error||"unknown error"));
+     termLog("INFO","Live Content delivery progress · "+Object.keys(freshLedger).length+"/"+groups.length+" groups confirmed · configured gap="+gapSeconds+"s · "+uid);
     }
+    const latestRun=readData(uid).liveContentManager?.runState||{};
+    if(String(latestRun.runId||"")!==runId)return;
+    if(latestRun.stopRequested)break;
     if(Object.keys(freshLedger).length===groups.length){
      d=readData(uid);box=d.liveContentManager||{};
-     box[type]=(Array.isArray(box[type])?box[type]:[]).filter((x,i)=>String(x?.id||i)!==String(item?.id||""));
+     box[type]=(Array.isArray(box[type])?box[type]:[]).filter(x=>String(x?.id||"")!==String(item?.id||""));
+     if(box.deliveryLedger)delete box.deliveryLedger[itemKey];
      sent++;box.runState={...(box.runState||{}),running:true,sent,failed,total:initial.length,nowText:rawCaption.slice(0,90),message:"Sent successfully · "+sent+"/"+initial.length,updatedAt:new Date().toISOString()};
      d.liveContentManager=box;writeData(uid,d);
-     termLog("OK","Live Content item completed and removed · "+type+" · "+uid);
+     termLog("OK","Live Content item completed and confirmed in all "+groups.length+" groups · "+uid);
     }else{
+     failed++;
      const delivered=Object.keys(freshLedger).length;
-     const failures=results.filter(x=>!x.ok).map(x=>String(x.groupId||"unknown")+"="+String(x.error||"unknown error")).join(" | ").slice(0,900);
-     saveLiveRunState(uid,{running:true,sent,failed,total:initial.length,message:"Delivery pending: "+delivered+"/"+groups.length+" groups confirmed. Retrying unconfirmed groups next round. "+failures});
-     termLog("WARN","Live Content delivery pending "+delivered+"/"+groups.length+" groups · "+failures+" · "+uid);
+     const failures=lastFailures.join(" | ").slice(0,900);
+     saveLiveRunState(uid,{running:true,sent,failed,total:initial.length,message:"Not all groups confirmed after 4 attempts: "+delivered+"/"+groups.length+" confirmed. Unconfirmed groups remain pending. "+failures});
+     termLog("ERROR","Live Content item remains pending after 4 attempts · "+delivered+"/"+groups.length+" groups confirmed · "+failures+" · "+uid);
     }
    }
   }catch(e){
