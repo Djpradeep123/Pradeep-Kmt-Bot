@@ -2037,6 +2037,20 @@ async function runDashboardMediaQueue(uid,type,job){
   if(type==="sp"&&!getGeminiKeys(uid).length)throw new Error("SP के लिए Gemini API Key नहीं मिली।");
   const names=fs.readdirSync(dir).filter(n=>type==="sp"?/\.(png|jpe?g|webp)$/i.test(n):/\.(png|jpe?g|webp|mp4|mov|m4v)$/i.test(n));
   job.total=names.length;job.sent=0;job.failed=0;job.cleared=0;job.current="";update({status:"running",message:"सभी selected groups में parallel posting शुरू।"});
+  const captionsByName=new Map();
+  if(type==="sp"){
+   for(let index=0;index<names.length;index++){
+    if(job.stopRequested)break;
+    const name=names[index],file=path.join(dir,name);
+    if(!fs.existsSync(file))continue;
+    const mime=/\.png$/i.test(name)?"image/png":/\.webp$/i.test(name)?"image/webp":"image/jpeg";
+    const extracted=String(await geminiText(uid,"Extract ONLY the main shayari/poem or joke text intended as the central quote on this image, preserving original words, line breaks, punctuation and emojis. Ignore watermarks, names, social handles, logos, URLs and peripheral text. Do not rewrite or add words. If no clear central quote exists, return exactly: NO_READABLE_TEXT",fs.readFileSync(file),mime,undefined,900,0.1)).trim();
+    if(!extracted||/^NO_READABLE_TEXT$/i.test(extracted))throw new Error("SP photo "+(index+1)+" में पढ़ने योग्य text नहीं मिला। Queue सुरक्षित रखी गई।");
+    const format=getSharedPostFormat(),formatted=format?applySelfChatFormat(extracted,format):extracted;
+    const watermark=settings.watermarkEnabled===false?"":String(settings.watermark||"").trim();
+    captionsByName.set(name,formatted+(watermark?"\n\n"+watermark:""));
+   }
+  }
   const completedByFile=job.completedGroups||new Map();job.completedGroups=completedByFile;
   // Match the original VC flow: each selected group processes the queue independently in parallel.
   const groupResults=await Promise.allSettled(groups.map(async(groupId,groupIndex)=>{
@@ -2048,17 +2062,7 @@ async function runDashboardMediaQueue(uid,type,job){
     if(completed.has(groupId))continue;
     const buffer=fs.readFileSync(file),video=/\.(mp4|mov|m4v)$/i.test(name);
     const mimetype=video?(/\.mov$/i.test(name)?"video/quicktime":/\.m4v$/i.test(name)?"video/x-m4v":"video/mp4"):(/\.png$/i.test(name)?"image/png":/\.webp$/i.test(name)?"image/webp":"image/jpeg");
-    let caption="";
-    if(type==="vc"){
-     caption=settings.vcWatermarkEnabled===false?"":String(settings.vcWatermark||"").trim().slice(0,500);
-    }else{
-     const prompt="Extract ONLY the main shayari/poem or joke text intended as the central quote on this image, preserving its original words, line breaks, punctuation and emojis. Ignore watermarks, creator names, social handles, logos, URLs and peripheral text. Do not rewrite or add words. If there is no clearly identifiable central quote, return exactly: NO_READABLE_TEXT";
-     const extracted=String(await geminiText(uid,prompt,buffer,mimetype,undefined,900,0.1)).trim();
-     if(!extracted||/^NO_READABLE_TEXT$/i.test(extracted))throw new Error("SP photo "+(index+1)+" में पढ़ने योग्य text नहीं मिला। Queue सुरक्षित रखी गई।");
-     const format=getSharedPostFormat(),formatted=format?applySelfChatFormat(extracted,format):extracted;
-     const watermark=settings.watermarkEnabled===false?"":String(settings.watermark||"").trim();
-     caption=formatted+(watermark?"\n\n"+watermark:"");
-    }
+    const caption=type==="vc"?(settings.vcWatermarkEnabled===false?"":String(settings.vcWatermark||"").trim().slice(0,500)):(captionsByName.get(name)||"");
     if(job.stopRequested)break;
     let sent=false,lastError=null;
     for(let attempt=1;attempt<=5;attempt++){
