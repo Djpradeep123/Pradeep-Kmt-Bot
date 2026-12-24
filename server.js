@@ -1712,7 +1712,7 @@ async function runLiveContentWorker(uid){
     const itemKey=String(item?.id||crypto.createHash("sha1").update(runId+"|"+rawCaption).digest("hex"));
     let freshLedger={},lastFailures=[];
     // Retry only unconfirmed groups; confirmed groups are never sent the same item twice.
-    for(let attempt=1;attempt<=4;attempt++){
+    for(let attempt=1;attempt<=1;attempt++){
      const state=readData(uid).liveContentManager?.runState||{};
      if(state.stopRequested||String(state.runId||"")!==runId)break;
      const latestBox=readData(uid).liveContentManager||{};
