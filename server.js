@@ -244,6 +244,33 @@ function formatImportantWords(text){
  const starts=new Set(chosen.map(m=>m.index));
  return String(text).replace(wordPattern,(word,offset)=>starts.has(offset)?"*"+word+"*":word);
 }
+const autoReplyFontLast=new Map();
+function mapAutoReplyFont(text,style){
+ const serifUpper="𝐀𝐁𝐂𝐃𝐄𝐅𝐆𝐇𝐈𝐉𝐊𝐋𝐌𝐍𝐎𝐏𝐐𝐑𝐒𝐓𝐔𝐕𝐖𝐗𝐘𝐙";
+ const serifLower="𝐚𝐛𝐜𝐝𝐞𝐟𝐠𝐡𝐢𝐣𝐤𝐥𝐦𝐧𝐨𝐩𝐪𝐫𝐬𝐭𝐮𝐯𝐰𝐱𝐲𝐳";
+ const highUpper={A:"ᴬ",B:"ᴮ",C:"ᶜ",D:"ᴰ",E:"ᴱ",F:"ᶠ",G:"ᴳ",H:"ᴴ",I:"ᴵ",J:"ᴶ",K:"ᴷ",L:"ᴸ",M:"ᴹ",N:"ᴺ",O:"ᴼ",P:"ᴾ",R:"ᴿ",S:"ˢ",T:"ᵀ",U:"ᵁ",V:"ⱽ",W:"ᵂ",X:"ˣ",Y:"ʸ",Z:"ᶻ"};
+ const highLower={a:"ᵃ",b:"ᵇ",c:"ᶜ",d:"ᵈ",e:"ᵉ",f:"ᶠ",g:"ᵍ",h:"ʰ",i:"ⁱ",j:"ʲ",k:"ᵏ",l:"ˡ",m:"ᵐ",n:"ⁿ",o:"ᵒ",p:"ᵖ",r:"ʳ",s:"ˢ",t:"ᵗ",u:"ᵘ",v:"ᵛ",w:"ʷ",x:"ˣ",y:"ʸ",z:"ᶻ"};
+ const highDigits={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
+ return Array.from(String(text||"")).map(ch=>{
+  const code=ch.charCodeAt(0);
+  if(style==="GRAVEL"&&((code>=65&&code<=90)||(code>=97&&code<=122)||(code>=48&&code<=57)))return String.fromCharCode(code+0xFEE0);
+  if(style==="SERIF"){
+   if(code>=65&&code<=90)return Array.from(serifUpper)[code-65];
+   if(code>=97&&code<=122)return Array.from(serifLower)[code-97];
+   if(code>=48&&code<=57)return String.fromCodePoint(0x1D7CE+code-48);
+  }
+  if(style==="HIGH")return highUpper[ch]||highLower[ch]||highDigits[ch]||ch;
+  return ch;
+ }).join("");
+}
+function formatAutoReplyFont(text,uid){
+ const styles=["SERIF","HIGH","GRAVEL"];
+ const previous=autoReplyFontLast.get(uid)||"";
+ const choices=styles.filter(x=>x!==previous);
+ const selected=choices[Math.floor(Math.random()*choices.length)]||styles[0];
+ autoReplyFontLast.set(uid,selected);
+ return mapAutoReplyFont(text,selected);
+}
 function applySelfChatFormat(text,mode){
  const value=String(text||"").replace(/\r\n?/g,"\n").trim();
  if(!value)return value;
@@ -902,7 +929,8 @@ async function handleIncoming(uid,ev){
    comment=comments[commentIndex];
   }
   const commentFormat=String(settings.autoReply?.commentFormat||"").toUpperCase();
-  const formattedComment=/^(B|I|M|F|Q|H|N)$/.test(commentFormat)?applySelfChatFormat(comment,commentFormat):comment;
+  // AI Auto Reply uses only the three requested keyboard fonts, rotating styles without immediate repeats.
+  const formattedComment=commentMode==="ai"?formatAutoReplyFont(comment,uid):(/^(B|I|M|F|Q|H|N)$/.test(commentFormat)?applySelfChatFormat(comment,commentFormat):comment);
   const previousReply=autoReplySendQueues.get(uid)||Promise.resolve();
   let releaseReply;const queuedReply=new Promise(resolve=>{releaseReply=resolve;});
   autoReplySendQueues.set(uid,queuedReply);
