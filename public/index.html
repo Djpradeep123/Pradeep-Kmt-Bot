@@ -3267,7 +3267,8 @@ body:before{display:none!important}
 </head><body class="login-locked">
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="password" type="password" minlength="3" maxlength="128" autocomplete="current-password" placeholder="Login Code / Password" aria-label="Login Code or Password" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
-<div id="appView" class="hidden"><header class="app-header"><div class="header-glass-card"><div class="brand" role="button" tabindex="0" onclick="openToolCard('whatsapp')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openToolCard('whatsapp')}" aria-label="Open WhatsApp panel" title="WhatsApp"><i>♛</i><span>PRADEEP <b>KMT</b></span></div><div class="header-actions"><span class="tag" id="whoami">Account</span><span class="photo-session-counter" id="photoSessionCounter"><b>📸 0 / 0</b><small>Posted · Left 0</small></span><button class="btn header-watermark" type="button" onclick="openToolCard('watermark')" aria-label="Watermark settings" title="Watermark">©</button><button class="btn header-logout" onclick="logout()">LOG OUT</button></div></div></header>
+<div id="appView" class="hidden"><header class="app-header"><div class="header-glass-card"><div class="brand" role="button" tabindex="0" onclick="openToolCard('whatsapp')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openToolCard('whatsapp')}" aria-label="Open WhatsApp panel" title="WhatsApp"><i>♛</i><span>PRADEEP <b>KMT</b></span></div><div class="header-actions"><span class="tag" id="whoami">Account</span><span class="photo-session-counter" id="photoSessionCounter"><b>📸 0 / 0</b><small>Posted · Left 0</small></span><button class="btn theme-toggle-btn" id="themeToggleBtn" type="button" onclick="toggleDashboardTheme()" aria-label="Switch theme" title="Switch light or dark theme">☾ <span>Dark</span></button>
+<button class="btn header-watermark" type="button" onclick="openToolCard('watermark')" aria-label="Watermark settings" title="Watermark">©</button><button class="btn header-logout" onclick="logout()">LOG OUT</button></div></div></header>
 <nav class="agency-dashboard-nav" aria-label="Dashboard navigation">
  <button type="button" class="agency-nav-link active" data-screen="home" onclick="appNavigate('home')"><span>⌂</span> Overview</button>
  <button type="button" class="agency-nav-link" data-screen="content" onclick="appNavigate('content')"><span>✍</span> Content</button>
@@ -6366,4 +6367,68 @@ html body #waPanel.wa-panel #pairCodeBox{box-sizing:border-box!important;width:1
 html body #waPanel.wa-panel #pairCode{font-size:24px!important;letter-spacing:5px!important;overflow-wrap:anywhere!important}
 @media(max-width:380px){html body #waPanel.wa-panel{width:calc(100vw - 26px)!important;max-width:calc(100vw - 26px)!important;padding:14px!important}}
 </style>
+
+<style id="professional-dashboard-theme">
+:root{--ui-bg:#f4f6fa;--ui-surface:#fff;--ui-soft:#f8fafc;--ui-border:#e3e8ef;--ui-text:#172033;--ui-muted:#687386;--ui-accent:#315fce;--ui-accent-soft:#edf3ff;--ui-shadow:0 8px 26px rgba(20,35,60,.07)}
+html[data-ui-theme="light"]{color-scheme:light}
+html[data-ui-theme="dark"]{color-scheme:dark;--ui-bg:#0c1220;--ui-surface:#151e2e;--ui-soft:#1b2739;--ui-border:#2a3850;--ui-text:#edf2fb;--ui-muted:#a6b2c5;--ui-accent:#8eafff;--ui-accent-soft:#202f4d;--ui-shadow:0 10px 28px rgba(0,0,0,.24)}
+html[data-ui-theme] body{background:var(--ui-bg)!important;color:var(--ui-text)!important}
+html[data-ui-theme] #dashboardBackdrop{display:none!important}
+html[data-ui-theme] #appView{background:var(--ui-bg)!important;color:var(--ui-text)!important;min-height:100vh}
+html[data-ui-theme] #appView .app-header{position:sticky!important;top:0!important;z-index:80!important;background:var(--ui-surface)!important;border-bottom:1px solid var(--ui-border)!important;padding:9px clamp(12px,3vw,32px)!important}
+html[data-ui-theme] #appView .header-glass-card{width:100%!important;max-width:1320px!important;margin:auto!important;min-height:58px!important;padding:9px 15px!important;background:var(--ui-surface)!important;border:1px solid var(--ui-border)!important;border-radius:15px!important;box-shadow:var(--ui-shadow)!important}
+html[data-ui-theme] #appView .brand,html[data-ui-theme] #appView .brand span{color:var(--ui-text)!important}
+html[data-ui-theme] #appView .brand b{color:var(--ui-accent)!important}
+html[data-ui-theme] #appView .agency-dashboard-nav{position:sticky!important;top:76px!important;z-index:70!important;background:var(--ui-surface)!important;border-bottom:1px solid var(--ui-border)!important;box-shadow:0 4px 14px rgba(20,35,60,.04)!important}
+html[data-ui-theme] #appView .agency-nav-link{color:var(--ui-muted)!important;border-radius:9px!important}
+html[data-ui-theme] #appView .agency-nav-link.active{background:var(--ui-accent-soft)!important;color:var(--ui-accent)!important}
+html[data-ui-theme] #appView .wrap{max-width:1320px!important;padding:24px clamp(14px,3vw,34px) 70px!important}
+html[data-ui-theme] #appView .card,html[data-ui-theme] #appView .dashboard-count-card,html[data-ui-theme] #appView .stat,html[data-ui-theme] #appView .feature-dialog{background:var(--ui-surface)!important;background-image:none!important;color:var(--ui-text)!important;border:1px solid var(--ui-border)!important;box-shadow:var(--ui-shadow)!important;backdrop-filter:none!important}
+html[data-ui-theme] #appView .muted,html[data-ui-theme] #appView p.muted,html[data-ui-theme] #appView small{color:var(--ui-muted)!important}
+html[data-ui-theme] #appView h1,html[data-ui-theme] #appView h2,html[data-ui-theme] #appView h3,html[data-ui-theme] #appView strong{color:var(--ui-text)}
+html[data-ui-theme] #appView .eyebrow{color:var(--ui-accent)!important}
+html[data-ui-theme] #appView input:not([type=checkbox]):not([type=radio]),html[data-ui-theme] #appView textarea,html[data-ui-theme] #appView select{background:var(--ui-soft)!important;color:var(--ui-text)!important;border:1px solid var(--ui-border)!important;border-radius:10px!important}
+html[data-ui-theme] #appView .btn{border-radius:10px!important;box-shadow:none!important}
+html[data-ui-theme] #appView .overview-action-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important}
+html[data-ui-theme] #appView .overview-action-tile{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:space-between!important;min-width:0!important;min-height:120px!important;padding:15px!important;text-align:left!important;overflow:hidden!important}
+html[data-ui-theme] #appView .overview-action-tile small{font-size:10px!important;letter-spacing:1px!important;line-height:1.35!important;white-space:normal!important}
+html[data-ui-theme] #appView .overview-action-tile strong{display:block!important;max-width:100%!important;font-size:clamp(18px,2vw,24px)!important;line-height:1.2!important;white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important}
+html[data-ui-theme] #appView .overview-action-tile span{font-size:11px!important;line-height:1.35!important;white-space:normal!important}
+html[data-ui-theme] #appView .engagement-overview-tile{background:var(--ui-accent-soft)!important;border-color:var(--ui-accent)!important}
+html[data-ui-theme] #appView .engagement-overview-tile strong,html[data-ui-theme] #appView .engagement-overview-tile small{color:var(--ui-accent)!important}
+html[data-ui-theme] #appView .feature-modal .feature-dialog,html[data-ui-theme] #appView .feature-head,html[data-ui-theme] #appView .feature-body{background:var(--ui-surface)!important;color:var(--ui-text)!important}
+html[data-ui-theme] #appView .feature-head{border-bottom:1px solid var(--ui-border)!important}
+.theme-toggle-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-height:40px!important;padding:8px 12px!important;border:1px solid var(--ui-border,#dce3ec)!important;background:var(--ui-accent-soft,#edf3ff)!important;color:var(--ui-accent,#315fce)!important;font-size:12px!important;font-weight:800!important;border-radius:10px!important}
+html[data-ui-theme="dark"] .theme-toggle-btn{background:#263651!important;color:#dbe7ff!important;border-color:#3a4d6b!important}
+@media(max-width:700px){
+ html[data-ui-theme] #appView .agency-dashboard-nav{top:74px!important;overflow-x:auto!important;justify-content:flex-start!important;white-space:nowrap!important}
+ html[data-ui-theme] #appView .agency-nav-link{flex:0 0 auto!important}
+ html[data-ui-theme] #appView .overview-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ html[data-ui-theme] #appView .overview-action-tile{min-height:110px!important;padding:13px!important}
+ html[data-ui-theme] #appView .header-glass-card{gap:8px!important;padding:8px 10px!important}
+ html[data-ui-theme] #appView .header-actions{gap:6px!important}
+ html[data-ui-theme] #appView .theme-toggle-btn{min-width:42px!important;padding:8px!important}
+ html[data-ui-theme] #appView .theme-toggle-btn span{display:none!important}
+}
+@media(max-width:380px){html[data-ui-theme] #appView .overview-action-tile strong{font-size:17px!important}html[data-ui-theme] #appView .brand{font-size:12px!important}}
+</style>
+<script>
+(function(){
+ const key="pkmt-dashboard-theme";
+ function applyTheme(theme){
+  const value=theme==="dark"?"dark":"light";
+  document.documentElement.setAttribute("data-ui-theme",value);
+  const btn=document.getElementById("themeToggleBtn");
+  if(btn){btn.innerHTML=value==="dark"?"☀ <span>Light</span>":"☾ <span>Dark</span>";btn.setAttribute("aria-label",value==="dark"?"Switch to light theme":"Switch to dark theme");btn.title=value==="dark"?"Switch to light theme":"Switch to dark theme";}
+  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=value==="dark"?"#0c1220":"#f4f6fa";
+ }
+ window.toggleDashboardTheme=function(){
+  const next=document.documentElement.getAttribute("data-ui-theme")==="dark"?"light":"dark";
+  try{localStorage.setItem(key,next);}catch(e){}
+  applyTheme(next);
+ };
+ let saved="light";try{saved=localStorage.getItem(key)||"light";}catch(e){}
+ applyTheme(saved);
+})();
+</script>
 </body></html>
