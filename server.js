@@ -744,7 +744,7 @@ async function handleIncoming(uid,ev){
     const limit=isVideo?64*1024*1024:16*1024*1024;
     if(raw.length>limit)throw new Error((isVideo?"Video":"Photo")+" file size limit से बड़ा है।");
     const videoThumbnail=isVideo?makeVideoJpegThumbnail(raw):null;
-    if(isVideo&&!videoThumbnail)termLog("WARN","VC video thumbnail could not be generated · check ffmpeg availability · user "+uid);
+    if(isVideo&&!videoThumbnail)throw new Error("Video thumbnail नहीं बन पाया। Termux में पहले 'pkg install ffmpeg -y' चलाएँ, फिर वीडियो दोबारा भेजें।");
     vcBatch.items.push({type:isVideo?"video":"image",buffer:raw,mimetype:(isVideo?vcMessage.videoMessage:vcMessage.imageMessage).mimetype||(isVideo?"video/mp4":"image/jpeg"),...(videoThumbnail?{jpegThumbnail:videoThumbnail}:{})});
     // VC media stays temporary in memory and is never added to Gallery.
    }catch(e){await sendSelfChatNotice(uid,"⚠️ VC media add नहीं हुआ: "+String(e.message||e).slice(0,180));}
@@ -2067,11 +2067,22 @@ app.post("/api/gallery/free/import",async(req,res)=>{
 });
 
 function makeVideoJpegThumbnail(buffer){
- try{
-  const result=spawnSync("ffmpeg",["-hide_banner","-loglevel","error","-ss","1","-i","pipe:0","-frames:v","1","-vf","scale=320:-2","-f","image2pipe","-vcodec","mjpeg","pipe:1"],{input:buffer,encoding:null,timeout:20000,maxBuffer:8*1024*1024});
-  if(result.error||result.status!==0||!result.stdout?.length)return null;
-  return Buffer.from(result.stdout);
- }catch{return null;}
+ const candidates=[process.env.FFMPEG_PATH,process.env.PREFIX?path.join(process.env.PREFIX,"bin","ffmpeg"):null,"ffmpeg"].filter(Boolean);
+ const seeks=["0.5","1","0"];
+ let lastReason="";
+ for(const command of [...new Set(candidates)]){
+  for(const seek of seeks){
+   try{
+    const args=["-hide_banner","-loglevel","error","-ss",seek,"-i","pipe:0","-map","0:v:0","-an","-sn","-dn","-frames:v","1","-vf","scale=320:-2","-q:v","5","-f","image2pipe","-vcodec","mjpeg","pipe:1"];
+    const result=spawnSync(command,args,{input:buffer,encoding:null,timeout:30000,maxBuffer:8*1024*1024});
+    if(!result.error&&result.status===0&&result.stdout?.length>1000)return Buffer.from(result.stdout);
+    lastReason=result.error?.message||String(result.stderr||"").trim()||("ffmpeg exit "+result.status);
+    if(result.error?.code==="ENOENT")break;
+   }catch(e){lastReason=e.message||String(e);}
+  }
+ }
+ termLog("ERROR","Video thumbnail generation failed · "+String(lastReason).slice(0,240)+" · install FFmpeg (Termux: pkg install ffmpeg -y)");
+ return null;
 }
 function dashboardMediaJobKey(uid,type){return String(uid)+":"+String(type);}
 async function runDashboardMediaQueue(uid,type,job){
@@ -2114,6 +2125,7 @@ async function runDashboardMediaQueue(uid,type,job){
    if(video){
     if(!videoThumbnailCache.has(name))videoThumbnailCache.set(name,Promise.resolve().then(()=>makeVideoJpegThumbnail(buffer)));
     jpegThumbnail=await videoThumbnailCache.get(name);
+    if(!jpegThumbnail)throw new Error("Video thumbnail नहीं बन पाया: "+name+". Termux में 'pkg install ffmpeg -y' चलाकर फिर Start करें।");
    }
    const caption=type==="vc"?(settings.vcWatermarkEnabled===false?"":String(settings.vcWatermark||"").trim().slice(0,500)):(captionsByName.get(name)||"");
    update({current:name,message:"Media "+(index+1)+"/"+names.length+" · सभी "+groups.length+" groups में साथ भेजी जा रही है।"});
