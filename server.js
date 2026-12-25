@@ -912,6 +912,7 @@ async function handleIncoming(uid,ev){
     catch(e){termLog("WARN","Group auto reaction failed · "+String(e.message||e));}
    }
   }
+  const ratioTotal=Math.max(1,Math.min(100,Number(cfg.replyRatioTotal)||15)),ratioReplies=Math.max(0,Math.min(ratioTotal,Number(cfg.replyRatioReplies??3)));if(ratioReplies===0||Math.random()>=ratioReplies/ratioTotal){termLog("INFO","Auto Reply skipped by configured reply ratio · group "+jid);continue;}
   const commentMode="ai"; // AI generates replies only for enabled group content types.
   const conversationKey=uid+":"+jid;
   const recentGroupMessages=aiGroupConversation.get(conversationKey)||[];
@@ -965,6 +966,7 @@ async function handleIncoming(uid,ev){
     const recentGroupContext=(aiGroupConversation.get(conversationKey)||[]).slice(-7,-1);
     const prompt=[
      "Write ONE reply to the latest WhatsApp group message. Sound like an ordinary Indian person chatting casually in a real WhatsApp group, not an AI assistant.",
+     "Enabled rules: Shayari comments="+(rules.shayariComments?"ON":"OFF")+", jokes comments="+(rules.jokesComments?"ON":"OFF")+", photo captions="+(rules.photoCaptionComments?"ON":"OFF")+", photo shayari="+(rules.photoShayariComments?"ON":"OFF")+", image text detection="+(rules.imageTextDetection?"ON":"OFF")+", video captions="+(rules.videoCaptionComments?"ON":"OFF")+", video shayari="+(rules.videoShayariDetection?"ON":"OFF")+", video content analysis="+(rules.videoContentAnalysis?"ON":"OFF")+", normal group member replies="+(rules.memberReplies?"ON":"OFF")+". If the latest message belongs to any disabled category, return exactly [SKIP].",
      "Understand the actual meaning using recent group chat. Short replies like haan, achha, kyun, kahan, ok or emojis may refer to earlier messages. If there is nothing natural or useful to say, return exactly [SKIP]. Silence is better than a fake comment.",
      "Use simple spoken Hindi or Hinglish, the way people actually type. Avoid textbook Hindi, polished writing, corporate language and unnatural translations. Hindi -> casual Devanagari; Hinglish -> natural Hinglish; English -> simple English. Match the latest message.",
      "Do not make every reply praise, agreement, joke, question or reaction. Sometimes answer directly, add a relevant thought, or gently disagree if appropriate. Match the mood. Never force slang or an emoji.",
