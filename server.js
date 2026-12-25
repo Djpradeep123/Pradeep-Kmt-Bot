@@ -743,9 +743,9 @@ async function handleIncoming(uid,ev){
     const isVideo=!!vcMessage.videoMessage;
     const limit=isVideo?64*1024*1024:16*1024*1024;
     if(raw.length>limit)throw new Error((isVideo?"Video":"Photo")+" file size limit से बड़ा है।");
-    const videoThumbnail=isVideo?makeVideoJpegThumbnail(raw):null;
-    if(isVideo&&!videoThumbnail)throw new Error("Video thumbnail नहीं बन पाया। Termux में पहले 'pkg install ffmpeg -y' चलाएँ, फिर वीडियो दोबारा भेजें।");
-    vcBatch.items.push({type:isVideo?"video":"image",buffer:raw,mimetype:(isVideo?vcMessage.videoMessage:vcMessage.imageMessage).mimetype||(isVideo?"video/mp4":"image/jpeg"),...(videoThumbnail?{jpegThumbnail:videoThumbnail}:{})});
+    // Let Baileys generate the video thumbnail natively using the system FFmpeg.
+    // Passing a hand-built jpegThumbnail here can override its media preparation path.
+    vcBatch.items.push({type:isVideo?"video":"image",buffer:raw,mimetype:(isVideo?vcMessage.videoMessage:vcMessage.imageMessage).mimetype||(isVideo?"video/mp4":"image/jpeg")});
     // VC media stays temporary in memory and is never added to Gallery.
    }catch(e){await sendSelfChatNotice(uid,"⚠️ VC media add नहीं हुआ: "+String(e.message||e).slice(0,180));}
    continue;
@@ -777,7 +777,7 @@ async function handleIncoming(uid,ev){
     const groupResults=await Promise.allSettled(groups.map(async(groupId,groupIndex)=>{
      for(let mediaIndex=0;mediaIndex<vcBatch.items.length;mediaIndex++){
       const item=vcBatch.items[mediaIndex];
-      const payload=item.type==="video"?{video:item.buffer,mimetype:item.mimetype,caption:finalCaption,...(item.jpegThumbnail?{jpegThumbnail:item.jpegThumbnail}:{})}:{image:item.buffer,mimetype:item.mimetype,caption:finalCaption};
+      const payload=item.type==="video"?{video:item.buffer,mimetype:item.mimetype,caption:finalCaption}:{image:item.buffer,mimetype:item.mimetype,caption:finalCaption};
       let delivered=false,lastError=null;
       for(let attempt=1;attempt<=5;attempt++){
        try{if(!waSocket?.user)throw new Error("WhatsApp disconnected during VC posting.");await waSocket.sendMessage(groupId,payload);delivered=true;sentPosts++;break;}
@@ -2128,12 +2128,7 @@ async function runDashboardMediaQueue(uid,type,job){
    // SP images use the exact same normalization pipeline as Live Posting before Baileys sends them.
    const mimetype=video?(/\.mov$/i.test(name)?"video/quicktime":/\.m4v$/i.test(name)?"video/x-m4v":"video/mp4"):"image/jpeg";
    if(!video)buffer=await normalizeWhatsAppImage(buffer);
-   let jpegThumbnail=null;
-   if(video){
-    if(!videoThumbnailCache.has(name))videoThumbnailCache.set(name,Promise.resolve().then(()=>makeVideoJpegThumbnail(buffer)));
-    jpegThumbnail=await videoThumbnailCache.get(name);
-    if(!jpegThumbnail)throw new Error("Video thumbnail नहीं बन पाया: "+name+". Termux में 'pkg install ffmpeg -y' चलाकर फिर Start करें।");
-   }
+   // Baileys creates video thumbnails itself with the installed system FFmpeg.
    const caption=type==="vc"?(settings.vcWatermarkEnabled===false?"":String(settings.vcWatermark||"").trim().slice(0,500)):(captionsByName.get(name)||"");
    update({current:name,message:"Media "+(index+1)+"/"+names.length+" · सभी "+groups.length+" groups में साथ भेजी जा रही है।"});
    const completed=completedByFile.get(name)||new Set();
@@ -2145,7 +2140,7 @@ async function runDashboardMediaQueue(uid,type,job){
       attempt++;
       try{
        const liveSock=sockets.get(uid);if(!liveSock?.user)throw new Error("WhatsApp disconnected.");
-       const payload=video?{video:buffer,mimetype,caption,...(jpegThumbnail?{jpegThumbnail}:{})}:{image:buffer,mimetype,caption};
+       const payload=video?{video:buffer,mimetype,caption}:{image:buffer,mimetype,caption};
        const sent=await liveSock.sendMessage(groupId,payload);
        if(!sent?.key?.id)throw new Error("WhatsApp returned no message ID.");
        completed.add(groupId);completedByFile.set(name,completed);job.sent++;
