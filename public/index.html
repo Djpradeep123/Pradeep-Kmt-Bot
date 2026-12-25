@@ -190,15 +190,13 @@ input:focus,textarea:focus,select:focus{outline:none!important;border-color:#6e9
 @media(max-width:480px){.card{padding:16px!important;border-radius:16px!important}.login-card{padding:32px 22px!important}.stat{padding:13px!important}.wrap{padding:17px 12px 48px}.topnav a{font-size:9px}}
 
 
-/* Clear, touch-friendly ON/OFF controls for Auto Engagement Manager. */
-#engagementManager label{display:flex!important;align-items:center!important;gap:9px!important;min-height:38px!important;padding:7px 9px!important;margin:5px 0!important;border:1px solid #cbded1!important;border-radius:10px!important;background:#f1f8f3!important;color:#294c39!important;font-size:12px!important;line-height:1.35!important}
-#engagementManager label input[type=checkbox]{appearance:none!important;-webkit-appearance:none!important;flex:0 0 42px!important;width:42px!important;height:24px!important;min-width:42px!important;margin:0!important;border:1px solid #9bb6a4!important;border-radius:20px!important;background:#cbd5ce!important;position:relative!important;cursor:pointer!important;transition:background .18s,border-color .18s!important}
-#engagementManager label input[type=checkbox]::before{content:""!important;position:absolute!important;left:2px!important;top:2px!important;width:18px!important;height:18px!important;border-radius:50%!important;background:#fff!important;box-shadow:0 1px 4px #0002!important;transition:transform .18s!important}
-#engagementManager label input[type=checkbox]:checked{background:#25845e!important;border-color:#25845e!important}
-#engagementManager label input[type=checkbox]:checked::before{transform:translateX(18px)!important}
-#engagementManager label:has(input:checked){background:#e5f3e9!important;border-color:#a8cfb5!important}
-#engagementManager #engagementSaveStatus{display:block!important;min-height:18px!important;font-weight:750!important;color:#26734d!important}
-@media(max-width:480px){#engagementManager .two{grid-template-columns:1fr!important}#engagementManager label{font-size:11px!important;min-height:40px!important}}
+/* High-contrast native checkboxes: checked = green tick + green card, unchecked = grey box + neutral card. */
+#engagementManager label{display:flex!important;align-items:center!important;gap:11px!important;min-height:42px!important;padding:8px 10px!important;margin:6px 0!important;border:1px solid #cbd5cf!important;border-radius:11px!important;background:#f0f2f1!important;color:#34443b!important;font-size:12px!important;line-height:1.35!important;font-weight:600!important}
+#engagementManager label input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;accent-color:#087d4b!important;flex:0 0 25px!important;width:25px!important;height:25px!important;min-width:25px!important;margin:0!important;cursor:pointer!important;opacity:1!important;filter:none!important}
+#engagementManager label:has(input[type=checkbox]:checked){background:#ccebd7!important;border:2px solid #16804e!important;color:#124c31!important;box-shadow:inset 4px 0 0 #16804e!important}
+#engagementManager label:has(input[type=checkbox]:not(:checked)){background:#f1f3f2!important;border:1px solid #cbd5cf!important;color:#53615a!important}
+#engagementManager #engagementSaveStatus{display:block!important;min-height:18px!important;font-weight:750!important;color:#176b43!important}
+@media(max-width:480px){#engagementManager .two{grid-template-columns:1fr!important}#engagementManager label{font-size:12px!important;min-height:44px!important}}
  
 /* Four equal overview actions, including the independent engagement manager shortcut. */
 #appView .overview-action-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
