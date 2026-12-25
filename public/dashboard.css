@@ -99,3 +99,61 @@ html[data-ui-theme] #appView .is-online{color:var(--pk-ok)!important}
 }
 @media(min-width:761px){html[data-ui-theme] #appView .feature-dialog{height:calc(100dvh - 28px)!important;max-height:calc(100dvh - 28px)!important;margin:14px 14px 14px 0!important;border-radius:18px!important}}
 @media(prefers-reduced-motion:no-preference){html[data-ui-theme] #appView .card,html[data-ui-theme] #appView .overview-action-tile,html[data-ui-theme] #appView .agency-nav-link{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease!important}html[data-ui-theme] #appView .overview-action-tile:hover{transform:translateY(-2px)!important}}
+/* FINAL OVERRIDE: replace legacy mint/glass dashboard surfaces with the product UI */
+html[data-ui-theme] body#appView,html[data-ui-theme] body #appView{background:var(--pk-bg)!important;color:var(--pk-ink)!important}
+html[data-ui-theme] body #appView .wa-account-cards>#accountStatusCard,
+html[data-ui-theme] body #appView .wa-account-cards>#waAccountToolsCard,
+html[data-ui-theme] body #appView #overview .dashboard-count-card,
+html[data-ui-theme] body #appView #overview>.dashboard-count-card,
+html[data-ui-theme] body #appView #overview .live-content-control-card,
+html[data-ui-theme] body #appView #overview .dashboard-posting-bar,
+html[data-ui-theme] body #appView #overview .card,
+html[data-ui-theme] body #appView #overview .card .card,
+html[data-ui-theme] body #appView .live-content-control-card,
+html[data-ui-theme] body #appView .dashboard-posting-bar,
+html[data-ui-theme] body #appView .posting-control-card,
+html[data-ui-theme] body #appView .dashboard-posting-bar .posting-bar-row,
+html[data-ui-theme] body #appView .live-poster-dashboard-state{
+ background:var(--pk-panel)!important;background-color:var(--pk-panel)!important;background-image:none!important;
+ color:var(--pk-ink)!important;border:1px solid var(--pk-line)!important;
+ border-radius:16px!important;box-shadow:var(--pk-shadow)!important
+}
+html[data-ui-theme] body #appView .wa-account-cards>#accountStatusCard{padding:20px!important}
+html[data-ui-theme] body #appView .wa-account-cards>#accountStatusCard .eyebrow,
+html[data-ui-theme] body #appView #overview .eyebrow,
+html[data-ui-theme] body #appView .posting-control-heading{color:var(--pk-brand)!important}
+html[data-ui-theme] body #appView .wa-profile-main h2{color:var(--pk-ink)!important}
+html[data-ui-theme] body #appView .wa-profile-number{color:var(--pk-ok)!important}
+html[data-ui-theme] body #appView .wa-profile-meta,html[data-ui-theme] body #appView .wa-profile-meta strong{color:var(--pk-muted)!important}
+html[data-ui-theme] body #appView #overview .dashboard-count-card{padding:20px!important}
+html[data-ui-theme] body #appView #overview .overview-action-tile,
+html[data-ui-theme] body #appView #overview .stat.overview-action-tile{
+ background:var(--pk-panel-2)!important;background-color:var(--pk-panel-2)!important;background-image:none!important;
+ border:1px solid var(--pk-line)!important;border-radius:13px!important;color:var(--pk-ink)!important;
+ box-shadow:none!important
+}
+html[data-ui-theme] body #appView #overview .engagement-overview-tile{background:var(--pk-brand-soft)!important;border-color:var(--pk-brand)!important}
+html[data-ui-theme] body #appView #overview .overview-action-tile strong{color:var(--pk-ink)!important}
+html[data-ui-theme] body #appView #overview .overview-action-tile span{color:var(--pk-brand)!important}
+html[data-ui-theme] body #appView .posting-control-heading span:first-child,
+html[data-ui-theme] body #appView .posting-bar-title{color:var(--pk-brand)!important;font-weight:850!important;letter-spacing:1px!important}
+html[data-ui-theme] body #appView .live-poster-dashboard-state{background:var(--pk-panel-2)!important}
+html[data-ui-theme] body #appView .live-poster-dashboard-state span{color:var(--pk-muted)!important}
+html[data-ui-theme] body #appView .live-poster-dashboard-state b{color:var(--pk-bad)!important}
+html[data-ui-theme] body #appView .posting-control-buttons .btn:not(.primary):not(.danger){background:var(--pk-panel-2)!important;color:var(--pk-muted)!important;border:1px solid var(--pk-line)!important}
+html[data-ui-theme] body #appView .posting-control-buttons .btn.primary{background:var(--pk-brand)!important;color:#fff!important;border-color:var(--pk-brand)!important}
+html[data-ui-theme] body #appView .posting-control-buttons .btn.danger{background:var(--pk-panel-2)!important;color:var(--pk-bad)!important;border-color:var(--pk-line)!important}
+html[data-ui-theme] body #appView .dashboard-posting-bar .posting-bar-row{background:var(--pk-panel-2)!important}
+html[data-ui-theme] body #appView #overview .live-content-control-card{padding:20px!important}
+html[data-ui-theme] body #appView #overview .live-content-control-card .btn{min-height:46px!important}
+html[data-ui-theme] body #appView .feature-modal.open .feature-dialog{background:var(--pk-panel)!important}
+html[data-ui-theme] body #appView .feature-modal.open .feature-body{background:var(--pk-bg)!important}
+html[data-ui-theme] body #appView .feature-modal.open .feature-body>.card,
+html[data-ui-theme] body #appView .feature-modal.open .feature-body .card{background:var(--pk-panel)!important;background-image:none!important;color:var(--pk-ink)!important;border-color:var(--pk-line)!important}
+html[data-ui-theme] body #appView .feature-modal.open .feature-head{background:var(--pk-panel)!important}
+html[data-ui-theme] body #appView #geminiAdminBox,html[data-ui-theme] body #appView .gemini-dashboard-manager{background:var(--pk-panel)!important;background-image:none!important}
+@media(max-width:760px){
+ html[data-ui-theme] body #appView #overview .dashboard-count-card{padding:14px!important}
+ html[data-ui-theme] body #appView .wa-account-cards>#accountStatusCard{border-radius:15px!important;padding:15px!important}
+ html[data-ui-theme] body #appView #overview .live-content-control-card{padding:14px!important}
+}
