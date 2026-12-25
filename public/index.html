@@ -6431,4 +6431,105 @@ html[data-ui-theme="dark"] .theme-toggle-btn{background:#263651!important;color:
  applyTheme(saved);
 })();
 </script>
+
+<style id="theme-surface-complete">
+/* All dashboard surfaces must follow the selected theme, including legacy inline/important cards. */
+html[data-ui-theme="light"]{--ui-bg:#f3f5f8;--ui-surface:#fff;--ui-soft:#f7f9fc;--ui-border:#e1e6ed;--ui-text:#182230;--ui-muted:#687586;--ui-accent:#315fce;--ui-accent-soft:#edf3ff;--ui-shadow:0 7px 24px rgba(24,39,61,.07)}
+html[data-ui-theme="dark"]{--ui-bg:#0b1220;--ui-surface:#151f2e;--ui-soft:#1c293a;--ui-border:#2c3b50;--ui-text:#edf2f8;--ui-muted:#a5b2c3;--ui-accent:#91b1ff;--ui-accent-soft:#22324c;--ui-shadow:0 8px 26px rgba(0,0,0,.24)}
+html[data-ui-theme] body,html[data-ui-theme] #appView,html[data-ui-theme] #appView main.wrap{background:var(--ui-bg)!important;color:var(--ui-text)!important}
+html[data-ui-theme] #appView .card,
+html[data-ui-theme] #appView .dashboard-count-card,
+html[data-ui-theme] #appView .stat,
+html[data-ui-theme] #appView .feature-dialog,
+html[data-ui-theme] #appView .feature-head,
+html[data-ui-theme] #appView .feature-body,
+html[data-ui-theme] #appView .gemini-dashboard-manager,
+html[data-ui-theme] #appView #geminiAdminBox,
+html[data-ui-theme] #appView .comment-list-card,
+html[data-ui-theme] #appView .tool-photo-card,
+html[data-ui-theme] #appView .wa-profile-card,
+html[data-ui-theme] #appView .live-content-control-card,
+html[data-ui-theme] #appView .posting-control-card,
+html[data-ui-theme] #appView .dashboard-posting-bar,
+html[data-ui-theme] #appView .feature-launch-card{
+ background:var(--ui-surface)!important;background-image:none!important;color:var(--ui-text)!important;border-color:var(--ui-border)!important;box-shadow:var(--ui-shadow)!important;backdrop-filter:none!important
+}
+html[data-ui-theme] #appView .card *,
+html[data-ui-theme] #appView .dashboard-count-card *,
+html[data-ui-theme] #appView .feature-dialog *,
+html[data-ui-theme] #appView .gemini-dashboard-manager *,
+html[data-ui-theme] #appView #geminiAdminBox *{color:var(--ui-text)}
+html[data-ui-theme] #appView .muted,
+html[data-ui-theme] #appView p,
+html[data-ui-theme] #appView small,
+html[data-ui-theme] #appView .description,
+html[data-ui-theme] #appView .helper-text{color:var(--ui-muted)!important}
+html[data-ui-theme] #appView .eyebrow,
+html[data-ui-theme] #appView .section-title{color:var(--ui-accent)!important}
+html[data-ui-theme] #appView .tag,
+html[data-ui-theme] #appView .item,
+html[data-ui-theme] #appView .notice,
+html[data-ui-theme] #appView .manual-post-preview,
+html[data-ui-theme] #appView .preview-caption,
+html[data-ui-theme] #appView .checks,
+html[data-ui-theme] #appView .photo-number,
+html[data-ui-theme] #appView .gallery-photo-card{background:var(--ui-soft)!important;color:var(--ui-text)!important;border-color:var(--ui-border)!important}
+html[data-ui-theme] #appView input:not([type=checkbox]):not([type=radio]),
+html[data-ui-theme] #appView textarea,
+html[data-ui-theme] #appView select{background:var(--ui-soft)!important;color:var(--ui-text)!important;border:1px solid var(--ui-border)!important}
+html[data-ui-theme] #appView input::placeholder,
+html[data-ui-theme] #appView textarea::placeholder{color:var(--ui-muted)!important;opacity:1!important}
+html[data-ui-theme] #appView .btn:not(.primary):not(.danger),
+html[data-ui-theme] #appView button:not(.primary):not(.danger):not(.agency-nav-link):not(.app-nav-btn){background:var(--ui-soft)!important;color:var(--ui-text)!important;border-color:var(--ui-border)!important}
+html[data-ui-theme] #appView .btn.primary,
+html[data-ui-theme] #appView button.primary{background:var(--ui-accent)!important;color:#fff!important;border-color:var(--ui-accent)!important}
+html[data-ui-theme] #appView .agency-dashboard-nav{background:var(--ui-surface)!important;border-color:var(--ui-border)!important}
+html[data-ui-theme] #appView .agency-nav-link{color:var(--ui-muted)!important}
+html[data-ui-theme] #appView .agency-nav-link.active{background:var(--ui-accent-soft)!important;color:var(--ui-accent)!important}
+html[data-ui-theme] #appView .app-bottom-nav{background:var(--ui-surface)!important;border-color:var(--ui-border)!important}
+html[data-ui-theme] #appView .app-nav-btn{color:var(--ui-muted)!important}
+html[data-ui-theme] #appView .app-nav-btn.active{background:var(--ui-accent-soft)!important;color:var(--ui-accent)!important}
+html[data-ui-theme] #appView .header-glass-card{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;min-width:0!important}
+html[data-ui-theme] #appView .brand{display:flex!important;align-items:center!important;gap:8px!important;min-width:0!important;white-space:nowrap!important}
+html[data-ui-theme] #appView .header-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;min-width:0!important;flex-wrap:wrap!important}
+html[data-ui-theme] #appView .header-actions .tag,
+html[data-ui-theme] #appView .photo-session-counter{display:none!important}
+html[data-ui-theme] #appView .overview-action-tile{min-width:0!important;overflow:hidden!important}
+html[data-ui-theme] #appView .overview-action-tile strong{white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
+html[data-ui-theme] #appView .feature-modal{background:rgba(4,9,18,.68)!important;backdrop-filter:blur(8px)!important}
+html[data-ui-theme="dark"] #appView .wa-profile-card,
+html[data-ui-theme="dark"] #appView #accountStatusCard{background:var(--ui-surface)!important}
+html[data-ui-theme="dark"] #appView .live-poster-dashboard-state,
+html[data-ui-theme="dark"] #appView .posting-control-heading,
+html[data-ui-theme="dark"] #appView .live-content-control-card .stat{background:var(--ui-soft)!important;color:var(--ui-text)!important;border-color:var(--ui-border)!important}
+html[data-ui-theme="dark"] #appView .gemini-dashboard-manager,
+html[data-ui-theme="dark"] #appView #geminiAdminBox,
+html[data-ui-theme="dark"] #appView .gemini-dashboard-manager *,
+html[data-ui-theme="dark"] #appView #geminiAdminBox *{background-color:transparent!important;color:var(--ui-text)!important}
+html[data-ui-theme="dark"] #appView .gemini-dashboard-manager,
+html[data-ui-theme="dark"] #appView #geminiAdminBox{background:var(--ui-surface)!important}
+html[data-ui-theme="dark"] #appView .gemini-dashboard-manager input,
+html[data-ui-theme="dark"] #appView #geminiAdminBox input{background:var(--ui-soft)!important}
+@media(max-width:700px){
+ html[data-ui-theme] #appView .app-header{top:0!important;padding:8px 10px!important}
+ html[data-ui-theme] #appView .header-glass-card{min-height:56px!important;padding:8px 10px!important;gap:7px!important}
+ html[data-ui-theme] #appView .brand{font-size:12px!important;letter-spacing:.4px!important}
+ html[data-ui-theme] #appView .brand i{display:none!important}
+ html[data-ui-theme] #appView .header-actions{gap:5px!important;flex-wrap:nowrap!important}
+ html[data-ui-theme] #appView .header-actions .header-watermark,
+ html[data-ui-theme] #appView .header-actions .header-logout,
+ html[data-ui-theme] #appView .header-actions .theme-toggle-btn{min-height:36px!important;padding:7px 9px!important;font-size:10px!important}
+ html[data-ui-theme] #appView .agency-dashboard-nav{top:60px!important;justify-content:flex-start!important;padding:7px 10px!important;gap:4px!important}
+ html[data-ui-theme] #appView .agency-nav-link{padding:9px 11px!important;font-size:11px!important}
+ html[data-ui-theme] #appView .wrap{padding:15px 12px 70px!important}
+ html[data-ui-theme] #appView .wa-profile-details{gap:10px!important}
+ html[data-ui-theme] #appView .overview-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ html[data-ui-theme] #appView .feature-dialog{width:calc(100vw - 20px)!important;max-height:calc(100dvh - 30px)!important}
+}
+@media(max-width:390px){
+ html[data-ui-theme] #appView .header-actions .header-logout{font-size:9px!important;padding:6px!important}
+ html[data-ui-theme] #appView .brand{font-size:10px!important}
+ html[data-ui-theme] #appView .header-actions{gap:3px!important}
+}
+</style>
 </body></html>
