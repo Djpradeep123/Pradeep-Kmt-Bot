@@ -743,7 +743,9 @@ async function handleIncoming(uid,ev){
     const isVideo=!!vcMessage.videoMessage;
     const limit=isVideo?64*1024*1024:16*1024*1024;
     if(raw.length>limit)throw new Error((isVideo?"Video":"Photo")+" file size limit से बड़ा है।");
-    vcBatch.items.push({type:isVideo?"video":"image",buffer:raw,mimetype:(isVideo?vcMessage.videoMessage:vcMessage.imageMessage).mimetype||(isVideo?"video/mp4":"image/jpeg")});
+    const videoThumbnail=isVideo?makeVideoJpegThumbnail(raw):null;
+    if(isVideo&&!videoThumbnail)termLog("WARN","VC video thumbnail could not be generated · check ffmpeg availability · user "+uid);
+    vcBatch.items.push({type:isVideo?"video":"image",buffer:raw,mimetype:(isVideo?vcMessage.videoMessage:vcMessage.imageMessage).mimetype||(isVideo?"video/mp4":"image/jpeg"),...(videoThumbnail?{jpegThumbnail:videoThumbnail}:{})});
     // VC media stays temporary in memory and is never added to Gallery.
    }catch(e){await sendSelfChatNotice(uid,"⚠️ VC media add नहीं हुआ: "+String(e.message||e).slice(0,180));}
    continue;
@@ -775,7 +777,7 @@ async function handleIncoming(uid,ev){
     const groupResults=await Promise.allSettled(groups.map(async(groupId,groupIndex)=>{
      for(let mediaIndex=0;mediaIndex<vcBatch.items.length;mediaIndex++){
       const item=vcBatch.items[mediaIndex];
-      const payload=item.type==="video"?{video:item.buffer,mimetype:item.mimetype,caption:finalCaption}:{image:item.buffer,mimetype:item.mimetype,caption:finalCaption};
+      const payload=item.type==="video"?{video:item.buffer,mimetype:item.mimetype,caption:finalCaption,...(item.jpegThumbnail?{jpegThumbnail:item.jpegThumbnail}:{})}:{image:item.buffer,mimetype:item.mimetype,caption:finalCaption};
       let delivered=false,lastError=null;
       for(let attempt=1;attempt<=5;attempt++){
        try{if(!waSocket?.user)throw new Error("WhatsApp disconnected during VC posting.");await waSocket.sendMessage(groupId,payload);delivered=true;sentPosts++;break;}
