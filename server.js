@@ -615,6 +615,7 @@ async function handleSelfChatPostingCommand(uid,command,waSocket,jid,m){
  return true;
 }
 
+const autoReactionLastSentAt=new Map();
 async function handleIncoming(uid,ev){
  const waSocket=sockets.get(uid);
  const inboundMessages=(ev.messages||[]).filter(m=>{
@@ -893,7 +894,25 @@ async function handleIncoming(uid,ev){
   const groupSelected=autoReplyGroups.includes(jid);
   if(!groupSelected)continue;
   const msg=unwrapWhatsAppMessage(m.message||{}),textBody=msg.conversation||msg.extendedTextMessage?.text||msg.imageMessage?.caption||msg.videoMessage?.caption||msg.documentMessage?.caption||"";
-  const commentMode="ai"; // AI generates replies from each incoming message.
+  const rules={shayariComments:true,jokesComments:false,photoCaptionComments:true,photoShayariComments:true,imageTextDetection:true,videoCaptionComments:true,videoShayariDetection:true,videoContentAnalysis:false,memberReplies:true,autoReaction:false,globalGapSeconds:60,...(cfg.engagement||{})};
+  const isPoeticCaption=textBody.split(/\\n+/).filter(x=>x.trim()).length>=2||(textBody.length>45&&/[❤️💔🥀🌹✨]/u.test(textBody));
+  const isJokeCaption=/(जोक|चुटकुल|मजाक|मज़ाक|हंसी|हँसी|😂|🤣|😜|funny|joke|comedy)/iu.test(textBody);
+  let allowedContent=false,contentKind="member";
+  if(msg.imageMessage){contentKind="photo";allowedContent=!textBody.trim()?!!rules.imageTextDetection:(isPoeticCaption?!!rules.photoShayariComments:!!rules.photoCaptionComments);}
+  else if(msg.videoMessage){contentKind="video";allowedContent=!textBody.trim()?!!rules.videoContentAnalysis:(isPoeticCaption?!!rules.videoShayariDetection:!!rules.videoCaptionComments);}
+  else if(isPoeticCaption){contentKind="shayari";allowedContent=!!rules.shayariComments;}
+  else if(isJokeCaption){contentKind="jokes";allowedContent=!!rules.jokesComments;}
+  else{contentKind="member";allowedContent=!!rules.memberReplies;}
+  if(!allowedContent){termLog("INFO","Auto Engagement skipped by content rule · type "+contentKind+" · group "+jid+" · user "+uid);continue;}
+  if(rules.autoReaction){
+   const reactionKey=uid+":"+jid,lastReaction=autoReactionLastSentAt.get(reactionKey)||0;
+   if(Date.now()-lastReaction>=60000){
+    const emoji=contentKind==="jokes"?"😂":contentKind==="shayari"?"❤️":contentKind==="photo"?"✨":contentKind==="video"?"👍":"🙂";
+    try{await waSocket.sendMessage(jid,{react:{text:emoji,key:m.key}});autoReactionLastSentAt.set(reactionKey,Date.now());}
+    catch(e){termLog("WARN","Group auto reaction failed · "+String(e.message||e));}
+   }
+  }
+  const commentMode="ai"; // AI generates replies only for enabled group content types.
   const conversationKey=uid+":"+jid;
   const recentGroupMessages=aiGroupConversation.get(conversationKey)||[];
   const currentGroupLine=String(textBody|| (msg.imageMessage?"[image]":msg.videoMessage?"[video]":"")).replace(/\s+/g," ").trim().slice(0,350);
@@ -918,7 +937,7 @@ async function handleIncoming(uid,ev){
   const spamKey=senderKey?uid+":"+jid+":"+senderId:"";
   const receivedAt=Date.now();
   // Per-member spam guard: each sender in each group can trigger at most one reply every 15 seconds.
-  const cooldownSeconds=15;
+  const cooldownSeconds=Math.max(15,Math.min(600,Number(cfg.replyCooldownSeconds)||60));
   if(spamKey){
    const lastAcceptedAt=autoReplySpamCooldown.get(spamKey)||0;
    if(receivedAt-lastAcceptedAt<cooldownSeconds*1000){termLog("INFO","Member reply cooldown active (15s) · group "+jid+" · sender "+senderId);continue;}
@@ -985,7 +1004,7 @@ async function handleIncoming(uid,ev){
   await previousReply;
   try{
    const lastReplyAt=autoReplyLastSentAt.get(uid)||0;
-   if(lastReplyAt)await new Promise(resolve=>setTimeout(resolve,10000+Math.floor(Math.random()*2001)));
+   if(lastReplyAt){const globalGap=Math.max(60,Math.min(600,Number(cfg.engagement?.globalGapSeconds)||60));const waitMs=Math.max(0,globalGap*1000-(Date.now()-lastReplyAt));if(waitMs)await new Promise(resolve=>setTimeout(resolve,waitMs));}
    await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
    if(commentMode==="ai"){const recent=aiReplyRecent.get(conversationKey)||[];recent.push(comment.replace(/\s+/g," ").trim().slice(0,160));aiReplyRecent.set(conversationKey,recent.slice(-20));}
    autoReplyLastSentAt.set(uid,Date.now());
@@ -2369,7 +2388,7 @@ app.put("/api/settings",(req,res)=>{
   const a=incoming.autoPosting;const rawSeconds=Number(a.intervalSeconds);const manualEnabled=typeof a.manualEnabled==="boolean"?a.manualEnabled:!!d.settings.autoPosting?.manualEnabled;const aiEnabled=typeof a.aiEnabled==="boolean"?a.aiEnabled:!!d.settings.autoPosting?.aiEnabled;d.settings.autoPosting={...d.settings.autoPosting,enabled:manualEnabled||aiEnabled,manualEnabled,aiEnabled,intervalSeconds:Number.isFinite(rawSeconds)?Math.max(0,Math.min(20,rawSeconds)):0,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):(Array.isArray(d.settings.autoPosting?.groupIds)?d.settings.autoPosting.groupIds:[])};if(a.manualEnabled===true){delete d.settings.autoPosting.manualStopReason;delete d.settings.autoPosting.manualStoppedAt;}if(a.aiEnabled===true){delete d.settings.autoPosting.aiStopReason;delete d.settings.autoPosting.aiStoppedAt;}delete d.settings.autoPosting.intervalMinutes;
  }
  if(incoming.autoReply&&typeof incoming.autoReply==="object"){
-  const a=incoming.autoReply;d.settings.autoReply={...d.settings.autoReply,enabled:!!a.enabled,commentMode:a.commentMode==="ai"?"ai":"normal",replyRatioTotal:Number.isFinite(Number(a.replyRatioTotal))?Math.max(1,Math.min(1000,Math.floor(Number(a.replyRatioTotal)))):(Number(d.settings.autoReply?.replyRatioTotal)||15),replyRatioReplies:Number.isFinite(Number(a.replyRatioReplies))?Math.max(0,Math.min(Math.max(1,Math.min(1000,Math.floor(Number(a.replyRatioTotal)||15))),Math.floor(Number(a.replyRatioReplies)))):(d.settings.autoReply?.replyRatioReplies!==undefined?Number(d.settings.autoReply.replyRatioReplies):3),groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?(()=>{const seen=new Set();return a.comments.map(x=>String(x).trim()).filter(x=>{if(!x||x.length>4000)return false;const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;}).slice(0,500);})():(d.settings.autoReply?.comments||[])};
+  const a=incoming.autoReply;const previousAutoReply=d.settings.autoReply||{};const incomingEngagement=a.engagement&&typeof a.engagement==="object"?a.engagement:{};const oldEngagement=previousAutoReply.engagement||{};const engagementDefaults={shayariComments:true,jokesComments:false,photoCaptionComments:true,photoShayariComments:true,imageTextDetection:true,videoCaptionComments:true,videoShayariDetection:true,videoContentAnalysis:false,memberReplies:true,autoReaction:false,globalGapSeconds:60};const engagement={...engagementDefaults,...oldEngagement,...incomingEngagement};engagement.globalGapSeconds=Math.max(60,Math.min(600,Math.floor(Number(engagement.globalGapSeconds)||60)));d.settings.autoReply={...d.settings.autoReply,engagement,replyCooldownSeconds:Math.max(15,Math.min(600,Math.floor(Number(a.replyCooldownSeconds??previousAutoReply.replyCooldownSeconds)||60))),enabled:!!a.enabled,commentMode:a.commentMode==="ai"?"ai":"normal",replyRatioTotal:Number.isFinite(Number(a.replyRatioTotal))?Math.max(1,Math.min(1000,Math.floor(Number(a.replyRatioTotal)))):(Number(d.settings.autoReply?.replyRatioTotal)||15),replyRatioReplies:Number.isFinite(Number(a.replyRatioReplies))?Math.max(0,Math.min(Math.max(1,Math.min(1000,Math.floor(Number(a.replyRatioTotal)||15))),Math.floor(Number(a.replyRatioReplies)))):(d.settings.autoReply?.replyRatioReplies!==undefined?Number(d.settings.autoReply.replyRatioReplies):3),groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?(()=>{const seen=new Set();return a.comments.map(x=>String(x).trim()).filter(x=>{if(!x||x.length>4000)return false;const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;}).slice(0,500);})():(d.settings.autoReply?.comments||[])};
  }
 
  writeData(req.controlUserId,d);
