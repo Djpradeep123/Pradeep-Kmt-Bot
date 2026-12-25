@@ -894,7 +894,7 @@ async function handleIncoming(uid,ev){
   const groupSelected=autoReplyGroups.includes(jid);
   if(!groupSelected)continue;
   const msg=unwrapWhatsAppMessage(m.message||{}),textBody=msg.conversation||msg.extendedTextMessage?.text||msg.imageMessage?.caption||msg.videoMessage?.caption||msg.documentMessage?.caption||"";
-  const rules={shayariComments:true,jokesComments:false,photoCaptionComments:true,photoShayariComments:true,imageTextDetection:true,videoCaptionComments:true,videoShayariDetection:true,videoContentAnalysis:false,memberReplies:true,autoReaction:false,globalGapSeconds:60,...(cfg.engagement||{})};
+  const rules={shayariComments:true,jokesComments:false,photoCaptionComments:true,photoShayariComments:true,imageTextDetection:true,videoCaptionComments:true,videoShayariDetection:true,videoContentAnalysis:false,memberReplies:true,autoReaction:true,globalGapSeconds:60,...(cfg.engagement||{})};
   const isPoeticCaption=textBody.split(/\\n+/).filter(x=>x.trim()).length>=2||(textBody.length>45&&/[❤️💔🥀🌹✨]/u.test(textBody));
   const isJokeCaption=/(जोक|चुटकुल|मजाक|मज़ाक|हंसी|हँसी|😂|🤣|😜|funny|joke|comedy)/iu.test(textBody);
   let allowedContent=false,contentKind="member";
@@ -926,7 +926,7 @@ async function handleIncoming(uid,ev){
   const addressedToBot=mentioned||repliedToBot;
   // A media-only post with no caption is not an invitation to invent a visual compliment.
   // Reply to it only when someone explicitly mentions/replies to this bot.
-  if(mediaPost&&!String(textBody||"").trim()&&!mediaCaption&&!addressedToBot){termLog("INFO","AI Auto Reply skipped media-only message without caption or direct mention · group "+jid);continue;}
+  if(mediaPost&&!String(textBody||"").trim()&&!mediaCaption&&!addressedToBot&&!(msg.imageMessage&&rules.imageTextDetection)&&!(msg.videoMessage&&rules.videoContentAnalysis)){termLog("INFO","AI Auto Reply skipped media-only message without enabled media analysis · group "+jid);continue;}
   if(!String(textBody||"").trim()&&!mediaPost)continue;
   // Do not send an AI reply to a message that is only punctuation such as "?" or "...".
   if(!mediaPost&&/^[\s?؟!.…,:;،؛]+$/.test(String(textBody||"")))continue;
@@ -971,7 +971,7 @@ async function handleIncoming(uid,ev){
      "Never use robotic stock lines, motivational quotes, shayari, generic praise or filler. Avoid phrases like 'बिल्कुल सही', 'बहुत खूब', 'सही कहा आपने', 'वाह क्या बात है', 'आपकी बात से सहमत हूँ'. Do not repeat the sender's message in other words.",
      "Do not invent personal stories, location, activity, relationships, memories or facts. Do not pretend to be Pradeep KMT. If asked something personal that chat does not establish, say naturally that you cannot confirm it.",
      "Usually 2–10 words or one short sentence. No fixed template, no unnecessary question, at most one emoji if it genuinely fits.",
-     "For a photo/video with a caption, reply to the caption's meaning, not the visual appearance. For media without a caption, return [SKIP] unless directly addressed and there is a clear detail to answer. Never invent what media shows.",
+     "For a photo/video with a caption, reply to the caption's meaning, not the visual appearance. For an image without a caption, inspect readable text only when Image Text Detection is enabled; if no clear text is readable, return [SKIP]. For a video without a caption, analyze its content only when Video Content Analysis is enabled; otherwise return [SKIP]. Never invent what media shows.",
      "Recent messages in THIS group (oldest first): "+(recentGroupContext.length?recentGroupContext.join(" | "):"No useful earlier context."),
      "Recent replies already sent in THIS group (do not reuse wording, idea, opening or sentence structure): "+(recentAiReplies.length?recentAiReplies.join(" | "):"None yet."),
      "Do not reply just to keep the bot active. If a normal group member would not naturally answer, return exactly [SKIP].",
