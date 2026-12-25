@@ -3120,70 +3120,26 @@ html body #appView #wmStyleGrid .wm-style-preview{min-height:150px!important;dis
 html body #appView #wmStyleGrid .wm-style-card{padding:12px!important;background:#edf7ef!important;border-color:#b9d8c2!important}
 html body #appView #wmStyleGrid .wm-style-meta{font-size:12px!important;font-weight:750!important;color:#315e43!important}
 </style>
-<style id="sp-vc-premium-visible-cards">
-html body #appView #spQueueCard,
-html body #appView #vcQueueCard{
- display:block!important;position:relative!important;isolation:isolate!important;
- width:100%!important;min-width:0!important;margin:18px 0!important;padding:20px!important;
- border:2px solid rgba(35,112,82,.42)!important;border-radius:22px!important;
- background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(222,245,232,.96))!important;
- color:#164d39!important;box-shadow:0 12px 30px rgba(19,82,58,.16),inset 0 1px 0 rgba(255,255,255,.95)!important;
- backdrop-filter:blur(12px)!important;overflow:hidden!important;
-}
-html body #appView #spQueueCard:before,
-html body #appView #vcQueueCard:before{
- content:"";position:absolute;inset:0 0 auto;height:6px;
- background:linear-gradient(90deg,#176b4d,#65b58b,#c7a66a);z-index:-1;
-}
-html body #appView #spQueueCard .eyebrow,
-html body #appView #vcQueueCard .eyebrow{
- color:#287654!important;font-size:10px!important;font-weight:900!important;
- letter-spacing:2px!important;margin:0 0 10px!important;
-}
-html body #appView #spQueueCard h3,
-html body #appView #vcQueueCard h3{
- color:#124b36!important;font-size:22px!important;font-weight:900!important;
- line-height:1.25!important;margin:0 0 12px!important;
-}
-html body #appView #spQueueCard p,
-html body #appView #vcQueueCard p{color:#426c5a!important;font-size:13px!important;line-height:1.65!important}
-html body #appView #spQueueCard input[type=file],
-html body #appView #vcQueueCard input[type=file]{
- display:block!important;width:100%!important;min-height:54px!important;margin:14px 0!important;
- padding:10px!important;border:1.5px dashed #6ca98a!important;border-radius:14px!important;
- background:#f5fff8!important;color:#285b43!important;font-size:13px!important;
-}
-html body #appView #spQueueCard .row,
-html body #appView #vcQueueCard .row{display:flex!important;align-items:center!important;gap:9px!important;flex-wrap:wrap!important;margin-top:12px!important}
-html body #appView #spQueueCard .row .btn,
-html body #appView #vcQueueCard .row .btn{
- min-height:42px!important;padding:10px 14px!important;border-radius:12px!important;
- font-size:12px!important;font-weight:850!important;box-shadow:0 5px 12px rgba(20,80,55,.12)!important;
-}
-html body #appView #spQueueCard .row .btn.primary,
-html body #appView #vcQueueCard .row .btn.primary{
- background:linear-gradient(135deg,#167451,#24966b)!important;border:1px solid #167451!important;color:#fff!important;
-}
-html body #appView #spQueueCard .row .btn.danger,
-html body #appView #vcQueueCard .row .btn.danger{
- background:linear-gradient(135deg,#fff2ed,#f9ded6)!important;border:1px solid #d8a99b!important;color:#8b493d!important;
-}
-html body #appView #spQueueCard .row strong,
-html body #appView #vcQueueCard .row strong{
- display:inline-flex!important;align-items:center!important;min-height:34px!important;padding:7px 11px!important;
- border-radius:10px!important;background:#e4f5e9!important;border:1px solid #b4d9c1!important;
- color:#176345!important;font-size:12px!important;font-weight:900!important;
-}
-html body #appView #spQueueCard #spQueueMessage,
-html body #appView #vcQueueCard #vcQueueMessage{
- display:block!important;margin:12px 0 0!important;padding:10px 12px!important;
- border-radius:11px!important;background:rgba(231,247,236,.9)!important;
- border:1px solid rgba(103,164,126,.35)!important;color:#376b50!important;
-}
-@media(max-width:480px){
- html body #appView #spQueueCard,html body #appView #vcQueueCard{padding:17px!important;border-radius:20px!important;margin:16px 0!important}
- html body #appView #spQueueCard h3,html body #appView #vcQueueCard h3{font-size:20px!important}
-}
+<style id="sp-vc-compact-manager">
+#appView .sp-vc-queue-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;align-items:start!important;margin:14px 0 18px!important}
+#appView #spQueueCard,#appView #vcQueueCard{display:block!important;position:relative!important;isolation:isolate!important;width:100%!important;min-width:0!important;margin:0!important;padding:15px!important;border:1px solid rgba(35,112,82,.25)!important;border-radius:17px!important;background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(230,245,235,.96))!important;color:#164d39!important;box-shadow:0 7px 20px rgba(19,82,58,.09)!important;overflow:hidden!important;backdrop-filter:blur(10px)!important}
+#appView #spQueueCard:before,#appView #vcQueueCard:before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#176b4d,#65b58b,#c7a66a);z-index:-1}
+#appView #spQueueCard .eyebrow,#appView #vcQueueCard .eyebrow{color:#287654!important;font-size:9px!important;font-weight:850!important;letter-spacing:1.35px!important;margin:0 0 6px!important}
+#appView #spQueueCard h3,#appView #vcQueueCard h3{display:flex;align-items:center;gap:7px;color:#124b36!important;font-size:17px!important;font-weight:850!important;line-height:1.25!important;margin:0 0 5px!important}
+#appView #spQueueCard>p,#appView #vcQueueCard>p{color:#587362!important;font-size:11px!important;line-height:1.45!important;margin:0 0 10px!important}
+#appView #spQueueCard input[type=file],#appView #vcQueueCard input[type=file]{display:block!important;width:100%!important;min-width:0!important;min-height:40px!important;margin:8px 0!important;padding:7px!important;border:1px dashed #83b99a!important;border-radius:10px!important;background:#f5fff8!important;color:#285b43!important;font-size:11px!important}
+#appView #spQueueCard .row,#appView #vcQueueCard .row{display:flex!important;align-items:center!important;gap:6px!important;flex-wrap:wrap!important;margin:8px 0 0!important}
+#appView #spQueueCard .row .btn,#appView #vcQueueCard .row .btn{flex:1 1 calc(50% - 6px)!important;min-width:0!important;min-height:35px!important;padding:7px 8px!important;border-radius:9px!important;font-size:10px!important;font-weight:800!important;box-shadow:none!important;white-space:normal!important;line-height:1.2!important}
+#appView #spQueueCard .row strong,#appView #vcQueueCard .row strong{display:inline-flex!important;align-items:center!important;min-height:27px!important;padding:5px 8px!important;border-radius:8px!important;background:#e4f5e9!important;border:1px solid #b4d9c1!important;color:#176345!important;font-size:10px!important;font-weight:850!important}
+#appView #spQueueCard #spQueueProgress,#appView #vcQueueCard #vcQueueProgress{margin:8px 0 0!important;padding:7px 9px!important;border-radius:8px!important;background:rgba(239,249,241,.9)!important;color:#376b50!important;font-size:10px!important}
+#appView #spQueueCard #spQueueMessage,#appView #vcQueueCard #vcQueueMessage{display:block!important;margin:8px 0 0!important;padding:7px 9px!important;border-radius:9px!important;background:rgba(231,247,236,.9)!important;border:1px solid rgba(103,164,126,.28)!important;color:#376b50!important;font-size:10px!important}
+#appView #vcQueueCard .vc-watermark-settings{margin-top:10px!important;padding:10px!important;border:1px solid #c5dfcc!important;border-radius:11px!important;background:rgba(246,255,248,.92)!important}
+#appView #vcQueueCard .vc-watermark-settings h4{font-size:13px!important;margin:3px 0 7px!important}
+#appView #vcQueueCard .vc-watermark-settings textarea{min-height:62px!important;padding:8px!important;font-size:11px!important}
+#appView #vcQueueCard .vc-watermark-settings .row .btn{flex:0 1 auto!important}
+@media(max-width:650px){#appView .sp-vc-queue-grid{grid-template-columns:minmax(0,1fr)!important;gap:10px!important;margin:10px 0 14px!important}#appView #spQueueCard,#appView #vcQueueCard{padding:13px!important;border-radius:15px!important}#appView #spQueueCard h3,#appView #vcQueueCard h3{font-size:16px!important}#appView #spQueueCard .row .btn,#appView #vcQueueCard .row .btn{min-height:34px!important}}
+@media(min-width:651px) and (max-width:900px){#appView .sp-vc-queue-grid{gap:9px!important}#appView #spQueueCard,#appView #vcQueueCard{padding:12px!important}}
+@media(prefers-reduced-motion:reduce){#appView .sp-vc-queue-grid *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style>
 <style id="gemini-manager-main-dashboard-style">
 #appView #overview .gemini-dashboard-manager{display:block!important;visibility:visible!important;position:relative;margin:14px 0 18px;padding:18px!important;border:1px solid rgba(43,132,83,.24)!important;border-radius:20px!important;background:linear-gradient(145deg,rgba(241,250,243,.97),rgba(218,239,223,.94))!important;color:#194b34!important;box-shadow:0 12px 30px rgba(29,83,49,.10)!important;overflow:visible}
@@ -3247,6 +3203,7 @@ html body #appView #vcQueueCard #vcQueueMessage{
  </div>
  <p class="muted small" style="margin:8px 0 0">यह कंट्रोल Live Posting से अलग है।</p>
 </section>
+<div class="sp-vc-queue-grid" aria-label="Separate SP and VC posting queues">
 <div class="card" id="spQueueCard">
  <div class="eyebrow">SEPARATE POSTING QUEUE</div><h3>🖼️ SP Photos</h3>
  <p class="muted small">सिर्फ SP पोस्टिंग की फोटो यहाँ सेव होंगी। सामान्य Photo Studio से अलग।</p>
@@ -3268,6 +3225,7 @@ html body #appView #vcQueueCard #vcQueueMessage{
  </div>
  <p class="muted small" id="vcQueueMessage"></p>
 </section>
+</div>
 <section id="appStatsScreen" class="app-screen app-secondary-screen" hidden>
  <div class="app-greeting"><span class="app-kicker">YOUR ACTIVITY</span><h1>Statistics</h1><p>आपके bot और content की एक जगह summary.</p></div>
  <div class="app-stat-grid">
