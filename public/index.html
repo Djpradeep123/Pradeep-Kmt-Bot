@@ -190,6 +190,14 @@ input:focus,textarea:focus,select:focus{outline:none!important;border-color:#6e9
 @media(max-width:480px){.card{padding:16px!important;border-radius:16px!important}.login-card{padding:32px 22px!important}.stat{padding:13px!important}.wrap{padding:17px 12px 48px}.topnav a{font-size:9px}}
 
 
+/* Four equal overview actions, including the independent engagement manager shortcut. */
+#appView .overview-action-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#appView .engagement-overview-tile{border-color:#b9d9c4!important;background:linear-gradient(145deg,#e8f6ec,#d9eee0)!important}
+#appView .engagement-overview-tile small{color:#47765a!important}
+#appView .engagement-overview-tile strong{font-size:17px!important;color:#195c3d!important}
+#appView .engagement-overview-tile span{color:#28724c!important}
+@media(max-width:600px){#appView .overview-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
 /* Four quick-action tiles under the dashboard overview */
 .quick-feature-section{margin:18px 0 22px}
 .quick-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -3271,6 +3279,7 @@ body:before{display:none!important}
   <button class="stat overview-action-tile" type="button" onclick="openImportModal()" aria-label="Open Shayari and Jokes import"><small>SHAYARI + JOKES</small><strong id="shayariCount">0</strong><span>Tap to Import ↗</span></button>
   <button class="stat overview-action-tile" type="button" onclick="openFeaturePopup('photos')" aria-label="Open Photos import"><small>PHOTOS</small><strong id="clearPhotoCountOverview">0</strong><span>Tap to Import ↗</span></button>
   <button class="stat overview-action-tile mood-overview-tile" type="button" onclick="openAiMoodModal()" aria-label="Open AI Post Mood Control"><small>AI POST</small><strong>MOOD</strong><span>Tap to Control ↗</span></button>
+  <button class="stat overview-action-tile engagement-overview-tile" type="button" onclick="openToolCard('engagement')" aria-label="Open Auto Engagement Manager"><small>AUTO ENGAGEMENT</small><strong>MANAGER</strong><span>Tap to Configure ↗</span></button>
  </div>
 </section>
 
@@ -4219,7 +4228,7 @@ function openFeaturePopup(id){document.querySelectorAll(".feature-modal.open,.im
 function closeFeaturePopup(id){const m=$("featureModal_"+id);if(m)m.classList.remove("open");}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));});
 
-const toolCardTargets={manual:["automation","manualStartBtn"],ai:["automation","aiStartBtn"],schedule:["automation","postInterval"],reply:["automation","autoReplyEnabled"],watermark:["settings","watermarkText"],gemini:["settings","geminiAdminBox"],photos:["photos","galleryFiles"],users:["admin","newDisplay"]};
+const toolCardTargets={manual:["automation","manualStartBtn"],ai:["automation","aiStartBtn"],schedule:["automation","postInterval"],reply:["automation","autoReplyEnabled"],engagement:["automation","engagementManager"],watermark:["settings","watermarkText"],gemini:["settings","geminiAdminBox"],photos:["photos","galleryFiles"],users:["admin","newDisplay"]};
 function openToolCard(id){
  if(id==="aiPhoto"){openFeaturePopup("aiPhotoContentSection");return;}
  if(id==="import"){openImportModal();return;}
@@ -4260,6 +4269,11 @@ function openToolCard(id){
    else if(id==="ai"){showPanel(two);if(two)Array.from(two.children).forEach(x=>x.style.display=x===ai?"":"none");}
    else if(id==="schedule"){showPanel(schedule);}
    else if(id==="reply"){showPanel(reply);}
+   else if(id==="engagement"){
+    showPanel(reply);
+    const manager=$("engagementManager");
+    if(reply&&manager){Array.from(reply.children).forEach(child=>child.style.display=child===manager?"":"none");}
+   }
    const message=$("automationMessage");if(message)message.style.display="none";
    const actions=root.querySelector(":scope > .row");if(actions)actions.style.display="none";
   }
