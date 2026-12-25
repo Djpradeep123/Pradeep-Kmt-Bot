@@ -2069,19 +2069,26 @@ app.post("/api/gallery/free/import",async(req,res)=>{
 function makeVideoJpegThumbnail(buffer){
  const candidates=[process.env.FFMPEG_PATH,process.env.PREFIX?path.join(process.env.PREFIX,"bin","ffmpeg"):null,"ffmpeg"].filter(Boolean);
  const seeks=["0.5","1","0"];
- let lastReason="";
- for(const command of [...new Set(candidates)]){
-  for(const seek of seeks){
-   try{
-    const args=["-hide_banner","-loglevel","error","-ss",seek,"-i","pipe:0","-map","0:v:0","-an","-sn","-dn","-frames:v","1","-vf","scale=320:-2","-q:v","5","-f","image2pipe","-vcodec","mjpeg","pipe:1"];
-    const result=spawnSync(command,args,{input:buffer,encoding:null,timeout:30000,maxBuffer:8*1024*1024});
-    if(!result.error&&result.status===0&&result.stdout?.length>1000)return Buffer.from(result.stdout);
-    lastReason=result.error?.message||String(result.stderr||"").trim()||("ffmpeg exit "+result.status);
-    if(result.error?.code==="ENOENT")break;
-   }catch(e){lastReason=e.message||String(e);}
+ let lastReason="",inputFile="";
+ try{
+  // Use a temporary input file instead of stdin. Some Android/Termux FFmpeg builds
+  // close stdin early while probing MP4 files, causing spawnSync EPIPE.
+  inputFile=path.join(ROOT,".vc-thumb-"+crypto.randomUUID()+".mp4");
+  fs.writeFileSync(inputFile,buffer,{flag:"wx"});
+  for(const command of [...new Set(candidates)]){
+   for(const seek of seeks){
+    try{
+     const args=["-hide_banner","-loglevel","error","-ss",seek,"-i",inputFile,"-map","0:v:0","-an","-sn","-dn","-frames:v","1","-vf","scale=320:-2","-q:v","5","-f","image2pipe","-vcodec","mjpeg","pipe:1"];
+     const result=spawnSync(command,args,{encoding:null,timeout:30000,maxBuffer:8*1024*1024});
+     if(!result.error&&result.status===0&&result.stdout?.length>1000)return Buffer.from(result.stdout);
+     lastReason=result.error?.message||String(result.stderr||"").trim()||("ffmpeg exit "+result.status);
+     if(result.error?.code==="ENOENT")break;
+    }catch(e){lastReason=e.message||String(e);}
+   }
   }
- }
- termLog("ERROR","Video thumbnail generation failed · "+String(lastReason).slice(0,240)+" · install FFmpeg (Termux: pkg install ffmpeg -y)");
+ }catch(e){lastReason=e.message||String(e);}
+ finally{if(inputFile){try{fs.unlinkSync(inputFile);}catch{}}}
+ termLog("ERROR","Video thumbnail generation failed · "+String(lastReason).slice(0,240));
  return null;
 }
 function dashboardMediaJobKey(uid,type){return String(uid)+":"+String(type);}
