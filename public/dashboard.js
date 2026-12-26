@@ -2,12 +2,10 @@
 (()=>{"use strict";
 const $=(s,r=document)=>r.querySelector(s),state={index:0,track:null,pages:[],drag:null};
 const pages=[
-{name:"Main Apps",hint:"Swipe left to open more apps",apps:[
-["whatsapp","WhatsApp","Connect and pair","◉","#58b99b"],["manual","Manual Posting","Post content","▣","#9b83ed"],["ai","AI Posting","AI publishing","✦","#9d7ee7"],["schedule","Group Posting","Choose groups","♧","#72a8df"],["reply","Auto Reply","Reply controls","↩","#6eb6c6"],["engagement","Auto React","Comments and reactions","♥","#d879a8"],["live","Live Content","Live posting manager","◉","#c49a61"],["settings","Settings","Bot preferences","⚙","#8296c5"]]},
-{name:"Content & AI",hint:"Swipe left for more tools",apps:[
-["content","Shayari & Jokes","Content library","✍","#c18baa"],["photos","Photo Studio","Photo library","▧","#6fa9d1"],["import","Import Content","Import and export","⇧","#a38be0"],["aiPhoto","AI Photo Content","Captions and formats","✧","#9a82e7"],["gemini","Gemini API","Manage API keys","✦","#7d93e0"],["mood","AI Post Mood","Post mood settings","☾","#c99a6b"]]},
-{name:"More Tools",hint:"Swipe right to return",apps:[
-["watermark","Watermark","Branding settings","©","#a197d5"],["account","WhatsApp Account","Pairing and status","▣","#64b7b0"],["groups","Group Manager","Group selection","♧","#72a8df"],["sp","SP Posting","Photo queue · Start / Stop","▧","#6fa9d1"],["vc","VC Posting","Media queue · Start / Stop","▶","#72a8df"],["liveControl","Live Content Control","Start / Stop manager","◉","#c49a61"],["automation","Automation","Automation settings","⚙","#9d7ee7"]]}
+{name:"Main Apps",hint:"Swipe left to open AI tools",apps:[
+["whatsapp","WhatsApp","Connect and pair","◉","#58b99b"],["manual","Manual Posting","Post content","▣","#9b83ed"],["ai","AI Posting","AI publishing","✦","#9d7ee7"],["schedule","Group Posting","Choose posting groups","♧","#72a8df"],["reply","Auto Reply","Reply controls","↩","#6eb6c6"],["engagement","Auto React","Comments and reactions","♥","#d879a8"],["settings","Settings","Bot preferences","⚙","#8296c5"]]},
+{name:"AI Tools",hint:"Swipe right to return to Main Apps",apps:[
+["aiPhoto","AI Photo Content","Captions and formats","✧","#9a82e7"],["gemini","Gemini API","Manage API keys","✦","#7d93e0"],["mood","AI Post Mood","Post mood settings","☾","#c99a6b"]]}
 ];
 async function refreshCollectionCounts(){
  const request=window.api;if(typeof request!=="function")return;
