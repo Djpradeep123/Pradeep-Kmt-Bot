@@ -620,20 +620,26 @@ async function createLocalMemeSticker(replyText){
  const words=String(replyText||"").replace(/https?:\/\/\S+/g,"").replace(/\s+/g," ").trim().slice(0,120);
  if(!words)throw new Error("AI reply text is empty.");
  const fontCandidates=[
-  "/system/fonts/NotoSansDevanagari-Regular.ttf",
-  "/system/fonts/NotoSansDevanagariUI-Regular.ttf",
-  path.join(os.homedir(),".termux","share","fonts","NotoSansDevanagari-Regular.ttf"),
-  "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"
+  "/system/fonts/Roboto-Regular.ttf",
+  "/system/fonts/NotoSans-Regular.ttf",
+  "/system/fonts/DroidSans.ttf",
+  "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+  "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"
  ];
  const devanagariFont=fontCandidates.find(file=>fs.existsSync(file));
- if(!devanagariFont)throw new Error("Hindi font not found. Install/copy Noto Sans Devanagari font to /system/fonts or Termux fonts folder.");
+ if(!devanagariFont)throw new Error("English font not found. Android Roboto or DejaVu Sans font is required.");
  const image=new Jimp({width:512,height:512,color:0x00000000});
  const circle=(cx,cy,r,color)=>{const c=(parseInt(color.slice(1),16)*256+255)>>>0;for(let y=Math.max(0,cy-r);y<=Math.min(511,cy+r);y++)for(let x=Math.max(0,cx-r);x<=Math.min(511,cx+r);x++)if((x-cx)*(x-cx)+(y-cy)*(y-cy)<=r*r)image.setPixelColor(c,x,y);};
  const ellipse=(cx,cy,rx,ry,color)=>{const c=(parseInt(color.slice(1),16)*256+255)>>>0;for(let y=Math.max(0,cy-ry);y<=Math.min(511,cy+ry);y++)for(let x=Math.max(0,cx-rx);x<=Math.min(511,cx+rx);x++)if(((x-cx)*(x-cx))/(rx*rx)+((y-cy)*(y-cy))/(ry*ry)<=1)image.setPixelColor(c,x,y);};
- circle(256,220,164,"#111111");circle(256,220,153,"#FFD84D");
- ellipse(204,194,17,27,"#171717");ellipse(308,194,17,27,"#171717");
- ellipse(199,187,6,9,"#FFFFFF");ellipse(303,187,6,9,"#FFFFFF");
- ellipse(256,280,52,31,"#171717");ellipse(256,270,42,14,"#FFD84D");
+ const reaction=words.match(/(😂|🤣|😅|😍|🥰|❤️|❤|😮|😲|😢|😭|🔥|👏|🤔|🙌|😎|👍|🥺|😘|💯)$/u)?.[0]||"🙂";
+ const mood=reaction==="😂"||reaction==="🤣"||reaction==="😅"?"laugh":reaction==="😍"||reaction==="🥰"||reaction==="❤️"||reaction==="❤"||reaction==="😘"?"love":reaction==="😮"||reaction==="😲"?"wow":reaction==="😢"||reaction==="😭"||reaction==="🥺"?"sad":reaction==="😎"?"cool":reaction==="🤔"?"think":"happy";
+ circle(256,220,164,"#111111");circle(256,220,153,mood==="sad"?"#9BD3F5":mood==="love"?"#FF9DB7":mood==="cool"?"#FFD84D":"#FFD84D");
+ if(mood==="cool"){ellipse(204,198,28,16,"#171717");ellipse(308,198,28,16,"#171717");}
+ else{ellipse(204,194,17,27,"#171717");ellipse(308,194,17,27,"#171717");ellipse(199,187,6,9,"#FFFFFF");ellipse(303,187,6,9,"#FFFFFF");}
+ if(mood==="sad"){ellipse(206,236,7,17,"#65BDF0");ellipse(306,236,7,17,"#65BDF0");ellipse(256,287,23,30,"#171717");}
+ else if(mood==="wow"){ellipse(256,278,34,42,"#171717");ellipse(256,269,23,28,"#FFFFFF");}
+ else if(mood==="love"){ellipse(204,194,19,17,"#E53955");ellipse(308,194,19,17,"#E53955");ellipse(256,280,42,20,"#171717");}
+ else{ellipse(256,280,mood==="laugh"?58:48,mood==="laugh"?35:25,"#171717");ellipse(256,270,mood==="laugh"?42:36,12,"#FFD84D");}
  ellipse(156,238,23,12,"#FF8A80");ellipse(356,238,23,12,"#FF8A80");
  const png=await image.getBuffer("image/png");
  const tempDir=fs.mkdtempSync(path.join(os.tmpdir(),"kmt-sticker-"));
@@ -1005,7 +1011,7 @@ async function handleIncoming(uid,ev){
      "Enabled rules: Shayari comments="+(rules.shayariComments?"ON":"OFF")+", jokes comments="+(rules.jokesComments?"ON":"OFF")+", photo captions="+(rules.photoCaptionComments?"ON":"OFF")+", photo shayari="+(rules.photoShayariComments?"ON":"OFF")+", image text detection="+(rules.imageTextDetection?"ON":"OFF")+", video captions="+(rules.videoCaptionComments?"ON":"OFF")+", video shayari="+(rules.videoShayariDetection?"ON":"OFF")+", video content analysis="+(rules.videoContentAnalysis?"ON":"OFF")+", normal group member replies="+(rules.memberReplies?"ON":"OFF")+". If the latest message belongs to any disabled category, return exactly [SKIP].",
      "Additional owner instructions (apply only when consistent with enabled rules, selected groups, and safety limits): "+String(rules.customInstructions||"").slice(0,1500),
      "Understand the actual meaning using recent group chat. Short replies like haan, achha, kyun, kahan, ok or emojis may refer to earlier messages. If there is nothing natural or useful to say, return exactly [SKIP]. Silence is better than a fake comment.",
-     "Use simple spoken Hindi or Hinglish, the way people actually type. Avoid textbook Hindi, polished writing, corporate language and unnatural translations. Hindi -> casual Devanagari; Hinglish -> natural Hinglish; English -> simple English. Match the latest message.",
+     "The final sticker caption MUST be natural, fluent ENGLISH only, because the sticker renderer uses an English font. Write a short, clever, context-specific WhatsApp comment (usually 2–7 words, max 9); never translate literally, never use generic filler, and never write shayari or poetry. Match the exact topic, meaning and mood of the latest post/message. Add exactly ONE fitting reaction emoji at the very end, chosen for this content (examples: 😂 😍 😮 😢 🔥 👏 🤔 🙌 ❤️ 😎); vary it naturally and do not keep reusing the same emoji.",
      "Do not make every reply praise, agreement, joke, question or reaction. Sometimes answer directly, add a relevant thought, or gently disagree if appropriate. Match the mood. Never force slang or an emoji.",
      "Never use robotic stock lines, motivational quotes, shayari, generic praise or filler. Avoid phrases like 'बिल्कुल सही', 'बहुत खूब', 'सही कहा आपने', 'वाह क्या बात है', 'आपकी बात से सहमत हूँ'. Do not repeat the sender's message in other words.",
      "Do not invent personal stories, location, activity, relationships, memories or facts. Do not pretend to be Pradeep KMT. If asked something personal that chat does not establish, say naturally that you cannot confirm it.",
