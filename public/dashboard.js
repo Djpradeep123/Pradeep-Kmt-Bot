@@ -5,7 +5,7 @@ const defs=[
 {id:"home",name:"Home",title:"Command Center",desc:"Live overview and posting operations",icon:"⌂",nodes:["overview","appStatsScreen"]},
 {id:"whatsapp",name:"WhatsApp",title:"WhatsApp",desc:"Connection, pairing and group access",icon:"◉",nodes:[]},
 {id:"automation",name:"Automation",title:"Automation Studio",desc:"Posting, replies and engagement rules",icon:"◷",nodes:["automation"]},
-{id:"content",name:"Content",title:"Content Library",desc:"Shayari, jokes, photos and media queues",icon:"▧",nodes:["content","photos","importResultsSection"]},
+{id:"content",name:"Content",title:"Content Library",desc:"Shayari, jokes, photos and media queues",icon:"▧",nodes:["content","photos"]},
 {id:"ai",name:"AI",title:"AI Control Center",desc:"Gemini and AI generation settings",icon:"✦",nodes:["aiPhotoContentSection","geminiAdminBox","aiMoodControl"]},
 {id:"settings",name:"Settings",title:"Settings",desc:"Preferences and account configuration",icon:"⚙",nodes:["settings","appProfileScreen"]}
 ];
@@ -37,6 +37,7 @@ function build(){
  const originalOpenWA=window.openWA;
  window.appNavigate=s=>go(({home:0,whatsapp:1,automation:2,content:3,photos:3,importResultsSection:3,aiPhotoContentSection:4,geminiAdminBox:4,aiMoodControl:4,settings:5,stats:0,profile:5})[s]??0);
  window.openWA=()=>{go(1);if(typeof originalOpenWA==="function")originalOpenWA();};
+ const originalOpenToolCard=window.openToolCard;window.openToolCard=function(id){if(id==="gemini"){go(4);return;}if(typeof originalOpenToolCard==="function")return originalOpenToolCard(id);};
  let touch=null;viewport.addEventListener("touchstart",e=>{if(e.touches.length===1)touch={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});
  viewport.addEventListener("touchend",e=>{if(!touch||!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-touch.x,dy=e.changedTouches[0].clientY-touch.y;touch=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.25)go(state.i+(dx<0?1:-1));},{passive:true});
  viewport.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button===0&&!e.target.closest("button,a,input,textarea,select"))state.drag={x:e.clientX,y:e.clientY};});
