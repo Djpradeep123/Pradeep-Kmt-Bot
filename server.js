@@ -1015,7 +1015,7 @@ async function handleIncoming(uid,ev){
    let sentAs="text";
    if(stickerTurn){
     try{
-     const stickerBuffer=await generateAutoReplySticker(uid,comment,postText);
+     const stickerBuffer=await generateAutoReplySticker(uid,comment,postText,replyImageBuffer,replyImageMime);
      await waSocket.sendMessage(jid,{sticker:stickerBuffer},{quoted:m});
      sentAs="sticker";
     }catch(stickerError){
@@ -1042,22 +1042,23 @@ async function handleIncoming(uid,ev){
   }
  }
 }
-async function generateAutoReplySticker(uid,comment,sourceText){
+async function generateAutoReplySticker(uid,comment,sourceText,sourceImageBuffer=null,sourceImageMime="image/jpeg"){
  const apiKey=getGeminiKey(uid);
  if(!apiKey)throw new Error("No active Gemini API key is available for sticker generation.");
  const prompt=[
-  "Create a premium, full-design WhatsApp picture sticker that looks like a beautiful shareable greeting-card graphic, similar to a floral Thank You card or decorative Hindi message card.",
-  "This must be a complete designed artwork, NOT a cartoon character sticker, NOT an emoji, NOT a simple icon, and NOT plain text on an empty background.",
-  "Read the message context and reply, identify its emotion and intent, then create a matching visual card: for thanks/appreciation use elegant flowers and a beautiful Thank You composition; for love use roses/hearts and warm romantic design; for sadness use a gentle thoughtful floral scene; for funny use a witty illustrated greeting-card layout; for attitude use bold premium typography and dramatic graphic elements; for friendship, motivation or devotion choose fitting symbols and decoration.",
-  "Visual direction: realistic high-quality floral/product-style artwork, elegant decorative typography, layered paper/card textures, tasteful ornaments, balanced composition, rich but harmonious colors, premium greeting-card design, square 1:1 canvas. The main artwork should fill the canvas and remain readable when shown small in WhatsApp.",
-  "Use the short reply as the main message on the card when it fits. Preserve Hindi/Hinglish wording accurately and make it large, clear and visually attractive: "+String(comment||"").slice(0,140),
-  "Message context to interpret: "+String(sourceText||"").slice(0,500),
-  "Add the exact brand signature PRADEEP KMT in a small, clean, readable position at the bottom. Do not alter its spelling.",
-  "No chat screenshot, no phone UI, no extra logos, no unrelated objects, no emoji-only output, no generic cartoon mascot."
+  "Create a WhatsApp reaction MEME STICKER based on the attached incoming group content and the AI reply. This is NOT a greeting card, NOT a floral card, NOT a poster, and NOT a generic illustration.",
+  "Make a compact, expressive reaction image like popular WhatsApp meme stickers: a funny or emotional reaction face/character, a clear visual punchline, bold readable Hindi/Hinglish meme caption when suitable, and a clean sticker silhouette with a thick white outline.",
+  "Use the attached image as the direct visual context and inspiration. Understand what is happening in it, then create a new reaction sticker that fits that exact context and the reply. Do not simply describe the image or return the original image unchanged.",
+  "If the content is funny, create a laughing/smiling/surprised meme reaction; if sad, a sympathetic/sad reaction; if romantic, a sweet expressive reaction; if attitude, a confident reaction; if devotional or appreciative, use a fitting respectful reaction. The emotion must match the actual content, not a random default.",
+  "Composition: one main expressive face or character, close-up reaction, bold meme layout, high contrast, square 1:1, clear edges, sticker-ready white cutline. Avoid greeting-card layouts, bouquets, decorative floral backgrounds, and large empty margins.",
+  "Use this AI reply as the reaction caption if it fits naturally. Keep it short and legible in the original language: "+String(comment||"").slice(0,140),
+  "Incoming message text/caption: "+String(sourceText||"").slice(0,500),
+  "Add a small exact brand signature PRADEEP KMT near the lower edge. Do not alter spelling.",
+  "Do not create a WhatsApp screenshot, phone interface, chat bubble, or unrelated scene."
  ].join("\n");
  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{
   method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
-  body:JSON.stringify({model:"gemini-3.1-flash-image",input:[{type:"text",text:prompt}],response_modalities:["image"]}),
+  body:JSON.stringify({model:"gemini-3.1-flash-image",input:sourceImageBuffer&&String(sourceImageMime||"").startsWith("image/")?[{type:"text",text:prompt},{type:"image",data:sourceImageBuffer.toString("base64"),mime_type:sourceImageMime}]:prompt,response_format:{type:"image",mime_type:"image/png",aspect_ratio:"1:1"}}),
   signal:AbortSignal.timeout(90000)
  });
  let result={};try{result=await response.json();}catch{}
