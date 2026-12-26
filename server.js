@@ -941,7 +941,7 @@ async function handleIncoming(uid,ev){
   const spamKey=senderKey?uid+":"+jid+":"+senderId:"";
   const receivedAt=Date.now();
   // Per-member spam guard: each sender in each group can trigger at most one reply every 15 seconds.
-  const cooldownSeconds=Math.max(15,Math.min(600,Number(cfg.replyCooldownSeconds)||60));
+  const cooldownSeconds=Math.max(60,Math.min(3600,Number(cfg.replyCooldownSeconds)||300));
   if(spamKey){
    const lastAcceptedAt=autoReplySpamCooldown.get(spamKey)||0;
    if(receivedAt-lastAcceptedAt<cooldownSeconds*1000){termLog("INFO","Member reply cooldown active (15s) · group "+jid+" · sender "+senderId);continue;}
