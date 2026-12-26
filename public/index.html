@@ -2726,17 +2726,13 @@ async function saveLiveCategory(type){
  try{
   const items=entries.map(text=>({text,type}));
   const saved=await api("/live-content-manager/save",{method:"POST",body:JSON.stringify({items})});
-  window.livePosterCache=await api("/live-content-manager");
-  renderLivePosterQueue();
-  const sh=Number(window.livePosterCache.counts?.shayari??window.livePosterCache.shayari?.length??0);
-  const jk=Number(window.livePosterCache.counts?.jokes??window.livePosterCache.jokes?.length??0);
+  const sh=Number(saved.counts?.shayari??0),jk=Number(saved.counts?.jokes??0);
   $("liveShayariCount").textContent=String(sh);$("liveJokesCount").textContent=String(jk);
-  if(Number(saved.addedShayari||0)+Number(saved.addedJokes||0)>0){
-   field.value="";
-   $("liveContentStatus").textContent=(isShayari?"शायरी":"जोक्स")+" सेव हुईं: "+(saved.addedShayari||0)+" · पहले से मौजूद: "+(saved.duplicates||0)+" · बाकी कंटेंट: "+(isShayari?sh:jk);
-  }else{
-   $("liveContentStatus").textContent="नई एंट्री सेव नहीं हुईं। Duplicate: "+(saved.duplicates||0)+" · Skipped: "+(saved.skipped||0)+"। कंटेंट बॉक्स खाली नहीं किया है।";
-  }
+  field.value="";
+  $("liveContentStatus").textContent=(Number(saved.addedShayari||0)+Number(saved.addedJokes||0)>0)
+   ?(isShayari?"शायरी":"जोक्स")+" सेव हुईं: "+(saved.addedShayari||0)+" · पहले से मौजूद: "+(saved.duplicates||0)+" · बाकी कंटेंट: "+(isShayari?sh:jk)
+   :"नई एंट्री सेव नहीं हुईं। Duplicate: "+(saved.duplicates||0)+" · Skipped: "+(saved.skipped||0)+"।";
+  try{window.livePosterCache=await api("/live-content-manager");renderLivePosterQueue();}catch(refreshError){console.warn("Saved content; queue refresh deferred:",refreshError);}
  }catch(e){$("liveContentStatus").textContent="Save नहीं हुआ: "+e.message;}
  finally{btn.disabled=false;btn.textContent=label;}
 }
@@ -2759,8 +2755,16 @@ function changeLiveDetectedType(el){const i=Number(el.dataset.liveIndex);if(live
 async function saveLiveContentDetected(){
  const items=liveDetectedEntries.filter(x=>["shayari","jokes"].includes(x.type)).map(x=>({text:x.text,type:x.type}));
  if(!items.length){$("liveContentStatus").textContent="Save करने के लिए कोई classified content नहीं है।";return;}
- const btn=$("liveSaveBtn");btn.disabled=true;btn.textContent="Saving…";
- try{await api("/live-content-manager/save",{method:"POST",body:JSON.stringify({items})});window.livePosterCache=await api("/live-content-manager");renderLivePosterQueue();$("liveShayariCount").textContent=String(window.livePosterCache.counts?.shayari??window.livePosterCache.shayari?.length??0);$("liveJokesCount").textContent=String(window.livePosterCache.counts?.jokes??window.livePosterCache.jokes?.length??0);$("liveContentStatus").textContent="Saved · Shayari: "+d.addedShayari+" · Jokes: "+d.addedJokes+" · Duplicates skipped: "+d.duplicates+" · Review skipped: "+(d.skipped||0);$("liveSaveBtn").textContent="✓ Added";$("liveSaveBtn").disabled=true;liveDetectedEntries=[];$("liveDetectResults").innerHTML="";$("liveDetectStats").textContent="";$("liveContentPaste").value="";}catch(e){$("liveContentStatus").textContent="Save failed: "+e.message;btn.disabled=false;btn.textContent="＋ Add Detected Content";}
+ const btn=$("liveSaveBtn");btn.disabled=true;const label=btn.textContent;btn.textContent="Saving…";
+ try{
+  const saved=await api("/live-content-manager/save",{method:"POST",body:JSON.stringify({items})});
+  $("liveShayariCount").textContent=String(saved.counts?.shayari??0);
+  $("liveJokesCount").textContent=String(saved.counts?.jokes??0);
+  $("liveContentStatus").textContent="Saved · Shayari: "+(saved.addedShayari||0)+" · Jokes: "+(saved.addedJokes||0)+" · Duplicates skipped: "+(saved.duplicates||0)+" · Review skipped: "+(saved.skipped||0);
+  liveDetectedEntries=[];$("liveDetectResults").innerHTML="";$("liveDetectStats").textContent="";$("liveContentPaste").value="";
+  btn.textContent="✓ Added";btn.disabled=true;
+  try{window.livePosterCache=await api("/live-content-manager");renderLivePosterQueue();}catch(refreshError){console.warn("Saved detected content; queue refresh deferred:",refreshError);}
+ }catch(e){$("liveContentStatus").textContent="Save failed: "+e.message;btn.disabled=false;btn.textContent=label;}
 }
 let livePosterRunning=false,livePosterStopRequested=false,livePosterManagerActive=false,livePosterTemplateImage=null,livePosterTemplateDataUrl="",livePosterSelectedIds=new Set();
 function loadLivePosterTemplate(input){
