@@ -1046,22 +1046,23 @@ async function generateAutoReplySticker(uid,comment,sourceText){
  const apiKey=getGeminiKey(uid);
  if(!apiKey)throw new Error("No active Gemini API key is available for sticker generation.");
  const prompt=[
-  "Create one original WhatsApp chat sticker as a polished illustrated graphic, not an emoji and not a plain text image.",
-  "Understand the user's message and the short reply, then depict the matching emotion and context using expressive characters, props, composition, colors and visual storytelling.",
-  "Sticker style: high-quality expressive 2D/3D cartoon illustration or meme-art as appropriate; bold readable silhouette, clean edges, thick white sticker-cutline border, transparent or clean simple background, square composition.",
-  "If the mood is love, create a sweet romantic illustration; if sad, a gentle emotional illustration; if funny, a genuinely funny cartoon/meme; if attitude, a confident character; adapt freely to friendship, appreciation, motivation, devotion or other moods.",
-  "Include the exact brand text PRADEEP KMT as a small but clearly legible signature integrated near the bottom edge. Do not misspell or alter it.",
-  "If suitable, include this short Hindi/Hinglish reply as visual lettering, preserving it exactly: "+String(comment||"").slice(0,140),
-  "Message context: "+String(sourceText||"").slice(0,500),
-  "No extra logos, no watermark other than PRADEEP KMT, no random emoji-only design, no photorealistic people."
+  "Create a premium, full-design WhatsApp picture sticker that looks like a beautiful shareable greeting-card graphic, similar to a floral Thank You card or decorative Hindi message card.",
+  "This must be a complete designed artwork, NOT a cartoon character sticker, NOT an emoji, NOT a simple icon, and NOT plain text on an empty background.",
+  "Read the message context and reply, identify its emotion and intent, then create a matching visual card: for thanks/appreciation use elegant flowers and a beautiful Thank You composition; for love use roses/hearts and warm romantic design; for sadness use a gentle thoughtful floral scene; for funny use a witty illustrated greeting-card layout; for attitude use bold premium typography and dramatic graphic elements; for friendship, motivation or devotion choose fitting symbols and decoration.",
+  "Visual direction: realistic high-quality floral/product-style artwork, elegant decorative typography, layered paper/card textures, tasteful ornaments, balanced composition, rich but harmonious colors, premium greeting-card design, square 1:1 canvas. The main artwork should fill the canvas and remain readable when shown small in WhatsApp.",
+  "Use the short reply as the main message on the card when it fits. Preserve Hindi/Hinglish wording accurately and make it large, clear and visually attractive: "+String(comment||"").slice(0,140),
+  "Message context to interpret: "+String(sourceText||"").slice(0,500),
+  "Add the exact brand signature PRADEEP KMT in a small, clean, readable position at the bottom. Do not alter its spelling.",
+  "No chat screenshot, no phone UI, no extra logos, no unrelated objects, no emoji-only output, no generic cartoon mascot."
  ].join("\n");
  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{
   method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
-  body:JSON.stringify({model:"gemini-3.1-flash-image",input:prompt}),
+  body:JSON.stringify({model:"gemini-3.1-flash-image",input:[{type:"text",text:prompt}],response_modalities:["image"]}),
   signal:AbortSignal.timeout(90000)
  });
  let result={};try{result=await response.json();}catch{}
- if(!response.ok)throw new Error("Gemini image API HTTP "+response.status+" · "+String(result.error?.message||"Image generation failed").slice(0,240));
+ if(!response.ok)throw new Error("Gemini image API HTTP "+response.status+" · "+String(result.error?.message||result.message||"Image generation failed").slice(0,300));
+ if(result.status&&result.status!=="completed")throw new Error("Gemini image generation status: "+result.status+" · "+String(result.error?.message||"No completed image was returned").slice(0,220));
  let imageData=result.output_image?.data||"";
  let mime=result.output_image?.mime_type||"image/png";
  if(!imageData)for(const step of result.steps||[])for(const block of step.content||[])if(block.type==="image"&&block.data){imageData=block.data;mime=block.mime_type||mime;break;}
