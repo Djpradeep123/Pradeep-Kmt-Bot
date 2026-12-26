@@ -3257,6 +3257,17 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelect
 
 const toolCardTargets={manual:["automation","manualStartBtn"],ai:["automation","aiStartBtn"],schedule:["automation","postInterval"],reply:["automation","autoReplyEnabled"],engagement:["automation","engagementManager"],watermark:["settings","watermarkText"],gemini:["settings","geminiAdminBox"],photos:["photos","galleryFiles"],users:["admin","newDisplay"]};
 function openToolCard(id){
+ // Manual and AI Posting already have their real Start/Stop controls on the main dashboard.
+ // Route these launcher cards to those controls instead of the legacy empty automation popup.
+ if(id==="manual"||id==="ai"){
+  const controls=document.querySelector("#topPostingControls");
+  if(controls){
+   controls.scrollIntoView({behavior:"smooth",block:"center"});
+   controls.classList.remove("pk-control-focus");
+   requestAnimationFrame(()=>controls.classList.add("pk-control-focus"));
+  }
+  return;
+ }
  if(id==="aiPhoto"){openFeaturePopup("aiPhotoContentSection");return;}
  if(id==="import"){openImportModal();return;}
  if(id==="wa"||id==="whatsapp"){openWA();return;}
