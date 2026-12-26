@@ -563,3 +563,19 @@ html[data-ui-theme] #appView #pkLiveManagerState.is-running{background:#183c35!i
 html[data-ui-theme] #appView .pk-live-control-actions{gap:8px!important;margin-top:10px!important}
 html[data-ui-theme] #appView .pk-live-control-actions button{padding:5px 7px!important;white-space:nowrap!important}
 @media(max-width:390px){html[data-ui-theme] #appView .pk-posting-controls,html[data-ui-theme] #appView .pk-media-quick-controls,html[data-ui-theme] #appView .pk-live-control-card{padding:12px!important;border-radius:17px!important}html[data-ui-theme] #appView .pk-media-quick-grid article{padding:8px!important}html[data-ui-theme] #appView .pk-live-control-actions{grid-template-columns:1fr 1fr 1.15fr!important}html[data-ui-theme] #appView .pk-live-control-actions button{font-size:8px!important}}
+
+
+
+/* All Apps: one self-contained card holding its six app shortcuts */
+html[data-ui-theme] #appView .pk-home-head-with-apps{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:14px!important;padding:17px!important;margin-bottom:16px!important;border-radius:20px!important;background:linear-gradient(145deg,#1a2540,#111a2e)!important}
+html[data-ui-theme] #appView .pk-home-head-with-apps>div:first-child{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:10px!important}
+html[data-ui-theme] #appView .pk-home-head-with-apps .pk-home-kicker{font-size:9px!important}
+html[data-ui-theme] #appView .pk-home-head-with-apps h1{font-size:22px!important;margin:4px 0!important}
+html[data-ui-theme] #appView .pk-home-head-with-apps p{font-size:10px!important;line-height:1.3!important}
+html[data-ui-theme] #appView .pk-home-head-with-apps .pk-page-count{grid-column:2;grid-row:1/span 3;align-self:center!important;padding:8px 10px!important;font-size:12px!important}
+html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-grid{width:100%!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important;padding:0!important;margin:0!important}
+html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-icon-card{min-height:104px!important;height:104px!important;max-height:104px!important;padding:9px 5px 8px!important;gap:5px!important;border-radius:13px!important;background:#202b43!important;box-shadow:none!important}
+html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-icon{width:39px!important;height:39px!important;flex:0 0 39px!important;border-radius:12px!important;font-size:20px!important}
+html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-icon-card strong{font-size:10px!important;line-height:1.15!important}
+html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-icon-card small{font-size:8px!important;line-height:1.2!important}
+@media(max-width:380px){html[data-ui-theme] #appView .pk-home-head-with-apps{padding:13px!important;gap:11px!important}html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-grid{gap:7px!important}html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-icon-card{height:96px!important;min-height:96px!important;max-height:96px!important}html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-icon{width:35px!important;height:35px!important;flex-basis:35px!important}}
