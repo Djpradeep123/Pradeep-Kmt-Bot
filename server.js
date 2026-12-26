@@ -953,9 +953,9 @@ async function handleIncoming(uid,ev){
   const activeLists=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)&&list.comments.length):[];
   const comments=managedLists?activeLists.flatMap(list=>list.comments.map(x=>String(x).trim()).filter(Boolean)):(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
   let comment="",commentIndex=0,cycleKey="";
+  let replyImageBuffer=null,replyImageMime=msg.imageMessage?.mimetype||msg.videoMessage?.mimetype||"image/jpeg";
+  let postText=String(textBody||mediaCaption|| (mediaPost?"(Media message: no caption provided.)":"")).replace(/\s+/g," ").trim().slice(0,2500);
   if(commentMode==="ai"){
-
-   let replyImageBuffer=null,replyImageMime=msg.imageMessage?.mimetype||msg.videoMessage?.mimetype||"image/jpeg";
    if(msg.imageMessage||msg.videoMessage){
     try{
      const baileys=await import("@whiskeysockets/baileys");
@@ -965,7 +965,6 @@ async function handleIncoming(uid,ev){
      if(msg.videoMessage&&!replyImageMime.startsWith("video/"))replyImageMime="video/mp4";
     }catch(e){termLog("WARN","AI Auto Reply could not read attached media; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
    }
-   const postText=String(textBody||mediaCaption|| (mediaPost?"(Media message: no caption provided.)":"")).replace(/\s+/g," ").trim().slice(0,2500);
    const recentAiReplies=aiReplyRecent.get(conversationKey)||[];
     const recentGroupContext=(aiGroupConversation.get(conversationKey)||[]).slice(-7,-1);
     const prompt=[
