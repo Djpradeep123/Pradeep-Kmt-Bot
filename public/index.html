@@ -2277,6 +2277,104 @@ html body #appView #wmStyleGrid .wm-style-meta{font-size:12px!important;font-wei
 @media(min-width:651px) and (max-width:900px){#appView .sp-vc-queue-grid{gap:9px!important}#appView #spQueueCard,#appView #vcQueueCard{padding:12px!important}}
 @media(prefers-reduced-motion:reduce){#appView .sp-vc-queue-grid *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style>
+
+<style id="pk-premium-unified-popup-system">
+/* One consistent premium popup system across the dashboard */
+html body #appView .feature-modal,
+html body #appView .import-modal,
+html body #appView #aiMoodModal,
+html body #appView #liveContentModal{
+ position:fixed!important;inset:0!important;z-index:15000!important;
+ display:none!important;align-items:center!important;justify-content:center!important;
+ box-sizing:border-box!important;padding:14px!important;
+ background:rgba(4,9,20,.82)!important;
+ -webkit-backdrop-filter:blur(16px) saturate(125%)!important;
+ backdrop-filter:blur(16px) saturate(125%)!important;
+}
+html body #appView .feature-modal.open,
+html body #appView .import-modal.open,
+html body #appView #aiMoodModal.open,
+html body #appView #liveContentModal.open{display:flex!important}
+html body #appView .feature-modal .feature-dialog,
+html body #appView .import-modal .import-dialog,
+html body #appView #aiMoodModal .modal-card,
+html body #appView #liveContentModal .modal-card{
+ position:relative!important;box-sizing:border-box!important;
+ display:flex!important;flex-direction:column!important;
+ width:min(780px,100%)!important;height:min(820px,calc(100dvh - 28px))!important;
+ min-height:0!important;max-height:calc(100dvh - 28px)!important;
+ margin:0!important;padding:14px!important;overflow:hidden!important;
+ border:1px solid rgba(157,177,218,.30)!important;border-radius:24px!important;
+ background:linear-gradient(155deg,#1b2740 0%,#121c30 58%,#101827 100%)!important;
+ background-color:#121c30!important;color:#f4f7ff!important;
+ box-shadow:0 28px 90px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)!important;
+}
+html body #appView .feature-modal .feature-head,
+html body #appView .import-modal .import-modal-head{
+ position:relative!important;top:auto!important;z-index:5!important;flex:0 0 auto!important;
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:12px!important;margin:0 0 12px!important;padding:13px 14px!important;
+ border:1px solid rgba(167,187,222,.18)!important;border-radius:16px!important;
+ background:linear-gradient(135deg,#263653,#1b2942)!important;
+ box-shadow:0 8px 22px rgba(0,0,0,.16)!important;
+}
+html body #appView .feature-modal .feature-head h2,
+html body #appView .import-modal .import-modal-head h2{margin:3px 0!important;color:#f7f9ff!important;font-size:clamp(17px,4vw,23px)!important;line-height:1.2!important}
+html body #appView .feature-modal .feature-head .eyebrow,
+html body #appView .import-modal .import-modal-head .eyebrow{color:#b7a8f5!important;font-size:9px!important;letter-spacing:1.6px!important}
+html body #appView .feature-modal .feature-head button,
+html body #appView .import-modal .import-modal-head button{
+ flex:0 0 auto!important;min-width:74px!important;min-height:40px!important;padding:8px 13px!important;
+ border:1px solid rgba(174,190,222,.28)!important;border-radius:12px!important;
+ background:#303d57!important;color:#f5f7ff!important;font-weight:800!important;
+}
+html body #appView .feature-modal .feature-body{
+ display:block!important;position:relative!important;flex:1 1 auto!important;
+ width:100%!important;min-width:0!important;min-height:0!important;
+ max-height:none!important;height:auto!important;overflow-x:hidden!important;overflow-y:auto!important;
+ overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+ padding:4px 3px 16px!important;margin:0!important;
+ border:0!important;border-radius:0!important;background:transparent!important;color:#edf2fc!important;
+}
+html body #appView .feature-modal .feature-body>.card,
+html body #appView .feature-modal .feature-body .card{
+ box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+ margin:0 0 12px!important;padding:15px!important;border-radius:16px!important;
+ border:1px solid rgba(158,180,218,.20)!important;
+ background:linear-gradient(145deg,#202d47,#172238)!important;
+ color:#edf2fc!important;box-shadow:0 8px 24px rgba(0,0,0,.15)!important;
+}
+html body #appView .feature-modal .feature-body h1,
+html body #appView .feature-modal .feature-body h2,
+html body #appView .feature-modal .feature-body h3,
+html body #appView .feature-modal .feature-body h4,
+html body #appView .feature-modal .feature-body label{color:#f2f5ff!important}
+html body #appView .feature-modal .feature-body p,
+html body #appView .feature-modal .feature-body small{color:#b8c5da!important}
+html body #appView .feature-modal .feature-body input:not([type=checkbox]):not([type=radio]),
+html body #appView .feature-modal .feature-body textarea,
+html body #appView .feature-modal .feature-body select{
+ width:100%!important;max-width:100%!important;box-sizing:border-box!important;
+ background:#101a2d!important;color:#f4f7ff!important;border:1px solid #40516f!important;border-radius:11px!important;
+}
+html body #appView .feature-modal .feature-body button{border-radius:11px!important}
+html body #appView .import-modal .import-dialog,
+html body #appView #aiMoodModal .modal-card,
+html body #appView #liveContentModal .modal-card{overflow-y:auto!important;overscroll-behavior:contain!important}
+html body #appView .pk-gemini-modal{z-index:15010!important;padding:14px!important;background:rgba(4,9,20,.84)!important;backdrop-filter:blur(16px)!important}
+html body #appView .pk-gemini-dialog{width:min(780px,100%)!important;height:min(820px,calc(100dvh - 28px))!important;max-height:calc(100dvh - 28px)!important;border-radius:24px!important}
+html body #appView .pk-queue-app{z-index:15010!important;background:rgba(4,9,20,.94)!important;backdrop-filter:blur(14px)!important}
+html body #appView .pk-queue-app-shell{width:min(780px,100%)!important;min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 28px)!important;border-radius:24px!important}
+html body.pk-modal-open{overflow:hidden!important}
+@media(max-width:600px){
+ html body #appView .feature-modal,html body #appView .import-modal,html body #appView #aiMoodModal,html body #appView #liveContentModal{padding:10px!important}
+ html body #appView .feature-modal .feature-dialog,html body #appView .import-modal .import-dialog,html body #appView #aiMoodModal .modal-card,html body #appView #liveContentModal .modal-card{width:100%!important;height:calc(100dvh - 20px)!important;max-height:calc(100dvh - 20px)!important;padding:10px!important;border-radius:21px!important}
+ html body #appView .feature-modal .feature-head,html body #appView .import-modal .import-modal-head{padding:11px!important;margin-bottom:9px!important;border-radius:14px!important}
+ html body #appView .feature-modal .feature-body{padding:3px 2px 12px!important}
+ html body #appView .feature-modal .feature-body>.card,html body #appView .feature-modal .feature-body .card{padding:12px!important;border-radius:14px!important}
+}
+</style>
+
 </head><body class="login-locked">
 <div id="dashboardBackdrop" aria-hidden="true"><img id="dashboardBackdropImage" alt=""></div>
 <div id="loginView"><div class="card login-card"><div class="login-mark">♛</div><form id="loginForm" autocomplete="off" onsubmit="event.preventDefault();login()"><input id="loginPassword" name="password" type="password" minlength="3" maxlength="128" autocomplete="current-password" placeholder="Login Code / Password" aria-label="Login Code or Password" required><button id="loginButton" class="btn primary login-submit" type="submit">🔐 OPEN DASHBOARD</button></form><p id="loginMessage" class="muted small"></p><div id="firstSetup" class="hidden"><div class="divider"></div><div class="eyebrow">FIRST-TIME ADMIN SETUP</div><p class="muted small">पहली बार पैनल खोल रहे हैं? अपना 3 अंकों का Login ID, Password और Recovery Code बनाएँ।</p><input id="setupLogin" inputmode="numeric" maxlength="3" placeholder="Create Login ID (3 digits)"><input id="setupPassword" type="password" inputmode="numeric" maxlength="3" placeholder="Create Password (3 digits)"><input id="setupRecoveryCode" type="password" placeholder="Recovery Code (10–100 characters)" maxlength="100"><button class="btn primary" style="width:100%;margin-top:8px" onclick="createFirstAdmin()">CREATE ADMIN ACCOUNT</button><p id="setupMessage" class="muted small"></p></div></div></div>
@@ -3251,7 +3349,7 @@ function setupFeaturePopups(){
   dialog.append(head,body);modal.appendChild(dialog);$("appView").appendChild(modal);
  }
 }
-function openFeaturePopup(id){document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));const m=$("featureModal_"+id);if(m)m.classList.add("open");if(id==="aiPhotoContentSection")loadAiPhotoContentSettings();if(id==="automation"){const body=m?.querySelector(".feature-body"),content=body?.firstElementChild;if(body){body.style.display="block";body.style.visibility="visible";body.style.maxHeight="min(72vh,760px)";body.style.overflowY="auto";}if(content){content.style.removeProperty("display");Array.from(content.children).forEach(el=>el.style.removeProperty("display"));content.querySelectorAll("*").forEach(el=>{if(el.style.display==="none")el.style.removeProperty("display");});const two=content.querySelector(":scope > .two");if(two)Array.from(two.children).forEach(el=>el.style.removeProperty("display"));}requestAnimationFrame(()=>loadGroups());}}
+function openFeaturePopup(id){document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));const m=$("featureModal_"+id);if(m)m.classList.add("open");if(id==="aiPhotoContentSection")loadAiPhotoContentSettings();if(id==="automation"){const body=m?.querySelector(".feature-body"),content=body?.firstElementChild;if(body){body.style.display="block";body.style.visibility="visible";body.style.removeProperty("max-height");body.style.overflowY="auto";body.style.overflowX="hidden";}if(content){content.style.removeProperty("display");Array.from(content.children).forEach(el=>el.style.removeProperty("display"));content.querySelectorAll("*").forEach(el=>{if(el.style.display==="none")el.style.removeProperty("display");});const two=content.querySelector(":scope > .two");if(two)Array.from(two.children).forEach(el=>el.style.removeProperty("display"));}requestAnimationFrame(()=>loadGroups());}}
 function closeFeaturePopup(id){const m=$("featureModal_"+id);if(m)m.classList.remove("open");}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".feature-modal.open,.import-modal.open").forEach(x=>x.classList.remove("open"));});
 
