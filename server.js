@@ -2128,31 +2128,39 @@ async function runDashboardMediaQueue(uid,type,job){
   const names=fs.readdirSync(dir).filter(n=>type==="sp"?/\.(png|jpe?g|webp)$/i.test(n):/\.(png|jpe?g|webp|mp4|mov|m4v)$/i.test(n));
   job.total=names.length;job.sent=0;job.failed=0;job.cleared=0;job.current="";job.groupProgress={};
   update({status:"running",message:"हर media पहले सभी selected groups में साथ भेजी जाएगी।"});
-  const captionsByName=new Map();
-  if(type==="sp"){
-   for(let index=0;index<names.length;index++){
-    if(job.stopRequested)break;
-    const name=names[index],file=path.join(dir,name);if(!fs.existsSync(file))continue;
-    const mime=/\.png$/i.test(name)?"image/png":/\.webp$/i.test(name)?"image/webp":"image/jpeg";
-    const extracted=String(await geminiText(uid,"Extract ONLY the main shayari/poem or joke text intended as the central quote on this image, preserving original words, line breaks, punctuation and emojis. Ignore watermarks, names, social handles, logos, URLs and peripheral text. Do not rewrite or add words. If no clear central quote exists, return exactly: NO_READABLE_TEXT",fs.readFileSync(file),mime,undefined,900,0.1)).trim();
-    if(!extracted||/^NO_READABLE_TEXT$/i.test(extracted))throw new Error("SP photo "+(index+1)+" में पढ़ने योग्य text नहीं मिला। Queue सुरक्षित रखी गई।");
-    const format=getSharedPostFormat(),formatted=format?applySelfChatFormat(extracted,format):extracted;
-    const watermark=settings.watermarkEnabled===false?"":String(settings.watermark||"").trim();
-    captionsByName.set(name,formatted+(watermark?"\n\n"+watermark:""));
-   }
-  }
   const completedByFile=job.completedGroups||new Map();job.completedGroups=completedByFile;
   const videoThumbnailCache=new Map();
   for(let index=0;index<names.length;index++){
    if(job.stopRequested)break;
    const name=names[index],file=path.join(dir,name);if(!fs.existsSync(file))continue;
    let buffer=fs.readFileSync(file);const video=/\.(mp4|mov|m4v)$/i.test(name);
+   // Read only the current SP photo immediately before sending it; never pre-read the full queue.
+   let caption="";
+   if(type==="sp"){
+    update({current:name,message:"SP photo "+(index+1)+"/"+names.length+" · इसी एक photo का text पढ़ा जा रहा है।"});
+    const mime=/\.png$/i.test(name)?"image/png":/\.webp$/i.test(name)?"image/webp":"image/jpeg";
+    try{
+     const extracted=String(await geminiText(uid,"Extract ONLY the main shayari/poem or joke text intended as the central quote on this image, preserving original words, line breaks, punctuation and emojis. Ignore completely all watermarks, creator names, social media handles, usernames, logos, page names, signatures, website URLs, phone numbers, promotional text, borders, labels, and other peripheral text. Do not rewrite, improve, summarize, or add words. If no clear central shayari/quote/joke exists, return exactly: NO_READABLE_TEXT",buffer,mime,undefined,900,0.1)).trim();
+     if(!extracted||/^NO_READABLE_TEXT$/i.test(extracted))throw new Error("इस photo में पढ़ने योग्य मुख्य Shayari/Joke text नहीं मिला।");
+     const format=getSharedPostFormat(),formatted=format?applySelfChatFormat(extracted,format):extracted;
+     const watermark=settings.watermarkEnabled===false?"":String(settings.watermark||"").trim();
+     caption=formatted+(watermark?"\n\n"+watermark:"");
+    }catch(e){
+     job.failed++;
+     const reason=String(e.message||e).slice(0,180);
+     update({current:name,message:"SP photo "+(index+1)+"/"+names.length+" skip हुई · "+reason+" · photo queue में सुरक्षित है।"});
+     termLog("WARN","SP single-photo text read failed · "+name+" · "+reason+" · user "+uid);
+     buffer.fill(0);
+     continue;
+    }
+   }else{
+    caption=settings.vcWatermarkEnabled===false?"":String(settings.vcWatermark||"").trim().slice(0,500);
+   }
    // SP images use the exact same normalization pipeline as Live Posting before Baileys sends them.
    const mimetype=video?(/\.mov$/i.test(name)?"video/quicktime":/\.m4v$/i.test(name)?"video/x-m4v":"video/mp4"):"image/jpeg";
    if(!video)buffer=await normalizeWhatsAppImage(buffer);
    // Baileys creates video thumbnails itself with the installed system FFmpeg.
-   const caption=type==="vc"?(settings.vcWatermarkEnabled===false?"":String(settings.vcWatermark||"").trim().slice(0,500)):(captionsByName.get(name)||"");
-   update({current:name,message:"Media "+(index+1)+"/"+names.length+" · सभी "+groups.length+" groups में साथ भेजी जा रही है।"});
+   update({current:name,message:"Media "+(index+1)+"/"+names.length+" · "+(type==="sp"?"इस photo का text तैयार · ":"")+"सभी "+groups.length+" groups में साथ भेजी जा रही है।"});
    const completed=completedByFile.get(name)||new Set();
    while(completed.size<groups.length&&!job.stopRequested){
     const pending=groups.filter(id=>!completed.has(id));
