@@ -41,7 +41,13 @@ function build(){
   const head=document.createElement("header");head.className="pk-home-head";head.innerHTML='<div><div class="pk-home-kicker">PRADEEP KMT · BOT CONTROL</div><h1>'+g.name+'</h1><p>'+g.hint+'</p></div><div class="pk-page-count">'+(i+1)+' / '+pages.length+'</div>';page.append(head);
   const grid=document.createElement("div");grid.className="pk-app-grid";
   g.apps.forEach(([action,title,desc,icon,color])=>{const b=document.createElement("button");b.type="button";b.className="pk-app-icon-card";b.innerHTML='<span class="pk-app-icon" style="--app-icon-color:'+color+'">'+icon+'</span><strong>'+title+'</strong><small>'+desc+'</small>';b.addEventListener("click",()=>run(action));grid.append(b);});
-  page.append(grid);track.append(page);state.pages.push(page);
+  page.append(grid);
+  if(i===0){
+   const tracker=document.createElement("section");tracker.className="pk-photo-tracker";tracker.id="pkPhotoPostingTracker";
+   tracker.innerHTML='<div class="pk-photo-tracker-top"><div><small>LIVE PHOTO POSTING</small><h2>Photo Posting Tracker</h2><p>Current WhatsApp photo session</p></div><span class="pk-photo-tracker-icon">▧</span></div><div class="pk-photo-tracker-stats"><div><strong id="pkPhotoTotal">0</strong><small>Total Photos</small></div><div><strong id="pkPhotoPosted">0</strong><small>Posted</small></div><div><strong id="pkPhotoRemaining">0</strong><small>Remaining</small></div></div><div class="pk-photo-progress"><span id="pkPhotoProgressFill"></span></div><div class="pk-photo-tracker-foot"><span id="pkPhotoProgressText">0% completed</span><span id="pkPhotoSessionState">Waiting for session</span></div>';
+   page.append(tracker);
+  }
+  track.append(page);state.pages.push(page);
  });
  const parking=document.createElement("div");parking.hidden=true;parking.id="pkLegacyDashboardParking";parking.setAttribute("aria-hidden","true");
  Array.from(main.children).forEach(n=>{if(n.tagName!=="STYLE"&&n.tagName!=="SCRIPT"&&n.tagName!=="LINK")parking.append(n);});
