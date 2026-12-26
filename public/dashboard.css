@@ -1240,3 +1240,98 @@ html body #appView #waPanel{
  html body #appView #waPanel{width:calc(100vw - 20px)!important;max-height:calc(100dvh - 20px)!important;padding:13px!important;border-radius:20px!important}
 }
 
+
+
+/* DEDICATED PAGE MODE — popup overlays become full-screen app pages */
+html body.pk-page-open{overflow:hidden!important}
+html body #appView .feature-modal,
+html body #appView .import-modal,
+html body #appView .pk-gemini-modal,
+html body #appView .pk-queue-app,
+html body .vip-name-modal{
+ position:fixed!important;inset:0!important;z-index:20000!important;
+ display:none!important;align-items:stretch!important;justify-content:stretch!important;
+ padding:0!important;margin:0!important;background:#0e192b!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html body #appView .feature-modal.open,
+html body #appView .import-modal.open,
+html body #appView .pk-gemini-modal.open,
+html body #appView .pk-queue-app.open,
+html body .vip-name-modal.open{display:flex!important}
+html body #appView .feature-modal .feature-dialog,
+html body #appView .import-modal .import-dialog,
+html body #appView .pk-gemini-modal .pk-gemini-dialog,
+html body #appView .pk-queue-app .pk-queue-app-shell,
+html body .vip-name-modal .vip-name-card{
+ width:100vw!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;
+ min-height:0!important;margin:0!important;padding:18px clamp(14px,3vw,34px)!important;
+ display:flex!important;flex-direction:column!important;gap:16px!important;
+ overflow:hidden!important;border:0!important;border-radius:0!important;
+ background:linear-gradient(160deg,#142239 0%,#101b2e 60%,#0d1728 100%)!important;
+ box-shadow:none!important;color:#f4f7ff!important;
+}
+html body #appView .feature-modal .feature-head,
+html body #appView .import-modal .import-modal-head,
+html body #appView .pk-gemini-modal .pk-gemini-head,
+html body #appView .pk-queue-app .pk-queue-app-header,
+html body .vip-name-modal .vip-name-head{
+ position:sticky!important;top:0!important;z-index:2!important;flex:0 0 auto!important;
+ min-height:108px!important;margin:0!important;padding:20px 24px!important;
+ display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;
+ border:1px solid #cfe2d4!important;border-radius:22px!important;
+ background:linear-gradient(135deg,#f0f8f1,#e4f1e7)!important;
+ box-shadow:0 8px 24px rgba(0,0,0,.12)!important;color:#174f3e!important;
+}
+html body #appView .feature-modal .feature-head h1,
+html body #appView .feature-modal .feature-head h2,
+html body #appView .import-modal .import-modal-head h1,
+html body #appView .import-modal .import-modal-head h2,
+html body #appView .pk-gemini-modal .pk-gemini-head h1,
+html body #appView .pk-gemini-modal .pk-gemini-head h2,
+html body #appView .pk-queue-app .pk-queue-app-header h1,
+html body #appView .pk-queue-app .pk-queue-app-header h2,
+html body .vip-name-modal .vip-name-title{color:#174f3e!important;font-size:clamp(20px,4vw,30px)!important;font-weight:850!important}
+html body #appView .feature-modal .feature-head .eyebrow,
+html body #appView .import-modal .import-modal-head .eyebrow,
+html body #appView .pk-gemini-modal .pk-gemini-head small,
+html body #appView .pk-queue-app .pk-queue-app-header small,
+html body .vip-name-modal .vip-name-sub{color:#326c56!important;font-weight:900!important;letter-spacing:2px!important}
+html body #appView .feature-modal .feature-head button,
+html body #appView .import-modal .import-modal-head button,
+html body #appView .pk-gemini-modal .pk-gemini-head button,
+html body #appView .pk-queue-app .pk-queue-app-header button,
+html body .vip-name-modal .vip-name-head button{
+ min-height:50px!important;padding:0 20px!important;border-radius:14px!important;
+ background:#fff!important;color:#245d49!important;border:1px solid #c8ddcf!important;
+ font-size:14px!important;font-weight:850!important;white-space:nowrap!important;
+}
+html body #appView .feature-modal .feature-body,
+html body #appView .import-modal .import-dialog>.import-body,
+html body #appView .pk-gemini-modal .pk-gemini-body,
+html body #appView .pk-queue-app .pk-queue-app-body{
+ flex:1 1 auto!important;min-height:0!important;overflow:auto!important;
+ padding:8px 2px 24px!important;background:transparent!important;
+ overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+}
+html body #appView .feature-modal .feature-body .card,
+html body #appView .import-modal .import-dialog .card,
+html body #appView .pk-gemini-modal .pk-gemini-dialog .card,
+html body #appView .pk-queue-app .pk-queue-app-body .card,
+html body .vip-name-modal .vip-name-card .card{
+ background:linear-gradient(145deg,#263650,#1c2941)!important;color:#f3f6ff!important;
+ border:1px solid #40516f!important;border-radius:18px!important;
+}
+@media(max-width:600px){
+ html body #appView .feature-modal .feature-dialog,
+ html body #appView .import-modal .import-dialog,
+ html body #appView .pk-gemini-modal .pk-gemini-dialog,
+ html body #appView .pk-queue-app .pk-queue-app-shell,
+ html body .vip-name-modal .vip-name-card{padding:12px!important;gap:12px!important}
+ html body #appView .feature-modal .feature-head,
+ html body #appView .import-modal .import-modal-head,
+ html body #appView .pk-gemini-modal .pk-gemini-head,
+ html body #appView .pk-queue-app .pk-queue-app-header,
+ html body .vip-name-modal .vip-name-head{min-height:96px!important;padding:14px 16px!important;border-radius:18px!important}
+}
+
