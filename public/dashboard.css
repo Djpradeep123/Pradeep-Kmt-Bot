@@ -246,3 +246,35 @@ html[data-ui-theme] #appView #pkLiveControlFeedback{margin:9px 0 0!important;col
 
 .pk-library-stat-grid .pk-collection-tile{min-height:124px}
 .pk-library-stat-grid .pk-collection-tile span{overflow-wrap:anywhere}
+
+
+/* Compact Your Collection: 3 tiles on first row, 2 on second row */
+html[data-ui-theme] #appView .pk-library-stat-grid{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-rows:min-content!important;
+  align-items:start!important;
+  gap:9px!important;
+}
+html[data-ui-theme] #appView .pk-library-stat-grid .pk-collection-tile{
+  box-sizing:border-box!important;
+  align-self:start!important;
+  height:auto!important;
+  min-height:0!important;
+  padding:11px 10px!important;
+  gap:5px!important;
+  border-radius:15px!important;
+}
+html[data-ui-theme] #appView .pk-library-stat-grid .pk-collection-tile strong{
+  font-size:clamp(22px,6vw,29px)!important;
+  line-height:1.05!important;
+}
+html[data-ui-theme] #appView .pk-library-stat-grid .pk-collection-tile small{
+  margin-top:2px!important;
+  font-size:11px!important;
+  line-height:1.2!important;
+}
+html[data-ui-theme] #appView .pk-library-stat-grid .pk-collection-tile span{
+  font-size:9px!important;
+  line-height:1.25!important;
+}
