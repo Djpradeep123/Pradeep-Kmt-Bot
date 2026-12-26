@@ -108,3 +108,15 @@ html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-add-row 
  html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-add-row{flex-direction:column!important}
  html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-add-row input,html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-add-row button{width:100%!important}
 }
+
+/* Keep app icons balanced in short pages instead of leaving a dead lower region */
+html[data-ui-theme] #appView .pk-home-page{display:flex!important;flex-direction:column!important}
+html[data-ui-theme] #appView .pk-app-grid{flex:1 1 auto!important;align-content:center!important;grid-auto-rows:minmax(145px,auto)!important;padding-bottom:12px!important}
+html[data-ui-theme] #appView .pk-app-icon-card{min-height:145px!important}
+@media(max-width:650px){
+ html[data-ui-theme] #appView .pk-home-viewport{height:calc(100dvh - 142px)!important;min-height:380px!important}
+ html[data-ui-theme] #appView .pk-home-page{padding-bottom:12px!important}
+ html[data-ui-theme] #appView .pk-app-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:11px!important}
+ html[data-ui-theme] #appView .pk-app-icon-card{min-height:126px!important;padding:12px 7px!important}
+ html[data-ui-theme] #appView .pk-app-icon{width:52px!important;height:52px!important}
+}
