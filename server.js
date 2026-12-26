@@ -620,7 +620,7 @@ async function createLocalMemeSticker(replyText){
  const words=String(replyText||"").replace(/https?:\/\/\S+/g,"").replace(/\s+/g," ").trim().slice(0,90);
  if(!words)throw new Error("AI reply text is empty.");
  const image=new Jimp({width:512,height:512,color:0x00000000});
- const circle=(cx,cy,r,color)=>{const c=Jimp.cssColorToHex(color);for(let y=Math.max(0,cy-r);y<=Math.min(511,cy+r);y++)for(let x=Math.max(0,cx-r);x<=Math.min(511,cx+r);x++)if((x-cx)*(x-cx)+(y-cy)*(y-cy)<=r*r)image.setPixelColor(c,x,y);};
+ const circle=(cx,cy,r,color)=>{const c=(parseInt(color.slice(1),16)*256+255)>>>0;for(let y=Math.max(0,cy-r);y<=Math.min(511,cy+r);y++)for(let x=Math.max(0,cx-r);x<=Math.min(511,cx+r);x++)if((x-cx)*(x-cx)+(y-cy)*(y-cy)<=r*r)image.setPixelColor(c,x,y);};
  const ellipse=(cx,cy,rx,ry,color)=>{const c=Jimp.cssColorToHex(color);for(let y=Math.max(0,cy-ry);y<=Math.min(511,cy+ry);y++)for(let x=Math.max(0,cx-rx);x<=Math.min(511,cx+rx);x++)if(((x-cx)*(x-cx))/(rx*rx)+((y-cy)*(y-cy))/(ry*ry)<=1)image.setPixelColor(c,x,y);};
  circle(256,220,164,"#111111");circle(256,220,153,"#FFD84D");
  ellipse(204,194,17,27,"#171717");ellipse(308,194,17,27,"#171717");
