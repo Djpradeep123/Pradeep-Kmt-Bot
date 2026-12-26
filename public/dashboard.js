@@ -152,3 +152,27 @@ function build(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build,{once:true});else build();
 })();
+
+/* Convert every dashboard modal launcher into a consistent full-page navigation experience */
+(()=>{
+ const selectors=[".feature-modal",".import-modal",".pk-gemini-modal",".pk-queue-app",".vip-name-modal"];
+ const isOpen=el=>el.classList.contains("open")||el.classList.contains("show");
+ const sync=()=>{
+  const active=selectors.some(sel=>[...document.querySelectorAll(sel)].some(isOpen));
+  document.body.classList.toggle("pk-page-open",active);
+  if(active){
+   document.querySelectorAll(selectors.join(",")).forEach(page=>{
+    if(!isOpen(page))return;
+    page.setAttribute("role","region");
+    page.setAttribute("aria-modal","false");
+    page.querySelectorAll(".feature-head button,.import-modal-head button,.pk-gemini-head button,.pk-queue-app-header button,.vip-name-head button").forEach(btn=>{
+      if(!btn.dataset.pageBackLabel){btn.dataset.pageBackLabel="1";btn.textContent="← BACK";}
+    });
+   });
+  }
+ };
+ const observer=new MutationObserver(sync);
+ const start=()=>{selectors.forEach(sel=>document.querySelectorAll(sel).forEach(el=>observer.observe(el,{attributes:true,attributeFilter:["class"]})));sync();};
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
+})();
+
