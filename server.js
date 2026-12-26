@@ -1036,7 +1036,7 @@ function geminiRetryDelay(message,status){const m=String(message||"");const sec=
 async function geminiText(uid,prompt,imageBuffer,mime,keyOverride,maxOutputTokens=700,temperature=0.2){
  const keys=keyOverride?[{id:"test",key:String(keyOverride).trim()}]:getGeminiKeys(uid);
  if(!keys.length)throw new Error("Gemini API key is not configured. Add a key in Dashboard Settings.");
- const model=process.env.GEMINI_MODEL||"gemini-3.5-flash-lite",parts=[{text:prompt}];if(imageBuffer)parts.push({inline_data:{mime_type:mime||"image/jpeg",data:imageBuffer.toString("base64")}});
+ const model=process.env.GEMINI_MODEL||"gemini-2.5-flash",parts=[{text:prompt}];if(imageBuffer)parts.push({inline_data:{mime_type:mime||"image/jpeg",data:imageBuffer.toString("base64")}});
  const now=Date.now(),available=keys.filter(k=>(k.status==="active"||k.status==="unknown"||keyOverride)&&(!k.quotaUntil||new Date(k.quotaUntil).getTime()<=now));
  if(!available.length){const e=new Error("All saved Gemini API keys have reached quota. Wait for quota reset or add another available key.");e.httpStatus=429;geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:e.message,lastErrorAt:new Date().toISOString(),lastHttpStatus:429});throw e;}
  const d=readData(uid),settings=d.settings||{},saved=Array.isArray(settings.geminiApiKeys)?settings.geminiApiKeys:[],preferred=settings.geminiActiveKeyId;
@@ -1513,7 +1513,7 @@ app.post("/api/gemini/key/add", (req,res)=>{const uid=req.controlUserId,raw=Stri
 app.post("/api/gemini/key/verify-all",async(req,res)=>{
  const uid=req.controlUserId,initial=readData(uid);initial.settings=initial.settings||{};
  const snapshot=Array.isArray(initial.settings.geminiApiKeys)?initial.settings.geminiApiKeys.map(x=>({...x})):[],
- model=process.env.GEMINI_MODEL||"gemini-3.5-flash-lite",results=[];
+ model=process.env.GEMINI_MODEL||"gemini-2.5-flash",results=[];
  if(!snapshot.length)return res.status(400).json({ok:false,error:"पहले API Keys जोड़ें।",keys:publicGeminiKeys(uid)});
  for(const candidate of snapshot){
   try{
