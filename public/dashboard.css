@@ -165,3 +165,33 @@ html[data-ui-theme] #appView .pk-photo-progress{height:9px!important;overflow:hi
 html[data-ui-theme] #appView .pk-photo-progress span{display:block!important;width:0;height:100%!important;border-radius:99px!important;background:linear-gradient(90deg,#8c70ef,#68c6c0)!important;transition:width .35s ease!important}
 html[data-ui-theme] #appView .pk-photo-tracker-foot{display:flex!important;justify-content:space-between!important;gap:10px!important;margin-top:9px!important;color:#b8c4d8!important;font-size:11px!important}
 @media(max-width:420px){html[data-ui-theme] #appView .pk-photo-tracker{padding:14px!important;margin-top:15px!important}html[data-ui-theme] #appView .pk-photo-tracker-stats>div{padding:10px 7px!important}html[data-ui-theme] #appView .pk-photo-tracker-stats strong{font-size:20px!important}html[data-ui-theme] #appView .pk-photo-tracker-foot{font-size:10px!important}}
+
+/* Home screen content counts and real posting controls */
+html[data-ui-theme] #appView .pk-library-stats,html[data-ui-theme] #appView .pk-posting-controls{box-sizing:border-box!important;width:100%!important;margin:14px 0!important;padding:17px!important;border:1px solid #35435f!important;border-radius:22px!important;background:linear-gradient(145deg,#1a2540,#111a2e)!important;color:#f4f6ff!important;box-shadow:0 12px 28px rgba(0,0,0,.2)!important}
+html[data-ui-theme] #appView .pk-library-stats-head,html[data-ui-theme] #appView .pk-posting-controls-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important}
+html[data-ui-theme] #appView .pk-library-stats-head small,html[data-ui-theme] #appView .pk-posting-controls-head small{display:block!important;color:#b6a3ff!important;font-size:10px!important;font-weight:900!important;letter-spacing:1.5px!important}
+html[data-ui-theme] #appView .pk-library-stats-head h2,html[data-ui-theme] #appView .pk-posting-controls-head h2{margin:5px 0 2px!important;color:#f7f8ff!important;font-size:19px!important}
+html[data-ui-theme] #appView .pk-library-stats-head>span{color:#aebbd2!important;font-size:9px!important;font-weight:800!important;letter-spacing:1px!important}
+html[data-ui-theme] #appView .pk-posting-controls-head p{margin:0!important;color:#b4c0d4!important;font-size:11px!important}
+html[data-ui-theme] #appView .pk-library-stat-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important;margin-top:14px!important}
+html[data-ui-theme] #appView .pk-library-stat-grid article{min-width:0!important;padding:12px 9px!important;border:1px solid #35435f!important;border-radius:15px!important;background:#202b43!important}
+html[data-ui-theme] #appView .pk-library-stat-grid strong{display:block!important;color:#fff!important;font-size:24px!important;line-height:1.15!important}
+html[data-ui-theme] #appView .pk-library-stat-grid small{display:block!important;margin-top:5px!important;color:#b9c5d9!important;font-size:11px!important}
+html[data-ui-theme] #appView .pk-posting-live-dot{width:10px!important;height:10px!important;flex:0 0 10px!important;border-radius:50%!important;background:#6cc9a1!important;box-shadow:0 0 14px #6cc9a1!important}
+html[data-ui-theme] #appView .pk-posting-mode-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin-top:15px!important}
+html[data-ui-theme] #appView .pk-posting-mode-grid article{min-width:0!important;padding:12px!important;border:1px solid #35435f!important;border-radius:16px!important;background:#202b43!important}
+html[data-ui-theme] #appView .pk-mode-heading{display:flex!important;flex-direction:column!important;gap:6px!important;min-height:43px!important}
+html[data-ui-theme] #appView .pk-mode-heading strong{color:#f5f7ff!important;font-size:13px!important}
+html[data-ui-theme] #appView .pk-mode-state{color:#f0a0ad!important;font-size:10px!important;font-weight:900!important}
+html[data-ui-theme] #appView .pk-mode-state.is-running{color:#7be0ae!important}
+html[data-ui-theme] #appView .pk-mode-buttons{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px!important;margin-top:10px!important}
+html[data-ui-theme] #appView .pk-mode-buttons button{min-width:0!important;min-height:42px!important;padding:8px 5px!important;border-radius:12px!important;font-size:10px!important;font-weight:900!important;color:#fff!important}
+html[data-ui-theme] #appView .pk-mode-start{background:#167b59!important;border:1px solid #3cb98a!important}
+html[data-ui-theme] #appView .pk-mode-stop{background:#482b3b!important;border:1px solid #875065!important}
+html[data-ui-theme] #appView .pk-mode-buttons button:disabled{opacity:.42!important;filter:saturate(.5)!important}
+html[data-ui-theme] #appView .pk-posting-gap{margin-top:16px!important}
+html[data-ui-theme] #appView .pk-posting-gap label,html[data-ui-theme] #appView .pk-posting-gap>div{display:flex!important;justify-content:space-between!important;gap:8px!important;color:#dbe3f3!important;font-size:10px!important}
+html[data-ui-theme] #appView .pk-posting-gap label b{color:#c1afff!important}
+html[data-ui-theme] #appView .pk-posting-gap input{width:100%!important;margin:10px 0 4px!important;accent-color:#9a83ed!important}
+html[data-ui-theme] #appView .pk-posting-controls>p{margin:10px 0 0!important;color:#aebbd2!important;font-size:10px!important}
+@media(max-width:380px){html[data-ui-theme] #appView .pk-posting-mode-grid{grid-template-columns:1fr!important}}
