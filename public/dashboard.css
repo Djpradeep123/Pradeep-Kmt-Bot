@@ -212,3 +212,24 @@ html[data-ui-theme] #appView #pkLiveStop{background:#482b3b!important;border:1px
 html[data-ui-theme] #appView #pkLiveOpen{background:#343052!important;border:1px solid #796bb2!important}
 html[data-ui-theme] #appView .pk-live-control-actions button:disabled{opacity:.4!important}
 html[data-ui-theme] #appView #pkLiveControlFeedback{margin:9px 0 0!important;color:#b9c5d9!important;font-size:10px!important}
+
+/* Dedicated full-screen SP / VC posting apps — never show inside legacy Automation popup */
+.pk-queue-app{display:none;position:fixed;inset:0;z-index:12000;background:rgba(5,9,20,.97);padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);box-sizing:border-box;overflow:auto;color:#f3f6ff}
+.pk-queue-app.open{display:flex;align-items:flex-start;justify-content:center}
+.pk-queue-app-shell{width:min(100%,760px);min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 28px);box-sizing:border-box;border:1px solid #3a4563;border-radius:26px;background:linear-gradient(155deg,#18223a,#0e1629 65%,#151c32);box-shadow:0 24px 80px rgba(0,0,0,.48);padding:16px;display:flex;flex-direction:column;gap:18px}
+.pk-queue-app-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 2px 16px;border-bottom:1px solid #34415d}
+.pk-queue-app-header small{font-size:10px;font-weight:900;letter-spacing:1.5px;color:#b7a6f4}
+.pk-queue-app-header h2{font-size:clamp(20px,5vw,27px);line-height:1.15;color:#f8f9ff;margin:7px 0 4px}
+.pk-queue-app-header p{font-size:12px;color:#b8c4d9;margin:0}
+.pk-queue-app-close{flex:0 0 44px;width:44px;height:44px;border-radius:14px;border:1px solid #596482;background:#252e47;color:#fff;font-size:25px}
+.pk-queue-app-body{flex:1;min-height:0}
+.pk-queue-app-card{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;margin:0!important;padding:18px!important;border:1px solid #3b4968!important;border-radius:22px!important;background:linear-gradient(145deg,#202b45,#151e33)!important;color:#f3f6ff!important;box-shadow:0 12px 35px rgba(0,0,0,.22)!important}
+.pk-queue-app-card h3,.pk-queue-app-card h4,.pk-queue-app-card b,.pk-queue-app-card strong,.pk-queue-app-card label{color:#f3f6ff!important}
+.pk-queue-app-card p,.pk-queue-app-card .muted,.pk-queue-app-card .small{color:#c0cbe0!important}
+.pk-queue-app-card input[type=file],.pk-queue-app-card textarea{display:block!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;background:#0e172a!important;color:#f3f6ff!important;border:1px solid #465575!important;border-radius:13px!important;padding:12px!important}
+.pk-queue-app-card .row{display:flex!important;flex-wrap:wrap!important;gap:9px!important;align-items:center!important}
+.pk-queue-app-card button{min-height:43px!important;border-radius:12px!important;font-weight:800!important}
+.pk-queue-app-card .vc-watermark-settings{background:#17233a!important;border:1px solid #4a5b7b!important}
+.pk-queue-app-card .vc-watermark-settings h4,.pk-queue-app-card .vc-watermark-settings label{color:#f3f6ff!important}
+.pk-queue-app-card .vc-watermark-settings textarea{background:#0d172a!important;color:#f5f7ff!important}
+@media(min-width:760px){.pk-queue-app{padding:28px}.pk-queue-app-shell{padding:24px}.pk-queue-app-card{padding:24px!important}}
