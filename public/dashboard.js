@@ -36,9 +36,30 @@ function build(){
  app.append(geminiModal);
  window.openGeminiApp=()=>{geminiModal.classList.add("open");geminiModal.setAttribute("aria-hidden","false");document.body.classList.add("pk-modal-open");};
  window.closeGeminiApp=()=>{geminiModal.classList.remove("open");geminiModal.setAttribute("aria-hidden","true");document.body.classList.remove("pk-modal-open");};
+ let activeQueueCard=null,activeQueuePlaceholder=null;
+ const queueApp=document.createElement("div");queueApp.className="pk-queue-app";queueApp.id="pkQueueApp";queueApp.setAttribute("aria-hidden","true");
+ queueApp.innerHTML='<section class="pk-queue-app-shell" role="dialog" aria-modal="true" aria-labelledby="pkQueueAppTitle"><header class="pk-queue-app-header"><div><small>PRADEEP KMT · POSTING APP</small><h2 id="pkQueueAppTitle">Posting Queue</h2><p id="pkQueueAppSubtitle">Independent media posting controls</p></div><button type="button" class="pk-queue-app-close" aria-label="Close posting app">×</button></header><div class="pk-queue-app-body"></div></section>';
+ app.append(queueApp);
+ const queueBody=queueApp.querySelector(".pk-queue-app-body");
+ const restoreQueueCard=()=>{if(activeQueueCard&&activeQueuePlaceholder?.parentNode){activeQueuePlaceholder.parentNode.insertBefore(activeQueueCard,activeQueuePlaceholder);activeQueuePlaceholder.remove();}activeQueueCard=null;activeQueuePlaceholder=null;};
+ const closeQueueApp=()=>{queueApp.classList.remove("open");queueApp.setAttribute("aria-hidden","true");document.body.classList.remove("pk-modal-open");restoreQueueCard();};
+ queueApp.querySelector(".pk-queue-app-close").addEventListener("click",closeQueueApp);
+ queueApp.addEventListener("click",e=>{if(e.target===queueApp)closeQueueApp();});
+ window.closeMediaQueueApp=closeQueueApp;
  window.openMediaQueueApp=(type)=>{
-  window.openFeaturePopup?.("automation");
-  requestAnimationFrame(()=>{const target=document.getElementById(type==="sp"?"spQueueCard":"vcQueueCard");const dialog=document.querySelector("#featureModal_automation .feature-dialog");if(target&&dialog){target.scrollIntoView({behavior:"smooth",block:"start"});}});
+  const target=document.getElementById(type==="sp"?"spQueueCard":"vcQueueCard");
+  if(!target)return;
+  restoreQueueCard();
+  const title=type==="sp"?"SP Photo Posting":"VC Photo & Video Posting";
+  queueApp.querySelector("#pkQueueAppTitle").textContent=title;
+  queueApp.querySelector("#pkQueueAppSubtitle").textContent=type==="sp"?"Independent SP photo queue · upload, monitor and control":"Independent VC media queue · photos, videos and watermark";
+  const placeholder=document.createComment("PK "+type.toUpperCase()+" queue home");
+  target.parentNode.insertBefore(placeholder,target);
+  activeQueueCard=target;activeQueuePlaceholder=placeholder;
+  target.classList.add("pk-queue-app-card");
+  queueBody.replaceChildren(target);
+  queueApp.classList.add("open");queueApp.setAttribute("aria-hidden","false");document.body.classList.add("pk-modal-open");
+  const loader=window.loadMediaQueue;if(typeof loader==="function")loader(type);
  };
  window.openLiveContentControlApp=()=>{
   window.openLiveContentManager?.();
