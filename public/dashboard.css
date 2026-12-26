@@ -607,7 +607,7 @@ html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-icon-card small{fon
 /* Shared viewport/backdrop for every modal family */
 html body #appView .feature-modal,
 html body #appView .import-modal,
-html body #appView .vip-name-modal,
+html body .vip-name-modal,
 html body #appView .pk-gemini-modal,
 html body #appView .pk-queue-app{
  position:fixed!important;inset:0!important;z-index:15000!important;
@@ -619,18 +619,18 @@ html body #appView .pk-queue-app{
 }
 html body #appView .feature-modal,
 html body #appView .import-modal,
-html body #appView .vip-name-modal,
+html body .vip-name-modal,
 html body #appView .pk-gemini-modal{display:none!important}
 html body #appView .feature-modal.open,
 html body #appView .import-modal.open,
-html body #appView .vip-name-modal.open,
+html body .vip-name-modal.open,
 html body #appView .pk-gemini-modal.open{display:flex!important}
 html body #appView .pk-queue-app{display:none!important}
 html body #appView .pk-queue-app.open{display:flex!important}
 /* Identical dialog shell */
 html body #appView .feature-modal .feature-dialog,
 html body #appView .import-modal .import-dialog,
-html body #appView .vip-name-modal .vip-name-card,
+html body .vip-name-modal .vip-name-card,
 html body #appView .pk-gemini-modal .pk-gemini-dialog,
 html body #appView .pk-queue-app .pk-queue-app-shell{
  box-sizing:border-box!important;width:min(780px,100%)!important;
@@ -648,7 +648,7 @@ html body #appView .feature-modal .feature-head,
 html body #appView .import-modal .import-modal-head,
 html body #appView .pk-gemini-modal .pk-gemini-head,
 html body #appView .pk-queue-app .pk-queue-app-header,
-html body #appView .vip-name-modal .vip-name-head{
+html body .vip-name-modal .vip-name-head{
  position:relative!important;top:auto!important;z-index:5!important;
  flex:0 0 auto!important;display:flex!important;align-items:center!important;
  justify-content:space-between!important;gap:12px!important;
@@ -660,7 +660,7 @@ html body #appView .feature-modal .feature-head h2,
 html body #appView .import-modal .import-modal-head h2,
 html body #appView .pk-gemini-modal .pk-gemini-head h2,
 html body #appView .pk-queue-app .pk-queue-app-header h2,
-html body #appView .vip-name-modal .vip-name-title{
+html body .vip-name-modal .vip-name-title{
  margin:3px 0!important;color:#f7f9ff!important;
  font-size:clamp(17px,4vw,23px)!important;line-height:1.2!important;
 }
@@ -668,15 +668,15 @@ html body #appView .feature-modal .feature-head .eyebrow,
 html body #appView .import-modal .import-modal-head .eyebrow,
 html body #appView .pk-gemini-modal .pk-gemini-head small,
 html body #appView .pk-queue-app .pk-queue-app-header small,
-html body #appView .vip-name-modal .vip-name-sub{
+html body .vip-name-modal .vip-name-sub{
  color:#b7a8f5!important;font-size:9px!important;letter-spacing:1.5px!important;font-weight:850!important;
 }
 html body #appView .feature-modal .feature-head button,
 html body #appView .import-modal .import-modal-head button,
 html body #appView .pk-gemini-modal .pk-gemini-close,
 html body #appView .pk-queue-app .pk-queue-app-close,
-html body #appView .vip-name-modal .vip-name-cancel,
-html body #appView .vip-name-modal .vip-name-save{
+html body .vip-name-modal .vip-name-cancel,
+html body .vip-name-modal .vip-name-save{
  min-height:40px!important;border:1px solid rgba(174,190,222,.28)!important;
  border-radius:11px!important;background:#303d57!important;color:#f5f7ff!important;
  box-shadow:none!important;font-weight:800!important;
@@ -746,19 +746,19 @@ html body #appView #waPanel .wa-head h2{color:#f7f9ff!important;font-size:18px!i
 html body #appView #waPanel .card{background:#202d47!important;border-color:rgba(158,180,218,.2)!important;color:#edf2fc!important}
 html body #appView #waPanel p,html body #appView #waPanel label{color:#b8c5da!important}
 /* VIP dialog internals follow the same compact field and button language */
-html body #appView .vip-name-modal .vip-name-card{gap:10px!important}
-html body #appView .vip-name-modal .vip-name-head{margin:0!important}
-html body #appView .vip-name-modal .vip-name-input{background:#101a2d!important;color:#f4f7ff!important;border:1px solid #40516f!important}
-html body #appView .vip-name-modal .vip-name-label,
-html body #appView .vip-name-modal .vip-name-note,
-html body #appView .vip-name-modal .vip-name-count{color:#b8c5da!important}
-html body #appView .vip-name-modal .vip-name-actions{display:flex!important;gap:8px!important}
-html body #appView .vip-name-modal .vip-name-actions button{flex:1 1 0!important;min-width:0!important}
+html body .vip-name-modal .vip-name-card{gap:10px!important}
+html body .vip-name-modal .vip-name-head{margin:0!important}
+html body .vip-name-modal .vip-name-input{background:#101a2d!important;color:#f4f7ff!important;border:1px solid #40516f!important}
+html body .vip-name-modal .vip-name-label,
+html body .vip-name-modal .vip-name-note,
+html body .vip-name-modal .vip-name-count{color:#b8c5da!important}
+html body .vip-name-modal .vip-name-actions{display:flex!important;gap:8px!important}
+html body .vip-name-modal .vip-name-actions button{flex:1 1 0!important;min-width:0!important}
 @media(max-width:600px){
- html body #appView .feature-modal,html body #appView .import-modal,html body #appView .vip-name-modal,html body #appView .pk-gemini-modal,html body #appView .pk-queue-app{padding:10px!important}
+ html body #appView .feature-modal,html body #appView .import-modal,html body .vip-name-modal,html body #appView .pk-gemini-modal,html body #appView .pk-queue-app{padding:10px!important}
  html body #appView .feature-modal .feature-dialog,
  html body #appView .import-modal .import-dialog,
- html body #appView .vip-name-modal .vip-name-card,
+ html body .vip-name-modal .vip-name-card,
  html body #appView .pk-gemini-modal .pk-gemini-dialog,
  html body #appView .pk-queue-app .pk-queue-app-shell{
   width:100%!important;height:calc(100dvh - 20px)!important;max-height:calc(100dvh - 20px)!important;
@@ -769,7 +769,7 @@ html body #appView .vip-name-modal .vip-name-actions button{flex:1 1 0!important
  html body #appView .import-modal .import-modal-head,
  html body #appView .pk-gemini-modal .pk-gemini-head,
  html body #appView .pk-queue-app .pk-queue-app-header,
- html body #appView .vip-name-modal .vip-name-head,
+ html body .vip-name-modal .vip-name-head,
  html body #appView #waPanel .wa-head{padding:10px!important;border-radius:13px!important}
 }
 
