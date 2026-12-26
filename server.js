@@ -1009,8 +1009,27 @@ async function handleIncoming(uid,ev){
   try{
    const lastReplyAt=autoReplyLastSentAt.get(uid)||0;
    if(lastReplyAt){const globalGap=Math.max(60,Math.min(600,Number(cfg.engagement?.globalGapSeconds)||60));const waitMs=Math.max(0,globalGap*1000-(Date.now()-lastReplyAt));if(waitMs)await new Promise(resolve=>setTimeout(resolve,waitMs));}
-   await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
-   if(commentMode==="ai"){const recent=aiReplyRecent.get(conversationKey)||[];recent.push(comment.replace(/\s+/g," ").trim().slice(0,160));aiReplyRecent.set(conversationKey,recent.slice(-20));}
+   const replyState=readData(uid),replyCfg=replyState.settings?.autoReply||{};
+   const lastOutputType=String(replyCfg.lastOutputType||"");
+   const stickerTurn=commentMode==="ai"&&lastOutputType==="text";
+   let sentAs="text";
+   if(stickerTurn){
+    try{
+     const stickerBuffer=await generateAutoReplySticker(uid,comment,postText);
+     await waSocket.sendMessage(jid,{sticker:stickerBuffer},{quoted:m});
+     sentAs="sticker";
+    }catch(stickerError){
+     termLog("WARN","AI sticker generation failed; sending text fallback · "+stickerError.message+" · user "+uid);
+     await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
+    }
+   }else{
+    await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
+   }
+   if(commentMode==="ai"){
+    const recent=aiReplyRecent.get(conversationKey)||[];recent.push(comment.replace(/\s+/g," ").trim().slice(0,160));aiReplyRecent.set(conversationKey,recent.slice(-20));
+    const fresh=readData(uid);fresh.settings=fresh.settings||{};fresh.settings.autoReply=fresh.settings.autoReply||{};
+    fresh.settings.autoReply.lastOutputType=sentAs;writeData(uid,fresh);
+   }
    autoReplyLastSentAt.set(uid,Date.now());
    if(commentMode==="normal"){
     data.settings=data.settings||{};data.settings.autoReply=data.settings.autoReply||{};
@@ -1022,6 +1041,42 @@ async function handleIncoming(uid,ev){
    releaseReply();if(autoReplySendQueues.get(uid)===queuedReply)autoReplySendQueues.delete(uid);
   }
  }
+}
+async function generateAutoReplySticker(uid,comment,sourceText){
+ const apiKey=getGeminiKey(uid);
+ if(!apiKey)throw new Error("No active Gemini API key is available for sticker generation.");
+ const prompt=[
+  "Create one original WhatsApp chat sticker as a polished illustrated graphic, not an emoji and not a plain text image.",
+  "Understand the user's message and the short reply, then depict the matching emotion and context using expressive characters, props, composition, colors and visual storytelling.",
+  "Sticker style: high-quality expressive 2D/3D cartoon illustration or meme-art as appropriate; bold readable silhouette, clean edges, thick white sticker-cutline border, transparent or clean simple background, square composition.",
+  "If the mood is love, create a sweet romantic illustration; if sad, a gentle emotional illustration; if funny, a genuinely funny cartoon/meme; if attitude, a confident character; adapt freely to friendship, appreciation, motivation, devotion or other moods.",
+  "Include the exact brand text PRADEEP KMT as a small but clearly legible signature integrated near the bottom edge. Do not misspell or alter it.",
+  "If suitable, include this short Hindi/Hinglish reply as visual lettering, preserving it exactly: "+String(comment||"").slice(0,140),
+  "Message context: "+String(sourceText||"").slice(0,500),
+  "No extra logos, no watermark other than PRADEEP KMT, no random emoji-only design, no photorealistic people."
+ ].join("\n");
+ const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{
+  method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
+  body:JSON.stringify({model:"gemini-3.1-flash-image",input:prompt}),
+  signal:AbortSignal.timeout(90000)
+ });
+ let result={};try{result=await response.json();}catch{}
+ if(!response.ok)throw new Error("Gemini image API HTTP "+response.status+" · "+String(result.error?.message||"Image generation failed").slice(0,240));
+ let imageData=result.output_image?.data||"";
+ let mime=result.output_image?.mime_type||"image/png";
+ if(!imageData)for(const step of result.steps||[])for(const block of step.content||[])if(block.type==="image"&&block.data){imageData=block.data;mime=block.mime_type||mime;break;}
+ if(!imageData)throw new Error("Gemini returned no generated image.");
+ const raw=Buffer.from(imageData,"base64");
+ if(!raw.length||raw.length>15*1024*1024)throw new Error("Generated sticker image is empty or too large.");
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"pkmt-sticker-"));
+ try{
+  const input=path.join(dir,"generated."+((mime||"").includes("jpeg")?"jpg":"png")),output=path.join(dir,"sticker.webp");
+  fs.writeFileSync(input,raw);
+  const converted=spawnSync("ffmpeg",["-y","-i",input,"-vf","scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000","-vcodec","libwebp","-lossless","0","-q:v","78","-loop","0","-an",output],{encoding:"utf8",timeout:45000,maxBuffer:8*1024*1024});
+  if(converted.error)throw new Error(converted.error.code==="ENOENT"?"FFmpeg is required to convert generated art into a WhatsApp WebP sticker.":"Sticker conversion failed: "+converted.error.message);
+  if(converted.status!==0||!fs.existsSync(output))throw new Error("Could not convert generated image to WhatsApp WebP sticker.");
+  return fs.readFileSync(output);
+ }finally{try{fs.rmSync(dir,{recursive:true,force:true});}catch{}}
 }
 const geminiRuntimeStatus=new Map();
 const geminiNextRequestAt=new Map();
