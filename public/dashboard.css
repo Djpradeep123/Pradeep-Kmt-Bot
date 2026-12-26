@@ -489,3 +489,24 @@ html[data-ui-theme] #appView .pk-posting-controls>p{
  }
  html[data-ui-theme] #appView .pk-mode-buttons button{font-size:8px!important}
 }
+
+
+/* External compact VC / SP quick controls */
+html[data-ui-theme] #appView .pk-media-quick-controls{
+ box-sizing:border-box!important;width:100%!important;margin:10px 0!important;padding:13px!important;
+ border:1px solid #35435f!important;border-radius:18px!important;
+ background:linear-gradient(145deg,#1a2540,#111a2e)!important;color:#f4f6ff!important;
+}
+html[data-ui-theme] #appView .pk-media-quick-head small{display:block!important;color:#b6a3ff!important;font-size:10px!important;font-weight:900!important;letter-spacing:1.4px!important}
+html[data-ui-theme] #appView .pk-media-quick-head h2{margin:4px 0 2px!important;color:#f7f8ff!important;font-size:17px!important}
+html[data-ui-theme] #appView .pk-media-quick-head p{margin:0!important;color:#b4c0d4!important;font-size:10px!important}
+html[data-ui-theme] #appView .pk-media-quick-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:10px!important}
+html[data-ui-theme] #appView .pk-media-quick-grid article{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important;align-items:center!important;padding:9px!important;border:1px solid #35435f!important;border-radius:13px!important;background:#202b43!important;min-width:0!important}
+html[data-ui-theme] #appView .pk-media-quick-grid article>div{grid-column:1/-1!important;display:flex!important;justify-content:space-between!important;align-items:center!important;gap:4px!important}
+html[data-ui-theme] #appView .pk-media-quick-grid strong{font-size:11px!important;color:#f5f7ff!important}
+html[data-ui-theme] #appView .pk-media-quick-grid span{font-size:9px!important;font-weight:900!important;color:#7be0ae!important;white-space:nowrap!important}
+html[data-ui-theme] #appView .pk-media-quick-grid button{min-width:0!important;min-height:34px!important;padding:5px 3px!important;border-radius:9px!important;font-size:9px!important;font-weight:900!important;color:#fff!important;white-space:nowrap!important}
+html[data-ui-theme] #appView #pkVcQuickStart,html[data-ui-theme] #appView #pkSpQuickStart{background:#167b59!important;border:1px solid #3cb98a!important}
+html[data-ui-theme] #appView #pkVcQuickStop,html[data-ui-theme] #appView #pkSpQuickStop{background:#482b3b!important;border:1px solid #875065!important}
+html[data-ui-theme] #appView #pkMediaQuickFeedback{margin:6px 0 0!important;color:#aebbd2!important;font-size:9px!important}
+@media(max-width:350px){html[data-ui-theme] #appView .pk-media-quick-grid{grid-template-columns:1fr!important}}
