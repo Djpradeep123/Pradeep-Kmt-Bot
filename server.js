@@ -616,49 +616,6 @@ async function handleSelfChatPostingCommand(uid,command,waSocket,jid,m){
 }
 
 const autoReactionLastSentAt=new Map();
-async function createLocalMemeSticker(replyText){
- const rawReply=String(replyText||"").replace(/https?:\/\/\S+/g,"").replace(/\s+/g," ").trim();
- const reactionEmoji=rawReply.match(/(😂|🤣|😅|😍|🥰|❤️|❤|😮|😲|😢|😭|🔥|👏|🤔|🙌|😎|👍|🥺|😘|💯)$/u)?.[0]||"🙂";
- const words=rawReply.replace(/(😂|🤣|😅|😍|🥰|❤️|❤|😮|😲|😢|😭|🔥|👏|🤔|🙌|😎|👍|🥺|😘|💯)$/u,"").replace(/[^\x00-\x7F]/g," ").replace(/\s+/g," ").trim().slice(0,100);
- if(!words)throw new Error("AI reply text is empty.");
- const fontCandidates=[
-  "/system/fonts/Roboto-Regular.ttf",
-  "/system/fonts/NotoSans-Regular.ttf",
-  "/system/fonts/DroidSans.ttf",
-  "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-  "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"
- ];
- const devanagariFont=fontCandidates.find(file=>fs.existsSync(file));
- if(!devanagariFont)throw new Error("English font not found. Android Roboto or DejaVu Sans font is required.");
- const image=new Jimp({width:512,height:512,color:0x00000000});
- const circle=(cx,cy,r,color)=>{const c=(parseInt(color.slice(1),16)*256+255)>>>0;for(let y=Math.max(0,cy-r);y<=Math.min(511,cy+r);y++)for(let x=Math.max(0,cx-r);x<=Math.min(511,cx+r);x++)if((x-cx)*(x-cx)+(y-cy)*(y-cy)<=r*r)image.setPixelColor(c,x,y);};
- const ellipse=(cx,cy,rx,ry,color)=>{const c=(parseInt(color.slice(1),16)*256+255)>>>0;for(let y=Math.max(0,cy-ry);y<=Math.min(511,cy+ry);y++)for(let x=Math.max(0,cx-rx);x<=Math.min(511,cx+rx);x++)if(((x-cx)*(x-cx))/(rx*rx)+((y-cy)*(y-cy))/(ry*ry)<=1)image.setPixelColor(c,x,y);};
- const reaction=reactionEmoji;
- const mood=reaction==="😂"||reaction==="🤣"||reaction==="😅"?"laugh":reaction==="😍"||reaction==="🥰"||reaction==="❤️"||reaction==="❤"||reaction==="😘"?"love":reaction==="😮"||reaction==="😲"?"wow":reaction==="😢"||reaction==="😭"||reaction==="🥺"?"sad":reaction==="😎"?"cool":reaction==="🤔"?"think":"happy";
- circle(256,220,164,"#111111");circle(256,220,153,mood==="sad"?"#9BD3F5":mood==="love"?"#FF9DB7":mood==="cool"?"#FFD84D":"#FFD84D");
- if(mood==="cool"){ellipse(204,198,28,16,"#171717");ellipse(308,198,28,16,"#171717");}
- else{ellipse(204,194,17,27,"#171717");ellipse(308,194,17,27,"#171717");ellipse(199,187,6,9,"#FFFFFF");ellipse(303,187,6,9,"#FFFFFF");}
- if(mood==="sad"){ellipse(206,236,7,17,"#65BDF0");ellipse(306,236,7,17,"#65BDF0");ellipse(256,287,23,30,"#171717");}
- else if(mood==="wow"){ellipse(256,278,34,42,"#171717");ellipse(256,269,23,28,"#FFFFFF");}
- else if(mood==="love"){ellipse(204,194,19,17,"#E53955");ellipse(308,194,19,17,"#E53955");ellipse(256,280,42,20,"#171717");}
- else{ellipse(256,280,mood==="laugh"?58:48,mood==="laugh"?35:25,"#171717");ellipse(256,270,mood==="laugh"?42:36,12,"#FFD84D");}
- ellipse(156,238,23,12,"#FF8A80");ellipse(356,238,23,12,"#FF8A80");
- const png=await image.getBuffer("image/png");
- const tempDir=fs.mkdtempSync(path.join(os.tmpdir(),"kmt-sticker-"));
- try{
-  const captionPath=path.join(tempDir,"caption.txt"),watermarkPath=path.join(tempDir,"watermark.txt");
-  const segmenter=typeof Intl.Segmenter==="function"?new Intl.Segmenter("hi",{granularity:"grapheme"}):null;
-  const chars=segmenter?Array.from(segmenter.segment(words),x=>x.segment):Array.from(words);
-  const wrapped=[];for(let i=0;i<chars.length;i+=23)wrapped.push(chars.slice(i,i+23).join(""));
-  fs.writeFileSync(captionPath,wrapped.join("\n"),"utf8");
-  fs.writeFileSync(watermarkPath,"Pradeep KMT","utf8");
-  const safe=p=>p.replace(/\\/g,"\\\\").replace(/:/g,"\\:");
-  const filter="scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,drawtext=fontfile="+safe(devanagariFont)+":textfile="+safe(captionPath)+":fontcolor=black:fontsize=25:line_spacing=5:x=(w-text_w)/2:y=385:box=1:boxcolor=white@0.92:boxborderw=9,drawtext=fontfile="+safe(devanagariFont)+":textfile="+safe(watermarkPath)+":fontcolor=white:fontsize=17:x=(w-text_w)/2:y=478:box=1:boxcolor=0x064E3B@0.96:boxborderw=5";
-  const converted=spawnSync("ffmpeg",["-hide_banner","-loglevel","error","-f","image2pipe","-vcodec","png","-i","pipe:0","-frames:v","1","-vf",filter,"-c:v","libwebp","-lossless","1","-f","webp","pipe:1"],{input:png,encoding:null,timeout:30000,maxBuffer:8*1024*1024});
-  if(converted.error||converted.status!==0||!converted.stdout?.length)throw new Error("English text/WebP render failed: "+(converted.error?.message||String(converted.stderr||"FFmpeg drawtext/libwebp unavailable").slice(0,220)));
-  return Buffer.from(converted.stdout);
- }finally{try{fs.rmSync(tempDir,{recursive:true,force:true});}catch{}}
-}
 async function handleIncoming(uid,ev){
  const waSocket=sockets.get(uid);
  const inboundMessages=(ev.messages||[]).filter(m=>{
@@ -1013,7 +970,7 @@ async function handleIncoming(uid,ev){
      "Enabled rules: Shayari comments="+(rules.shayariComments?"ON":"OFF")+", jokes comments="+(rules.jokesComments?"ON":"OFF")+", photo captions="+(rules.photoCaptionComments?"ON":"OFF")+", photo shayari="+(rules.photoShayariComments?"ON":"OFF")+", image text detection="+(rules.imageTextDetection?"ON":"OFF")+", video captions="+(rules.videoCaptionComments?"ON":"OFF")+", video shayari="+(rules.videoShayariDetection?"ON":"OFF")+", video content analysis="+(rules.videoContentAnalysis?"ON":"OFF")+", normal group member replies="+(rules.memberReplies?"ON":"OFF")+". If the latest message belongs to any disabled category, return exactly [SKIP].",
      "Additional owner instructions (apply only when consistent with enabled rules, selected groups, and safety limits): "+String(rules.customInstructions||"").slice(0,1500),
      "Understand the actual meaning using recent group chat. Short replies like haan, achha, kyun, kahan, ok or emojis may refer to earlier messages. If there is nothing natural or useful to say, return exactly [SKIP]. Silence is better than a fake comment.",
-     "Write the sticker caption in natural HINGLISH: Hindi language typed with English/Roman letters, like a real Indian WhatsApp user. Never use Devanagari and never switch to formal English. First understand the actual content: inspect the attached photo/video if present, read visible quote/text when enabled, understand the caption and recent group context. Identify the specific subject, situation and emotion, then write ONE original short comment directly about that exact content (usually 3–8 words). Do not use a generic reaction that could fit any post; do not simply praise every post; do not invent visual details; do not write shayari, poetry, slogans or explanations. Vary the sentence structure and wording each time; never copy sample phrases or reuse recent replies. Add at most ONE genuinely fitting emoji at the end, selected for the content and mood; emoji is optional when it does not add meaning.",
+     "Use simple spoken Hindi or Hinglish, the way people actually type. Avoid textbook Hindi, polished writing, corporate language and unnatural translations. Hindi -> casual Devanagari; Hinglish -> natural Hinglish; English -> simple English. Match the latest message.",
      "Do not make every reply praise, agreement, joke, question or reaction. Sometimes answer directly, add a relevant thought, or gently disagree if appropriate. Match the mood. Never force slang or an emoji.",
      "Never use robotic stock lines, motivational quotes, shayari, generic praise or filler. Avoid phrases like 'बिल्कुल सही', 'बहुत खूब', 'सही कहा आपने', 'वाह क्या बात है', 'आपकी बात से सहमत हूँ'. Do not repeat the sender's message in other words.",
      "Do not invent personal stories, location, activity, relationships, memories or facts. Do not pretend to be Pradeep KMT. If asked something personal that chat does not establish, say naturally that you cannot confirm it.",
@@ -1052,17 +1009,7 @@ async function handleIncoming(uid,ev){
   try{
    const lastReplyAt=autoReplyLastSentAt.get(uid)||0;
    if(lastReplyAt){const globalGap=Math.max(60,Math.min(600,Number(cfg.engagement?.globalGapSeconds)||60));const waitMs=Math.max(0,globalGap*1000-(Date.now()-lastReplyAt));if(waitMs)await new Promise(resolve=>setTimeout(resolve,waitMs));}
-   if(commentMode==="ai"){
-    try{
-     const stickerBuffer=await createLocalMemeSticker(comment);
-     await waSocket.sendMessage(jid,{sticker:stickerBuffer},{quoted:m});
-    }catch(stickerError){
-     termLog("WARN","AI meme sticker render failed; sending readable text fallback · "+String(stickerError.message||stickerError).slice(0,200));
-     await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
-    }
-   }else{
-    await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
-   }
+   await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
    if(commentMode==="ai"){const recent=aiReplyRecent.get(conversationKey)||[];recent.push(comment.replace(/\s+/g," ").trim().slice(0,160));aiReplyRecent.set(conversationKey,recent.slice(-20));}
    autoReplyLastSentAt.set(uid,Date.now());
    if(commentMode==="normal"){
