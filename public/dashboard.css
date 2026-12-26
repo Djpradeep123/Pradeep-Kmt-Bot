@@ -139,3 +139,13 @@ html[data-ui-theme] #appView .pk-gemini-modal{position:fixed!important}
  html[data-ui-theme] #appView .pk-app-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:11px!important;align-content:start!important}
  html[data-ui-theme] #appView .pk-app-icon-card{min-height:122px!important}
 }
+
+/* App-shell scroll ownership: prevent mobile browser restoring a stale document offset */
+html[data-ui-theme]{height:100%!important;overflow:hidden!important;overscroll-behavior:none!important}
+html[data-ui-theme] body{height:100%!important;min-height:100%!important;overflow:hidden!important;overscroll-behavior:none!important}
+html[data-ui-theme] body:not(.login-locked) #appView:not(.hidden){position:fixed!important;inset:0!important;z-index:1!important;box-sizing:border-box!important;width:100%!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;scroll-padding-top:0!important}
+html[data-ui-theme] body:not(.login-locked) #appView:not(.hidden)>header.app-header{position:sticky!important;top:0!important}
+html[data-ui-theme] body:not(.login-locked) #appView:not(.hidden)>main.wrap{height:auto!important;min-height:0!important;overflow:visible!important}
+html[data-ui-theme] body:not(.login-locked) #appView:not(.hidden) .pk-home-viewport{height:auto!important;min-height:0!important;overflow:visible!important}
+html[data-ui-theme] body:not(.login-locked) #appView:not(.hidden) .pk-home-track{height:auto!important;min-height:0!important}
+html[data-ui-theme] body:not(.login-locked) #appView:not(.hidden) .pk-home-page{height:auto!important;min-height:calc(100dvh - 115px)!important;max-height:none!important;overflow:visible!important}
