@@ -5,7 +5,8 @@ const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
 const pino = require("pino");
-const { Jimp } = require("jimp");
+const { Jimp, loadFont } = require("jimp");
+const { SANS_32_BLACK } = require("jimp/fonts");
 const os = require("os");
 const { spawnSync } = require("child_process");
 
@@ -627,7 +628,7 @@ async function createLocalMemeSticker(replyText){
  ellipse(199,187,6,9,"#FFFFFF");ellipse(303,187,6,9,"#FFFFFF");
  ellipse(256,280,52,31,"#171717");ellipse(256,270,42,14,"#FFD84D");
  ellipse(156,238,23,12,"#FF8A80");ellipse(356,238,23,12,"#FF8A80");
- const font=await Jimp.loadFont(Jimp.FONT_SANS_32_BLACK);
+ const font=await loadFont(SANS_32_BLACK);
  image.print({font,x:24,y:400,text:words,maxWidth:464,maxHeight:92,alignmentX:Jimp.HORIZONTAL_ALIGN_CENTER,alignmentY:Jimp.VERTICAL_ALIGN_MIDDLE});
  const png=await image.getBuffer("image/png");
  const converted=spawnSync("ffmpeg",["-hide_banner","-loglevel","error","-f","image2pipe","-vcodec","png","-i","pipe:0","-frames:v","1","-vf","scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000","-c:v","libwebp","-lossless","1","-f","webp","pipe:1"],{input:png,encoding:null,timeout:30000,maxBuffer:8*1024*1024});
