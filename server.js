@@ -108,8 +108,7 @@ function compactTermMessage(value){
  message=message.replace(/\b(\d{8,})@(g\.us|s\.whatsapp\.net)\b/gi,(match)=>{if(!termGroupLabels.has(match))termGroupLabels.set(match,"Group "+(termGroupLabels.size+1));return termGroupLabels.get(match);});
  message=message.replace(/\b[0-9a-f]{8}-[0-9a-f-]{20,}\.(?:jpe?g|png|webp)\b/gi,"photo");
  message=message.replace(/\b(?:[A-Za-z0-9_-]{28,})\.(?:jpe?g|png|webp)\b/gi,"photo");
- const maxLength=/AI sticker-only reply failed|sticker generation|Sticker conversion|Gemini image API/i.test(message)?320:66;
- return message.length>maxLength?message.slice(0,maxLength-3)+"...":message;
+ return message.length>66?message.slice(0,63)+"...":message;
 }
 function termLog(level,message){
  const colors={INFO:"\x1b[36m",OK:"\x1b[32m",WARN:"\x1b[33m",ERROR:"\x1b[31m",BOT:"\x1b[35m"};
@@ -914,9 +913,7 @@ async function handleIncoming(uid,ev){
     catch(e){termLog("WARN","Group auto reaction failed · "+String(e.message||e));}
    }
   }
-  const ratioTotal=Math.max(1,Math.min(100,Number(cfg.replyRatioTotal)||15)),ratioReplies=Math.max(0,Math.min(ratioTotal,Number(cfg.replyRatioReplies??3)));
-  const stickerOnlyTestMode=true;
-  if(!stickerOnlyTestMode&&(ratioReplies===0||Math.random()>=ratioReplies/ratioTotal)){termLog("INFO","Auto Reply skipped by configured reply ratio · group "+jid);continue;}
+  const ratioTotal=Math.max(1,Math.min(100,Number(cfg.replyRatioTotal)||15)),ratioReplies=Math.max(0,Math.min(ratioTotal,Number(cfg.replyRatioReplies??3)));if(ratioReplies===0||Math.random()>=ratioReplies/ratioTotal){termLog("INFO","Auto Reply skipped by configured reply ratio · group "+jid);continue;}
   const commentMode="ai"; // AI generates replies only for enabled group content types.
   const conversationKey=uid+":"+jid;
   const recentGroupMessages=aiGroupConversation.get(conversationKey)||[];
@@ -953,9 +950,9 @@ async function handleIncoming(uid,ev){
   const activeLists=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)&&list.comments.length):[];
   const comments=managedLists?activeLists.flatMap(list=>list.comments.map(x=>String(x).trim()).filter(Boolean)):(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
   let comment="",commentIndex=0,cycleKey="";
-  let replyImageBuffer=null,replyImageMime=msg.imageMessage?.mimetype||msg.videoMessage?.mimetype||"image/jpeg";
-  let postText=String(textBody||mediaCaption|| (mediaPost?"(Media message: no caption provided.)":"")).replace(/\s+/g," ").trim().slice(0,2500);
   if(commentMode==="ai"){
+
+   let replyImageBuffer=null,replyImageMime=msg.imageMessage?.mimetype||msg.videoMessage?.mimetype||"image/jpeg";
    if(msg.imageMessage||msg.videoMessage){
     try{
      const baileys=await import("@whiskeysockets/baileys");
@@ -965,6 +962,7 @@ async function handleIncoming(uid,ev){
      if(msg.videoMessage&&!replyImageMime.startsWith("video/"))replyImageMime="video/mp4";
     }catch(e){termLog("WARN","AI Auto Reply could not read attached media; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
    }
+   const postText=String(textBody||mediaCaption|| (mediaPost?"(Media message: no caption provided.)":"")).replace(/\s+/g," ").trim().slice(0,2500);
    const recentAiReplies=aiReplyRecent.get(conversationKey)||[];
     const recentGroupContext=(aiGroupConversation.get(conversationKey)||[]).slice(-7,-1);
     const prompt=[
@@ -1011,19 +1009,8 @@ async function handleIncoming(uid,ev){
   try{
    const lastReplyAt=autoReplyLastSentAt.get(uid)||0;
    if(lastReplyAt){const globalGap=Math.max(60,Math.min(600,Number(cfg.engagement?.globalGapSeconds)||60));const waitMs=Math.max(0,globalGap*1000-(Date.now()-lastReplyAt));if(waitMs)await new Promise(resolve=>setTimeout(resolve,waitMs));}
-   let sentAs="sticker";
-   try{
-    const stickerBuffer=await generateAutoReplySticker(uid,comment,postText,replyImageBuffer,replyImageMime);
-    await waSocket.sendMessage(jid,{sticker:stickerBuffer},{quoted:m});
-   }catch(stickerError){
-    termLog("ERROR","AI sticker-only reply failed; text fallback is disabled · "+stickerError.message+" · user "+uid);
-    continue;
-   }
-   if(commentMode==="ai"){
-    const recent=aiReplyRecent.get(conversationKey)||[];recent.push(comment.replace(/\s+/g," ").trim().slice(0,160));aiReplyRecent.set(conversationKey,recent.slice(-20));
-    const fresh=readData(uid);fresh.settings=fresh.settings||{};fresh.settings.autoReply=fresh.settings.autoReply||{};
-    fresh.settings.autoReply.lastOutputType=sentAs;writeData(uid,fresh);
-   }
+   await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
+   if(commentMode==="ai"){const recent=aiReplyRecent.get(conversationKey)||[];recent.push(comment.replace(/\s+/g," ").trim().slice(0,160));aiReplyRecent.set(conversationKey,recent.slice(-20));}
    autoReplyLastSentAt.set(uid,Date.now());
    if(commentMode==="normal"){
     data.settings=data.settings||{};data.settings.autoReply=data.settings.autoReply||{};
@@ -1035,74 +1022,6 @@ async function handleIncoming(uid,ev){
    releaseReply();if(autoReplySendQueues.get(uid)===queuedReply)autoReplySendQueues.delete(uid);
   }
  }
-}
-async function generateAutoReplySticker(uid,comment,sourceText,sourceImageBuffer=null,sourceImageMime="image/jpeg"){
- const keys=getGeminiKeys(uid).filter(k=>k&&(k.status==="active"||k.status==="unknown")&&(!k.quotaUntil||new Date(k.quotaUntil).getTime()<=Date.now()));
- if(!keys.length)throw new Error("No available Gemini API key. Check the active key and quota in Dashboard.");
- const prompt=[
-  "Create a WhatsApp reaction MEME STICKER based on the incoming group content and the AI reply. It must look like a real expressive reaction sticker, not a greeting card, poster, floral card, or generic illustration.",
-  "When an incoming image is attached, inspect its actual visual content and make a NEW reaction meme that clearly responds to that exact image. Do not reproduce the original photo and do not invent what it contains.",
-  "Choose the emotion from the actual content and reply: funny content gets a genuinely funny laughing/surprised reaction; sad content gets an empathetic reaction; romantic content gets a sweet reaction; attitude gets a confident reaction; appreciation gets a warm reaction. Avoid random default reactions.",
-  "Use one expressive face or character with a strong readable reaction, compact composition, bold Hindi/Hinglish meme caption only when useful, thick white sticker outline, high contrast, square 1:1 composition. No chat UI and no speech-bubble screenshot.",
-  "The short AI reply to express visually is: "+String(comment||"").slice(0,140),
-  "Incoming message text/caption: "+String(sourceText||"").slice(0,700),
-  "Add a small exact brand signature PRADEEP KMT near the bottom edge.",
-  "Make the artwork suitable as a WhatsApp sticker and visually understandable at small size."
- ].join("\n");
- let lastError="Unknown Gemini image generation error.";
- for(const keyEntry of keys){
-  const apiKey=keyEntry.key;
-  let response,result={};
-  try{
-   const imageInput=[{type:"text",text:prompt}];
-   if(Buffer.isBuffer(sourceImageBuffer)&&sourceImageBuffer.length&&String(sourceImageMime||"").startsWith("image/")){
-    imageInput.push({type:"image",mime_type:sourceImageMime,data:sourceImageBuffer.toString("base64")});
-   }
-   response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{
-    method:"POST",
-    headers:{"Content-Type":"application/json","x-goog-api-key":apiKey,"Api-Revision":"2026-05-20"},
-    body:JSON.stringify({model:"gemini-3.1-flash-image",input:imageInput,response_format:{type:"image",mime_type:"image/png",aspect_ratio:"1:1"}}),
-    signal:AbortSignal.timeout(90000)
-   });
-   try{result=await response.json();}catch{}
-   if(!response.ok){
-    const detail=String(result.error?.message||result.message||"Image generation request failed").slice(0,300);
-    lastError="Gemini image API HTTP "+response.status+" · "+detail;
-    if(response.status===401||response.status===403||response.status===429||response.status>=500)continue;
-    throw new Error(lastError);
-   }
-   if(result.status&&result.status!=="completed")throw new Error("Gemini image generation status: "+result.status+" · "+String(result.error?.message||"No completed result").slice(0,220));
-   let imageData=result.output_image?.data||"";
-   let mime=result.output_image?.mime_type||"image/png";
-   if(!imageData){
-    for(const step of result.steps||[]){
-     for(const block of step.content||[]){
-      if(block.type==="image"&&block.data){imageData=block.data;mime=block.mime_type||mime;break;}
-     }
-     if(imageData)break;
-    }
-   }
-   if(!imageData)throw new Error("Gemini returned no sticker image · "+String(result.error?.message||result.status||"No image block in response"));
-   const raw=Buffer.from(imageData,"base64");
-   if(!raw.length||raw.length>15*1024*1024)throw new Error("Generated sticker image is empty or too large.");
-   const dir=fs.mkdtempSync(path.join(os.tmpdir(),"pkmt-sticker-"));
-   try{
-    const ext=String(mime).includes("jpeg")?"jpg":String(mime).includes("webp")?"webp":"png";
-    const input=path.join(dir,"generated."+ext),output=path.join(dir,"sticker.webp");
-    fs.writeFileSync(input,raw);
-    const converted=spawnSync("ffmpeg",["-y","-i",input,"-vf","scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000","-frames:v","1","-c:v","libwebp","-lossless","0","-q:v","80","-f","webp",output],{encoding:"utf8",timeout:45000,maxBuffer:8*1024*1024});
-    if(converted.error)throw new Error(converted.error.code==="ENOENT"?"FFmpeg is missing on the bot host. Install/enable FFmpeg before sticker sending.":"FFmpeg conversion error: "+converted.error.message);
-    if(converted.status!==0||!fs.existsSync(output))throw new Error("FFmpeg could not create WebP sticker: "+String(converted.stderr||"").slice(-500));
-    const sticker=fs.readFileSync(output);
-    if(sticker.length<100)throw new Error("Converted WebP sticker is unexpectedly small.");
-    return sticker;
-   }finally{try{fs.rmSync(dir,{recursive:true,force:true});}catch{}}
-  }catch(error){
-   lastError=String(error?.message||error);
-   if(/FFmpeg|WebP|could not create/i.test(lastError))throw error;
-  }
- }
- throw new Error(lastError);
 }
 const geminiRuntimeStatus=new Map();
 const geminiNextRequestAt=new Map();
