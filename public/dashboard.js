@@ -9,6 +9,17 @@ const pages=[
 {name:"More Tools",hint:"Swipe right to return",apps:[
 ["watermark","Watermark","Branding settings","©","#a197d5"],["account","WhatsApp Account","Pairing and status","▣","#64b7b0"],["groups","Group Manager","Group selection","♧","#72a8df"],["sp","SP Posting","Photo queue · Start / Stop","▧","#6fa9d1"],["vc","VC Posting","Media queue · Start / Stop","▶","#72a8df"],["liveControl","Live Content Control","Start / Stop manager","◉","#c49a61"],["automation","Automation","Automation settings","⚙","#9d7ee7"]]}
 ];
+async function refreshCollectionCounts(){
+ const request=window.api;if(typeof request!=="function")return;
+ const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=String(value);};
+ await Promise.allSettled([
+  request("/live-content-manager").then(d=>set("pkStatShayari",Number(d.counts?.total??((d.shayari||[]).length+(d.jokes||[]).length)))),
+  request("/gallery").then(d=>set("pkStatPhotos",(d.files||[]).length)),
+  request("/media-queues/vc").then(d=>set("pkStatVc",(d.files||[]).length)),
+  request("/media-queues/sp").then(d=>set("pkStatSp",(d.files||[]).length))
+ ]);
+}
+window.pkRefreshCollectionCounts=refreshCollectionCounts;
 function run(a){
  if(a==="whatsapp"||a==="account"){window.openWA?.();return;}
  if(a==="live"){window.openLiveContentManager?.();return;}
@@ -74,7 +85,8 @@ function build(){
   g.apps.forEach(([action,title,desc,icon,color])=>{const b=document.createElement("button");b.type="button";b.className="pk-app-icon-card";b.innerHTML='<span class="pk-app-icon" style="--app-icon-color:'+color+'">'+icon+'</span><strong>'+title+'</strong><small>'+desc+'</small>';b.addEventListener("click",()=>run(action));grid.append(b);});
   page.append(grid);
   if(i===0){
-   const stats=document.createElement("section");stats.className="pk-library-stats";stats.innerHTML='<div class="pk-library-stats-head"><div><small>CONTENT LIBRARY</small><h2>Your Collection</h2></div><span>LIVE COUNTS</span></div><div class="pk-library-stat-grid"><article><strong id="pkStatShayari">0</strong><small>Shayari</small></article><article><strong id="pkStatJokes">0</strong><small>Jokes</small></article><article><strong id="pkStatPhotos">0</strong><small>Photos</small></article></div>';
+   const stats=document.createElement("section");stats.className="pk-library-stats";stats.innerHTML='<div class="pk-library-stats-head"><div><small>CONTENT LIBRARY</small><h2>Your Collection</h2></div><span>LIVE COUNTS · TAP TO OPEN</span></div><div class="pk-library-stat-grid"><button type="button" class="pk-collection-tile" data-collection="shayari"><strong id="pkStatShayari">—</strong><small>Shayari</small><span>Shayari + Jokes together ↗</span></button><button type="button" class="pk-collection-tile" data-collection="photos"><strong id="pkStatPhotos">—</strong><small>Photos</small><span>Photo Studio ↗</span></button><button type="button" class="pk-collection-tile" data-collection="vc"><strong id="pkStatVc">—</strong><small>VC Media</small><span>Photos + Videos ↗</span></button><button type="button" class="pk-collection-tile" data-collection="sp"><strong id="pkStatSp">—</strong><small>SP Photos</small><span>Separate SP queue ↗</span></button></div>';
+   stats.querySelectorAll("[data-collection]").forEach(tile=>tile.addEventListener("click",()=>{const key=tile.dataset.collection;if(key==="shayari")window.openLiveContentManager?.();else if(key==="photos")window.openFeaturePopup?.("photos");else window.openMediaQueueApp?.(key);}));
    page.append(stats);
    const controls=document.createElement("section");controls.className="pk-posting-controls";controls.innerHTML='<div class="pk-posting-controls-head"><div><small>POSTING CONTROL CENTER</small><h2>Live Posting</h2><p>Manual और AI posting को यहाँ से नियंत्रित करें।</p></div><span class="pk-posting-live-dot"></span></div><div class="pk-posting-mode-grid"><article><div class="pk-mode-heading"><strong>Manual Posting</strong><span id="pkManualState" class="pk-mode-state">● STOPPED</span></div><div class="pk-mode-buttons"><button type="button" id="pkManualStart" class="pk-mode-start">▶ START</button><button type="button" id="pkManualStop" class="pk-mode-stop">■ STOP</button></div></article><article><div class="pk-mode-heading"><strong>AI Posting</strong><span id="pkAiState" class="pk-mode-state">● STOPPED</span></div><div class="pk-mode-buttons"><button type="button" id="pkAiStart" class="pk-mode-start">✦ AI START</button><button type="button" id="pkAiStop" class="pk-mode-stop">■ AI STOP</button></div></article></div><div class="pk-posting-gap"><label for="pkPostInterval"><strong>POSTING GAP</strong><b id="pkPostIntervalValue">0 SEC</b></label><input id="pkPostInterval" type="range" min="0" max="20" step="1" value="0"><div><small>0 sec</small><small>20 sec</small></div></div><p id="pkPostingFeedback" role="status">Posting controls ready.</p>';
    page.append(controls);
@@ -108,6 +120,7 @@ function build(){
  viewport.addEventListener("pointerup",e=>{if(!state.drag)return;const dx=e.clientX-state.drag.x,dy=e.clientY-state.drag.y;state.drag=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.2)go(state.index+(dx<0?1:-1));});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&geminiModal.classList.contains("open")){window.closeGeminiApp();return;}if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||""))return;if(e.key==="ArrowRight")go(state.index+1);if(e.key==="ArrowLeft")go(state.index-1);});
  go(0);
+ refreshCollectionCounts();
  window.pkUpdateLiveManagerState=(run)=>{
   if(!run)return;const on=!!run.running,stopping=!!run.stopRequested||run.status==="stopping";
   const label=document.getElementById("pkLiveManagerState");if(label){label.textContent=stopping?"● STOPPING":on?"● ON":run.status==="error"?"● ERROR":"● OFF";label.classList.toggle("is-running",on&&!stopping);label.classList.toggle("is-error",run.status==="error");}
