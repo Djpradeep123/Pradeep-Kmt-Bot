@@ -120,3 +120,22 @@ html[data-ui-theme] #appView .pk-app-icon-card{min-height:145px!important}
  html[data-ui-theme] #appView .pk-app-icon-card{min-height:126px!important;padding:12px 7px!important}
  html[data-ui-theme] #appView .pk-app-icon{width:52px!important;height:52px!important}
 }
+
+/* Single natural-scroll dashboard: no nested fixed-height scroll panes */
+html[data-ui-theme] body{overflow-x:hidden!important;overflow-y:auto!important}
+html[data-ui-theme] #appView{min-height:100dvh!important;height:auto!important;overflow:visible!important}
+html[data-ui-theme] #appView>main.wrap{height:auto!important;min-height:0!important;overflow:visible!important;padding:12px 14px 28px!important}
+html[data-ui-theme] #appView .pk-home-viewport{display:block!important;width:100%!important;height:auto!important;min-height:0!important;overflow:hidden!important;border-radius:0!important;background:transparent!important}
+html[data-ui-theme] #appView .pk-home-track{display:flex!important;width:100%!important;height:auto!important;min-height:0!important;align-items:flex-start!important;transition:transform .32s cubic-bezier(.2,.75,.2,1)!important;touch-action:pan-y!important}
+html[data-ui-theme] #appView .pk-home-page{display:block!important;box-sizing:border-box!important;flex:0 0 100%!important;width:100%!important;min-width:0!important;height:auto!important;min-height:calc(100dvh - 190px)!important;max-height:none!important;overflow:visible!important;overflow-x:clip!important;padding:5px 6px 24px!important;overscroll-behavior: auto!important}
+html[data-ui-theme] #appView .pk-app-grid{display:grid!important;flex:none!important;align-content:start!important;grid-auto-rows:minmax(126px,auto)!important;padding:5px 3px 22px!important}
+html[data-ui-theme] #appView .pk-app-icon-card{min-height:126px!important}
+html[data-ui-theme] #appView .pk-home-page[aria-hidden="true"]{visibility:hidden!important;pointer-events:none!important}
+html[data-ui-theme] #appView .pk-home-page[aria-hidden="false"]{visibility:visible!important;pointer-events:auto!important}
+html[data-ui-theme] #appView .pk-gemini-modal{position:fixed!important}
+@media(max-width:650px){
+ html[data-ui-theme] #appView>main.wrap{padding:10px 12px 28px!important}
+ html[data-ui-theme] #appView .pk-home-page{min-height:calc(100dvh - 170px)!important;padding-bottom:28px!important}
+ html[data-ui-theme] #appView .pk-app-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:11px!important;align-content:start!important}
+ html[data-ui-theme] #appView .pk-app-icon-card{min-height:122px!important}
+}
