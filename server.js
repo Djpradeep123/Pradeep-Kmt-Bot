@@ -643,7 +643,7 @@ async function createLocalMemeSticker(replyText){
   const chars=segmenter?Array.from(segmenter.segment(words),x=>x.segment):Array.from(words);
   const wrapped=[];for(let i=0;i<chars.length;i+=23)wrapped.push(chars.slice(i,i+23).join(""));
   fs.writeFileSync(captionPath,wrapped.join("\n"),"utf8");
-  fs.writeFileSync(watermarkPath,"PR A DEEP KMT".replace(/ /g,""),"utf8");
+  fs.writeFileSync(watermarkPath,"Pradeep KMT","utf8");
   const safe=p=>p.replace(/\\/g,"\\\\").replace(/:/g,"\\:");
   const filter="scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,drawtext=fontfile="+safe(devanagariFont)+":textfile="+safe(captionPath)+":fontcolor=black:fontsize=25:line_spacing=5:x=(w-text_w)/2:y=385:box=1:boxcolor=white@0.92:boxborderw=9,drawtext=fontfile="+safe(devanagariFont)+":textfile="+safe(watermarkPath)+":fontcolor=white:fontsize=17:x=(w-text_w)/2:y=478:box=1:boxcolor=0x064E3B@0.96:boxborderw=5";
   const converted=spawnSync("ffmpeg",["-hide_banner","-loglevel","error","-f","image2pipe","-vcodec","png","-i","pipe:0","-frames:v","1","-vf",filter,"-c:v","libwebp","-lossless","1","-f","webp","pipe:1"],{input:png,encoding:null,timeout:30000,maxBuffer:8*1024*1024});
@@ -1045,8 +1045,13 @@ async function handleIncoming(uid,ev){
    const lastReplyAt=autoReplyLastSentAt.get(uid)||0;
    if(lastReplyAt){const globalGap=Math.max(60,Math.min(600,Number(cfg.engagement?.globalGapSeconds)||60));const waitMs=Math.max(0,globalGap*1000-(Date.now()-lastReplyAt));if(waitMs)await new Promise(resolve=>setTimeout(resolve,waitMs));}
    if(commentMode==="ai"){
-    const stickerBuffer=await createLocalMemeSticker(comment);
-    await waSocket.sendMessage(jid,{sticker:stickerBuffer},{quoted:m});
+    try{
+     const stickerBuffer=await createLocalMemeSticker(comment);
+     await waSocket.sendMessage(jid,{sticker:stickerBuffer},{quoted:m});
+    }catch(stickerError){
+     termLog("WARN","AI meme sticker render failed; sending readable text fallback · "+String(stickerError.message||stickerError).slice(0,200));
+     await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
+    }
    }else{
     await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
    }
