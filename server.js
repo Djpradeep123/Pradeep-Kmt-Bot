@@ -617,7 +617,9 @@ async function handleSelfChatPostingCommand(uid,command,waSocket,jid,m){
 
 const autoReactionLastSentAt=new Map();
 async function createLocalMemeSticker(replyText){
- const words=String(replyText||"").replace(/https?:\/\/\S+/g,"").replace(/\s+/g," ").trim().slice(0,120);
+ const rawReply=String(replyText||"").replace(/https?:\/\/\S+/g,"").replace(/\s+/g," ").trim();
+ const reactionEmoji=rawReply.match(/(😂|🤣|😅|😍|🥰|❤️|❤|😮|😲|😢|😭|🔥|👏|🤔|🙌|😎|👍|🥺|😘|💯)$/u)?.[0]||"🙂";
+ const words=rawReply.replace(/(😂|🤣|😅|😍|🥰|❤️|❤|😮|😲|😢|😭|🔥|👏|🤔|🙌|😎|👍|🥺|😘|💯)$/u,"").replace(/[^\x00-\x7F]/g," ").replace(/\s+/g," ").trim().slice(0,100);
  if(!words)throw new Error("AI reply text is empty.");
  const fontCandidates=[
   "/system/fonts/Roboto-Regular.ttf",
@@ -631,7 +633,7 @@ async function createLocalMemeSticker(replyText){
  const image=new Jimp({width:512,height:512,color:0x00000000});
  const circle=(cx,cy,r,color)=>{const c=(parseInt(color.slice(1),16)*256+255)>>>0;for(let y=Math.max(0,cy-r);y<=Math.min(511,cy+r);y++)for(let x=Math.max(0,cx-r);x<=Math.min(511,cx+r);x++)if((x-cx)*(x-cx)+(y-cy)*(y-cy)<=r*r)image.setPixelColor(c,x,y);};
  const ellipse=(cx,cy,rx,ry,color)=>{const c=(parseInt(color.slice(1),16)*256+255)>>>0;for(let y=Math.max(0,cy-ry);y<=Math.min(511,cy+ry);y++)for(let x=Math.max(0,cx-rx);x<=Math.min(511,cx+rx);x++)if(((x-cx)*(x-cx))/(rx*rx)+((y-cy)*(y-cy))/(ry*ry)<=1)image.setPixelColor(c,x,y);};
- const reaction=words.match(/(😂|🤣|😅|😍|🥰|❤️|❤|😮|😲|😢|😭|🔥|👏|🤔|🙌|😎|👍|🥺|😘|💯)$/u)?.[0]||"🙂";
+ const reaction=reactionEmoji;
  const mood=reaction==="😂"||reaction==="🤣"||reaction==="😅"?"laugh":reaction==="😍"||reaction==="🥰"||reaction==="❤️"||reaction==="❤"||reaction==="😘"?"love":reaction==="😮"||reaction==="😲"?"wow":reaction==="😢"||reaction==="😭"||reaction==="🥺"?"sad":reaction==="😎"?"cool":reaction==="🤔"?"think":"happy";
  circle(256,220,164,"#111111");circle(256,220,153,mood==="sad"?"#9BD3F5":mood==="love"?"#FF9DB7":mood==="cool"?"#FFD84D":"#FFD84D");
  if(mood==="cool"){ellipse(204,198,28,16,"#171717");ellipse(308,198,28,16,"#171717");}
@@ -653,7 +655,7 @@ async function createLocalMemeSticker(replyText){
   const safe=p=>p.replace(/\\/g,"\\\\").replace(/:/g,"\\:");
   const filter="scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,drawtext=fontfile="+safe(devanagariFont)+":textfile="+safe(captionPath)+":fontcolor=black:fontsize=25:line_spacing=5:x=(w-text_w)/2:y=385:box=1:boxcolor=white@0.92:boxborderw=9,drawtext=fontfile="+safe(devanagariFont)+":textfile="+safe(watermarkPath)+":fontcolor=white:fontsize=17:x=(w-text_w)/2:y=478:box=1:boxcolor=0x064E3B@0.96:boxborderw=5";
   const converted=spawnSync("ffmpeg",["-hide_banner","-loglevel","error","-f","image2pipe","-vcodec","png","-i","pipe:0","-frames:v","1","-vf",filter,"-c:v","libwebp","-lossless","1","-f","webp","pipe:1"],{input:png,encoding:null,timeout:30000,maxBuffer:8*1024*1024});
-  if(converted.error||converted.status!==0||!converted.stdout?.length)throw new Error("Hindi text/WebP render failed: "+(converted.error?.message||String(converted.stderr||"FFmpeg drawtext/libwebp unavailable").slice(0,220)));
+  if(converted.error||converted.status!==0||!converted.stdout?.length)throw new Error("English text/WebP render failed: "+(converted.error?.message||String(converted.stderr||"FFmpeg drawtext/libwebp unavailable").slice(0,220)));
   return Buffer.from(converted.stdout);
  }finally{try{fs.rmSync(tempDir,{recursive:true,force:true});}catch{}}
 }
