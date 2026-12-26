@@ -73,3 +73,38 @@ html[data-ui-theme] #appView .feature-body{padding:10px!important}
 }
 @media(min-width:761px){html[data-ui-theme] #appView .pk-app-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:18px!important}}
 @media(prefers-reduced-motion:reduce){html[data-ui-theme] #appView *,html[data-ui-theme] body *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Gemini API is a first-class app screen presented as a focused mobile sheet */
+html[data-ui-theme] body.pk-modal-open{overflow:hidden!important}
+html[data-ui-theme] #appView .pk-gemini-modal{position:fixed!important;inset:0!important;z-index:900!important;display:none!important;align-items:center!important;justify-content:center!important;padding:18px!important;background:rgba(3,7,18,.82)!important;backdrop-filter:blur(14px)!important}
+html[data-ui-theme] #appView .pk-gemini-modal.open{display:flex!important}
+html[data-ui-theme] #appView .pk-gemini-dialog{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;width:min(760px,100%)!important;height:min(860px,calc(100dvh - 36px))!important;max-height:calc(100dvh - 36px)!important;overflow:hidden!important;border:1px solid #343c58!important;border-radius:25px!important;background:#121a2c!important;color:#f5f5ff!important;box-shadow:0 30px 90px rgba(0,0,0,.55)!important}
+html[data-ui-theme] #appView .pk-gemini-head{position:relative!important;z-index:2!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;padding:20px 22px!important;border-bottom:1px solid #303953!important;background:linear-gradient(135deg,#1b2540,#151d31)!important}
+html[data-ui-theme] #appView .pk-gemini-head small{color:#b9a6ff!important;font-size:10px!important;font-weight:900!important;letter-spacing:1.6px!important}
+html[data-ui-theme] #appView .pk-gemini-head h2{margin:5px 0 3px!important;color:#fff!important;font-size:clamp(20px,4vw,27px)!important;line-height:1.2!important}
+html[data-ui-theme] #appView .pk-gemini-head p{margin:0!important;color:#b5bdd1!important;font-size:12px!important}
+html[data-ui-theme] #appView .pk-gemini-close{width:42px!important;height:42px!important;flex:0 0 42px!important;border:1px solid #46516e!important;border-radius:13px!important;background:#252f49!important;color:#fff!important;font-size:26px!important;line-height:1!important}
+html[data-ui-theme] #appView .pk-gemini-body{flex:1 1 auto!important;min-height:0!important;overflow:auto!important;padding:17px!important;background:#0f1728!important;overscroll-behavior:contain!important}
+html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded{display:block!important;visibility:visible!important;position:relative!important;width:100%!important;min-width:0!important;margin:0!important;padding:17px!important;overflow:visible!important;border:1px solid #35415e!important;border-radius:18px!important;background:#1a2439!important;background-image:none!important;color:#f3f4ff!important;box-shadow:0 12px 28px rgba(0,0,0,.22)!important}
+html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded:before{height:3px!important;background:linear-gradient(90deg,#9275f5,#62b7e9,#b18afc)!important}
+html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded h2,html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded h3,html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded strong,html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded label{color:#f4f3ff!important}
+html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded p,html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded small{color:#c0c8dc!important;opacity:1!important}
+html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-manager-head .eyebrow{color:#b8a4ff!important}
+html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-manager-note{background:#202d45!important;border:1px solid #3a4968!important;color:#d5def2!important}
+html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-get-key-link{background:#7658d8!important;color:#fff!important}
+html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded input,html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded select,html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded textarea{background:#101a2d!important;color:#fff!important;border:1px solid #46516d!important;border-radius:12px!important}
+html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded input::placeholder{color:#8f9ab3!important;opacity:1!important}
+html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded button{background:#7658d8!important;border:1px solid #927cf0!important;color:#fff!important}
+html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-key-item,html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-key-card,html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-key-row{background:#202b42!important;color:#f4f3ff!important;border:1px solid #3a4864!important}
+html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-inline-message{color:#c5d7ff!important}
+html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-add-row{display:flex!important;flex-wrap:wrap!important}
+html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-add-row input{flex:1 1 210px!important}
+@media(max-width:650px){
+ html[data-ui-theme] #appView .pk-gemini-modal{align-items:flex-end!important;padding:0!important}
+ html[data-ui-theme] #appView .pk-gemini-dialog{width:100%!important;height:92dvh!important;max-height:92dvh!important;border-radius:23px 23px 0 0!important}
+ html[data-ui-theme] #appView .pk-gemini-head{padding:15px!important}
+ html[data-ui-theme] #appView .pk-gemini-body{padding:10px!important}
+ html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded{padding:13px!important}
+ html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-add-row{flex-direction:column!important}
+ html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-add-row input,html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-add-row button{width:100%!important}
+}
