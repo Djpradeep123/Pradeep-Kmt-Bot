@@ -926,6 +926,8 @@ async function handleIncoming(uid,ev){
   const mentioned=(Array.isArray(contextInfo.mentionedJid)?contextInfo.mentionedJid:[]).some(x=>botJids.includes(String(x).replace(/:\d+(?=@)/,"")));
   const repliedToBot=!!contextInfo.stanzaId&&!!contextInfo.participant&&botJids.includes(String(contextInfo.participant).replace(/:\d+(?=@)/,""));
   const addressedToBot=mentioned||repliedToBot;
+  // Group Auto Reply is opt-in per message: respond only when a member explicitly mentions or replies to this bot.
+  if(!addressedToBot){termLog("INFO","AI Auto Reply skipped · bot was not mentioned or replied to · group "+jid);continue;}
   // A media-only post with no caption is not an invitation to invent a visual compliment.
   // Reply to it only when someone explicitly mentions/replies to this bot.
   if(mediaPost&&!String(textBody||"").trim()&&!mediaCaption&&!addressedToBot&&!(msg.imageMessage&&rules.imageTextDetection)&&!(msg.videoMessage&&rules.videoContentAnalysis)){termLog("INFO","AI Auto Reply skipped media-only message without enabled media analysis · group "+jid);continue;}
