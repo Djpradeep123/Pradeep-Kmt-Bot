@@ -243,3 +243,6 @@ html[data-ui-theme] #appView #pkLiveControlFeedback{margin:9px 0 0!important;col
 .pk-library-stat-grid .pk-collection-tile small{font-size:14px;font-weight:800;color:#e4e9f7}
 .pk-library-stat-grid .pk-collection-tile span{font-size:10px;line-height:1.35;color:#b9c5dc}
 @media(min-width:560px){.pk-library-stat-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.pk-library-stat-grid .pk-collection-tile{min-height:125px}}
+
+.pk-library-stat-grid .pk-collection-tile{min-height:124px}
+.pk-library-stat-grid .pk-collection-tile span{overflow-wrap:anywhere}
