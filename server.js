@@ -108,7 +108,8 @@ function compactTermMessage(value){
  message=message.replace(/\b(\d{8,})@(g\.us|s\.whatsapp\.net)\b/gi,(match)=>{if(!termGroupLabels.has(match))termGroupLabels.set(match,"Group "+(termGroupLabels.size+1));return termGroupLabels.get(match);});
  message=message.replace(/\b[0-9a-f]{8}-[0-9a-f-]{20,}\.(?:jpe?g|png|webp)\b/gi,"photo");
  message=message.replace(/\b(?:[A-Za-z0-9_-]{28,})\.(?:jpe?g|png|webp)\b/gi,"photo");
- return message.length>66?message.slice(0,63)+"...":message;
+ const maxLength=/AI sticker-only reply failed|sticker generation|Sticker conversion|Gemini image API/i.test(message)?320:66;
+ return message.length>maxLength?message.slice(0,maxLength-3)+"...":message;
 }
 function termLog(level,message){
  const colors={INFO:"\x1b[36m",OK:"\x1b[32m",WARN:"\x1b[33m",ERROR:"\x1b[31m",BOT:"\x1b[35m"};
@@ -913,7 +914,9 @@ async function handleIncoming(uid,ev){
     catch(e){termLog("WARN","Group auto reaction failed · "+String(e.message||e));}
    }
   }
-  const ratioTotal=Math.max(1,Math.min(100,Number(cfg.replyRatioTotal)||15)),ratioReplies=Math.max(0,Math.min(ratioTotal,Number(cfg.replyRatioReplies??3)));if(ratioReplies===0||Math.random()>=ratioReplies/ratioTotal){termLog("INFO","Auto Reply skipped by configured reply ratio · group "+jid);continue;}
+  const ratioTotal=Math.max(1,Math.min(100,Number(cfg.replyRatioTotal)||15)),ratioReplies=Math.max(0,Math.min(ratioTotal,Number(cfg.replyRatioReplies??3)));
+  const stickerOnlyTestMode=true;
+  if(!stickerOnlyTestMode&&(ratioReplies===0||Math.random()>=ratioReplies/ratioTotal)){termLog("INFO","Auto Reply skipped by configured reply ratio · group "+jid);continue;}
   const commentMode="ai"; // AI generates replies only for enabled group content types.
   const conversationKey=uid+":"+jid;
   const recentGroupMessages=aiGroupConversation.get(conversationKey)||[];
