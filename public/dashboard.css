@@ -1,159 +1,103 @@
-/* Pradeep KMT Control Studio — product UI system */
-:root{font-synthesis:none;text-rendering:optimizeLegibility}
-html[data-ui-theme="light"]{color-scheme:light;--pk-bg:#f4f6fa;--pk-panel:#fff;--pk-panel-2:#f8faff;--pk-panel-3:#eef2f8;--pk-line:#e2e8f0;--pk-ink:#182235;--pk-muted:#66758a;--pk-brand:#315fce;--pk-brand-strong:#234ba9;--pk-brand-soft:#edf3ff;--pk-ok:#13835c;--pk-warn:#b7791f;--pk-bad:#c34d5b;--pk-shadow:0 12px 32px rgba(22,37,61,.07);--pk-overlay:rgba(9,18,33,.46)}
-html[data-ui-theme="dark"]{color-scheme:dark;--pk-bg:#0b1220;--pk-panel:#141e2d;--pk-panel-2:#192638;--pk-panel-3:#223148;--pk-line:#2b3b52;--pk-ink:#eef3fb;--pk-muted:#a8b5c8;--pk-brand:#91b1ff;--pk-brand-strong:#6f96f3;--pk-brand-soft:#223451;--pk-ok:#52c99a;--pk-warn:#e9b85c;--pk-bad:#ff8996;--pk-shadow:0 16px 38px rgba(0,0,0,.24);--pk-overlay:rgba(0,0,0,.68)}
-html,body{min-height:100%;background:var(--pk-bg,#f4f6fa);color:var(--pk-ink,#182235)}
-html[data-ui-theme] body{background:var(--pk-bg)!important;color:var(--pk-ink)!important}
-html[data-ui-theme] #appView{background:var(--pk-bg)!important;color:var(--pk-ink)!important;min-height:100vh}
+/* PRADEEP KMT — Lavender / deep navy premium app design system */
+html[data-ui-theme=light]{color-scheme:light;--pk-bg:#f1effb;--pk-surface:#fff;--pk-soft:#f8f7ff;--pk-tint:#eeeaff;--pk-ink:#25213f;--pk-muted:#77748e;--pk-line:#e3dff1;--pk-brand:#7658d8;--pk-brand2:#a28aed;--pk-shadow:0 12px 34px rgba(57,43,112,.09);--pk-overlay:rgba(22,18,45,.54)}
+html[data-ui-theme=dark]{color-scheme:dark;--pk-bg:#0c1020;--pk-surface:#191c33;--pk-soft:#20243d;--pk-tint:#30294e;--pk-ink:#f2efff;--pk-muted:#aaa7c2;--pk-line:#353753;--pk-brand:#b49cff;--pk-brand2:#8169df;--pk-shadow:0 15px 38px rgba(0,0,0,.28);--pk-overlay:rgba(0,0,0,.74)}
+html,body{min-height:100%;margin:0;background:var(--pk-bg);color:var(--pk-ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+html[data-ui-theme] body,html[data-ui-theme] #appView{background:var(--pk-bg)!important;color:var(--pk-ink)!important}
 html[data-ui-theme] #dashboardBackdrop{display:none!important}
-/* Top app bar */
-html[data-ui-theme] #appView>header.app-header{position:sticky!important;inset-block-start:0!important;z-index:140!important;padding:12px 24px!important;background:var(--pk-bg)!important;border-bottom:1px solid var(--pk-line)!important;box-shadow:none!important;backdrop-filter:none!important}
-html[data-ui-theme] #appView .header-glass-card{width:100%!important;max-width:1600px!important;min-height:64px!important;margin:auto!important;padding:10px 16px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;border:1px solid var(--pk-line)!important;border-radius:16px!important;background:var(--pk-panel)!important;box-shadow:var(--pk-shadow)!important}
-html[data-ui-theme] #appView .brand{display:flex!important;align-items:center!important;gap:11px!important;min-width:0!important;color:var(--pk-ink)!important;font-size:16px!important;font-weight:850!important;letter-spacing:.8px!important;white-space:nowrap!important}
-html[data-ui-theme] #appView .brand i{width:40px!important;height:40px!important;flex:0 0 40px!important;display:grid!important;place-items:center!important;border-radius:12px!important;background:var(--pk-brand-soft)!important;color:var(--pk-brand)!important;font-style:normal!important}
+html[data-ui-theme] #appView{min-height:100dvh}
+html[data-ui-theme] #appView>header.app-header{position:sticky!important;top:0!important;z-index:180!important;padding:10px 20px!important;background:color-mix(in srgb,var(--pk-bg) 88%,transparent)!important;border:0!important;border-bottom:1px solid var(--pk-line)!important;backdrop-filter:blur(18px)!important;box-shadow:none!important}
+html[data-ui-theme] #appView .header-glass-card{max-width:1500px!important;width:100%!important;min-height:64px!important;margin:auto!important;padding:9px 15px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;border:1px solid var(--pk-line)!important;border-radius:19px!important;background:var(--pk-surface)!important;box-shadow:var(--pk-shadow)!important}
+html[data-ui-theme] #appView .brand{display:flex!important;align-items:center!important;gap:11px!important;min-width:0!important;color:var(--pk-ink)!important;font-size:15px!important;font-weight:850!important;letter-spacing:.5px!important;white-space:nowrap!important}
+html[data-ui-theme] #appView .brand i{width:40px!important;height:40px!important;flex:0 0 40px!important;display:grid!important;place-items:center!important;border-radius:14px!important;background:var(--pk-tint)!important;color:var(--pk-brand)!important;font-style:normal!important}
 html[data-ui-theme] #appView .brand b{color:var(--pk-brand)!important}
-html[data-ui-theme] #appView .header-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;flex:0 0 auto!important}
+html[data-ui-theme] #appView .header-actions{display:flex!important;align-items:center!important;gap:7px!important;flex:0 0 auto!important}
 html[data-ui-theme] #appView .header-actions .tag,html[data-ui-theme] #appView .photo-session-counter{display:none!important}
-html[data-ui-theme] #appView .theme-toggle-btn,html[data-ui-theme] #appView .header-watermark,html[data-ui-theme] #appView .header-logout{min-height:40px!important;height:40px!important;padding:0 13px!important;border-radius:10px!important;border:1px solid var(--pk-line)!important;background:var(--pk-panel-2)!important;color:var(--pk-ink)!important;font-size:12px!important;font-weight:750!important;box-shadow:none!important}
-/* Desktop product navigation */
-html[data-ui-theme] #appView>nav.agency-dashboard-nav{position:fixed!important;z-index:130!important;inset:92px auto 18px 18px!important;width:226px!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:5px!important;padding:14px!important;overflow-y:auto!important;border:1px solid var(--pk-line)!important;border-radius:17px!important;background:var(--pk-panel)!important;box-shadow:var(--pk-shadow)!important}
-html[data-ui-theme] #appView .agency-nav-link{width:100%!important;min-height:45px!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;padding:10px 12px!important;border:0!important;border-radius:10px!important;background:transparent!important;color:var(--pk-muted)!important;font-size:12px!important;font-weight:750!important;text-align:left!important;box-shadow:none!important}
-html[data-ui-theme] #appView .agency-nav-link span{width:25px!important;height:25px!important;display:grid!important;place-items:center!important;border-radius:8px!important;background:var(--pk-panel-3)!important;color:var(--pk-muted)!important;font-size:15px!important}
-html[data-ui-theme] #appView .agency-nav-link.active{background:var(--pk-brand-soft)!important;color:var(--pk-brand)!important}
-html[data-ui-theme] #appView .agency-nav-link.active span{background:var(--pk-brand)!important;color:white!important}
-/* Workspace canvas */
-html[data-ui-theme] #appView>main.wrap{box-sizing:border-box!important;width:auto!important;max-width:1600px!important;margin:0 28px 0 270px!important;padding:26px 26px 70px!important}
-html[data-ui-theme] #appView .top-login-strip{display:none!important}
-html[data-ui-theme] #appView #accountStatusCard,html[data-ui-theme] #appView .dashboard-count-card,html[data-ui-theme] #appView .card,html[data-ui-theme] #appView .stat,html[data-ui-theme] #appView .feature-launch-card,html[data-ui-theme] #appView .gemini-dashboard-manager,html[data-ui-theme] #appView #geminiAdminBox{box-sizing:border-box!important;background:var(--pk-panel)!important;background-color:var(--pk-panel)!important;background-image:none!important;color:var(--pk-ink)!important;border:1px solid var(--pk-line)!important;border-radius:16px!important;box-shadow:var(--pk-shadow)!important}
-html[data-ui-theme] #appView .dashboard-count-card{padding:20px!important;margin:0 0 16px!important}
-html[data-ui-theme] #appView #accountStatusCard{padding:20px!important;min-height:120px!important}
-html[data-ui-theme] #appView h1,html[data-ui-theme] #appView h2,html[data-ui-theme] #appView h3,html[data-ui-theme] #appView label{color:var(--pk-ink)!important}
-html[data-ui-theme] #appView p,html[data-ui-theme] #appView small,html[data-ui-theme] #appView .muted{color:var(--pk-muted)!important}
-html[data-ui-theme] #appView .eyebrow{color:var(--pk-brand)!important;letter-spacing:1.8px!important;font-weight:850!important}
-html[data-ui-theme] #appView .overview-action-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
-html[data-ui-theme] #appView .overview-action-tile{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:space-between!important;gap:10px!important;min-width:0!important;min-height:126px!important;padding:16px!important;border:1px solid var(--pk-line)!important;border-radius:13px!important;background:var(--pk-panel-2)!important;color:var(--pk-ink)!important;text-align:left!important;overflow:hidden!important}
-html[data-ui-theme] #appView .overview-action-tile small{color:var(--pk-muted)!important;font-size:10px!important;letter-spacing:1px!important;line-height:1.4!important}
-html[data-ui-theme] #appView .overview-action-tile strong{color:var(--pk-ink)!important;font-size:clamp(18px,1.7vw,24px)!important;line-height:1.15!important;white-space:normal!important;overflow-wrap:break-word!important}
-html[data-ui-theme] #appView .overview-action-tile span{color:var(--pk-brand)!important;font-size:11px!important;font-weight:750!important}
-html[data-ui-theme] #appView .engagement-overview-tile{background:var(--pk-brand-soft)!important;border-color:var(--pk-brand)!important}
-html[data-ui-theme] #appView .engagement-overview-tile strong{font-size:clamp(16px,1.5vw,21px)!important;white-space:nowrap!important}
-/* Control cards and form elements */
-html[data-ui-theme] #appView .card .card,html[data-ui-theme] #appView .feature-body .card,html[data-ui-theme] #appView .feature-body .checks,html[data-ui-theme] #appView .feature-body .group-option,html[data-ui-theme] #appView .feature-body .photo-import-workspace,html[data-ui-theme] #appView .feature-body .photo-import-row,html[data-ui-theme] #appView .feature-body .gemini-status-panel{background:var(--pk-panel-2)!important;background-color:var(--pk-panel-2)!important;background-image:none!important;color:var(--pk-ink)!important;border-color:var(--pk-line)!important;box-shadow:none!important}
-html[data-ui-theme] #appView input:not([type=checkbox]):not([type=radio]),html[data-ui-theme] #appView textarea,html[data-ui-theme] #appView select{box-sizing:border-box!important;max-width:100%!important;background:var(--pk-panel-2)!important;color:var(--pk-ink)!important;border:1px solid var(--pk-line)!important;border-radius:10px!important;box-shadow:none!important}
-html[data-ui-theme] #appView input::placeholder,html[data-ui-theme] #appView textarea::placeholder{color:var(--pk-muted)!important;opacity:1!important}
-html[data-ui-theme] #appView button:not(.agency-nav-link){border-radius:10px!important;font-weight:750!important}
-html[data-ui-theme] #appView button.primary,html[data-ui-theme] #appView .btn.primary{background:var(--pk-brand)!important;border:1px solid var(--pk-brand)!important;color:#fff!important}
-html[data-ui-theme] #appView button.danger,html[data-ui-theme] #appView .btn.danger{background:color-mix(in srgb,var(--pk-bad) 9%,var(--pk-panel))!important;border:1px solid color-mix(in srgb,var(--pk-bad) 32%,var(--pk-line))!important;color:var(--pk-bad)!important}
-html[data-ui-theme] #appView .tag,html[data-ui-theme] #appView .notice,html[data-ui-theme] #appView .item{background:var(--pk-panel-3)!important;color:var(--pk-ink)!important;border-color:var(--pk-line)!important}
-/* Dedicated floating workspaces: desktop side drawer, mobile full-screen */
-html[data-ui-theme] #appView .feature-modal{position:fixed!important;inset:0!important;z-index:300!important;display:none!important;align-items:stretch!important;justify-content:flex-end!important;padding:0!important;background:var(--pk-overlay)!important;backdrop-filter:blur(7px)!important}
+html[data-ui-theme] #appView .theme-toggle-btn,html[data-ui-theme] #appView .header-watermark,html[data-ui-theme] #appView .header-logout{height:40px!important;min-height:40px!important;padding:0 13px!important;border-radius:12px!important;border:1px solid var(--pk-line)!important;background:var(--pk-soft)!important;color:var(--pk-ink)!important;font-size:11px!important;font-weight:800!important;box-shadow:none!important}
+html[data-ui-theme] #appView>main.wrap{box-sizing:border-box!important;width:auto!important;max-width:1500px!important;margin:0 auto!important;padding:14px 22px 24px!important}
+html[data-ui-theme] #appView .pk-viewport{position:relative!important;width:100%!important;height:calc(100dvh - 165px)!important;min-height:460px!important;overflow:hidden!important;border-radius:27px!important}
+html[data-ui-theme] #appView .pk-track{display:flex!important;align-items:stretch!important;width:100%!important;height:100%!important;will-change:transform!important;touch-action:pan-y!important}
+html[data-ui-theme] #appView .pk-screen{box-sizing:border-box!important;flex:0 0 100%!important;width:100%!important;height:100%!important;min-width:0!important;overflow-y:auto!important;overflow-x:hidden!important;padding:7px 8px 25px!important;overscroll-behavior-y:contain!important;scrollbar-width:thin!important;scrollbar-color:var(--pk-line) transparent!important}
+html[data-ui-theme] #appView .pk-screen-head{display:flex!important;align-items:center!important;gap:15px!important;margin:3px 0 17px!important;padding:17px 19px!important;border:1px solid var(--pk-line)!important;border-radius:21px!important;background:linear-gradient(135deg,var(--pk-surface),var(--pk-soft))!important;box-shadow:var(--pk-shadow)!important}
+html[data-ui-theme] #appView .pk-screen-symbol{width:54px!important;height:54px!important;flex:0 0 54px!important;display:grid!important;place-items:center!important;border-radius:18px!important;background:var(--pk-tint)!important;color:var(--pk-brand)!important;font-size:26px!important;box-shadow:inset 0 2px 7px rgba(255,255,255,.28),0 7px 17px rgba(90,68,167,.12)!important}
+html[data-ui-theme] #appView .pk-screen-head small{font-size:9px!important;letter-spacing:1.8px!important;font-weight:900!important;color:var(--pk-brand)!important}
+html[data-ui-theme] #appView .pk-screen-head h1{margin:3px 0!important;font-size:clamp(21px,2.5vw,29px)!important;line-height:1.1!important;color:var(--pk-ink)!important;letter-spacing:-.6px!important}
+html[data-ui-theme] #appView .pk-screen-head p{margin:0!important;color:var(--pk-muted)!important;font-size:12px!important}
+html[data-ui-theme] #appView .pk-screen .card,html[data-ui-theme] #appView .pk-screen .dashboard-count-card,html[data-ui-theme] #appView .pk-screen .stat,html[data-ui-theme] #appView .pk-screen #accountStatusCard,html[data-ui-theme] #appView .pk-screen #geminiAdminBox{box-sizing:border-box!important;background:var(--pk-surface)!important;background-color:var(--pk-surface)!important;background-image:none!important;color:var(--pk-ink)!important;border:1px solid var(--pk-line)!important;border-radius:18px!important;box-shadow:var(--pk-shadow)!important}
+html[data-ui-theme] #appView .pk-screen h1,html[data-ui-theme] #appView .pk-screen h2,html[data-ui-theme] #appView .pk-screen h3,html[data-ui-theme] #appView .pk-screen h4,html[data-ui-theme] #appView .pk-screen label{color:var(--pk-ink)!important}
+html[data-ui-theme] #appView .pk-screen p,html[data-ui-theme] #appView .pk-screen small,html[data-ui-theme] #appView .pk-screen .muted{color:var(--pk-muted)!important}
+html[data-ui-theme] #appView .pk-screen .eyebrow{color:var(--pk-brand)!important;letter-spacing:1.6px!important;font-weight:900!important}
+html[data-ui-theme] #appView .pk-screen input:not([type=checkbox]):not([type=radio]),html[data-ui-theme] #appView .pk-screen textarea,html[data-ui-theme] #appView .pk-screen select{box-sizing:border-box!important;max-width:100%!important;background:var(--pk-soft)!important;color:var(--pk-ink)!important;border:1px solid var(--pk-line)!important;border-radius:12px!important;box-shadow:none!important}
+html[data-ui-theme] #appView .pk-screen input::placeholder,html[data-ui-theme] #appView .pk-screen textarea::placeholder{color:var(--pk-muted)!important}
+html[data-ui-theme] #appView .pk-screen button{border-radius:12px!important;font-weight:800!important}
+html[data-ui-theme] #appView .pk-screen button.primary,html[data-ui-theme] #appView .pk-screen .btn.primary{background:linear-gradient(135deg,var(--pk-brand),var(--pk-brand2))!important;color:#fff!important;border:1px solid var(--pk-brand)!important;box-shadow:0 7px 17px rgba(113,86,207,.18)!important}
+html[data-ui-theme] #appView .pk-screen button.danger,html[data-ui-theme] #appView .pk-screen .btn.danger{background:var(--pk-soft)!important;color:#d45d7a!important;border:1px solid var(--pk-line)!important}
+html[data-ui-theme] #appView .pk-screen .overview-action-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important}
+html[data-ui-theme] #appView .pk-screen .overview-action-tile{min-height:122px!important;padding:15px!important;display:flex!important;align-items:flex-start!important;justify-content:space-between!important;flex-direction:column!important;gap:8px!important;background:linear-gradient(145deg,var(--pk-surface),var(--pk-soft))!important;border:1px solid var(--pk-line)!important;border-radius:18px!important;box-shadow:var(--pk-shadow)!important}
+html[data-ui-theme] #appView .pk-screen .overview-action-tile strong{font-size:clamp(20px,2vw,27px)!important;color:var(--pk-ink)!important;line-height:1.1!important}
+html[data-ui-theme] #appView .pk-screen .overview-action-tile span{color:var(--pk-brand)!important;font-weight:800!important}
+html[data-ui-theme] #appView .pk-screen .engagement-overview-tile{background:linear-gradient(135deg,var(--pk-tint),var(--pk-surface))!important;border-color:color-mix(in srgb,var(--pk-brand) 42%,var(--pk-line))!important}
+html[data-ui-theme] #appView .pk-screen .live-content-control-card,html[data-ui-theme] #appView .pk-screen .dashboard-posting-bar,html[data-ui-theme] #appView .pk-screen .sp-vc-queue-grid>.card{background:var(--pk-surface)!important;background-image:none!important;border:1px solid var(--pk-line)!important;border-radius:19px!important;box-shadow:var(--pk-shadow)!important}
+html[data-ui-theme] #appView .pk-screen .posting-control-heading,html[data-ui-theme] #appView .pk-screen .posting-bar-title{color:var(--pk-brand)!important}
+html[data-ui-theme] #appView .pk-screen .live-poster-dashboard-state,html[data-ui-theme] #appView .pk-screen .posting-bar-row{background:var(--pk-soft)!important;border:1px solid var(--pk-line)!important;color:var(--pk-ink)!important}
+html[data-ui-theme] #appView .pk-screen .pk-action-panel{padding:21px!important;margin:0 0 16px!important;border:1px solid var(--pk-line)!important;border-radius:22px!important;background:linear-gradient(145deg,var(--pk-surface),var(--pk-soft))!important;box-shadow:var(--pk-shadow)!important}
+html[data-ui-theme] #appView .pk-action-panel>small{font-size:10px!important;letter-spacing:2px!important;color:var(--pk-brand)!important;font-weight:900!important}
+html[data-ui-theme] #appView .pk-action-panel h2{margin:8px 0!important;font-size:23px!important;color:var(--pk-ink)!important}
+html[data-ui-theme] #appView .pk-action-panel>p{color:var(--pk-muted)!important}
+html[data-ui-theme] #appView .pk-action-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:11px!important}
+html[data-ui-theme] #appView .pk-action-grid button{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:9px!important;min-height:140px!important;padding:16px!important;text-align:left!important;border:1px solid var(--pk-line)!important;border-radius:16px!important;background:var(--pk-surface)!important;color:var(--pk-ink)!important;box-shadow:var(--pk-shadow)!important}
+html[data-ui-theme] #appView .pk-action-grid button b{color:var(--pk-ink)!important;font-size:14px!important}
+html[data-ui-theme] #appView .pk-action-grid button small{color:var(--pk-muted)!important;line-height:1.4!important}
+html[data-ui-theme] #appView .pk-action-grid button strong{margin-top:auto!important;color:var(--pk-brand)!important;font-size:11px!important}
+html[data-ui-theme] #appView .pk-nav{position:fixed!important;z-index:220!important;left:50%!important;bottom:11px!important;transform:translateX(-50%)!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;width:min(700px,calc(100vw - 30px))!important;padding:8px!important;border:1px solid var(--pk-line)!important;border-radius:20px!important;background:color-mix(in srgb,var(--pk-surface) 90%,transparent)!important;backdrop-filter:blur(22px)!important;box-shadow:0 15px 40px rgba(28,22,65,.16)!important}
+html[data-ui-theme] #appView .pk-nav button{flex:1 1 0!important;min-width:0!important;min-height:51px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:5px 6px!important;border:0!important;border-radius:13px!important;background:transparent!important;color:var(--pk-muted)!important}
+html[data-ui-theme] #appView .pk-nav button span{font-size:19px!important;line-height:1!important}
+html[data-ui-theme] #appView .pk-nav button small{font-size:9px!important;font-weight:850!important;color:inherit!important}
+html[data-ui-theme] #appView .pk-nav button.active{background:var(--pk-tint)!important;color:var(--pk-brand)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pk-brand) 24%,transparent)!important}
+html[data-ui-theme] #appView .pk-dots{position:fixed!important;z-index:215!important;bottom:85px!important;left:50%!important;transform:translateX(-50%)!important;display:flex!important;gap:7px!important;padding:7px 11px!important;border-radius:30px!important;background:color-mix(in srgb,var(--pk-surface) 84%,transparent)!important;backdrop-filter:blur(14px)!important}
+html[data-ui-theme] #appView .pk-dots button{width:7px!important;height:7px!important;padding:0!important;border:0!important;border-radius:10px!important;background:var(--pk-line)!important;transition:width .25s ease,background .25s ease!important}
+html[data-ui-theme] #appView .pk-dots button.active{width:22px!important;background:var(--pk-brand)!important}
+html[data-ui-theme] #appView .feature-modal{position:fixed!important;inset:0!important;z-index:400!important;display:none!important;align-items:stretch!important;justify-content:flex-end!important;padding:0!important;background:var(--pk-overlay)!important;backdrop-filter:blur(9px)!important}
 html[data-ui-theme] #appView .feature-modal.open{display:flex!important}
-html[data-ui-theme] #appView .feature-dialog{display:flex!important;flex-direction:column!important;width:min(900px,calc(100vw - 70px))!important;max-width:900px!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;overflow:hidden!important;border:1px solid var(--pk-line)!important;border-radius:20px 0 0 20px!important;background:var(--pk-panel)!important;color:var(--pk-ink)!important;box-shadow:-18px 0 60px rgba(0,0,0,.18)!important;animation:pkDrawerIn .22s ease-out}
-@keyframes pkDrawerIn{from{transform:translateX(24px);opacity:.7}to{transform:translateX(0);opacity:1}}
-html[data-ui-theme] #appView .feature-head{position:sticky!important;top:0!important;z-index:2!important;min-height:76px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;padding:14px 22px!important;background:var(--pk-panel)!important;border-bottom:1px solid var(--pk-line)!important}
-html[data-ui-theme] #appView .feature-head h2{margin:3px 0 0!important;color:var(--pk-ink)!important;font-size:clamp(18px,2.2vw,24px)!important}
-html[data-ui-theme] #appView .feature-body{flex:1 1 auto!important;min-height:0!important;overflow:auto!important;padding:22px!important;background:var(--pk-bg)!important;color:var(--pk-ink)!important;overscroll-behavior:contain!important}
-html[data-ui-theme] #appView .feature-body>div:first-child{max-width:820px!important;margin:0 auto!important}
-html[data-ui-theme] #appView .import-modal{position:fixed!important;inset:0!important;z-index:330!important;display:none!important;align-items:center!important;justify-content:center!important;padding:20px!important;background:var(--pk-overlay)!important;backdrop-filter:blur(8px)!important}
+html[data-ui-theme] #appView .feature-dialog{display:flex!important;flex-direction:column!important;width:min(880px,calc(100vw - 55px))!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:0!important;overflow:hidden!important;border:1px solid var(--pk-line)!important;border-radius:21px 0 0 21px!important;background:var(--pk-surface)!important;color:var(--pk-ink)!important;box-shadow:-20px 0 65px rgba(0,0,0,.2)!important}
+html[data-ui-theme] #appView .feature-head{position:sticky!important;top:0!important;z-index:2!important;min-height:72px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;padding:13px 20px!important;background:var(--pk-surface)!important;border-bottom:1px solid var(--pk-line)!important}
+html[data-ui-theme] #appView .feature-head h2{color:var(--pk-ink)!important}
+html[data-ui-theme] #appView .feature-body{flex:1 1 auto!important;min-height:0!important;overflow:auto!important;padding:19px!important;background:var(--pk-bg)!important;color:var(--pk-ink)!important}
+html[data-ui-theme] #appView .feature-body .card,html[data-ui-theme] #appView .feature-body>.card{background:var(--pk-surface)!important;background-image:none!important;color:var(--pk-ink)!important;border-color:var(--pk-line)!important;box-shadow:var(--pk-shadow)!important}
+html[data-ui-theme] #appView .import-modal{position:fixed!important;inset:0!important;z-index:420!important;display:none!important;align-items:center!important;justify-content:center!important;padding:18px!important;background:var(--pk-overlay)!important;backdrop-filter:blur(9px)!important}
 html[data-ui-theme] #appView .import-modal.open{display:flex!important}
-html[data-ui-theme] #appView .import-dialog,html[data-ui-theme] #appView .vip-name-card,html[data-ui-theme] #appView #waPanel,html[data-ui-theme] #appView .wa-panel,html[data-ui-theme] #appView .ai-mood-dialog{background:var(--pk-panel)!important;background-image:none!important;color:var(--pk-ink)!important;border:1px solid var(--pk-line)!important;border-radius:18px!important;box-shadow:var(--pk-shadow)!important}
-html[data-ui-theme] #appView .import-modal-head{background:var(--pk-panel)!important;border-bottom:1px solid var(--pk-line)!important}
-html[data-ui-theme] #appView .import-dialog h2,html[data-ui-theme] #appView .import-dialog h3,html[data-ui-theme] #appView .import-modal-head h2{color:var(--pk-ink)!important}
-html[data-ui-theme] #appView .import-dialog p,html[data-ui-theme] #appView .import-dialog label{color:var(--pk-muted)!important}
-/* Gemini manager is a normal settings workspace, never a white-on-white panel */
-html[data-ui-theme] #appView #geminiAdminBox,html[data-ui-theme] #appView .gemini-dashboard-manager{background:var(--pk-panel)!important;background-image:none!important;color:var(--pk-ink)!important;border:1px solid var(--pk-line)!important}
+html[data-ui-theme] #appView .import-dialog,html[data-ui-theme] #appView .vip-name-card,html[data-ui-theme] #appView #waPanel,html[data-ui-theme] #appView .wa-panel,html[data-ui-theme] #appView .ai-mood-dialog{max-width:min(680px,100%)!important;max-height:calc(100dvh - 36px)!important;overflow:auto!important;background:var(--pk-surface)!important;background-image:none!important;color:var(--pk-ink)!important;border:1px solid var(--pk-line)!important;border-radius:21px!important;box-shadow:var(--pk-shadow)!important}
+html[data-ui-theme] #appView #geminiAdminBox,html[data-ui-theme] #appView .gemini-dashboard-manager{background:var(--pk-surface)!important;background-image:none!important;color:var(--pk-ink)!important;border:1px solid var(--pk-line)!important;border-radius:19px!important;box-shadow:var(--pk-shadow)!important}
 html[data-ui-theme] #appView #geminiAdminBox h1,html[data-ui-theme] #appView #geminiAdminBox h2,html[data-ui-theme] #appView #geminiAdminBox h3,html[data-ui-theme] #appView #geminiAdminBox strong,html[data-ui-theme] #appView .gemini-dashboard-manager h1,html[data-ui-theme] #appView .gemini-dashboard-manager h2,html[data-ui-theme] #appView .gemini-dashboard-manager h3,html[data-ui-theme] #appView .gemini-dashboard-manager strong{color:var(--pk-ink)!important}
 html[data-ui-theme] #appView #geminiAdminBox p,html[data-ui-theme] #appView .gemini-dashboard-manager p{color:var(--pk-muted)!important}
-html[data-ui-theme] #appView .gemini-manager-note,html[data-ui-theme] #appView .gemini-status-panel{background:var(--pk-panel-2)!important;border-color:var(--pk-line)!important;color:var(--pk-muted)!important}
-html[data-ui-theme] #appView .gemini-get-key-link{color:var(--pk-brand)!important}
-html[data-ui-theme] #appView .gemini-manager-actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
-html[data-ui-theme] #appView .gemini-add-row{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
-html[data-ui-theme] #appView .gemini-add-row input{flex:1 1 260px!important;min-width:0!important}
-html[data-ui-theme] #appView .gemini-key-card{background:var(--pk-panel-2)!important;border:1px solid var(--pk-line)!important;color:var(--pk-ink)!important}
-/* status and focus */
 html[data-ui-theme] #appView :focus-visible{outline:3px solid color-mix(in srgb,var(--pk-brand) 48%,transparent)!important;outline-offset:2px!important}
-html[data-ui-theme] #appView .is-online{color:var(--pk-ok)!important}
 @media(max-width:760px){
- html[data-ui-theme] #appView>header.app-header{padding:8px 10px!important}
- html[data-ui-theme] #appView .header-glass-card{min-height:56px!important;padding:7px 9px!important;gap:6px!important}
- html[data-ui-theme] #appView .brand{font-size:12px!important;letter-spacing:.2px!important;gap:6px!important}
- html[data-ui-theme] #appView .brand i{width:32px!important;height:32px!important;flex:0 0 32px!important}
- html[data-ui-theme] #appView .header-actions{gap:5px!important;flex-wrap:nowrap!important}
- html[data-ui-theme] #appView .header-actions .theme-toggle-btn,html[data-ui-theme] #appView .header-actions .header-watermark,html[data-ui-theme] #appView .header-actions .header-logout{height:36px!important;min-height:36px!important;padding:0 9px!important;font-size:10px!important}
- html[data-ui-theme] #appView>nav.agency-dashboard-nav{position:fixed!important;inset:auto 8px 8px 8px!important;z-index:180!important;width:auto!important;height:62px!important;min-height:62px!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:5px!important;padding:6px!important;overflow-x:auto!important;overflow-y:hidden!important;border-radius:15px!important;background:var(--pk-panel)!important;border:1px solid var(--pk-line)!important;box-shadow:0 12px 32px rgba(0,0,0,.18)!important;scrollbar-width:none!important}
- html[data-ui-theme] #appView>nav.agency-dashboard-nav::-webkit-scrollbar{display:none!important}
- html[data-ui-theme] #appView .agency-nav-link{flex:0 0 auto!important;width:auto!important;min-width:65px!important;min-height:46px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;padding:5px 8px!important;font-size:9px!important;white-space:nowrap!important}
- html[data-ui-theme] #appView .agency-nav-link span{width:20px!important;height:20px!important;font-size:13px!important}
- html[data-ui-theme] #appView>main.wrap{width:100%!important;max-width:none!important;margin:0!important;padding:15px 12px 92px!important}
- html[data-ui-theme] #appView .overview-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
- html[data-ui-theme] #appView .overview-action-tile{min-height:112px!important;padding:12px!important}
- html[data-ui-theme] #appView .overview-action-tile strong{font-size:18px!important}
- html[data-ui-theme] #appView .engagement-overview-tile strong{font-size:16px!important;white-space:nowrap!important}
- html[data-ui-theme] #appView #accountStatusCard,html[data-ui-theme] #appView .dashboard-count-card{padding:14px!important}
- html[data-ui-theme] #appView .feature-modal{justify-content:stretch!important}
- html[data-ui-theme] #appView .feature-dialog{width:100%!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important}
- html[data-ui-theme] #appView .feature-head{min-height:64px!important;padding:11px 14px!important}
- html[data-ui-theme] #appView .feature-body{padding:12px!important}
- html[data-ui-theme] #appView .import-modal{padding:8px!important}
- html[data-ui-theme] #appView .import-dialog{width:100%!important;max-width:none!important;max-height:calc(100dvh - 16px)!important;border-radius:14px!important}
+ html[data-ui-theme] #appView>header.app-header{padding:7px 8px!important}
+ html[data-ui-theme] #appView .header-glass-card{min-height:54px!important;padding:6px 8px!important;border-radius:15px!important;gap:5px!important}
+ html[data-ui-theme] #appView .brand{font-size:11px!important;gap:6px!important;letter-spacing:0!important}
+ html[data-ui-theme] #appView .brand i{width:30px!important;height:30px!important;flex-basis:30px!important}
+ html[data-ui-theme] #appView .theme-toggle-btn,html[data-ui-theme] #appView .header-watermark,html[data-ui-theme] #appView .header-logout{height:34px!important;min-height:34px!important;padding:0 7px!important;font-size:9px!important}
+ html[data-ui-theme] #appView>main.wrap{margin:0!important;padding:7px 7px 0!important}
+ html[data-ui-theme] #appView .pk-viewport{height:calc(100dvh - 151px)!important;min-height:410px!important;border-radius:18px!important}
+ html[data-ui-theme] #appView .pk-screen{padding:4px 4px 20px!important}
+ html[data-ui-theme] #appView .pk-screen-head{gap:10px!important;margin:3px 0 12px!important;padding:12px!important;border-radius:16px!important}
+ html[data-ui-theme] #appView .pk-screen-symbol{width:42px!important;height:42px!important;flex-basis:42px!important;border-radius:14px!important;font-size:21px!important}
+ html[data-ui-theme] #appView .pk-screen-head h1{font-size:19px!important}
+ html[data-ui-theme] #appView .pk-screen-head p{font-size:10px!important}
+ html[data-ui-theme] #appView .pk-screen .overview-action-grid{gap:8px!important}
+ html[data-ui-theme] #appView .pk-screen .overview-action-tile{min-height:105px!important;padding:11px!important;border-radius:14px!important}
+ html[data-ui-theme] #appView .pk-screen .overview-action-tile strong{font-size:18px!important}
+ html[data-ui-theme] #appView .pk-action-panel{padding:14px!important}
+ html[data-ui-theme] #appView .pk-action-grid{grid-template-columns:1fr!important;gap:8px!important}
+ html[data-ui-theme] #appView .pk-action-grid button{min-height:100px!important;padding:12px!important}
+ html[data-ui-theme] #appView .pk-nav{bottom:6px!important;width:calc(100vw - 14px)!important;gap:2px!important;padding:5px!important;border-radius:16px!important}
+ html[data-ui-theme] #appView .pk-nav button{min-height:46px!important;padding:4px 2px!important;border-radius:11px!important}
+ html[data-ui-theme] #appView .pk-nav button span{font-size:17px!important}
+ html[data-ui-theme] #appView .pk-nav button small{font-size:8px!important}
+ html[data-ui-theme] #appView .pk-dots{bottom:62px!important}
+ html[data-ui-theme] #appView .feature-dialog{width:100%!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important}
+ html[data-ui-theme] #appView .feature-head{min-height:60px!important;padding:9px 12px!important}
+ html[data-ui-theme] #appView .feature-body{padding:10px!important}
+ html[data-ui-theme] #appView .import-modal{padding:7px!important}
+ html[data-ui-theme] #appView .import-dialog{max-width:none!important;max-height:calc(100dvh - 14px)!important;border-radius:15px!important}
 }
-@media(min-width:761px){html[data-ui-theme] #appView .feature-dialog{height:calc(100dvh - 28px)!important;max-height:calc(100dvh - 28px)!important;margin:14px 14px 14px 0!important;border-radius:18px!important}}
-@media(prefers-reduced-motion:no-preference){html[data-ui-theme] #appView .card,html[data-ui-theme] #appView .overview-action-tile,html[data-ui-theme] #appView .agency-nav-link{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease!important}html[data-ui-theme] #appView .overview-action-tile:hover{transform:translateY(-2px)!important}}
-/* FINAL OVERRIDE: replace legacy mint/glass dashboard surfaces with the product UI */
-html[data-ui-theme] body#appView,html[data-ui-theme] body #appView{background:var(--pk-bg)!important;color:var(--pk-ink)!important}
-html[data-ui-theme] body #appView .wa-account-cards>#accountStatusCard,
-html[data-ui-theme] body #appView .wa-account-cards>#waAccountToolsCard,
-html[data-ui-theme] body #appView #overview .dashboard-count-card,
-html[data-ui-theme] body #appView #overview>.dashboard-count-card,
-html[data-ui-theme] body #appView #overview .live-content-control-card,
-html[data-ui-theme] body #appView #overview .dashboard-posting-bar,
-html[data-ui-theme] body #appView #overview .card,
-html[data-ui-theme] body #appView #overview .card .card,
-html[data-ui-theme] body #appView .live-content-control-card,
-html[data-ui-theme] body #appView .dashboard-posting-bar,
-html[data-ui-theme] body #appView .posting-control-card,
-html[data-ui-theme] body #appView .dashboard-posting-bar .posting-bar-row,
-html[data-ui-theme] body #appView .live-poster-dashboard-state{
- background:var(--pk-panel)!important;background-color:var(--pk-panel)!important;background-image:none!important;
- color:var(--pk-ink)!important;border:1px solid var(--pk-line)!important;
- border-radius:16px!important;box-shadow:var(--pk-shadow)!important
-}
-html[data-ui-theme] body #appView .wa-account-cards>#accountStatusCard{padding:20px!important}
-html[data-ui-theme] body #appView .wa-account-cards>#accountStatusCard .eyebrow,
-html[data-ui-theme] body #appView #overview .eyebrow,
-html[data-ui-theme] body #appView .posting-control-heading{color:var(--pk-brand)!important}
-html[data-ui-theme] body #appView .wa-profile-main h2{color:var(--pk-ink)!important}
-html[data-ui-theme] body #appView .wa-profile-number{color:var(--pk-ok)!important}
-html[data-ui-theme] body #appView .wa-profile-meta,html[data-ui-theme] body #appView .wa-profile-meta strong{color:var(--pk-muted)!important}
-html[data-ui-theme] body #appView #overview .dashboard-count-card{padding:20px!important}
-html[data-ui-theme] body #appView #overview .overview-action-tile,
-html[data-ui-theme] body #appView #overview .stat.overview-action-tile{
- background:var(--pk-panel-2)!important;background-color:var(--pk-panel-2)!important;background-image:none!important;
- border:1px solid var(--pk-line)!important;border-radius:13px!important;color:var(--pk-ink)!important;
- box-shadow:none!important
-}
-html[data-ui-theme] body #appView #overview .engagement-overview-tile{background:var(--pk-brand-soft)!important;border-color:var(--pk-brand)!important}
-html[data-ui-theme] body #appView #overview .overview-action-tile strong{color:var(--pk-ink)!important}
-html[data-ui-theme] body #appView #overview .overview-action-tile span{color:var(--pk-brand)!important}
-html[data-ui-theme] body #appView .posting-control-heading span:first-child,
-html[data-ui-theme] body #appView .posting-bar-title{color:var(--pk-brand)!important;font-weight:850!important;letter-spacing:1px!important}
-html[data-ui-theme] body #appView .live-poster-dashboard-state{background:var(--pk-panel-2)!important}
-html[data-ui-theme] body #appView .live-poster-dashboard-state span{color:var(--pk-muted)!important}
-html[data-ui-theme] body #appView .live-poster-dashboard-state b{color:var(--pk-bad)!important}
-html[data-ui-theme] body #appView .posting-control-buttons .btn:not(.primary):not(.danger){background:var(--pk-panel-2)!important;color:var(--pk-muted)!important;border:1px solid var(--pk-line)!important}
-html[data-ui-theme] body #appView .posting-control-buttons .btn.primary{background:var(--pk-brand)!important;color:#fff!important;border-color:var(--pk-brand)!important}
-html[data-ui-theme] body #appView .posting-control-buttons .btn.danger{background:var(--pk-panel-2)!important;color:var(--pk-bad)!important;border-color:var(--pk-line)!important}
-html[data-ui-theme] body #appView .dashboard-posting-bar .posting-bar-row{background:var(--pk-panel-2)!important}
-html[data-ui-theme] body #appView #overview .live-content-control-card{padding:20px!important}
-html[data-ui-theme] body #appView #overview .live-content-control-card .btn{min-height:46px!important}
-html[data-ui-theme] body #appView .feature-modal.open .feature-dialog{background:var(--pk-panel)!important}
-html[data-ui-theme] body #appView .feature-modal.open .feature-body{background:var(--pk-bg)!important}
-html[data-ui-theme] body #appView .feature-modal.open .feature-body>.card,
-html[data-ui-theme] body #appView .feature-modal.open .feature-body .card{background:var(--pk-panel)!important;background-image:none!important;color:var(--pk-ink)!important;border-color:var(--pk-line)!important}
-html[data-ui-theme] body #appView .feature-modal.open .feature-head{background:var(--pk-panel)!important}
-html[data-ui-theme] body #appView #geminiAdminBox,html[data-ui-theme] body #appView .gemini-dashboard-manager{background:var(--pk-panel)!important;background-image:none!important}
-@media(max-width:760px){
- html[data-ui-theme] body #appView #overview .dashboard-count-card{padding:14px!important}
- html[data-ui-theme] body #appView .wa-account-cards>#accountStatusCard{border-radius:15px!important;padding:15px!important}
- html[data-ui-theme] body #appView #overview .live-content-control-card{padding:14px!important}
-}
+@media(prefers-reduced-motion:reduce){html[data-ui-theme] #appView *,html[data-ui-theme] #appView *:before,html[data-ui-theme] #appView *:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
