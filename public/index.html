@@ -2734,6 +2734,7 @@ function updateLivePosterRunState(run){
  if(stop){stop.textContent=stopping?"STOP NOW":run.running?"STOP":"STOPPED";stop.disabled=!run.running&&!stopping;stop.setAttribute("onclick","stopLivePosterSend()");stop.setAttribute("aria-label",stopping?"Stop Live Content Manager now":run.running?"Stop Live Content Manager":"Live Content Manager is stopped");}
  const status=$("livePosterStatus");
  if(status)status.textContent=label+lastRun+" · सफल: "+(run.sent||0)+" · असफल: "+(run.failed||0)+" · कुल: "+(run.total||0)+(run.message?" · "+run.message:"");
+ if(typeof window.pkUpdateLiveManagerState==="function")window.pkUpdateLiveManagerState(run);
 }
 let livePosterPollTimer=null;
 async function pollLivePosterRunState(){
@@ -2939,6 +2940,7 @@ async function refreshMediaQueueStatus(type){
  try{
   const d=await api("/media-queues/"+type+"/status"),s=d.status||{},el=$(type+"QueueProgress");
   if(el)el.textContent=(s.status||"idle").toUpperCase()+" · "+(s.sent||0)+" posts sent · "+(s.cleared||0)+" files auto-cleared · "+(s.message||"");
+ const appState=document.getElementById("pk"+type.toUpperCase()+"AppState");if(appState){appState.textContent=(s.status||"idle").toUpperCase();appState.classList.toggle("is-running",["running","starting"].includes(s.status));}
   return s;
  }catch(e){const el=$(type+"QueueProgress");if(el)el.textContent="Status unavailable: "+e.message;return null;}
 }
@@ -2947,6 +2949,7 @@ async function pollMediaQueue(type){
  await loadMediaQueue(type);
  if(s&&["running","starting"].includes(s.status))setTimeout(()=>pollMediaQueue(type),2500);
 }
+window.startMediaQueue=startMediaQueue;window.stopMediaQueue=stopMediaQueue;
 async function startMediaQueue(type){
  const msg=$(type+"QueueProgress");
  try{
