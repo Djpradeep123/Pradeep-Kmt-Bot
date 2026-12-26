@@ -78,7 +78,13 @@ function build(){
  const track=document.createElement("div");track.className="pk-home-track";viewport.append(track);state.track=track;
  pages.forEach((g,i)=>{
   const page=document.createElement("section");page.className="pk-home-page";page.setAttribute("aria-label",g.name);page.setAttribute("aria-hidden",i?"true":"false");
-  const head=document.createElement("header");head.className="pk-home-head";head.innerHTML='<div><div class="pk-home-kicker">PRADEEP KMT · BOT CONTROL</div><h1>'+g.name+'</h1><p>'+g.hint+'</p></div><div class="pk-page-count">'+(i+1)+' / '+pages.length+'</div>';page.append(head);
+  if(i===0){
+   const accountCard=main.querySelector("#accountStatusCard");
+   if(accountCard){accountCard.classList.add("pk-home-whatsapp-account");accountCard.setAttribute("aria-label","Connected WhatsApp account details");page.append(accountCard);}
+   else{const head=document.createElement("header");head.className="pk-home-head";head.innerHTML='<div><div class="pk-home-kicker">PRADEEP KMT · BOT CONTROL</div><h1>WhatsApp Account</h1><p>Account details will appear here when connected.</p></div><div class="pk-page-count">1 / '+pages.length+'</div>';page.append(head);}
+  }else{
+   const head=document.createElement("header");head.className="pk-home-head";head.innerHTML='<div><div class="pk-home-kicker">PRADEEP KMT · BOT CONTROL</div><h1>'+g.name+'</h1><p>'+g.hint+'</p></div><div class="pk-page-count">'+(i+1)+' / '+pages.length+'</div>';page.append(head);
+  }
   const grid=document.createElement("div");grid.className="pk-app-grid";
   g.apps.forEach(([action,title,desc,icon,color])=>{const b=document.createElement("button");b.type="button";b.className="pk-app-icon-card";b.innerHTML='<span class="pk-app-icon" style="--app-icon-color:'+color+'">'+icon+'</span><strong>'+title+'</strong><small>'+desc+'</small>';b.addEventListener("click",()=>run(action));grid.append(b);});
   if(g.apps.length)page.append(grid);
