@@ -1047,10 +1047,6 @@ async function generateAutoReplySticker(uid,comment,sourceText,sourceImageBuffer
   "Add a small exact brand signature PRADEEP KMT near the bottom edge.",
   "Make the artwork suitable as a WhatsApp sticker and visually understandable at small size."
  ].join("\n");
- const parts=[{text:prompt}];
- if(Buffer.isBuffer(sourceImageBuffer)&&sourceImageBuffer.length&&String(sourceImageMime||"").startsWith("image/")){
-  parts.push({inlineData:{mimeType:sourceImageMime,data:sourceImageBuffer.toString("base64")}});
- }
  let lastError="Unknown Gemini image generation error.";
  for(const keyEntry of keys){
   const apiKey=keyEntry.key;
