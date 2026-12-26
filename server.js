@@ -617,7 +617,7 @@ async function handleSelfChatPostingCommand(uid,command,waSocket,jid,m){
 
 const autoReactionLastSentAt=new Map();
 async function createLocalMemeSticker(replyText){
- const words=String(replyText||"").replace(/https?:\\/\\/\\S+/g,"").replace(/\\s+/g," ").trim().slice(0,120);
+ const words=String(replyText||"").replace(/https?:\/\/\S+/g,"").replace(/\s+/g," ").trim().slice(0,120);
  if(!words)throw new Error("AI reply text is empty.");
  const fontCandidates=[
   "/system/fonts/NotoSansDevanagari-Regular.ttf",
@@ -642,7 +642,7 @@ async function createLocalMemeSticker(replyText){
   const segmenter=typeof Intl.Segmenter==="function"?new Intl.Segmenter("hi",{granularity:"grapheme"}):null;
   const chars=segmenter?Array.from(segmenter.segment(words),x=>x.segment):Array.from(words);
   const wrapped=[];for(let i=0;i<chars.length;i+=23)wrapped.push(chars.slice(i,i+23).join(""));
-  fs.writeFileSync(captionPath,wrapped.join("\\n"),"utf8");
+  fs.writeFileSync(captionPath,wrapped.join("\n"),"utf8");
   fs.writeFileSync(watermarkPath,"PR A DEEP KMT".replace(/ /g,""),"utf8");
   const safe=p=>p.replace(/\\/g,"\\\\").replace(/:/g,"\\:");
   const filter="scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,drawtext=fontfile="+safe(devanagariFont)+":textfile="+safe(captionPath)+":fontcolor=black:fontsize=25:line_spacing=5:x=(w-text_w)/2:y=385:box=1:boxcolor=white@0.92:boxborderw=9,drawtext=fontfile="+safe(devanagariFont)+":textfile="+safe(watermarkPath)+":fontcolor=white:fontsize=17:x=(w-text_w)/2:y=478:box=1:boxcolor=0x064E3B@0.96:boxborderw=5";
