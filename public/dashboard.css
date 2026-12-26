@@ -885,3 +885,155 @@ html body #liveContentModal .import-dialog .grid>.card{min-width:0!important}
  html body #liveContentModal .import-dialog .grid>.card{width:100%!important}
 }
 
+
+
+/* PRADEEP KMT — SINGLE PREMIUM MODAL DESIGN SYSTEM (all popup families) */
+html body #appView .feature-modal,
+html body #appView .import-modal,
+html body #appView .pk-gemini-modal,
+html body #appView .pk-queue-app,
+html body .vip-name-modal{
+  background:rgba(4,8,18,.88)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(125%)!important;
+  backdrop-filter:blur(18px) saturate(125%)!important;
+}
+html body #appView .feature-modal .feature-dialog,
+html body #appView .import-modal .import-dialog,
+html body #appView .pk-gemini-modal .pk-gemini-dialog,
+html body #appView .pk-queue-app .pk-queue-app-shell,
+html body .vip-name-modal .vip-name-card,
+html body #appView #waPanel{
+  background:linear-gradient(155deg,#1b2942 0%,#121d32 58%,#101a2d 100%)!important;
+  background-color:#152139!important;
+  color:#f5f7ff!important;
+  border:1px solid #40516f!important;
+  border-radius:24px!important;
+  box-shadow:0 26px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.045)!important;
+}
+html body #appView .feature-modal .feature-head,
+html body #appView .import-modal .import-modal-head,
+html body #appView .pk-gemini-modal .pk-gemini-head,
+html body #appView .pk-queue-app .pk-queue-app-header,
+html body .vip-name-modal .vip-name-head,
+html body #appView #waPanel .wa-head{
+  background:linear-gradient(135deg,#263653,#1b2942)!important;
+  border:1px solid #40516f!important;
+  border-radius:17px!important;
+  color:#f7f9ff!important;
+}
+html body #appView .feature-modal .feature-body,
+html body #appView .import-modal .import-body,
+html body #appView .pk-gemini-modal .pk-gemini-body,
+html body #appView .pk-queue-app .pk-queue-app-body{
+  background:transparent!important;
+  color:#edf2ff!important;
+}
+html body #appView .feature-modal .feature-body .card,
+html body #appView .import-modal .import-dialog .card,
+html body #appView .pk-gemini-modal .pk-gemini-dialog .card,
+html body #appView .pk-queue-app .pk-queue-app-body .card,
+html body #appView .pk-queue-app .pk-queue-app-body section,
+html body .vip-name-modal .vip-name-card .card,
+html body #appView #waPanel .card,
+html body #appView #aiMoodControl{
+  background:linear-gradient(145deg,#24334f,#1b2942)!important;
+  background-color:#202d47!important;
+  background-image:linear-gradient(145deg,#24334f,#1b2942)!important;
+  color:#f1f5ff!important;
+  border:1px solid #465a7a!important;
+  border-radius:17px!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.18)!important;
+}
+html body #appView .feature-modal .feature-body h1,
+html body #appView .feature-modal .feature-body h2,
+html body #appView .feature-modal .feature-body h3,
+html body #appView .feature-modal .feature-body label,
+html body #appView .import-modal .import-dialog h1,
+html body #appView .import-modal .import-dialog h2,
+html body #appView .import-modal .import-dialog h3,
+html body #appView .import-modal .import-dialog label,
+html body #appView .pk-queue-app .pk-queue-app-body h1,
+html body #appView .pk-queue-app .pk-queue-app-body h2,
+html body #appView .pk-queue-app .pk-queue-app-body h3,
+html body #appView .pk-queue-app .pk-queue-app-body label,
+html body #appView .pk-gemini-modal .pk-gemini-dialog h1,
+html body #appView .pk-gemini-modal .pk-gemini-dialog h2,
+html body #appView .pk-gemini-modal .pk-gemini-dialog h3,
+html body .vip-name-modal .vip-name-card h1,
+html body .vip-name-modal .vip-name-card h2,
+html body .vip-name-modal .vip-name-card h3{color:#f6f8ff!important}
+html body #appView .feature-modal .feature-body p,
+html body #appView .feature-modal .feature-body .muted,
+html body #appView .import-modal .import-dialog p,
+html body #appView .import-modal .import-dialog .muted,
+html body #appView .pk-queue-app .pk-queue-app-body p,
+html body #appView .pk-queue-app .pk-queue-app-body .muted,
+html body #appView .pk-gemini-modal .pk-gemini-dialog p,
+html body #appView .pk-gemini-modal .pk-gemini-dialog .muted,
+html body .vip-name-modal .vip-name-card .muted{color:#bac8dd!important}
+html body #appView .feature-modal input:not([type=checkbox]):not([type=radio]),
+html body #appView .feature-modal textarea,
+html body #appView .feature-modal select,
+html body #appView .import-modal input:not([type=checkbox]):not([type=radio]),
+html body #appView .import-modal textarea,
+html body #appView .import-modal select,
+html body #appView .pk-queue-app input:not([type=checkbox]):not([type=radio]),
+html body #appView .pk-queue-app textarea,
+html body #appView .pk-queue-app select,
+html body #appView .pk-gemini-modal input:not([type=checkbox]):not([type=radio]),
+html body #appView .pk-gemini-modal textarea,
+html body #appView .pk-gemini-modal select,
+html body .vip-name-modal input,
+html body #appView #waPanel input,
+html body #appView #waPanel textarea,
+html body #appView #waPanel select{
+  background:#0d1729!important;background-color:#0d1729!important;
+  color:#f4f7ff!important;border:1px solid #536786!important;
+  border-radius:12px!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.18)!important;
+}
+html body #appView .feature-modal textarea,
+html body #appView .import-modal textarea,
+html body #appView .pk-queue-app textarea{min-height:110px!important;line-height:1.55!important}
+html body #appView .feature-modal input::placeholder,
+html body #appView .feature-modal textarea::placeholder,
+html body #appView .import-modal input::placeholder,
+html body #appView .import-modal textarea::placeholder,
+html body #appView .pk-queue-app input::placeholder,
+html body #appView .pk-queue-app textarea::placeholder{color:#91a2bd!important;opacity:1!important}
+html body #appView .feature-modal button,
+html body #appView .import-modal button,
+html body #appView .pk-queue-app button,
+html body #appView .pk-gemini-modal button,
+html body .vip-name-modal button{border-radius:12px!important;font-weight:750!important;letter-spacing:.01em!important}
+html body #appView .feature-modal button.primary,
+html body #appView .import-modal button.primary,
+html body #appView .pk-queue-app button.primary,
+html body #appView .pk-gemini-modal button.primary{background:linear-gradient(135deg,#13775d,#229b78)!important;border:1px solid #43c29b!important;color:#fff!important}
+html body #appView .feature-modal button.danger,
+html body #appView .import-modal button.danger,
+html body #appView .pk-queue-app button.danger{background:linear-gradient(135deg,#4b293d,#352236)!important;border:1px solid #89536b!important;color:#fff!important}
+html body #appView .feature-modal button:not(.primary):not(.danger),
+html body #appView .import-modal button:not(.primary):not(.danger),
+html body #appView .pk-queue-app button:not(.primary):not(.danger),
+html body #appView .pk-gemini-modal button:not(.primary):not(.danger){background:#2a3955!important;border:1px solid #526786!important;color:#f5f7ff!important}
+html body #appView .import-modal .import-dialog,
+html body #appView .feature-modal .feature-dialog,
+html body #appView .pk-gemini-modal .pk-gemini-dialog,
+html body #appView .pk-queue-app .pk-queue-app-shell{scrollbar-color:#526786 #172238!important;scrollbar-width:thin!important}
+html body #appView .import-modal .import-dialog::-webkit-scrollbar,
+html body #appView .feature-modal .feature-body::-webkit-scrollbar,
+html body #appView .pk-queue-app::-webkit-scrollbar{width:6px!important}
+html body #appView .import-modal .import-dialog::-webkit-scrollbar-thumb,
+html body #appView .feature-modal .feature-body::-webkit-scrollbar-thumb,
+html body #appView .pk-queue-app::-webkit-scrollbar-thumb{background:#526786!important;border-radius:10px!important}
+@media(max-width:600px){
+ html body #appView .feature-modal{padding:0!important}
+ html body #appView .feature-modal .feature-dialog{width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important}
+ html body #appView .import-modal{padding:10px!important;align-items:center!important}
+ html body #appView .import-modal .import-dialog{width:100%!important;max-width:100%!important;max-height:calc(100dvh - 20px)!important;padding:13px!important;border-radius:20px!important}
+ html body #appView .pk-queue-app{padding:10px!important}
+ html body #appView .pk-queue-app .pk-queue-app-shell{min-height:0!important;max-height:calc(100dvh - 20px)!important;padding:12px!important;border-radius:20px!important;gap:12px!important}
+ html body #appView .pk-gemini-modal{padding:10px!important}
+ html body #appView .pk-gemini-modal .pk-gemini-dialog{width:100%!important;height:calc(100dvh - 20px)!important;max-height:calc(100dvh - 20px)!important;border-radius:20px!important}
+}
+
