@@ -1009,21 +1009,13 @@ async function handleIncoming(uid,ev){
   try{
    const lastReplyAt=autoReplyLastSentAt.get(uid)||0;
    if(lastReplyAt){const globalGap=Math.max(60,Math.min(600,Number(cfg.engagement?.globalGapSeconds)||60));const waitMs=Math.max(0,globalGap*1000-(Date.now()-lastReplyAt));if(waitMs)await new Promise(resolve=>setTimeout(resolve,waitMs));}
-   const replyState=readData(uid),replyCfg=replyState.settings?.autoReply||{};
-   const lastOutputType=String(replyCfg.lastOutputType||"");
-   const stickerTurn=commentMode==="ai"&&lastOutputType==="text";
-   let sentAs="text";
-   if(stickerTurn){
-    try{
-     const stickerBuffer=await generateAutoReplySticker(uid,comment,postText,replyImageBuffer,replyImageMime);
-     await waSocket.sendMessage(jid,{sticker:stickerBuffer},{quoted:m});
-     sentAs="sticker";
-    }catch(stickerError){
-     termLog("WARN","AI sticker generation failed; sending text fallback · "+stickerError.message+" · user "+uid);
-     await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
-    }
-   }else{
-    await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
+   let sentAs="sticker";
+   try{
+    const stickerBuffer=await generateAutoReplySticker(uid,comment,postText,replyImageBuffer,replyImageMime);
+    await waSocket.sendMessage(jid,{sticker:stickerBuffer},{quoted:m});
+   }catch(stickerError){
+    termLog("ERROR","AI sticker-only reply failed; text fallback is disabled · "+stickerError.message+" · user "+uid);
+    continue;
    }
    if(commentMode==="ai"){
     const recent=aiReplyRecent.get(conversationKey)||[];recent.push(comment.replace(/\s+/g," ").trim().slice(0,160));aiReplyRecent.set(conversationKey,recent.slice(-20));
