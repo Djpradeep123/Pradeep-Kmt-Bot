@@ -5,8 +5,7 @@ const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
 const pino = require("pino");
-const { Jimp, loadFont } = require("jimp");
-const { SANS_32_BLACK } = require("jimp/fonts");
+const { Jimp } = require("jimp");
 const os = require("os");
 const { spawnSync } = require("child_process");
 
@@ -618,8 +617,16 @@ async function handleSelfChatPostingCommand(uid,command,waSocket,jid,m){
 
 const autoReactionLastSentAt=new Map();
 async function createLocalMemeSticker(replyText){
- const words=String(replyText||"").replace(/https?:\/\/\S+/g,"").replace(/\s+/g," ").trim().slice(0,90);
+ const words=String(replyText||"").replace(/https?:\\/\\/\\S+/g,"").replace(/\\s+/g," ").trim().slice(0,120);
  if(!words)throw new Error("AI reply text is empty.");
+ const fontCandidates=[
+  "/system/fonts/NotoSansDevanagari-Regular.ttf",
+  "/system/fonts/NotoSansDevanagariUI-Regular.ttf",
+  path.join(os.homedir(),".termux","share","fonts","NotoSansDevanagari-Regular.ttf"),
+  "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"
+ ];
+ const devanagariFont=fontCandidates.find(file=>fs.existsSync(file));
+ if(!devanagariFont)throw new Error("Hindi font not found. Install/copy Noto Sans Devanagari font to /system/fonts or Termux fonts folder.");
  const image=new Jimp({width:512,height:512,color:0x00000000});
  const circle=(cx,cy,r,color)=>{const c=(parseInt(color.slice(1),16)*256+255)>>>0;for(let y=Math.max(0,cy-r);y<=Math.min(511,cy+r);y++)for(let x=Math.max(0,cx-r);x<=Math.min(511,cx+r);x++)if((x-cx)*(x-cx)+(y-cy)*(y-cy)<=r*r)image.setPixelColor(c,x,y);};
  const ellipse=(cx,cy,rx,ry,color)=>{const c=(parseInt(color.slice(1),16)*256+255)>>>0;for(let y=Math.max(0,cy-ry);y<=Math.min(511,cy+ry);y++)for(let x=Math.max(0,cx-rx);x<=Math.min(511,cx+rx);x++)if(((x-cx)*(x-cx))/(rx*rx)+((y-cy)*(y-cy))/(ry*ry)<=1)image.setPixelColor(c,x,y);};
@@ -628,12 +635,21 @@ async function createLocalMemeSticker(replyText){
  ellipse(199,187,6,9,"#FFFFFF");ellipse(303,187,6,9,"#FFFFFF");
  ellipse(256,280,52,31,"#171717");ellipse(256,270,42,14,"#FFD84D");
  ellipse(156,238,23,12,"#FF8A80");ellipse(356,238,23,12,"#FF8A80");
- const font=await loadFont(SANS_32_BLACK);
- image.print({font,x:24,y:400,text:words,maxWidth:464,maxHeight:92,alignmentX:Jimp.HORIZONTAL_ALIGN_CENTER,alignmentY:Jimp.VERTICAL_ALIGN_MIDDLE});
  const png=await image.getBuffer("image/png");
- const converted=spawnSync("ffmpeg",["-hide_banner","-loglevel","error","-f","image2pipe","-vcodec","png","-i","pipe:0","-frames:v","1","-vf","scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000","-c:v","libwebp","-lossless","1","-f","webp","pipe:1"],{input:png,encoding:null,timeout:30000,maxBuffer:8*1024*1024});
- if(converted.error||converted.status!==0||!converted.stdout?.length)throw new Error("Local meme sticker conversion failed: "+(converted.error?.message||String(converted.stderr||"FFmpeg/libwebp unavailable").slice(0,180)));
- return Buffer.from(converted.stdout);
+ const tempDir=fs.mkdtempSync(path.join(os.tmpdir(),"kmt-sticker-"));
+ try{
+  const captionPath=path.join(tempDir,"caption.txt"),watermarkPath=path.join(tempDir,"watermark.txt");
+  const segmenter=typeof Intl.Segmenter==="function"?new Intl.Segmenter("hi",{granularity:"grapheme"}):null;
+  const chars=segmenter?Array.from(segmenter.segment(words),x=>x.segment):Array.from(words);
+  const wrapped=[];for(let i=0;i<chars.length;i+=23)wrapped.push(chars.slice(i,i+23).join(""));
+  fs.writeFileSync(captionPath,wrapped.join("\\n"),"utf8");
+  fs.writeFileSync(watermarkPath,"PR A DEEP KMT".replace(/ /g,""),"utf8");
+  const safe=p=>p.replace(/\\/g,"\\\\").replace(/:/g,"\\:");
+  const filter="scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,drawtext=fontfile="+safe(devanagariFont)+":textfile="+safe(captionPath)+":fontcolor=black:fontsize=25:line_spacing=5:x=(w-text_w)/2:y=385:box=1:boxcolor=white@0.92:boxborderw=9,drawtext=fontfile="+safe(devanagariFont)+":textfile="+safe(watermarkPath)+":fontcolor=white:fontsize=17:x=(w-text_w)/2:y=478:box=1:boxcolor=0x064E3B@0.96:boxborderw=5";
+  const converted=spawnSync("ffmpeg",["-hide_banner","-loglevel","error","-f","image2pipe","-vcodec","png","-i","pipe:0","-frames:v","1","-vf",filter,"-c:v","libwebp","-lossless","1","-f","webp","pipe:1"],{input:png,encoding:null,timeout:30000,maxBuffer:8*1024*1024});
+  if(converted.error||converted.status!==0||!converted.stdout?.length)throw new Error("Hindi text/WebP render failed: "+(converted.error?.message||String(converted.stderr||"FFmpeg drawtext/libwebp unavailable").slice(0,220)));
+  return Buffer.from(converted.stdout);
+ }finally{try{fs.rmSync(tempDir,{recursive:true,force:true});}catch{}}
 }
 async function handleIncoming(uid,ev){
  const waSocket=sockets.get(uid);
