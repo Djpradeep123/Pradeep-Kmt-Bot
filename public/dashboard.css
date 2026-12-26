@@ -796,3 +796,92 @@ html body #appView .feature-modal button.primary,html body #appView .import-moda
 html body #appView .feature-modal button.danger,html body #appView .import-modal button.danger,html body #appView .pk-queue-app button.danger{background:#48283b!important;border-color:#87506b!important;color:#ffeaf1!important}
 html body #appView .pk-queue-app .pk-queue-app-body{overflow-y:auto!important;min-height:0!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
 
+
+
+/* UNIVERSAL MODAL CONTENT SKIN — applies to every modal regardless of its parent wrapper */
+html body .import-modal .import-dialog .card,
+html body .import-modal .import-dialog section.card,
+html body .import-modal .import-dialog .live-mint-surface,
+html body .import-modal .import-dialog #aiMoodControl,
+html body .feature-modal .feature-dialog .card,
+html body .feature-modal .feature-dialog section.card,
+html body .pk-queue-app .pk-queue-app-shell .card,
+html body .pk-gemini-modal .pk-gemini-dialog .card,
+html body .vip-name-modal .vip-name-card .card,
+html body #waPanel .card,
+html body #aiMoodModal .modal-card .card,
+html body #liveContentModal .import-dialog .card,
+html body #importModal .import-dialog .card{
+ background:#202d47!important;
+ background-color:#202d47!important;
+ background-image:linear-gradient(145deg,#202d47,#172238)!important;
+ color:#f1f5ff!important;
+ border:1px solid #465a7a!important;
+ box-shadow:0 8px 24px rgba(0,0,0,.2)!important;
+}
+html body .import-modal .import-dialog .card *,
+html body .feature-modal .feature-dialog .card *,
+html body .pk-queue-app .pk-queue-app-shell .card *,
+html body .pk-gemini-modal .pk-gemini-dialog .card *,
+html body .vip-name-modal .vip-name-card .card *,
+html body #waPanel .card *,
+html body #aiMoodModal .modal-card .card *,
+html body #liveContentModal .import-dialog .card *,
+html body #importModal .import-dialog .card *,
+html body .import-modal .import-dialog #aiMoodControl *{
+ color:#edf2ff!important;
+}
+html body .import-modal .import-dialog .card .muted,
+html body .import-modal .import-dialog .card p,
+html body .feature-modal .feature-dialog .card .muted,
+html body .feature-modal .feature-dialog .card p,
+html body .pk-queue-app .pk-queue-app-shell .card .muted,
+html body .pk-queue-app .pk-queue-app-shell .card p{color:#bdc9dd!important}
+html body .import-modal .import-dialog input:not([type=checkbox]):not([type=radio]),
+html body .import-modal .import-dialog textarea,
+html body .import-modal .import-dialog select,
+html body .feature-modal .feature-dialog input:not([type=checkbox]):not([type=radio]),
+html body .feature-modal .feature-dialog textarea,
+html body .feature-modal .feature-dialog select,
+html body .pk-queue-app .pk-queue-app-shell input:not([type=checkbox]):not([type=radio]),
+html body .pk-queue-app .pk-queue-app-shell textarea,
+html body .pk-queue-app .pk-queue-app-shell select,
+html body #waPanel input:not([type=checkbox]):not([type=radio]),
+html body #waPanel textarea,
+html body #waPanel select{
+ background:#0e192c!important;background-color:#0e192c!important;
+ color:#f4f7ff!important;border:1px solid #536786!important;
+}
+html body .import-modal .import-dialog input::placeholder,
+html body .import-modal .import-dialog textarea::placeholder,
+html body .feature-modal .feature-dialog input::placeholder,
+html body .feature-modal .feature-dialog textarea::placeholder{color:#9eacc3!important;opacity:1!important}
+html body .import-modal .import-dialog button,
+html body .feature-modal .feature-dialog button,
+html body .pk-queue-app .pk-queue-app-shell button,
+html body .pk-gemini-modal .pk-gemini-dialog button{color:#f8faff!important}
+html body .import-modal .import-dialog button.primary,
+html body .feature-modal .feature-dialog button.primary,
+html body .pk-queue-app .pk-queue-app-shell button.primary{background:linear-gradient(135deg,#14785f,#229b78)!important;border:1px solid #39bd96!important;color:#fff!important}
+html body .import-modal .import-dialog button.danger,
+html body .feature-modal .feature-dialog button.danger,
+html body .pk-queue-app .pk-queue-app-shell button.danger{background:#48283b!important;border:1px solid #87506b!important;color:#fff0f4!important}
+html body .import-modal .import-dialog .import-modal-head,
+html body .feature-modal .feature-dialog .feature-head,
+html body .pk-queue-app .pk-queue-app-shell .pk-queue-app-header,
+html body .pk-gemini-modal .pk-gemini-dialog .pk-gemini-head{
+ background:linear-gradient(135deg,#263653,#1b2942)!important;
+ border:1px solid #40516f!important;border-radius:15px!important;
+}
+html body .import-modal .import-dialog .import-modal-head h1,
+html body .import-modal .import-dialog .import-modal-head h2,
+html body .feature-modal .feature-dialog .feature-head h1,
+html body .feature-modal .feature-dialog .feature-head h2{color:#f7f9ff!important}
+html body .import-modal .import-dialog>.import-body{min-width:0!important}
+html body #liveContentModal .import-dialog .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+html body #liveContentModal .import-dialog .grid>.card{min-width:0!important}
+@media(max-width:520px){
+ html body #liveContentModal .import-dialog .grid{grid-template-columns:minmax(0,1fr)!important}
+ html body #liveContentModal .import-dialog .grid>.card{width:100%!important}
+}
+
