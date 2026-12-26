@@ -7,11 +7,13 @@ const pages=[
 {name:"Content & AI",hint:"Swipe left for more tools",apps:[
 ["content","Shayari & Jokes","Content library","✍","#c18baa"],["photos","Photo Studio","Photo library","▧","#6fa9d1"],["import","Import Content","Import and export","⇧","#a38be0"],["aiPhoto","AI Photo Content","Captions and formats","✧","#9a82e7"],["gemini","Gemini API","Manage API keys","✦","#7d93e0"],["mood","AI Post Mood","Post mood settings","☾","#c99a6b"]]},
 {name:"More Tools",hint:"Swipe right to return",apps:[
-["watermark","Watermark","Branding settings","©","#a197d5"],["account","WhatsApp Account","Pairing and status","▣","#64b7b0"],["groups","Group Manager","Group selection","♧","#72a8df"],["automation","Automation","Automation settings","⚙","#9d7ee7"]]}
+["watermark","Watermark","Branding settings","©","#a197d5"],["account","WhatsApp Account","Pairing and status","▣","#64b7b0"],["groups","Group Manager","Group selection","♧","#72a8df"],["sp","SP Posting","Photo queue · Start / Stop","▧","#6fa9d1"],["vc","VC Posting","Media queue · Start / Stop","▶","#72a8df"],["liveControl","Live Content Control","Start / Stop manager","◉","#c49a61"],["automation","Automation","Automation settings","⚙","#9d7ee7"]]}
 ];
 function run(a){
  if(a==="whatsapp"||a==="account"){window.openWA?.();return;}
  if(a==="live"){window.openLiveContentManager?.();return;}
+ if(a==="sp"||a==="vc"){window.openMediaQueueApp?.(a);return;}
+ if(a==="liveControl"){window.openLiveContentControlApp?.();return;}
  if(a==="gemini"){window.openGeminiApp?.();return;}
  if(a==="import"){window.openImportModal?.();return;}
  if(a==="aiPhoto"){window.openFeaturePopup?.("aiPhotoContentSection");return;}
@@ -34,6 +36,14 @@ function build(){
  app.append(geminiModal);
  window.openGeminiApp=()=>{geminiModal.classList.add("open");geminiModal.setAttribute("aria-hidden","false");document.body.classList.add("pk-modal-open");};
  window.closeGeminiApp=()=>{geminiModal.classList.remove("open");geminiModal.setAttribute("aria-hidden","true");document.body.classList.remove("pk-modal-open");};
+ window.openMediaQueueApp=(type)=>{
+  window.openFeaturePopup?.("automation");
+  requestAnimationFrame(()=>{const target=document.getElementById(type==="sp"?"spQueueCard":"vcQueueCard");const dialog=document.querySelector("#featureModal_automation .feature-dialog");if(target&&dialog){target.scrollIntoView({behavior:"smooth",block:"start"});}});
+ };
+ window.openLiveContentControlApp=()=>{
+  window.openLiveContentManager?.();
+  requestAnimationFrame(()=>{document.querySelector("#liveContentModal .import-dialog")?.scrollTo({top:0,behavior:"smooth"});});
+ };
  const viewport=document.createElement("div");viewport.className="pk-home-viewport";
  const track=document.createElement("div");track.className="pk-home-track";viewport.append(track);state.track=track;
  pages.forEach((g,i)=>{
@@ -47,6 +57,11 @@ function build(){
    page.append(stats);
    const controls=document.createElement("section");controls.className="pk-posting-controls";controls.innerHTML='<div class="pk-posting-controls-head"><div><small>POSTING CONTROL CENTER</small><h2>Live Posting</h2><p>Manual और AI posting को यहाँ से नियंत्रित करें।</p></div><span class="pk-posting-live-dot"></span></div><div class="pk-posting-mode-grid"><article><div class="pk-mode-heading"><strong>Manual Posting</strong><span id="pkManualState" class="pk-mode-state">● STOPPED</span></div><div class="pk-mode-buttons"><button type="button" id="pkManualStart" class="pk-mode-start">▶ START</button><button type="button" id="pkManualStop" class="pk-mode-stop">■ STOP</button></div></article><article><div class="pk-mode-heading"><strong>AI Posting</strong><span id="pkAiState" class="pk-mode-state">● STOPPED</span></div><div class="pk-mode-buttons"><button type="button" id="pkAiStart" class="pk-mode-start">✦ AI START</button><button type="button" id="pkAiStop" class="pk-mode-stop">■ AI STOP</button></div></article></div><div class="pk-posting-gap"><label for="pkPostInterval"><strong>POSTING GAP</strong><b id="pkPostIntervalValue">0 SEC</b></label><input id="pkPostInterval" type="range" min="0" max="20" step="1" value="0"><div><small>0 sec</small><small>20 sec</small></div></div><p id="pkPostingFeedback" role="status">Posting controls ready.</p>';
    page.append(controls);
+   const live= document.createElement("section");live.className="pk-live-control-card";live.innerHTML='<div class="pk-live-control-head"><div><small>LIVE CONTENT MANAGER</small><h2>Live Posting</h2><p>Start, stop और manager खोलें।</p></div><strong id="pkLiveManagerState">● OFF</strong></div><div class="pk-live-control-actions"><button type="button" id="pkLiveStart">▶ START</button><button type="button" id="pkLiveStop">■ STOP</button><button type="button" id="pkLiveOpen">CONTENT MANAGER ↗</button></div><p id="pkLiveControlFeedback">Status loading…</p>';
+   page.append(live);
+   live.querySelector("#pkLiveStart").addEventListener("click",()=>window.startLivePosterFromDashboard?.());
+   live.querySelector("#pkLiveStop").addEventListener("click",()=>window.stopLivePosterSend?.());
+   live.querySelector("#pkLiveOpen").addEventListener("click",()=>window.openLiveContentManager?.());
    controls.querySelector("#pkManualStart").addEventListener("click",()=>window.togglePostingMode?.("manual",true));
    controls.querySelector("#pkManualStop").addEventListener("click",()=>window.togglePostingMode?.("manual",false));
    controls.querySelector("#pkAiStart").addEventListener("click",()=>window.togglePostingMode?.("ai",true));
@@ -72,6 +87,14 @@ function build(){
  viewport.addEventListener("pointerup",e=>{if(!state.drag)return;const dx=e.clientX-state.drag.x,dy=e.clientY-state.drag.y;state.drag=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.2)go(state.index+(dx<0?1:-1));});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&geminiModal.classList.contains("open")){window.closeGeminiApp();return;}if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||""))return;if(e.key==="ArrowRight")go(state.index+1);if(e.key==="ArrowLeft")go(state.index-1);});
  go(0);
+ window.pkUpdateLiveManagerState=(run)=>{
+  if(!run)return;const on=!!run.running,stopping=!!run.stopRequested||run.status==="stopping";
+  const label=document.getElementById("pkLiveManagerState");if(label){label.textContent=stopping?"● STOPPING":on?"● ON":run.status==="error"?"● ERROR":"● OFF";label.classList.toggle("is-running",on&&!stopping);label.classList.toggle("is-error",run.status==="error");}
+  const start=document.getElementById("pkLiveStart"),stop=document.getElementById("pkLiveStop");
+  if(start){start.disabled=on||stopping||!!run.workerActive;start.textContent=on?"STARTED ✓":stopping?"WAITING…":"▶ START";}
+  if(stop){stop.disabled=!on&&!stopping;stop.textContent=stopping?"STOPPING…":"■ STOP";}
+  const feedback=document.getElementById("pkLiveControlFeedback");if(feedback)feedback.textContent=(run.message|| (on?"Live Content Manager is running.":"Live Content Manager is stopped."))+" · Sent "+(run.sent||0)+" / "+(run.total||0);
+ };
  window.pkUpdatePostingControls=(manual,ai)=>{
   const set=(id,running)=>{const el=document.getElementById(id);if(el){el.textContent=running?"● RUNNING":"● STOPPED";el.classList.toggle("is-running",running);el.classList.toggle("is-stopped",!running);}};
   set("pkManualState",!!manual);set("pkAiState",!!ai);
