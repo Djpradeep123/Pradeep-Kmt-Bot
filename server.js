@@ -616,6 +616,24 @@ async function handleSelfChatPostingCommand(uid,command,waSocket,jid,m){
 }
 
 const autoReactionLastSentAt=new Map();
+async function createLocalMemeSticker(replyText){
+ const words=String(replyText||"").replace(/https?:\/\/\S+/g,"").replace(/\s+/g," ").trim().slice(0,90);
+ if(!words)throw new Error("AI reply text is empty.");
+ const image=new Jimp({width:512,height:512,color:0x00000000});
+ const circle=(cx,cy,r,color)=>{const c=Jimp.cssColorToHex(color);for(let y=Math.max(0,cy-r);y<=Math.min(511,cy+r);y++)for(let x=Math.max(0,cx-r);x<=Math.min(511,cx+r);x++)if((x-cx)*(x-cx)+(y-cy)*(y-cy)<=r*r)image.setPixelColor(c,x,y);};
+ const ellipse=(cx,cy,rx,ry,color)=>{const c=Jimp.cssColorToHex(color);for(let y=Math.max(0,cy-ry);y<=Math.min(511,cy+ry);y++)for(let x=Math.max(0,cx-rx);x<=Math.min(511,cx+rx);x++)if(((x-cx)*(x-cx))/(rx*rx)+((y-cy)*(y-cy))/(ry*ry)<=1)image.setPixelColor(c,x,y);};
+ circle(256,220,164,"#111111");circle(256,220,153,"#FFD84D");
+ ellipse(204,194,17,27,"#171717");ellipse(308,194,17,27,"#171717");
+ ellipse(199,187,6,9,"#FFFFFF");ellipse(303,187,6,9,"#FFFFFF");
+ ellipse(256,280,52,31,"#171717");ellipse(256,270,42,14,"#FFD84D");
+ ellipse(156,238,23,12,"#FF8A80");ellipse(356,238,23,12,"#FF8A80");
+ const font=await Jimp.loadFont(Jimp.FONT_SANS_32_BLACK);
+ image.print({font,x:24,y:400,text:words,maxWidth:464,maxHeight:92,alignmentX:Jimp.HORIZONTAL_ALIGN_CENTER,alignmentY:Jimp.VERTICAL_ALIGN_MIDDLE});
+ const png=await image.getBuffer("image/png");
+ const converted=spawnSync("ffmpeg",["-hide_banner","-loglevel","error","-f","image2pipe","-vcodec","png","-i","pipe:0","-frames:v","1","-vf","scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000","-c:v","libwebp","-lossless","1","-f","webp","pipe:1"],{input:png,encoding:null,timeout:30000,maxBuffer:8*1024*1024});
+ if(converted.error||converted.status!==0||!converted.stdout?.length)throw new Error("Local meme sticker conversion failed: "+(converted.error?.message||String(converted.stderr||"FFmpeg/libwebp unavailable").slice(0,180)));
+ return Buffer.from(converted.stdout);
+}
 async function handleIncoming(uid,ev){
  const waSocket=sockets.get(uid);
  const inboundMessages=(ev.messages||[]).filter(m=>{
@@ -1009,7 +1027,12 @@ async function handleIncoming(uid,ev){
   try{
    const lastReplyAt=autoReplyLastSentAt.get(uid)||0;
    if(lastReplyAt){const globalGap=Math.max(60,Math.min(600,Number(cfg.engagement?.globalGapSeconds)||60));const waitMs=Math.max(0,globalGap*1000-(Date.now()-lastReplyAt));if(waitMs)await new Promise(resolve=>setTimeout(resolve,waitMs));}
-   await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
+   if(commentMode==="ai"){
+    const stickerBuffer=await createLocalMemeSticker(comment);
+    await waSocket.sendMessage(jid,{sticker:stickerBuffer},{quoted:m});
+   }else{
+    await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
+   }
    if(commentMode==="ai"){const recent=aiReplyRecent.get(conversationKey)||[];recent.push(comment.replace(/\s+/g," ").trim().slice(0,160));aiReplyRecent.set(conversationKey,recent.slice(-20));}
    autoReplyLastSentAt.set(uid,Date.now());
    if(commentMode==="normal"){
