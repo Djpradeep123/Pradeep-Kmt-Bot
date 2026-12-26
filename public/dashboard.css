@@ -579,3 +579,15 @@ html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-icon{width:39px!imp
 html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-icon-card strong{font-size:10px!important;line-height:1.15!important}
 html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-icon-card small{font-size:8px!important;line-height:1.2!important}
 @media(max-width:380px){html[data-ui-theme] #appView .pk-home-head-with-apps{padding:13px!important;gap:11px!important}html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-grid{gap:7px!important}html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-icon-card{height:96px!important;min-height:96px!important;max-height:96px!important}html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-icon{width:35px!important;height:35px!important;flex-basis:35px!important}}
+
+
+/* Compact All Apps launcher: shortcuts only, no duplicate heading or page counter */
+html[data-ui-theme] #appView .pk-home-head-with-apps{display:block!important;min-height:0!important;height:auto!important;padding:9px!important;margin:0 0 12px!important;gap:0!important;border-radius:16px!important}
+html[data-ui-theme] #appView .pk-home-head-with-apps>div:first-child,
+html[data-ui-theme] #appView .pk-home-head-with-apps>.pk-page-count{display:none!important}
+html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows:78px!important;gap:7px!important;padding:0!important;margin:0!important}
+html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-icon-card{box-sizing:border-box!important;min-height:78px!important;height:78px!important;max-height:78px!important;padding:6px 4px!important;gap:3px!important;border-radius:11px!important}
+html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-icon{width:29px!important;height:29px!important;min-width:29px!important;flex:0 0 29px!important;border-radius:9px!important;font-size:16px!important}
+html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-icon-card strong{font-size:9px!important;line-height:1.1!important}
+html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-icon-card small{font-size:7px!important;line-height:1.1!important}
+@media(max-width:380px){html[data-ui-theme] #appView .pk-home-head-with-apps{padding:8px!important}html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-grid{grid-auto-rows:74px!important;gap:6px!important}html[data-ui-theme] #appView .pk-home-head-with-apps .pk-app-icon-card{height:74px!important;min-height:74px!important;max-height:74px!important}}
