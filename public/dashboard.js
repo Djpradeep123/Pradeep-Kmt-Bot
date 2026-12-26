@@ -110,7 +110,7 @@ function build(){
  const parking=document.createElement("div");parking.hidden=true;parking.id="pkLegacyDashboardParking";parking.setAttribute("aria-hidden","true");
  Array.from(main.children).forEach(n=>{if(n.tagName!=="STYLE"&&n.tagName!=="SCRIPT"&&n.tagName!=="LINK")parking.append(n);});
  main.replaceChildren(viewport,parking);oldNav.remove();
- const go=n=>{state.index=Math.max(0,Math.min(pages.length-1,n));track.style.transform="translate3d("+(-100*state.index)+"%,0,0)";state.pages.forEach((p,i)=>p.setAttribute("aria-hidden",i===state.index?"false":"true"));};
+ const go=n=>{state.index=Math.max(0,Math.min(pages.length-1,n));track.style.transform="translate3d("+(-100*state.index)+"%,0,0)";state.pages.forEach((p,i)=>{p.setAttribute("aria-hidden",i===state.index?"false":"true");if(i===state.index)p.scrollTop=0;});};
  window.appNavigate=s=>go(({home:0,whatsapp:0,automation:0,content:1,photos:1,aiPhotoContentSection:1,geminiAdminBox:1,settings:2})[s]??0);
  let touch=null;viewport.addEventListener("touchstart",e=>{if(e.touches.length===1)touch={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});
  viewport.addEventListener("touchend",e=>{if(!touch||!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-touch.x,dy=e.changedTouches[0].clientY-touch.y;touch=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.2)go(state.index+(dx<0?1:-1));},{passive:true});
