@@ -43,6 +43,18 @@ function build(){
   g.apps.forEach(([action,title,desc,icon,color])=>{const b=document.createElement("button");b.type="button";b.className="pk-app-icon-card";b.innerHTML='<span class="pk-app-icon" style="--app-icon-color:'+color+'">'+icon+'</span><strong>'+title+'</strong><small>'+desc+'</small>';b.addEventListener("click",()=>run(action));grid.append(b);});
   page.append(grid);
   if(i===0){
+   const stats=document.createElement("section");stats.className="pk-library-stats";stats.innerHTML='<div class="pk-library-stats-head"><div><small>CONTENT LIBRARY</small><h2>Your Collection</h2></div><span>LIVE COUNTS</span></div><div class="pk-library-stat-grid"><article><strong id="pkStatShayari">0</strong><small>Shayari</small></article><article><strong id="pkStatJokes">0</strong><small>Jokes</small></article><article><strong id="pkStatPhotos">0</strong><small>Photos</small></article></div>';
+   page.append(stats);
+   const controls=document.createElement("section");controls.className="pk-posting-controls";controls.innerHTML='<div class="pk-posting-controls-head"><div><small>POSTING CONTROL CENTER</small><h2>Live Posting</h2><p>Manual और AI posting को यहाँ से नियंत्रित करें।</p></div><span class="pk-posting-live-dot"></span></div><div class="pk-posting-mode-grid"><article><div class="pk-mode-heading"><strong>Manual Posting</strong><span id="pkManualState" class="pk-mode-state">● STOPPED</span></div><div class="pk-mode-buttons"><button type="button" id="pkManualStart" class="pk-mode-start">▶ START</button><button type="button" id="pkManualStop" class="pk-mode-stop">■ STOP</button></div></article><article><div class="pk-mode-heading"><strong>AI Posting</strong><span id="pkAiState" class="pk-mode-state">● STOPPED</span></div><div class="pk-mode-buttons"><button type="button" id="pkAiStart" class="pk-mode-start">✦ AI START</button><button type="button" id="pkAiStop" class="pk-mode-stop">■ AI STOP</button></div></article></div><div class="pk-posting-gap"><label for="pkPostInterval"><strong>POSTING GAP</strong><b id="pkPostIntervalValue">0 SEC</b></label><input id="pkPostInterval" type="range" min="0" max="20" step="1" value="0"><div><small>0 sec</small><small>20 sec</small></div></div><p id="pkPostingFeedback" role="status">Posting controls ready.</p>';
+   page.append(controls);
+   controls.querySelector("#pkManualStart").addEventListener("click",()=>window.togglePostingMode?.("manual",true));
+   controls.querySelector("#pkManualStop").addEventListener("click",()=>window.togglePostingMode?.("manual",false));
+   controls.querySelector("#pkAiStart").addEventListener("click",()=>window.togglePostingMode?.("ai",true));
+   controls.querySelector("#pkAiStop").addEventListener("click",()=>window.togglePostingMode?.("ai",false));
+   const gap=controls.querySelector("#pkPostInterval"),gapValue=controls.querySelector("#pkPostIntervalValue");
+   gap.addEventListener("input",()=>{const original=document.getElementById("postInterval");if(original){original.value=gap.value;window.updatePostIntervalLabel?.();window.schedulePostingGapSave?.();}gapValue.textContent=gap.value+" SEC";});
+  }
+  if(i===0){
    const tracker=document.createElement("section");tracker.className="pk-photo-tracker";tracker.id="pkPhotoPostingTracker";
    tracker.innerHTML='<div class="pk-photo-tracker-top"><div><small>LIVE PHOTO POSTING</small><h2>Photo Posting Tracker</h2><p>Current WhatsApp photo session</p></div><span class="pk-photo-tracker-icon">▧</span></div><div class="pk-photo-tracker-stats"><div><strong id="pkPhotoTotal">0</strong><small>Total Photos</small></div><div><strong id="pkPhotoPosted">0</strong><small>Posted</small></div><div><strong id="pkPhotoRemaining">0</strong><small>Remaining</small></div></div><div class="pk-photo-progress"><span id="pkPhotoProgressFill"></span></div><div class="pk-photo-tracker-foot"><span id="pkPhotoProgressText">0% completed</span><span id="pkPhotoSessionState">Waiting for session</span></div>';
    page.append(tracker);
@@ -60,6 +72,13 @@ function build(){
  viewport.addEventListener("pointerup",e=>{if(!state.drag)return;const dx=e.clientX-state.drag.x,dy=e.clientY-state.drag.y;state.drag=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.2)go(state.index+(dx<0?1:-1));});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&geminiModal.classList.contains("open")){window.closeGeminiApp();return;}if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||""))return;if(e.key==="ArrowRight")go(state.index+1);if(e.key==="ArrowLeft")go(state.index-1);});
  go(0);
+ window.pkUpdatePostingControls=(manual,ai)=>{
+  const set=(id,running)=>{const el=document.getElementById(id);if(el){el.textContent=running?"● RUNNING":"● STOPPED";el.classList.toggle("is-running",running);el.classList.toggle("is-stopped",!running);}};
+  set("pkManualState",!!manual);set("pkAiState",!!ai);
+  for(const [id,disabled] of [["pkManualStart",!!manual],["pkManualStop",!manual],["pkAiStart",!!ai],["pkAiStop",!ai]]){const el=document.getElementById(id);if(el)el.disabled=disabled;}
+ };
+ const originalGap=document.getElementById("postInterval"),homeGap=document.getElementById("pkPostInterval"),homeGapValue=document.getElementById("pkPostIntervalValue");
+ if(originalGap&&homeGap){homeGap.value=originalGap.value;homeGapValue.textContent=originalGap.value+" SEC";}
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build,{once:true});else build();
 })();
