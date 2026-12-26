@@ -21,11 +21,11 @@ function build(){
    const panel=document.createElement("div");panel.className="pk-action-panel";panel.innerHTML='<small>ACCOUNT & CONNECTION</small><h2>WhatsApp connection</h2><p id="pkWaStatus">Live account status is shown in the existing account panel.</p><div class="pk-action-grid"><button type="button" data-pk="connect"><b>◉ Connection & Pairing</b><small>Open existing WhatsApp connection controls</small><strong>Open controls ›</strong></button><button type="button" data-pk="groups"><b>♧ Group Selection</b><small>Open existing group selection</small><strong>Manage groups ›</strong></button><button type="button" data-pk="reply"><b>☷ Reply Groups</b><small>Open existing Auto Reply group settings</small><strong>Configure ›</strong></button></div>';
    panel.addEventListener("click",e=>{const a=e.target.closest("[data-pk]")?.dataset.pk;if(a==="connect")originalOpenWA?.();if(a==="groups"||a==="reply"){window.openFeaturePopup?.("automation");setTimeout(()=>$("#"+(a==="groups"?"postGroups":"replyGroups"))?.scrollIntoView({behavior:"smooth",block:"start"}),250);}});page.append(panel);
   }
-  d.nodes.forEach(id=>{const n=byId(id);if(n){n.hidden=false;n.style.removeProperty("display");n.classList.remove("app-secondary-screen");page.append(n);}});
+  d.nodes.forEach(id=>{const n=byId(id);if(n){n.hidden=false;n.style.removeProperty("display");n.classList.remove("app-secondary-screen","app-screen");page.append(n);}});
   track.append(page);state.p.push(page);
  });
  const assigned=new Set(defs.flatMap(d=>d.nodes));
- original.forEach(n=>{if(!assigned.has(n.id)&&n.parentNode===main&&!n.hidden&&n.tagName!=="STYLE"&&n.tagName!=="SCRIPT"&&n.tagName!=="LINK")state.p[0].append(n);});
+ original.forEach(n=>{if(!assigned.has(n.id)&&n.parentNode===main&&n.tagName!=="STYLE"&&n.tagName!=="SCRIPT"&&n.tagName!=="LINK")state.p[0].append(n);});
  main.replaceChildren(viewport);
  const nav=document.createElement("nav");nav.className="pk-nav";nav.setAttribute("aria-label","Dashboard screens");
  nav.innerHTML=defs.map((d,i)=>'<button type="button" data-pk-index="'+i+'" class="'+(!i?"active":"")+'"><span>'+d.icon+'</span><small>'+d.name+'</small></button>').join("");
