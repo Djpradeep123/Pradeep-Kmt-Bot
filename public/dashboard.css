@@ -333,3 +333,69 @@ html[data-ui-theme] #appView .pk-collection-group .pk-collection-tile span{
   html[data-ui-theme] #appView .pk-collection-group .pk-collection-tile{height:112px!important;min-height:112px!important;max-height:112px!important;padding:8px 7px!important}
   html[data-ui-theme] #appView .pk-collection-group .pk-collection-tile small{font-size:10px!important}
 }
+
+
+/* Compact Live Posting control center — preserve all existing controls */
+html[data-ui-theme] #appView .pk-posting-controls{
+  padding:12px!important;
+  margin:10px 0!important;
+  border-radius:18px!important;
+}
+html[data-ui-theme] #appView .pk-posting-controls-head h2{
+  margin:3px 0 1px!important;
+  font-size:17px!important;
+}
+html[data-ui-theme] #appView .pk-posting-controls-head p{
+  font-size:10px!important;
+  line-height:1.25!important;
+}
+html[data-ui-theme] #appView .pk-posting-mode-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:7px!important;
+  margin-top:10px!important;
+}
+html[data-ui-theme] #appView .pk-posting-mode-grid article{
+  padding:9px!important;
+  border-radius:13px!important;
+}
+html[data-ui-theme] #appView .pk-mode-heading{
+  min-height:0!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  flex-wrap:wrap!important;
+  gap:4px 6px!important;
+}
+html[data-ui-theme] #appView .pk-mode-heading strong{
+  font-size:11px!important;
+  line-height:1.2!important;
+}
+html[data-ui-theme] #appView .pk-mode-state{
+  font-size:9px!important;
+  line-height:1.2!important;
+}
+html[data-ui-theme] #appView .pk-mode-buttons{
+  gap:5px!important;
+  margin-top:8px!important;
+}
+html[data-ui-theme] #appView .pk-mode-buttons button{
+  min-height:34px!important;
+  padding:6px 3px!important;
+  border-radius:9px!important;
+  font-size:9px!important;
+}
+html[data-ui-theme] #appView .pk-posting-gap{
+  margin-top:10px!important;
+}
+html[data-ui-theme] #appView .pk-posting-gap input{
+  margin:5px 0 2px!important;
+}
+html[data-ui-theme] #appView .pk-posting-controls>p{
+  margin-top:6px!important;
+  font-size:9px!important;
+}
+@media(max-width:380px){
+  html[data-ui-theme] #appView .pk-posting-mode-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
