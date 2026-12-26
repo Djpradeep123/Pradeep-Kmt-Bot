@@ -1056,31 +1056,35 @@ async function generateAutoReplySticker(uid,comment,sourceText,sourceImageBuffer
   const apiKey=keyEntry.key;
   let response,result={};
   try{
-   response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent",{
+   const imageInput=[{type:"text",text:prompt}];
+   if(Buffer.isBuffer(sourceImageBuffer)&&sourceImageBuffer.length&&String(sourceImageMime||"").startsWith("image/")){
+    imageInput.push({type:"image",mime_type:sourceImageMime,data:sourceImageBuffer.toString("base64")});
+   }
+   response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{
     method:"POST",
-    headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
-    body:JSON.stringify({contents:[{role:"user",parts}],generationConfig:{responseModalities:["IMAGE"]}}),
+    headers:{"Content-Type":"application/json","x-goog-api-key":apiKey,"Api-Revision":"2026-05-20"},
+    body:JSON.stringify({model:"gemini-3.1-flash-image",input:imageInput,response_format:{type:"image",mime_type:"image/png",aspect_ratio:"1:1"}}),
     signal:AbortSignal.timeout(90000)
    });
    try{result=await response.json();}catch{}
    if(!response.ok){
-    const detail=String(result.error?.message||"Image generation request failed").slice(0,300);
+    const detail=String(result.error?.message||result.message||"Image generation request failed").slice(0,300);
     lastError="Gemini image API HTTP "+response.status+" · "+detail;
     if(response.status===401||response.status===403||response.status===429||response.status>=500)continue;
     throw new Error(lastError);
    }
-   let imageData="",mime="image/png";
-   for(const candidate of result.candidates||[]){
-    for(const block of candidate.content?.parts||[]){
-     const inline=block.inlineData||block.inline_data;
-     if(inline?.data){imageData=inline.data;mime=inline.mimeType||inline.mime_type||mime;break;}
-    }
-    if(imageData)break;
-   }
+   if(result.status&&result.status!=="completed")throw new Error("Gemini image generation status: "+result.status+" · "+String(result.error?.message||"No completed result").slice(0,220));
+   let imageData=result.output_image?.data||"";
+   let mime=result.output_image?.mime_type||"image/png";
    if(!imageData){
-    const blockReason=result.promptFeedback?.blockReason||result.candidates?.[0]?.finishReason||"No image part returned";
-    throw new Error("Gemini returned no sticker image · "+String(blockReason));
+    for(const step of result.steps||[]){
+     for(const block of step.content||[]){
+      if(block.type==="image"&&block.data){imageData=block.data;mime=block.mime_type||mime;break;}
+     }
+     if(imageData)break;
+    }
    }
+   if(!imageData)throw new Error("Gemini returned no sticker image · "+String(result.error?.message||result.status||"No image block in response"));
    const raw=Buffer.from(imageData,"base64");
    if(!raw.length||raw.length>15*1024*1024)throw new Error("Generated sticker image is empty or too large.");
    const dir=fs.mkdtempSync(path.join(os.tmpdir(),"pkmt-sticker-"));
