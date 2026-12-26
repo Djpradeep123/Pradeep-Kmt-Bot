@@ -12,6 +12,7 @@ const pages=[
 function run(a){
  if(a==="whatsapp"||a==="account"){window.openWA?.();return;}
  if(a==="live"){window.openLiveContentManager?.();return;}
+ if(a==="gemini"){window.openGeminiApp?.();return;}
  if(a==="import"){window.openImportModal?.();return;}
  if(a==="aiPhoto"){window.openFeaturePopup?.("aiPhotoContentSection");return;}
  if(a==="content"||a==="photos"){window.openFeaturePopup?.(a);return;}
@@ -24,6 +25,15 @@ function run(a){
 function build(){
  const app=$("#appView"),main=$("main.wrap",app),oldNav=$(".agency-dashboard-nav",app);
  if(!app||!main||!oldNav||state.track)return;
+ const gemini=$("#geminiAdminBox");
+ const geminiModal=document.createElement("div");geminiModal.className="pk-gemini-modal";geminiModal.id="pkGeminiModal";geminiModal.setAttribute("aria-hidden","true");
+ geminiModal.innerHTML='<div class="pk-gemini-dialog" role="dialog" aria-modal="true" aria-labelledby="pkGeminiTitle"><header class="pk-gemini-head"><div><small>AI SERVICES · CONTROL CENTER</small><h2 id="pkGeminiTitle">Gemini API Manager</h2><p>Manage and verify your API keys</p></div><button type="button" class="pk-gemini-close" aria-label="Close Gemini API Manager">×</button></header><div class="pk-gemini-body"></div></div>';
+ geminiModal.querySelector(".pk-gemini-close").addEventListener("click",()=>window.closeGeminiApp());
+ geminiModal.addEventListener("click",e=>{if(e.target===geminiModal)window.closeGeminiApp();});
+ if(gemini){geminiModal.querySelector(".pk-gemini-body").append(gemini);gemini.classList.add("pk-gemini-embedded");}
+ app.append(geminiModal);
+ window.openGeminiApp=()=>{geminiModal.classList.add("open");geminiModal.setAttribute("aria-hidden","false");document.body.classList.add("pk-modal-open");};
+ window.closeGeminiApp=()=>{geminiModal.classList.remove("open");geminiModal.setAttribute("aria-hidden","true");document.body.classList.remove("pk-modal-open");};
  const viewport=document.createElement("div");viewport.className="pk-home-viewport";
  const track=document.createElement("div");track.className="pk-home-track";viewport.append(track);state.track=track;
  pages.forEach((g,i)=>{
