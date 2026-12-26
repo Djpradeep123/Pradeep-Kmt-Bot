@@ -195,3 +195,20 @@ html[data-ui-theme] #appView .pk-posting-gap label b{color:#c1afff!important}
 html[data-ui-theme] #appView .pk-posting-gap input{width:100%!important;margin:10px 0 4px!important;accent-color:#9a83ed!important}
 html[data-ui-theme] #appView .pk-posting-controls>p{margin:10px 0 0!important;color:#aebbd2!important;font-size:10px!important}
 @media(max-width:380px){html[data-ui-theme] #appView .pk-posting-mode-grid{grid-template-columns:1fr!important}}
+
+/* Dedicated SP, VC and Live Content app controls */
+html[data-ui-theme] #appView .pk-live-control-card{box-sizing:border-box!important;width:100%!important;margin:14px 0!important;padding:16px!important;border:1px solid #35435f!important;border-radius:22px!important;background:linear-gradient(145deg,#1a2540,#111a2e)!important;color:#f4f6ff!important}
+html[data-ui-theme] #appView .pk-live-control-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important}
+html[data-ui-theme] #appView .pk-live-control-head small{color:#c4a77b!important;font-size:10px!important;font-weight:900!important;letter-spacing:1.4px!important}
+html[data-ui-theme] #appView .pk-live-control-head h2{margin:5px 0 2px!important;color:#fff!important;font-size:19px!important}
+html[data-ui-theme] #appView .pk-live-control-head p{margin:0!important;color:#b8c4d8!important;font-size:11px!important}
+html[data-ui-theme] #appView #pkLiveManagerState{color:#f0a0ad!important;font-size:10px!important;white-space:nowrap!important}
+html[data-ui-theme] #appView #pkLiveManagerState.is-running{color:#7be0ae!important}
+html[data-ui-theme] #appView #pkLiveManagerState.is-error{color:#ff8994!important}
+html[data-ui-theme] #appView .pk-live-control-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin-top:13px!important}
+html[data-ui-theme] #appView .pk-live-control-actions button{min-width:0!important;min-height:42px!important;padding:7px 4px!important;border-radius:12px!important;color:#fff!important;font-size:10px!important;font-weight:900!important}
+html[data-ui-theme] #appView #pkLiveStart{background:#167b59!important;border:1px solid #3cb98a!important}
+html[data-ui-theme] #appView #pkLiveStop{background:#482b3b!important;border:1px solid #875065!important}
+html[data-ui-theme] #appView #pkLiveOpen{background:#343052!important;border:1px solid #796bb2!important}
+html[data-ui-theme] #appView .pk-live-control-actions button:disabled{opacity:.4!important}
+html[data-ui-theme] #appView #pkLiveControlFeedback{margin:9px 0 0!important;color:#b9c5d9!important;font-size:10px!important}
