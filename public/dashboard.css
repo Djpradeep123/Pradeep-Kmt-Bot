@@ -510,3 +510,19 @@ html[data-ui-theme] #appView #pkVcQuickStart,html[data-ui-theme] #appView #pkSpQ
 html[data-ui-theme] #appView #pkVcQuickStop,html[data-ui-theme] #appView #pkSpQuickStop{background:#482b3b!important;border:1px solid #875065!important}
 html[data-ui-theme] #appView #pkMediaQuickFeedback{margin:6px 0 0!important;color:#aebbd2!important;font-size:9px!important}
 @media(max-width:350px){html[data-ui-theme] #appView .pk-media-quick-grid{grid-template-columns:1fr!important}}
+
+
+/* WhatsApp account is the first dashboard card */
+html[data-ui-theme] #appView .pk-home-whatsapp-account{
+ display:block!important;box-sizing:border-box!important;width:100%!important;margin:0 0 14px!important;
+ padding:16px!important;border:1px solid #3b4967!important;border-radius:22px!important;
+ background:linear-gradient(135deg,#202b47,#141d32)!important;color:#f5f7ff!important;
+ box-shadow:0 12px 28px rgba(0,0,0,.2)!important;
+}
+html[data-ui-theme] #appView .pk-home-whatsapp-account .eyebrow{color:#b9a8ff!important;letter-spacing:1.5px!important}
+html[data-ui-theme] #appView .pk-home-whatsapp-account h2,
+html[data-ui-theme] #appView .pk-home-whatsapp-account .wa-profile-number,
+html[data-ui-theme] #appView .pk-home-whatsapp-account .wa-profile-meta strong{color:#f5f7ff!important}
+html[data-ui-theme] #appView .pk-home-whatsapp-account .wa-profile-meta span{color:#aebbd2!important}
+html[data-ui-theme] #appView .pk-home-whatsapp-account .wa-inline-status{color:#7de0b0!important;background:rgba(40,170,115,.15)!important;border:1px solid rgba(91,220,160,.25)!important}
+html[data-ui-theme] #appView .pk-home-whatsapp-account .wa-profile-avatar{border:1px solid #58658a!important;background:#303c5b!important}
