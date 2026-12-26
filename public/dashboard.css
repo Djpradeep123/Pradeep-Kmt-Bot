@@ -149,3 +149,19 @@ html[data-ui-theme] body:not(.login-locked) #appView:not(.hidden)>main.wrap{heig
 html[data-ui-theme] body:not(.login-locked) #appView:not(.hidden) .pk-home-viewport{height:auto!important;min-height:0!important;overflow:visible!important}
 html[data-ui-theme] body:not(.login-locked) #appView:not(.hidden) .pk-home-track{height:auto!important;min-height:0!important}
 html[data-ui-theme] body:not(.login-locked) #appView:not(.hidden) .pk-home-page{height:auto!important;min-height:calc(100dvh - 115px)!important;max-height:none!important;overflow:visible!important}
+
+/* Live Photo Posting Tracker — native card in the first app screen */
+html[data-ui-theme] #appView .pk-photo-tracker{box-sizing:border-box!important;display:block!important;width:100%!important;margin:18px 0 8px!important;padding:18px!important;border:1px solid #394664!important;border-radius:22px!important;background:linear-gradient(145deg,#1a2540,#111a2e)!important;color:#f5f6ff!important;box-shadow:0 14px 32px rgba(0,0,0,.24)!important}
+html[data-ui-theme] #appView .pk-photo-tracker-top{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important}
+html[data-ui-theme] #appView .pk-photo-tracker-top small{display:block!important;color:#b6a3ff!important;font-size:10px!important;font-weight:900!important;letter-spacing:1.5px!important}
+html[data-ui-theme] #appView .pk-photo-tracker-top h2{margin:5px 0 3px!important;color:#f8f8ff!important;font-size:19px!important;line-height:1.2!important}
+html[data-ui-theme] #appView .pk-photo-tracker-top p{margin:0!important;color:#aebbd2!important;font-size:12px!important}
+html[data-ui-theme] #appView .pk-photo-tracker-icon{display:grid!important;place-items:center!important;width:48px!important;height:48px!important;flex:0 0 48px!important;border:1px solid #655b9b!important;border-radius:15px!important;background:#30294f!important;color:#c2b2ff!important;font-size:25px!important}
+html[data-ui-theme] #appView .pk-photo-tracker-stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important;margin:16px 0 13px!important}
+html[data-ui-theme] #appView .pk-photo-tracker-stats>div{min-width:0!important;padding:12px 9px!important;border:1px solid #35435f!important;border-radius:14px!important;background:#202b43!important}
+html[data-ui-theme] #appView .pk-photo-tracker-stats strong{display:block!important;color:#fff!important;font-size:23px!important;line-height:1.2!important;font-weight:900!important}
+html[data-ui-theme] #appView .pk-photo-tracker-stats small{display:block!important;margin-top:4px!important;color:#b8c4d8!important;font-size:10px!important}
+html[data-ui-theme] #appView .pk-photo-progress{height:9px!important;overflow:hidden!important;border-radius:99px!important;background:#303c55!important}
+html[data-ui-theme] #appView .pk-photo-progress span{display:block!important;width:0;height:100%!important;border-radius:99px!important;background:linear-gradient(90deg,#8c70ef,#68c6c0)!important;transition:width .35s ease!important}
+html[data-ui-theme] #appView .pk-photo-tracker-foot{display:flex!important;justify-content:space-between!important;gap:10px!important;margin-top:9px!important;color:#b8c4d8!important;font-size:11px!important}
+@media(max-width:420px){html[data-ui-theme] #appView .pk-photo-tracker{padding:14px!important;margin-top:15px!important}html[data-ui-theme] #appView .pk-photo-tracker-stats>div{padding:10px 7px!important}html[data-ui-theme] #appView .pk-photo-tracker-stats strong{font-size:20px!important}html[data-ui-theme] #appView .pk-photo-tracker-foot{font-size:10px!important}}
