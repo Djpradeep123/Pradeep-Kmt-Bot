@@ -233,3 +233,13 @@ html[data-ui-theme] #appView #pkLiveControlFeedback{margin:9px 0 0!important;col
 .pk-queue-app-card .vc-watermark-settings h4,.pk-queue-app-card .vc-watermark-settings label{color:#f3f6ff!important}
 .pk-queue-app-card .vc-watermark-settings textarea{background:#0d172a!important;color:#f5f7ff!important}
 @media(min-width:760px){.pk-queue-app{padding:28px}.pk-queue-app-shell{padding:24px}.pk-queue-app-card{padding:24px!important}}
+
+/* Unified clickable collection counters: Shayari includes both Shayari and Jokes */
+.pk-library-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.pk-library-stat-grid .pk-collection-tile{appearance:none;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;min-height:116px;padding:15px 14px;border:1px solid #465474;border-radius:20px;background:linear-gradient(145deg,#222d48,#1a2339);color:#f6f8ff;box-shadow:inset 0 1px 0 #ffffff0c,0 8px 22px #0002;cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.pk-library-stat-grid .pk-collection-tile:active{transform:scale(.97)}
+.pk-library-stat-grid .pk-collection-tile:focus-visible{outline:3px solid #a78bfa;outline-offset:3px}
+.pk-library-stat-grid .pk-collection-tile strong{font-size:clamp(27px,7vw,38px);line-height:1;font-weight:900;color:#fff}
+.pk-library-stat-grid .pk-collection-tile small{font-size:14px;font-weight:800;color:#e4e9f7}
+.pk-library-stat-grid .pk-collection-tile span{font-size:10px;line-height:1.35;color:#b9c5dc}
+@media(min-width:560px){.pk-library-stat-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.pk-library-stat-grid .pk-collection-tile{min-height:125px}}
