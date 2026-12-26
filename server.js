@@ -1035,42 +1035,72 @@ async function handleIncoming(uid,ev){
  }
 }
 async function generateAutoReplySticker(uid,comment,sourceText,sourceImageBuffer=null,sourceImageMime="image/jpeg"){
- const apiKey=getGeminiKey(uid);
- if(!apiKey)throw new Error("No active Gemini API key is available for sticker generation.");
+ const keys=getGeminiKeys(uid).filter(k=>k&&(k.status==="active"||k.status==="unknown")&&(!k.quotaUntil||new Date(k.quotaUntil).getTime()<=Date.now()));
+ if(!keys.length)throw new Error("No available Gemini API key. Check the active key and quota in Dashboard.");
  const prompt=[
-  "Create a WhatsApp reaction MEME STICKER based on the attached incoming group content and the AI reply. This is NOT a greeting card, NOT a floral card, NOT a poster, and NOT a generic illustration.",
-  "Make a compact, expressive reaction image like popular WhatsApp meme stickers: a funny or emotional reaction face/character, a clear visual punchline, bold readable Hindi/Hinglish meme caption when suitable, and a clean sticker silhouette with a thick white outline.",
-  "Use the attached image as the direct visual context and inspiration. Understand what is happening in it, then create a new reaction sticker that fits that exact context and the reply. Do not simply describe the image or return the original image unchanged.",
-  "If the content is funny, create a laughing/smiling/surprised meme reaction; if sad, a sympathetic/sad reaction; if romantic, a sweet expressive reaction; if attitude, a confident reaction; if devotional or appreciative, use a fitting respectful reaction. The emotion must match the actual content, not a random default.",
-  "Composition: one main expressive face or character, close-up reaction, bold meme layout, high contrast, square 1:1, clear edges, sticker-ready white cutline. Avoid greeting-card layouts, bouquets, decorative floral backgrounds, and large empty margins.",
-  "Use this AI reply as the reaction caption if it fits naturally. Keep it short and legible in the original language: "+String(comment||"").slice(0,140),
-  "Incoming message text/caption: "+String(sourceText||"").slice(0,500),
-  "Add a small exact brand signature PRADEEP KMT near the lower edge. Do not alter spelling.",
-  "Do not create a WhatsApp screenshot, phone interface, chat bubble, or unrelated scene."
+  "Create a WhatsApp reaction MEME STICKER based on the incoming group content and the AI reply. It must look like a real expressive reaction sticker, not a greeting card, poster, floral card, or generic illustration.",
+  "When an incoming image is attached, inspect its actual visual content and make a NEW reaction meme that clearly responds to that exact image. Do not reproduce the original photo and do not invent what it contains.",
+  "Choose the emotion from the actual content and reply: funny content gets a genuinely funny laughing/surprised reaction; sad content gets an empathetic reaction; romantic content gets a sweet reaction; attitude gets a confident reaction; appreciation gets a warm reaction. Avoid random default reactions.",
+  "Use one expressive face or character with a strong readable reaction, compact composition, bold Hindi/Hinglish meme caption only when useful, thick white sticker outline, high contrast, square 1:1 composition. No chat UI and no speech-bubble screenshot.",
+  "The short AI reply to express visually is: "+String(comment||"").slice(0,140),
+  "Incoming message text/caption: "+String(sourceText||"").slice(0,700),
+  "Add a small exact brand signature PRADEEP KMT near the bottom edge.",
+  "Make the artwork suitable as a WhatsApp sticker and visually understandable at small size."
  ].join("\n");
- const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{
-  method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
-  body:JSON.stringify({model:"gemini-3.1-flash-image",input:sourceImageBuffer&&String(sourceImageMime||"").startsWith("image/")?[{type:"text",text:prompt},{type:"image",data:sourceImageBuffer.toString("base64"),mime_type:sourceImageMime}]:prompt,response_format:{type:"image",mime_type:"image/png",aspect_ratio:"1:1"}}),
-  signal:AbortSignal.timeout(90000)
- });
- let result={};try{result=await response.json();}catch{}
- if(!response.ok)throw new Error("Gemini image API HTTP "+response.status+" · "+String(result.error?.message||result.message||"Image generation failed").slice(0,300));
- if(result.status&&result.status!=="completed")throw new Error("Gemini image generation status: "+result.status+" · "+String(result.error?.message||"No completed image was returned").slice(0,220));
- let imageData=result.output_image?.data||"";
- let mime=result.output_image?.mime_type||"image/png";
- if(!imageData)for(const step of result.steps||[])for(const block of step.content||[])if(block.type==="image"&&block.data){imageData=block.data;mime=block.mime_type||mime;break;}
- if(!imageData)throw new Error("Gemini returned no generated image.");
- const raw=Buffer.from(imageData,"base64");
- if(!raw.length||raw.length>15*1024*1024)throw new Error("Generated sticker image is empty or too large.");
- const dir=fs.mkdtempSync(path.join(os.tmpdir(),"pkmt-sticker-"));
- try{
-  const input=path.join(dir,"generated."+((mime||"").includes("jpeg")?"jpg":"png")),output=path.join(dir,"sticker.webp");
-  fs.writeFileSync(input,raw);
-  const converted=spawnSync("ffmpeg",["-y","-i",input,"-vf","scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000","-vcodec","libwebp","-lossless","0","-q:v","78","-loop","0","-an",output],{encoding:"utf8",timeout:45000,maxBuffer:8*1024*1024});
-  if(converted.error)throw new Error(converted.error.code==="ENOENT"?"FFmpeg is required to convert generated art into a WhatsApp WebP sticker.":"Sticker conversion failed: "+converted.error.message);
-  if(converted.status!==0||!fs.existsSync(output))throw new Error("Could not convert generated image to WhatsApp WebP sticker.");
-  return fs.readFileSync(output);
- }finally{try{fs.rmSync(dir,{recursive:true,force:true});}catch{}}
+ const parts=[{text:prompt}];
+ if(Buffer.isBuffer(sourceImageBuffer)&&sourceImageBuffer.length&&String(sourceImageMime||"").startsWith("image/")){
+  parts.push({inlineData:{mimeType:sourceImageMime,data:sourceImageBuffer.toString("base64")}});
+ }
+ let lastError="Unknown Gemini image generation error.";
+ for(const keyEntry of keys){
+  const apiKey=keyEntry.key;
+  let response,result={};
+  try{
+   response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
+    body:JSON.stringify({contents:[{role:"user",parts}],generationConfig:{responseModalities:["IMAGE"]}}),
+    signal:AbortSignal.timeout(90000)
+   });
+   try{result=await response.json();}catch{}
+   if(!response.ok){
+    const detail=String(result.error?.message||"Image generation request failed").slice(0,300);
+    lastError="Gemini image API HTTP "+response.status+" · "+detail;
+    if(response.status===401||response.status===403||response.status===429||response.status>=500)continue;
+    throw new Error(lastError);
+   }
+   let imageData="",mime="image/png";
+   for(const candidate of result.candidates||[]){
+    for(const block of candidate.content?.parts||[]){
+     const inline=block.inlineData||block.inline_data;
+     if(inline?.data){imageData=inline.data;mime=inline.mimeType||inline.mime_type||mime;break;}
+    }
+    if(imageData)break;
+   }
+   if(!imageData){
+    const blockReason=result.promptFeedback?.blockReason||result.candidates?.[0]?.finishReason||"No image part returned";
+    throw new Error("Gemini returned no sticker image · "+String(blockReason));
+   }
+   const raw=Buffer.from(imageData,"base64");
+   if(!raw.length||raw.length>15*1024*1024)throw new Error("Generated sticker image is empty or too large.");
+   const dir=fs.mkdtempSync(path.join(os.tmpdir(),"pkmt-sticker-"));
+   try{
+    const ext=String(mime).includes("jpeg")?"jpg":String(mime).includes("webp")?"webp":"png";
+    const input=path.join(dir,"generated."+ext),output=path.join(dir,"sticker.webp");
+    fs.writeFileSync(input,raw);
+    const converted=spawnSync("ffmpeg",["-y","-i",input,"-vf","scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000","-frames:v","1","-c:v","libwebp","-lossless","0","-q:v","80","-f","webp",output],{encoding:"utf8",timeout:45000,maxBuffer:8*1024*1024});
+    if(converted.error)throw new Error(converted.error.code==="ENOENT"?"FFmpeg is missing on the bot host. Install/enable FFmpeg before sticker sending.":"FFmpeg conversion error: "+converted.error.message);
+    if(converted.status!==0||!fs.existsSync(output))throw new Error("FFmpeg could not create WebP sticker: "+String(converted.stderr||"").slice(-500));
+    const sticker=fs.readFileSync(output);
+    if(sticker.length<100)throw new Error("Converted WebP sticker is unexpectedly small.");
+    return sticker;
+   }finally{try{fs.rmSync(dir,{recursive:true,force:true});}catch{}}
+  }catch(error){
+   lastError=String(error?.message||error);
+   if(/FFmpeg|WebP|could not create/i.test(lastError))throw error;
+  }
+ }
+ throw new Error(lastError);
 }
 const geminiRuntimeStatus=new Map();
 const geminiNextRequestAt=new Map();
