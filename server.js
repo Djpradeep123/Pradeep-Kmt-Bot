@@ -1493,10 +1493,10 @@ app.post("/api/whatsapp/pair",async(req,res)=>{
   const sock=await startWhatsApp(uid);
   await sock.pairingReady;
   if(sockets.get(uid)!==sock)throw new Error("WhatsApp connection changed during pairing. Please request a new code.");
-  // Give the newly opened WebSocket a brief moment to finish its initial handshake
-  // before asking WhatsApp for a phone-number pairing code.
-  await new Promise(resolve=>setTimeout(resolve,1200));
-  if(sockets.get(uid)!==sock)throw new Error("WhatsApp connection changed during pairing. Please request a new code.");
+  // Baileys pairing-code flow needs time for the WebSocket handshake to settle.
+  // Do not request a code from a socket that has already closed or been replaced.
+  await new Promise(resolve=>setTimeout(resolve,3000));
+  if(sockets.get(uid)!==sock||sock.__connectionState==="closed")throw new Error("WhatsApp connection closed before the pairing code was ready. Please request a new code.");
   const code=await sock.requestPairingCode(phone);
   // Pairing code has been issued. Allow recovery if WhatsApp closes the stream after the user approves it.
   waReconnectSuppressed.delete(uid);
