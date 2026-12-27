@@ -4206,4 +4206,12 @@ html body #waPanel.wa-panel>.row{gap:7px!important;margin-top:8px!important}
 html body #waPanel.wa-panel>.row .btn{min-height:30px!important;padding:7px 10px!important;font-size:10px!important}
 @media(max-height:700px){html body #waPanel.wa-panel{max-height:calc(100dvh - 90px)!important}}
 </style>
+<style id="login-visibility-emergency-fix">
+/* Keep the sign-in controls visible on narrow/mobile screens; an older responsive rule hid the submit button. */
+#loginView{display:grid!important;place-items:center!important;min-height:100vh}
+#loginView .login-card{display:block!important;visibility:visible!important;opacity:1!important}
+#loginView #loginForm{display:block!important;visibility:visible!important}
+#loginView .login-submit{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+#loginView input{display:block!important;visibility:visible!important;opacity:1!important}
+</style>
 </body></html>
