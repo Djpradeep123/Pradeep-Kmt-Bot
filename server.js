@@ -119,7 +119,7 @@ function termBanner(){
  console.log("\x1b[36m║\x1b[0m       \x1b[1m\x1b[35mPRADEEP KMT  •  WHATSAPP BOT\x1b[0m              \x1b[36m║\x1b[0m");
  console.log("\x1b[36m╠"+line+"╣\x1b[0m");
  console.log("\x1b[36m║\x1b[0m  Runtime : Node.js "+process.version+"                         \x1b[36m║\x1b[0m");
- console.log("\x1b[36m║\x1b[0m  Mode    : Multi-user • Auto Posting • Auto Reply \x1b[36m║\x1b[0m");
+ console.log("\x1b[36m║\x1b[0m  Mode    : Multi-user • Auto Posting \x1b[36m║\x1b[0m");
  console.log("\x1b[36m╚"+line+"╝\x1b[0m");
 }
 
@@ -257,33 +257,6 @@ function formatImportantWords(text){
  const chosen=candidates.sort((a,b)=>[...b[0]].length-[...a[0]].length).slice(0,4);
  const starts=new Set(chosen.map(m=>m.index));
  return String(text).replace(wordPattern,(word,offset)=>starts.has(offset)?"*"+word+"*":word);
-}
-const autoReplyFontLast=new Map();
-function mapAutoReplyFont(text,style){
- const serifUpper="𝐀𝐁𝐂𝐃𝐄𝐅𝐆𝐇𝐈𝐉𝐊𝐋𝐌𝐍𝐎𝐏𝐐𝐑𝐒𝐓𝐔𝐕𝐖𝐗𝐘𝐙";
- const serifLower="𝐚𝐛𝐜𝐝𝐞𝐟𝐠𝐡𝐢𝐣𝐤𝐥𝐦𝐧𝐨𝐩𝐪𝐫𝐬𝐭𝐮𝐯𝐰𝐱𝐲𝐳";
- const highUpper={A:"ᴬ",B:"ᴮ",C:"ᶜ",D:"ᴰ",E:"ᴱ",F:"ᶠ",G:"ᴳ",H:"ᴴ",I:"ᴵ",J:"ᴶ",K:"ᴷ",L:"ᴸ",M:"ᴹ",N:"ᴺ",O:"ᴼ",P:"ᴾ",R:"ᴿ",S:"ˢ",T:"ᵀ",U:"ᵁ",V:"ⱽ",W:"ᵂ",X:"ˣ",Y:"ʸ",Z:"ᶻ"};
- const highLower={a:"ᵃ",b:"ᵇ",c:"ᶜ",d:"ᵈ",e:"ᵉ",f:"ᶠ",g:"ᵍ",h:"ʰ",i:"ⁱ",j:"ʲ",k:"ᵏ",l:"ˡ",m:"ᵐ",n:"ⁿ",o:"ᵒ",p:"ᵖ",r:"ʳ",s:"ˢ",t:"ᵗ",u:"ᵘ",v:"ᵛ",w:"ʷ",x:"ˣ",y:"ʸ",z:"ᶻ"};
- const highDigits={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
- return Array.from(String(text||"")).map(ch=>{
-  const code=ch.charCodeAt(0);
-  if(style==="GRAVEL"&&((code>=65&&code<=90)||(code>=97&&code<=122)||(code>=48&&code<=57)))return String.fromCharCode(code+0xFEE0);
-  if(style==="SERIF"){
-   if(code>=65&&code<=90)return Array.from(serifUpper)[code-65];
-   if(code>=97&&code<=122)return Array.from(serifLower)[code-97];
-   if(code>=48&&code<=57)return String.fromCodePoint(0x1D7CE+code-48);
-  }
-  if(style==="HIGH")return highUpper[ch]||highLower[ch]||highDigits[ch]||ch;
-  return ch;
- }).join("");
-}
-function formatAutoReplyFont(text,uid){
- const styles=["SERIF","HIGH","GRAVEL"];
- const previous=autoReplyFontLast.get(uid)||"";
- const choices=styles.filter(x=>x!==previous);
- const selected=choices[Math.floor(Math.random()*choices.length)]||styles[0];
- autoReplyFontLast.set(uid,selected);
- return mapAutoReplyFont(text,selected);
 }
 function applySelfChatFormat(text,mode){
  const value=String(text||"").replace(/\r\n?/g,"\n").trim();
@@ -612,7 +585,6 @@ async function handleSelfChatPostingCommand(uid,command,waSocket,jid,m){
  return true;
 }
 
-const autoReactionLastSentAt=new Map();
 async function handleIncoming(uid,ev){
  const waSocket=sockets.get(uid);
  const inboundMessages=(ev.messages||[]).filter(m=>{
@@ -625,11 +597,8 @@ async function handleIncoming(uid,ev){
   termLog("INFO","WhatsApp incoming messages · count="+inboundMessages.length+" · user "+uid);
  }
  await handleSelfChatPhotoImport(uid,ev,waSocket);
- const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
- const previousListCount=Array.isArray(cfg.commentLists)?cfg.commentLists.length:0;
- migrateLegacyCommentLists(cfg);
- if(cfg.commentLists.length!==previousListCount){settings.autoReply=cfg;data.settings=settings;writeData(uid,data);termLog("OK","Legacy Auto Reply comments migrated · lists="+cfg.commentLists.length+" · comments="+cfg.commentLists.reduce((n,x)=>n+(x.comments||[]).length,0)+" · user "+uid);}
- // Owner self-chat commands: "wm: text", "wm off", "wm on", "comment add: text".
+ const data=readData(uid),settings=data.settings||{};
+ // Owner self-chat commands: "wm: text", "wm off", "wm on".
  for(const m of ev.messages||[]){
   const key=m.key||{},body=m.message||{},jid=key.remoteJid||"";
   // Ignore messages authored by this bot; otherwise its own prompts can be mistaken for the user's watermark and recurse forever.
@@ -803,13 +772,6 @@ async function handleIncoming(uid,ev){
   }
   if(!command)continue;
   if(await handleSelfChatPostingCommand(uid,command,waSocket,jid,m))continue;
-  if(/^CM$/i.test(command)){
-   selfChatFormatPending.set(uid,"comments");
-   const current=readData(uid).settings?.autoReply?.commentFormat||"PLAIN";
-   const ack=["👑 *PRADEEP KMT • COMMENT FORMAT MODE*","✅ अब B / I / M / F / Q / H / N में से कोई एक भेजें।","🔒 यह फॉर्मेट सिर्फ Auto Reply के Comments पर लागू होगा।","📌 अभी Comment Format: *"+current+"*","ℹ️ बिना CM भेजे B/I/M/F/Q/H/N भेजने पर पुराना Group Post Format ही बदलेगा।"].join("\n");
-   try{await waSocket.sendMessage(jid,{text:ack},{quoted:m});}catch(e){termLog("ERROR","Comment format mode acknowledgement failed · "+e.message);}
-   continue;
-  }
   if(/^(B|I|M|F|Q|H|N)$/i.test(command)){
    const mode=command.toUpperCase();
    const labels={B:"Bold",I:"Italic + Smart Highlight",M:"Monospace",F:"Inline Frame",Q:"Quote + Smart Highlight",H:"Smart Highlight",N:"Single Line Frame"};
@@ -853,9 +815,6 @@ async function handleIncoming(uid,ev){
   if(/^wm\s+off$/i.test(command)){data.settings.watermarkEnabled=false;changed=true;}
   else if(/^wm\s+on$/i.test(command)){data.settings.watermarkEnabled=true;changed=true;}
   else if(/^wm\s*:\s*/i.test(command)){data.settings.watermark=command.replace(/^wm\s*:\s*/i,"").slice(0,500);data.settings.watermarkEnabled=true;changed=true;}
-  else if(/^comment\s+add\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};const cfg=data.settings.autoReply,list=cfg.comments=cfg.comments||[],fresh=[];const seen=new Set(list.map(x=>String(x).trim().normalize("NFKC").toLocaleLowerCase("hi-IN")));for(const line of command.replace(/^comment\s+add\s*:\s*/i,"").split(/\r?\n/)){const item=line.trim();if(!item||item.length>4000)continue;const key=item.normalize("NFKC").toLocaleLowerCase("hi-IN");if(!seen.has(key)&&list.length<1000){seen.add(key);list.push(item);fresh.push(item);}}if(fresh.length)appendCommentLibraryLists(cfg,fresh,false);changed=true;}
-  else if(/^comment\s+remove\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=(data.settings.autoReply.comments||[]).filter(x=>x!==command.replace(/^comment\s+remove\s*:\s*/i,"").trim());changed=true;}
-  else if(/^comment\s+clear$/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=[];changed=true;}
   if(changed){
    writeData(uid,data);
    const owner=readStore().users.find(x=>x.id===uid&&x.role==="admin");
@@ -2208,24 +2167,6 @@ app.post("/api/post/send",async(req,res)=>{
  res.json({ok:true,message:"Message sent.",deleted,deletedContent});}catch(e){res.status(502).json({ok:false,error:e.message});}
 });
 app.get("/api/settings",(req,res)=>{const settings=readData(req.controlUserId).settings||{};delete settings.autoReply;delete settings.autoReact;res.json(settings);});
-function migrateLegacyCommentLists(cfg){
- cfg.commentLists=Array.isArray(cfg.commentLists)?cfg.commentLists:[];
- const legacy=Array.isArray(cfg.comments)?cfg.comments.map(x=>String(x).trim()).filter(x=>x&&x.length<=4000):[];
- // A previous empty migration marker must not block legacy comments added later.
- if(cfg.commentListsMigratedLegacy&&(cfg.commentLists.length||!legacy.length))return cfg.commentLists;
- const seen=new Set(cfg.commentLists.flatMap(list=>Array.isArray(list.comments)?list.comments:[]).map(x=>String(x).normalize("NFKC").toLocaleLowerCase("hi-IN")));
- const missing=legacy.filter(x=>{const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;});
- for(let i=0;i<missing.length;i+=20)cfg.commentLists.push({id:crypto.randomUUID(),name:"Comment List "+String(cfg.commentLists.length+1).padStart(2,"0"),active:true,comments:missing.slice(i,i+20),createdAt:Date.now()});
- cfg.commentListsMigratedLegacy=true;
- return cfg.commentLists;
-}
-function appendCommentLibraryLists(cfg,entries,active=false){
- const lists=migrateLegacyCommentLists(cfg),seen=new Set(lists.flatMap(list=>Array.isArray(list.comments)?list.comments:[]).map(x=>String(x).normalize("NFKC").toLocaleLowerCase("hi-IN")));
- const fresh=[];
- for(const raw of entries||[]){const item=String(raw||"").trim();if(!item||item.length>4000)continue;const key=item.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(key))continue;seen.add(key);fresh.push(item);}
- for(let i=0;i<fresh.length&&lists.length<500;i+=20)lists.push({id:crypto.randomUUID(),name:"Comment List "+String(lists.length+1).padStart(2,"0"),active:!!active,comments:fresh.slice(i,i+20),createdAt:Date.now()});
- cfg.commentLists=lists;return fresh.length;
-}
 app.get("/api/auto-reply/comment-lists",(_req,res)=>res.status(410).json({ok:false,error:"Feature removed."}));
 app.post("/api/auto-reply/comment-lists",(_req,res)=>res.status(410).json({ok:false,error:"Feature removed."}));
 app.put("/api/settings",(req,res)=>{
@@ -2289,7 +2230,7 @@ app.post("/api/post/preview",(req,res)=>{
  const photo=choose(photos),item=choose(items),postFormat=getSharedPostFormat(),formattedText=postFormat?applySelfChatFormat(String(item.text||""),postFormat):String(item.text||""),wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");
  res.json({ok:true,photo,caption:[formattedText,wm].filter(Boolean).join("\n\n"),postFormat:postFormat||"PLAIN"});
 });
-app.post("/api/watermark/selfchat",(req,res)=>res.status(410).json({ok:false,error:"Use WhatsApp self-chat commands: wm: Your Text, wm on, wm off, comment add: text."}));
+app.post("/api/watermark/selfchat",(req,res)=>res.status(410).json({ok:false,error:"Use WhatsApp self-chat commands: wm: Your Text, wm on, wm off."}));
 
 app.get("*",(_req,res)=>res.sendFile(path.join(ROOT,"public","index.html")));
 async function restoreSavedSessions(skipUid=""){
