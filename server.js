@@ -1388,7 +1388,16 @@ app.post("/api/whatsapp/profile-name",async(req,res)=>{
   res.status(500).json({ok:false,error:"WhatsApp Push Name update failed: "+detail+"."+hint});
  }
 });
-app.get("/api/phone/countries",auth,(_req,res)=>{\n try{const names=new Intl.DisplayNames(["en"],{type:"region"});const countries=getCountries().map(iso=>({iso,name:names.of(iso)||iso,dialCode:"+"+getCountryCallingCode(iso)})).sort((a,b)=>a.name.localeCompare(b.name));res.set("Cache-Control","public, max-age=86400").json({ok:true,countries});}\n catch(e){res.status(500).json({ok:false,error:"Could not load country calling codes."});}\n});\napp.post("/api/whatsapp/pair",async(req,res)=>{
+app.get("/api/phone/countries",auth,(_req,res)=>{
+ try{
+  const names=new Intl.DisplayNames(["en"],{type:"region"});
+  const countries=getCountries().map(iso=>({iso,name:names.of(iso)||iso,dialCode:"+"+getCountryCallingCode(iso)})).sort((a,b)=>a.name.localeCompare(b.name));
+  res.set("Cache-Control","public, max-age=86400").json({ok:true,countries});
+ }catch(e){
+  res.status(500).json({ok:false,error:"Could not load country calling codes."});
+ }
+});
+app.post("/api/whatsapp/pair",async(req,res)=>{
  const uid=req.controlUserId,phone=String(req.body?.phone||"").replace(/\D/g,"");
  waReconnectSuppressed.add(uid);cancelWhatsAppReconnect(uid);
  if(!/^\d{7,15}$/.test(phone))return res.status(400).json({ok:false,error:"Enter 7–15 digits including country code, without the + sign. Use the full international number and omit any domestic trunk prefix."});
