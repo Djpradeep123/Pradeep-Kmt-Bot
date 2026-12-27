@@ -825,7 +825,7 @@ async function handleIncoming(uid,ev){
   const body=unwrapWhatsAppMessage(m.message||{});
   const contexts=[body.extendedTextMessage?.contextInfo,body.imageMessage?.contextInfo,body.videoMessage?.contextInfo,body.documentMessage?.contextInfo].filter(Boolean);
   const context=contexts.find(x=>x.stanzaId)||null;
-  if(cfg.enabled||!context?.stanzaId||!ownPostIds.some(x=>x.groupId===jid&&x.messageId===context.stanzaId))continue;
+  if(postingCfg.enabled||!context?.stanzaId||!ownPostIds.some(x=>x.groupId===jid&&x.messageId===context.stanzaId))continue;
   const replyText=String(body.conversation||body.extendedTextMessage?.text||body.imageMessage?.caption||body.videoMessage?.caption||body.documentMessage?.caption||"").trim();
   if(!isLikelyShayari(replyText))continue;
   const mid=String(key.id||"");if(!mid)continue;
