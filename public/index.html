@@ -3287,7 +3287,27 @@ function updatePostingButtons(){
  if(typeof window.pkUpdatePostingControls==="function")window.pkUpdatePostingControls(manualPostRunning,aiPostRunning);
 }
 window.togglePostingMode=togglePostingMode;
-async function togglePostingMode(mode,enabled){const oldManual=manualPostRunning,oldAI=aiPostRunning;const status=$(mode==="manual"?"manualPostStatus":"aiPostStatus");if(mode==="manual")manualPostRunning=enabled;else aiPostRunning=enabled;updatePostingButtons();if(status)status.textContent=enabled?"Starting…":"Stopping…";$("automationMessage").textContent=(mode==="manual"?"Manual":"AI")+" posting request sent to server…";try{const d=await api("/settings",{method:"PUT",body:JSON.stringify({autoPosting:{manualEnabled:manualPostRunning,aiEnabled:aiPostRunning,intervalSeconds:+$("postInterval").value,groupIds:checked("postGroups")}})});const saved=d.settings?.autoPosting||{};manualPostRunning=!!saved.manualEnabled;aiPostRunning=!!saved.aiEnabled;updatePostingButtons();if(status)status.textContent=enabled?(saved[mode==="manual"?"manualEnabled":"aiEnabled"]?"Start accepted · scheduler active":"Start was not saved"):"Stopped";$("automationMessage").textContent=(mode==="manual"?"Manual":"AI")+" setting saved by server. "+(enabled?"Scheduler is armed; check Termux for the first cycle.":"Posting stopped.");}catch(e){manualPostRunning=oldManual;aiPostRunning=oldAI;updatePostingButtons();if(status)status.textContent="Start failed: "+(e.message||"Server error");$("automationMessage").textContent="POSTING START ERROR: "+(e.message||"Server error");}}
+async let postingModeSaveQueue=Promise.resolve();
+function togglePostingMode(mode,enabled){
+ const status=$ (mode==="manual"?"manualPostStatus":"aiPostStatus");
+ if(status)status.textContent=enabled?"Starting…":"Stopping…";
+ $("automationMessage").textContent=(mode==="manual"?"Manual":"AI")+" posting request queued…";
+ postingModeSaveQueue=postingModeSaveQueue.catch(()=>{}).then(async()=>{
+  const latest=await api("/settings");
+  const cfg=latest.autoPosting||{};
+  const next={manualEnabled:mode==="manual"?!!enabled:!!cfg.manualEnabled,aiEnabled:mode==="ai"?!!enabled:!!cfg.aiEnabled,intervalSeconds:Math.max(0,Math.min(20,Number($("postInterval").value)||0)),groupIds:checked("postGroups")};
+  const result=await api("/settings",{method:"PUT",body:JSON.stringify({autoPosting:next})});
+  const saved=result.settings?.autoPosting||{};
+  manualPostRunning=!!saved.manualEnabled;aiPostRunning=!!saved.aiEnabled;updatePostingButtons();
+  if(status)status.textContent=enabled?(saved[mode==="manual"?"manualEnabled":"aiEnabled"]?"Start accepted · scheduler active":"Start was not saved"):"Stopped";
+  $("automationMessage").textContent=(mode==="manual"?"Manual":"AI")+" setting saved. "+(enabled?"Scheduler is armed.":"Posting stopped.");
+ }).catch(e=>{
+  api("/settings").then(latest=>{manualPostRunning=!!latest.autoPosting?.manualEnabled;aiPostRunning=!!latest.autoPosting?.aiEnabled;updatePostingButtons();}).catch(()=>{});
+  if(status)status.textContent="Save failed: "+(e.message||"Server error");
+  $("automationMessage").textContent="POSTING SETTINGS ERROR: "+(e.message||"Server error");
+ });
+ return postingModeSaveQueue;
+}
 function updatePairingAccountLabels(){$("pairingTitle").textContent="MY WHATSAPP · CONNECTION";$("pairPhoneLabel").textContent="Enter your own WhatsApp number with country code";$("waAccount").textContent="Manage your own WhatsApp connection.";}
 const featureMeta={content:{title:"Shayari & Jokes Manager",desc:"Import and manage your content.",button:"Open Content Manager"},photos:{title:"Photo Studio",desc:"Manage your photo library and imports.",button:"Open Photo Studio"},aiPhotoContentSection:{title:"AI Photo Content",desc:"Manage AI-generated photo captions and format references.",button:"Open AI Photo Content"},automation:{title:"Live Posting Settings",desc:"Choose publishing groups, comment groups and posting comments.",button:"Open Live Posting Settings"},settings:{title:"Settings & Watermark",desc:"Manage watermark and Gemini configuration.",button:"Open Settings"}};
 function setupFeaturePopups(){
