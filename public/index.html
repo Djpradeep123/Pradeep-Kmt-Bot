@@ -2584,8 +2584,8 @@ async function loadGeminiKeyStatus(){
   if(error)error.textContent=errorKey?.lastError||keys.find(k=>k.lastError)?.lastError||data.lastError||"";
   if(count)count.textContent=keys.length+" / 10";
   if(list)list.innerHTML=keys.length?keys.map((key,index)=>'<div class="gemini-key-item" title="'+esc(key.lastError||"")+'"><div class="gemini-key-meta"><strong>'+esc(key.label||("Gemini Key "+(index+1)))+'</strong><small>'+esc(key.masked||"••••")+'</small>'+(key.lastError?'<small class="gemini-key-error">'+esc(key.lastError)+'</small>':'')+'</div><span class="gemini-key-status '+esc(key.status||"unknown")+'">'+esc(key.status||"pending")+'</span><button class="gemini-delete-key" type="button" onclick="removeGeminiKey(\''+esc(key.id||String(index))+'\')" aria-label="Remove key">×</button></div>').join(""):'<p class="gemini-empty">No saved keys.</p>';
-  const hasPending=keys.some(k=>["pending","checking","unknown","error","temporary"].includes(k.status));
-  if(hasPending&&!geminiAutoVerifyStarted){geminiAutoVerifyStarted=true;setTimeout(()=>verifyAllGeminiKeys(null),250);}
+  // Verification runs only for the key just submitted by Add. Loading the manager must never launch a slow batch verification.
+  geminiAutoVerifyStarted=false;
   return data;
  }catch(e){
   if(status)status.textContent="Could not load key status.";if(error)error.textContent=e.message||"Request failed.";
@@ -2598,7 +2598,7 @@ async function saveGeminiKey(){
  if(!key){if(message)message.textContent="Paste your API key first.";input?.focus();return;}
  if(btn){btn.disabled=true;btn.textContent="Adding…";}if(message)message.textContent="";
  try{
-  const data=await api("/gemini/key/add",{method:"POST",timeoutMs:15000,body:JSON.stringify({key})});
+  const data=await api("/gemini/key/add",{method:"POST",timeoutMs:30000,body:JSON.stringify({key})});
   if(input)input.value="";if(message)message.textContent=data.verified?"Key added · ACTIVE · verified automatically.":("Key saved · "+(data.status||"CHECK").toUpperCase()+" · "+(data.message||"Verification result received."));await loadGeminiKeyStatus();
  }catch(e){if(message)message.textContent=e.message||"Could not add this key.";}
  finally{if(btn){btn.disabled=false;btn.textContent="＋ Add";}}
