@@ -858,7 +858,7 @@ async function verifyGeminiApiKey(apiKey,preferredModel){
  try{
   response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
    method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
-   signal:AbortSignal.timeout(10000),
+   signal:AbortSignal.timeout(20000),
    body:JSON.stringify({contents:[{parts:[{text:"Reply with exactly: GEMINI_OK"}]}],generationConfig:{maxOutputTokens:8}})
   });
   try{data=await response.json();}catch{}
