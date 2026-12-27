@@ -1403,18 +1403,28 @@ app.post("/api/phone/detect",auth,(req,res)=>{
   if(raw.startsWith("00"))raw="+"+raw.slice(2);
   if(!raw.startsWith("+"))return res.status(400).json({ok:false,error:"Paste the full international number starting with + or 00."});
   const parsed=parsePhoneNumberFromString(raw);
-  if(!parsed||!parsed.isValid())return res.status(400).json({ok:false,error:"Could not identify a valid country and phone number. Include the country calling code."});
+  if(!parsed)return res.status(400).json({ok:false,error:"Number format not recognized. Enter the complete number with +country code, for example +91 9876543210."});
+  if(!parsed.isValid()){
+   const countryName=parsed.country?new Intl.DisplayNames(["en"],{type:"region"}).of(parsed.country):"selected country";
+   return res.status(400).json({ok:false,error:"The number entered is incomplete or invalid for "+countryName+" (+"+parsed.countryCallingCode+"). Check the full mobile number and all digits; spaces are allowed."});
+  }
   res.json({ok:true,country:parsed.country||null,countryName:parsed.country?new Intl.DisplayNames(["en"],{type:"region"}).of(parsed.country):"International number",dialCode:"+"+parsed.countryCallingCode,international:parsed.number,national:parsed.nationalNumber});
  }catch(e){res.status(400).json({ok:false,error:"Could not detect this phone number."});}
 });
 app.post("/api/whatsapp/pair",async(req,res)=>{
- const uid=req.controlUserId,phone=String(req.body?.phone||"").replace(/\D/g,"");
- waReconnectSuppressed.add(uid);cancelWhatsAppReconnect(uid);
- const parsedPhone=parsePhoneNumberFromString("+"+phone);
- if(!parsedPhone||!parsedPhone.isValid())return res.status(400).json({ok:false,error:"This number does not look valid for the selected country. Check the country and enter the complete local number, including all required digits, without the country code."});
- if(!/^\d{7,15}$/.test(phone))return res.status(400).json({ok:false,error:"Enter 7–15 digits including country code, without the + sign. Use the full international number and omit any domestic trunk prefix."});
+ const uid=req.controlUserId;
+ const rawPhone=String(req.body?.phone||"").trim().replace(/[\\s().-]/g,"");
+ const international=rawPhone.startsWith("00")?"+"+rawPhone.slice(2):rawPhone;
+ const parsedPhone=parsePhoneNumberFromString(international);
+ if(!international.startsWith("+")||!parsedPhone||!parsedPhone.isValid()){
+  const countryName=parsedPhone?.country?new Intl.DisplayNames(["en"],{type:"region"}).of(parsedPhone.country):"selected country";
+  return res.status(400).json({ok:false,error:"The number is incomplete or invalid for "+countryName+". Enter the full international number with +country code. Spaces and hyphens are allowed."});
+ }
+ const phone=parsedPhone.number.replace(/\D/g,"");
+ if(!/^\d{7,15}$/.test(phone))return res.status(400).json({ok:false,error:"Enter the complete international phone number, including country code."});
  if(getStatus(uid).connected)return res.status(409).json({ok:false,error:"This user already has a connected WhatsApp account."});
  if(pairing.has(uid))return res.status(409).json({ok:false,error:"Pairing already in progress. Wait for the current request to finish."});
+ waReconnectSuppressed.add(uid);cancelWhatsAppReconnect(uid);
  pairing.add(uid);
  try{
   // A failed or expired pairing attempt can leave an unregistered socket cached.
