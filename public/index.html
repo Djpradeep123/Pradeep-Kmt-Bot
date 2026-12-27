@@ -20,7 +20,6 @@
 #automation .feature-body>.two>.card{border:1px solid #dce4ef!important;background:linear-gradient(145deg,#fff,#f7f9fc)!important;border-radius:16px!important;box-shadow:0 8px 24px #1b31500b!important}
 #automation .feature-body>.card{border:1px solid #dce4ef!important;background:#f9fbff!important;border-radius:16px!important}
 #automation .feature-body h3{color:#1c2b42}
-#automation .feature-body #postGroups,#automation .feature-body #replyGroups{background:#f2f5fa;border-color:#dce4ef}
 #automation .feature-body label{color:#33445d}
 #automation .feature-body .row>.btn{min-height:36px!important;padding:8px 14px!important;border-radius:10px!important;font-size:11px!important}
 #automation .feature-body .btn.primary{background:linear-gradient(120deg,#315fce,#6688e8)!important;color:#fff!important}
@@ -28,7 +27,6 @@
 #automation .feature-body .card h3{margin-top:2px}
 #automation .feature-body .two>.card:first-child{border-top:3px solid #4775d5!important}
 #automation .feature-body .two>.card:nth-child(2){border-top:3px solid #8c65d6!important}
-#automation .feature-body .card:has(#autoReplyEnabled){border-top:3px solid #20a58b!important}
 .feature-autosave-status{font-size:10px;color:#62748d;margin-top:8px;min-height:16px}
 @media(max-width:480px){.feature-launch-card{min-height:100px;padding:14px!important}.feature-launch-icon{flex-basis:48px;height:48px}.feature-launch-copy strong{font-size:14px}}
 
@@ -59,9 +57,6 @@
 #automation .feature-body .card{border-radius:15px!important}
 #automation .feature-body .two>.card{padding:14px!important}
 #automation .feature-body .card h3{font-size:14px!important;margin-bottom:6px}
-#automation .feature-body #autoReplyEnabled{accent-color:#d9b66d;width:17px;height:17px}
-#automation .feature-body label:has(#autoReplyEnabled){display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid rgba(174,148,88,.3);border-radius:12px;background:linear-gradient(145deg,#1b2943,#111a2d);font-size:11px;font-weight:800}
-#automation .feature-body #postGroups,#automation .feature-body #replyGroups{border-radius:12px;padding:10px}
 #automation .feature-body #commentsInput{border-radius:12px}
 #automation .feature-body .comment-lists{display:grid;gap:10px;margin-top:12px}
 #automation .feature-body .comment-list-card{padding:12px!important;border:1px solid rgba(231,199,126,.22)!important}
@@ -191,12 +186,6 @@ input:focus,textarea:focus,select:focus{outline:none!important;border-color:#6e9
 
 
 /* High-contrast native checkboxes: checked = green tick + green card, unchecked = grey box + neutral card. */
-#engagementManager label{display:flex!important;align-items:center!important;gap:11px!important;min-height:42px!important;padding:8px 10px!important;margin:6px 0!important;border:1px solid #cbd5cf!important;border-radius:11px!important;background:#f0f2f1!important;color:#34443b!important;font-size:12px!important;line-height:1.35!important;font-weight:600!important}
-#engagementManager label input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;accent-color:#087d4b!important;flex:0 0 25px!important;width:25px!important;height:25px!important;min-width:25px!important;margin:0!important;cursor:pointer!important;opacity:1!important;filter:none!important}
-#engagementManager label:has(input[type=checkbox]:checked){background:#ccebd7!important;border:2px solid #16804e!important;color:#124c31!important;box-shadow:inset 4px 0 0 #16804e!important}
-#engagementManager label:has(input[type=checkbox]:not(:checked)){background:#f1f3f2!important;border:1px solid #cbd5cf!important;color:#53615a!important}
-#engagementManager #engagementSaveStatus{display:block!important;min-height:18px!important;font-weight:750!important;color:#176b43!important}
-@media(max-width:480px){#engagementManager .two{grid-template-columns:1fr!important}#engagementManager label{font-size:12px!important;min-height:44px!important}}
  
 /* Four equal overview actions, including the independent engagement manager shortcut. */
 #appView .overview-action-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
@@ -760,9 +749,7 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
 
 /* LIVE POSTING GROUP LISTS — MATCH THE DARK GLASS THEME */
 #appView #automation .feature-body #postGroups,
-#appView #automation .feature-body #replyGroups,
 #appView #featureModal_automation .feature-body #postGroups,
-#appView #featureModal_automation .feature-body #replyGroups{
  background:rgba(18,29,54,.34)!important;
  border:1px solid rgba(205,220,250,.20)!important;
  box-shadow:inset 0 1px 8px rgba(4,10,25,.18)!important;
@@ -770,9 +757,7 @@ body{background:#26365f!important;background-image:none!important;color:#f5f7ff!
  -webkit-backdrop-filter:blur(12px)!important;
 }
 #appView #automation .feature-body #postGroups .group-option,
-#appView #automation .feature-body #replyGroups .group-option,
 #appView #featureModal_automation .feature-body #postGroups .group-option,
-#appView #featureModal_automation .feature-body #replyGroups .group-option{
  background:rgba(48,67,111,.72)!important;
  border:1px solid rgba(220,233,255,.18)!important;
  color:#f5f7ff!important;
@@ -3132,7 +3117,7 @@ async function loadGroups(){
   const s=await api("/settings");
   const render=(id,selected)=>{const host=$(id);if(!host)return;host.innerHTML=groups.map(g=>'<label class="group-option"><input type="checkbox" value="'+esc(g.id)+'" '+(selected.includes(g.id)?"checked":"")+'><span>'+esc(g.name)+'</span></label>').join("")||'<span class="muted">No WhatsApp groups found in this account.</span>';};
   render("postGroups",s.autoPosting?.groupIds||[]);updatePostingGroupCount();const postHost=$("postGroups");if(postHost)postHost.onchange=event=>{if(event.target?.matches?.('input[type="checkbox"]'))savePostingGroupsLive();};
-  render("replyGroups",s.autoReply?.groupIds||[]);const replyHost=$("replyGroups");if(replyHost)replyHost.onchange=event=>{if(event.target?.matches?.('input[type="checkbox"]'))saveReplyGroupsLive();};
+
   if(msg)msg.textContent="";
   return groups.length;
  }catch(e){
@@ -3156,114 +3141,6 @@ function savePostingGroupsLive(){
  });
  postingGroupSaveQueue.catch(e=>{if(msg)msg.textContent="Auto Posting group save failed: "+(e.message||e);});
 }
-let replyGroupSaveQueue=Promise.resolve();
-function saveReplyGroupsLive(){
- const groupIds=checked("replyGroups"),enabled=$("autoReplyEnabled").checked;
- const msg=$("automationMessage");if(msg)msg.textContent="Saving Auto Reply group selection…";
- replyGroupSaveQueue=replyGroupSaveQueue.catch(()=>{}).then(async()=>{
-  await api("/settings",{method:"PUT",body:JSON.stringify({autoReply:{enabled,commentMode:$("aiCommentModeEnabled").checked?"ai":"normal",groupIds}})});
-  if(msg)msg.textContent="✓ Auto Reply groups updated live · "+groupIds.length+" selected.";
- });
- replyGroupSaveQueue.catch(e=>{if(msg)msg.textContent="Auto Reply group save failed: "+(e.message||e);});
-}
-
-async function loadAiPhotoContentSettings(){
- const status=$("aiPhotoContentStatus");
- try{
-  const d=await api("/settings"),cfg=d.autoPosting||{};
-  $("aiPhotoContentMode").value=["shayari","jokes","mix"].includes(cfg.aiContentMode)?cfg.aiContentMode:"mix";
-  status.textContent="Choose Only Shayari, Only Jokes or Mix Mode.";
- }catch(e){status.textContent=e.message;}
-}
-async function saveAiPhotoContentMode(){
- const mode=$("aiPhotoContentMode").value,status=$("aiPhotoContentStatus");
- try{
-  await api("/ai/photo-content",{method:"POST",body:JSON.stringify({action:"mode",mode})});
-  status.textContent="Content mode saved. Old reference settings have been cleared.";
- }catch(e){status.textContent=e.message;}
-}
-async function saveAiMood(){
- const input=$("aiMoodInput"),status=$("aiMoodStatus"),btn=$("saveAiMoodBtn"),mood=String(input.value||"").trim();
- if(!mood){status.textContent="पहले mood या theme लिखें।";return;}
- btn.disabled=true;status.textContent="Saving AI post mood…";
- try{const d=await api("/ai/mood",{method:"POST",body:JSON.stringify({action:"set",mood})});input.value=d.mood||mood;status.textContent="✓ Active AI mood: "+(d.mood||mood)+" · Future AI posts will follow it until cleared.";}
- catch(e){status.textContent="Save failed: "+e.message;}
- finally{btn.disabled=false;}
-}
-async function clearAiMood(){
- const status=$("aiMoodStatus"),btn=$("clearAiMoodBtn");btn.disabled=true;status.textContent="Clearing AI mood…";
- try{await api("/ai/mood",{method:"POST",body:JSON.stringify({action:"clear"})});$("aiMoodInput").value="";status.textContent="✓ Mood cleared. AI posts will continue with normal settings.";}
- catch(e){status.textContent="Clear failed: "+e.message;}
- finally{btn.disabled=false;}
-}
-async function loadSettings(){let s=await api("/settings");loadAiPhotoContentSettings();$("aiMoodInput").value=s.autoPosting?.aiMoodTag||"";$("aiMoodStatus").textContent=s.autoPosting?.aiMoodTag?("Active AI mood: "+s.autoPosting.aiMoodTag):"No special mood active. AI posts use normal settings.";$("watermarkText").value=s.watermark||"Pradeep kmt";$("watermarkEnabled").checked=s.watermarkEnabled!==false;$("vcWatermarkText").value=s.vcWatermark||"";$("vcWatermarkEnabled").checked=s.vcWatermarkEnabled!==false;manualPostRunning=!!s.autoPosting?.manualEnabled;aiPostRunning=!!s.autoPosting?.aiEnabled;$("postInterval").value=Math.max(0,Math.min(20,Number(s.autoPosting?.intervalSeconds)||0));updatePostIntervalLabel();updatePostingButtons();}
-let geminiKeyListRevision=0;
-async function loadGeminiKeyStatus(){const revision=geminiKeyListRevision;try{const d=await api("/gemini/key");if(revision!==geminiKeyListRevision)return;$("geminiKeyStatus").textContent=d.keyCount+" / 10 API Keys saved · "+(d.activated?"Verified key available":d.configured?"Verify the saved keys":"No key configured");$("geminiKeyError").textContent=d.lastError?"Last API error ("+(d.lastHttpStatus||"runtime")+"): "+d.lastError:"";renderGeminiKeyList(d.keys||[]);}catch(e){if(revision===geminiKeyListRevision)$("geminiKeyStatus").textContent=e.message;}}
-function renderGeminiKeyList(keys){const el=$("geminiKeyList");if(!el)return;if(!keys.length){el.textContent="No Gemini API Keys added yet.";return;}el.innerHTML=keys.map((k,i)=>{const active=k.status==="active",st=k.status==="quota"?"QUOTA / LIMIT":k.status==="error"?"ERROR":active?"VERIFIED":k.status==="pending"?"ADDED · VERIFY":"INACTIVE";const detail=k.quotaUntil?"Retry after "+new Date(k.quotaUntil).toLocaleString():k.lastError||"";return "<div class='card gemini-slot' style='border:1px solid #65738a66;border-radius:18px;box-shadow:0 10px 22px #0006'><div class='row'><strong>GEMINI API KEY "+(i+1)+"</strong><span class='tag gemini-state-tag "+(active?"is-active":"is-inactive")+"'><i class='gemini-state-dot' aria-hidden='true'></i>"+st+"</span></div><small class='muted'>"+esc(k.masked||"••••")+"</small><p class='muted small'>"+esc(detail)+"</p><button class='btn danger' onclick='removeGeminiKey("+JSON.stringify(k.id)+")'>Remove Key</button></div>";}).join("");}
-async function saveGeminiKey(){const input=$("geminiKeyInput"),key=input.value.trim(),err=$("geminiKeyAddError"),btn=$("addGeminiKeyBtn");if(!key){err.textContent="पहले API Key डालें।";return;}btn.disabled=true;btn.textContent="Adding…";err.textContent="";try{const d=await api("/gemini/key/add",{method:"POST",body:JSON.stringify({key})});input.value="";err.textContent="Key सेव हो गई। अगली Key इसी बॉक्स में डाल सकते हैं।";geminiKeyListRevision++;renderGeminiKeyList(d.keys||[]);await loadGeminiKeyStatus();}catch(e){err.textContent=e.message;}finally{btn.disabled=false;btn.textContent="＋ Add Key";}}
-async function testGeminiConnection(btn){if(btn){btn.disabled=true;btn.textContent="Testing…";}const status=$("geminiKeyStatus"),error=$("geminiKeyError");if(status)status.textContent="Gemini connection test चल रहा है…";if(error)error.textContent="";try{const d=await api("/gemini/key/test",{method:"POST",body:"{}"});if(status)status.textContent=d.message||"Gemini connection successful.";geminiKeyListRevision++;renderGeminiKeyList(d.keys||[]);}catch(e){if(error)error.textContent="CONNECTION TEST FAILED: "+e.message;await loadGeminiKeyStatus();}finally{if(btn){btn.disabled=false;btn.textContent="⚡ Test Connection";}}}
-async function verifyAllGeminiKeys(btn){if(btn)btn.disabled=true;$("geminiKeyStatus").textContent="सभी saved API Keys अलग-अलग verify हो रही हैं…";$("geminiKeyError").textContent="";try{const d=await api("/gemini/key/verify-all",{method:"POST",body:"{}"});geminiKeyListRevision++;renderGeminiKeyList(d.keys||[]);$("geminiKeyStatus").textContent=d.message||"Verification complete";}catch(e){$("geminiKeyError").textContent="VERIFY ERROR: "+e.message;await loadGeminiKeyStatus();}finally{if(btn)btn.disabled=false;}}
-async function removeGeminiKey(id){if(!confirm("इस Gemini API Key को स्थायी रूप से हटाएँ?"))return;try{const d=await api("/gemini/key/"+encodeURIComponent(id),{method:"DELETE"});geminiKeyListRevision++;renderGeminiKeyList(d.keys||[]);$("geminiKeyStatus").textContent=d.keyCount+" / 10 API Keys saved";$("geminiKeyError").textContent="";}catch(e){$("geminiKeyError").textContent="REMOVE FAILED: "+e.message;await loadGeminiKeyStatus();}}
-async function removeAllGeminiKeys(btn){if(!confirm("क्या आप सभी saved Gemini API Keys को स्थायी रूप से हटाना चाहते हैं? यह कार्रवाई वापस नहीं होगी।"))return;if(btn){btn.disabled=true;btn.textContent="Removing…";}try{const d=await api("/gemini/keys",{method:"DELETE"});geminiKeyListRevision++;renderGeminiKeyList(d.keys||[]);$("geminiKeyStatus").textContent="0 / 10 API Keys saved · All keys removed";$("geminiKeyError").textContent="";}catch(e){$("geminiKeyError").textContent="REMOVE ALL FAILED: "+e.message;await loadGeminiKeyStatus();}finally{if(btn){btn.disabled=false;btn.textContent="Remove All Keys";}}}
-
-let wmGalleryPage=0;
-const wmStyleNames=["Clean Signature","Double Line","Minimal Frame","Classic Divider","Star Signature","Diamond Frame","Royal Lines","Soft Brackets","Modern Label","Corner Marks","Bold Signature","Elegant Dots","Wave Style","Crown Signature","Mono Frame","Side Stars","Premium Seal","Minimal Caps","Arrow Style","Floral Edge","Classic Badge","Double Divider","Creator Mark","Simple Credit"];
-function wmFancy(text,kind){const maps=[["abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ","𝒶𝒷𝒸𝒹𝑒𝒻𝑔𝒽𝒾𝒿𝓀𝓁𝓂𝓃𝑜𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏𝒜𝐵𝒞𝒟𝐸𝐹𝒢𝐻𝐼𝒥𝒦𝐿𝑀𝒩𝒪𝒫𝒬𝑅𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵"],["abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ","𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭"]];const [a,b]=maps[Math.abs(Number(kind)||0)%2];return [...String(text)].map(ch=>{const n=a.indexOf(ch);return n<0?ch:b[n]}).join("");}
-function wmBuildStyle(text,n){
- const raw=String(text||'Pradeep KMT').replace(/\r/g,'').trim()||'Pradeep KMT';
- const lines=raw.split('\n').filter(x=>x.trim());
- const name=lines.find(x=>/pradeep|kmt/i.test(x))||lines[Math.floor(lines.length/2)]||raw;
- const sets=[
- ['❤️◆❖░▒▓♣♧▓▒░❖◆❤️','❧༺ '+name+' ༻❧','❤️◆❖░▒▓♣♧▓▒░❖◆❤️'],
- ['꧁༺✿༻꧂ 𓆩♡𓆪 ꧁༺✿༻꧂','✧･ﾟ: '+name+' :ﾟ･✧','꧁༺✿༻꧂ 𓆩♡𓆪 ꧁༺✿༻꧂'],
- ['╔═══ஓ๑♡๑ஓ═══╗','♛ '+name+' ♛','╚═══ஓ๑♡๑ஓ═══╝'],
- ['🦋 ⋆｡˚ ☁︎ ˚｡⋆ 🦋','༄ '+name+' ༄','🦋 ⋆｡˚ ☁︎ ˚｡⋆ 🦋'],
- ['🌹❀༉‧₊˚ 𓍯 ˚₊‧༉❀🌹','『 '+name+' 』','🌹❀༉‧₊˚ 𓍯 ˚₊‧༉❀🌹'],
- ['▰▱▰▱▰ ◆ ♡ ◆ ▰▱▰▱▰','◈ '+name+' ◈','▰▱▰▱▰ ◆ ♡ ◆ ▰▱▰▱▰'],
- ['༺═────────═༻','✦ '+name+' ✦','༺═────────═༻'],
- ['💎 ━━ ✧ ━━ 💎','꧁ '+name+' ꧂','💎 ━━ ✧ ━━ 💎'],
- ['╭━━━ ⋆｡˚✩˚｡⋆ ━━━╮','♡ '+name+' ♡','╰━━━ ⋆｡˚✩˚｡⋆ ━━━╯'],
- ['♕ ❦ ── ✧ ── ❦ ♕','༺ '+name+' ༻','♕ ❦ ── ✧ ── ❦ ♕'],
- ['░▒▓█ ✿ █▓▒░','✿ '+name+' ✿','░▒▓█ ✿ █▓▒░'],
- ['ꕤ ── 𓂃 ࣪˖ ── ꕤ','✧ '+name+' ✧','ꕤ ── 𓂃 ࣪˖ ── ꕤ'],
- ['❤️‍🔥 ◆ ◇ ◆ ❤️‍🔥','༄ '+name+' ༄','❤️‍🔥 ◆ ◇ ◆ ❤️‍🔥'],
- ['༄༅།། ✨ 🌺 ✨ །།༅༄','❥ '+name+' ❥','༄༅།། ✨ 🌺 ✨ །།༅༄'],
- ['╔══❖═══ஓ๑♡๑ஓ══❖══╗','𓆩 '+name+' 𓆪','╚══❖═══ஓ๑♡๑ஓ══❖══╝'],
- ['✦•┈๑⋅⋯ ⋯⋅๑┈•✦','♛ '+name+' ♛','✦•┈๑⋅⋯ ⋯⋅๑┈•✦'],
- ['🌿༺ 𓆩❀𓆪 ༻🌿','『 '+name+' 』','🌿༺ 𓆩❀𓆪 ༻🌿'],
- ['★彡 ━━━━ 彡★','✧ '+name+' ✧','★彡 ━━━━ 彡★'],
- ['♥︎·.¸¸.·´¯`·.¸¸.·♥︎','♡ '+name+' ♡','♥︎·.¸¸.·´¯`·.¸¸.·♥︎'],
- ['🪷 𓇬 𓆸 𓆹 𓇬 🪷','༺ '+name+' ༻','🪷 𓇬 𓆸 𓆹 𓇬 🪷'],
- ['⫷━━━━━━✦━━━━━━⫸','♕ '+name+' ♕','⫷━━━━━━✦━━━━━━⫸'],
- ['❀༉‧₊˚ 𓋼𓍊 𓆏 ˚₊‧༉❀','✦ '+name+' ✦','❀༉‧₊˚ 𓋼𓍊 𓆏 ˚₊‧༉❀'],
- ['❤️ ◆ ♣ ❖ ♧ ◆ ❤️','꧁༺ '+name+' ༻꧂','❤️ ◆ ♣ ❖ ♧ ◆ ❤️']
- ];
- const v=sets[n%sets.length];
- const extra=lines.length>1?lines.filter(x=>!x.toLocaleLowerCase().includes(name.toLocaleLowerCase())).join("\n"):"";
- return [v[0],v[1],extra,v[2]].join('\n');
-}
-function renderWatermarkGallery(reset=false){const input=$("watermarkText");if(!input||!$("wmStyleGrid"))return;const original=input.value.trim()||"Pradeep KMT";if(reset){wmGalleryPage=0;$("wmStyleGrid").innerHTML="";}const start=wmGalleryPage*24;for(let i=start;i<start+24;i++){const value=wmBuildStyle(original,i);const card=document.createElement("div");card.className="wm-style-card";const preview=document.createElement("div");preview.className="wm-style-preview";preview.textContent=value;const meta=document.createElement("div");meta.className="wm-style-meta";meta.textContent=wmStyleNames[i%wmStyleNames.length]+" · Style "+(i+1);const btn=document.createElement("button");btn.type="button";btn.className="btn";btn.textContent="Use This Watermark";btn.addEventListener("click",()=>{input.value=value;$("wmGalleryStatus").textContent="Style "+(i+1)+" चुना गया है। Save Settings दबाकर सेव करें।";input.dispatchEvent(new Event("input",{bubbles:true}));});card.append(preview,meta,btn);$("wmStyleGrid").appendChild(card);}wmGalleryPage++;$("wmStyleCount").textContent=(wmGalleryPage*24)+" styles";$("wmMoreBtn").textContent="＋ Load More Styles";}
-function loadMoreWatermarkStyles(){renderWatermarkGallery(false);}
-document.addEventListener("DOMContentLoaded",()=>{const input=$("watermarkText");if(input){input.addEventListener("input",()=>renderWatermarkGallery(true));renderWatermarkGallery(true);}});
-
-async function saveVcWatermarkSettings(){
- const status=$("vcWatermarkStatus");if(status)status.textContent="Saving…";
- try{await api("/settings",{method:"PUT",body:JSON.stringify({vcWatermark:$("vcWatermarkText").value,vcWatermarkEnabled:$("vcWatermarkEnabled").checked})});if(status)status.textContent="✓ VC watermark saved separately.";}
- catch(e){if(status)status.textContent="Save failed: "+(e.message||"Server error");}
-}
-async function saveSettings(){try{await api("/settings",{method:"PUT",body:JSON.stringify({watermark:$("watermarkText").value,watermarkEnabled:$("watermarkEnabled").checked})});$("settingsMessage").textContent="Saved."}catch(e){$("settingsMessage").textContent=e.message;}}
-function parseCommentLines(raw){const lines=String(raw||"").replace(/\r/g,"").split("\n");const marker=/^[0-9०-९]{1,3}\s*[.)।]?\s*$/;const hasMarkers=lines.some(line=>marker.test(line.trim()));const blocks=[];if(hasMarkers){let current=[];for(const rawLine of lines){const line=rawLine.trim();if(marker.test(line)){if(current.some(x=>x.trim()))blocks.push(current.join("\n").trim());current=[];continue;}current.push(rawLine);}if(current.some(x=>x.trim()))blocks.push(current.join("\n").trim());}else{for(const line of lines){if(line.trim())blocks.push(line.trim());}}const seen=new Set(),comments=[];let detected=0,duplicates=0,rejected=0;for(const comment of blocks){detected++;if(comment.length>4000){rejected++;continue;}const key=comment.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(key)){duplicates++;continue;}seen.add(key);comments.push(comment);}return {comments,detected,duplicates,rejected};}
-function previewCommentsImport(){const el=$("commentImportStats");if(!el)return;const r=parseCommentLines($("commentsInput").value);el.textContent="Detected: "+r.detected+" · Ready: "+r.comments.length+" · Duplicates: "+r.duplicates+" · Rejected: "+r.rejected+" (empty lines ignored)";}
-async function loadCommentLists(){const host=$("commentLists");if(!host)return;try{const d=await api("/auto-reply/comment-lists");renderCommentLists(d.lists||[]);}catch(e){host.innerHTML='<p class="muted small">Could not load lists: '+esc(e.message||e)+'</p>';}}
-function renderCommentLists(lists){const host=$("commentLists");if(!host)return;if(!lists.length){host.innerHTML='<p class="muted small">अभी कोई saved list नहीं है। ऊपर comments जोड़ें।</p>';return;}host.innerHTML=lists.map((list,index)=>'<div class="card comment-list-card"><div class="row comment-list-title"><strong>'+esc(list.name||("Comment List "+(index+1)))+'</strong><span class="tag">'+(list.active?'ACTIVE':'INACTIVE')+'</span></div><p class="muted small">'+(list.comments||[]).length+' comments · '+(list.active?'Auto Reply में इस्तेमाल होगी':'अभी इस्तेमाल नहीं होगी')+'</p><details><summary>View comments</summary><ol>'+((list.comments||[]).map(x=>'<li>'+esc(x).replace(/\\n/g,"<br>")+'</li>').join(""))+'</ol></details><div class="row"><button class="btn '+(list.active?'danger':'primary')+'" type="button" onclick="toggleCommentList(\''+list.id+'\','+(!list.active)+')">'+(list.active?'Deactivate':'Activate')+'</button><button class="btn danger" type="button" onclick="removeCommentList(\''+list.id+'\')">Remove List</button></div></div>').join("");}
-async function addCommentLists(){const btn=$("addCommentListsBtn"),parsed=parseCommentLines($("commentsInput").value);if(!parsed.comments.length){$("automationMessage").textContent="पहले valid comments लिखें।";return;}btn.disabled=true;btn.textContent="Adding…";try{const d=await api("/auto-reply/comment-lists",{method:"POST",body:JSON.stringify({action:"add",comments:parsed.comments})});$("commentsInput").value="";previewCommentsImport();renderCommentLists(d.lists||[]);$("automationMessage").textContent=(d.added||0)+" comments saved in "+Math.ceil((d.added||0)/20)+" new list(s). Duplicates skipped: "+(d.duplicates||0)+". New lists are OFF until activated.";}catch(e){$("automationMessage").textContent="Could not add comments: "+e.message;}finally{btn.disabled=false;btn.textContent="＋ Add to Comment Library";}}
-function clearCommentDraft(){$("commentsInput").value="";previewCommentsImport();}
-async function toggleCommentList(id,active){try{const d=await api("/auto-reply/comment-lists",{method:"POST",body:JSON.stringify({action:"toggle",id,active})});renderCommentLists(d.lists||[]);$("automationMessage").textContent=active?"Comment list activated.":"Comment list deactivated.";}catch(e){$("automationMessage").textContent=e.message;}}
-async function removeCommentList(id){if(!confirm("Remove this entire comment list? This cannot be undone."))return;try{const d=await api("/auto-reply/comment-lists",{method:"POST",body:JSON.stringify({action:"remove",id})});renderCommentLists(d.lists||[]);$("automationMessage").textContent="Comment list removed.";}catch(e){$("automationMessage").textContent=e.message;}}
-function currentReplyCooldown(){return Math.max(60,Math.min(3600,Math.round(Number($("replyCooldownSeconds")?.value??300)||300)));}
-function updateReplyCooldownLabel(){const v=currentReplyCooldown(),el=$("replyCooldownValue");if(el)el.textContent=v+" sec";}
-async function saveReplyCooldown(){const seconds=currentReplyCooldown();updateReplyCooldownLabel();const status=$("replyCooldownStatus");if(status)status.textContent="Saving…";try{await api("/settings",{method:"PUT",body:JSON.stringify({autoReply:{enabled:$("autoReplyEnabled").checked,commentMode:"ai",replyCooldownSeconds:seconds,groupIds:checked("replyGroups")}})});if(status)status.textContent="✓ "+seconds+" sec gap saved.";}catch(e){if(status)status.textContent="Save failed: "+e.message;}}
-async function saveAutomation(){try{const engagement={shayariComments:$("engageShayariComments").checked,jokesComments:$("engageJokesComments").checked,photoCaptionComments:$("engagePhotoCaption").checked,photoShayariComments:$("engagePhotoShayari").checked,imageTextDetection:$("engageImageText").checked,videoCaptionComments:$("engageVideoCaption").checked,videoShayariDetection:$("engageVideoShayari").checked,videoContentAnalysis:$("engageVideoContent").checked,memberReplies:$("engageMemberReplies").checked,autoReaction:$("engageAutoReaction").checked,globalGapSeconds:Math.max(60,Math.min(600,Number($("engageGlobalGap").value)||60)),reactionGapSeconds:Math.max(5,Math.min(600,Number($("engageReactionGap").value)||60)),customInstructions:String($("engageCustomInstructions").value||"").trim().slice(0,1500)};const ratioTotal=Math.max(1,Math.min(100,Math.floor(Number($("engageRatioTotal").value)||15))),ratioReplies=Math.max(0,Math.min(ratioTotal,Math.floor(Number($("engageRatioReplies").value)||0)));const d=await api("/settings",{method:"PUT",body:JSON.stringify({autoPosting:{manualEnabled:manualPostRunning,aiEnabled:aiPostRunning,intervalSeconds:+$("postInterval").value,groupIds:checked("postGroups")},autoReply:{enabled:$("autoReplyEnabled").checked,commentMode:"ai",replyCooldownSeconds:currentReplyCooldown(),replyRatioTotal:ratioTotal,replyRatioReplies:ratioReplies,groupIds:checked("replyGroups"),engagement}})});$("automationMessage").textContent="Automation settings saved.";if($("engagementSaveStatus"))$("engagementSaveStatus").textContent="✓ Rules saved";}catch(e){$("automationMessage").textContent=e.message;if($("engagementSaveStatus"))$("engagementSaveStatus").textContent="Save failed: "+e.message;throw e;}}
 function updatePostIntervalLabel(){const n=Math.max(0,Math.min(20,Number($("postInterval").value)||0));$("postIntervalValue").textContent=n+" sec";}
 let postingGapSaveTimer=null;
 function schedulePostingGapSave(){
@@ -3372,8 +3249,6 @@ function openToolCard(id){
    else if(id==="reply"){showPanel(reply);}
    else if(id==="engagement"){
     showPanel(reply);
-    const manager=$("engagementManager");
-    if(reply&&manager){Array.from(reply.children).forEach(child=>child.style.display=child===manager?"":"none");}
    }
    const message=$("automationMessage");if(message)message.style.display="none";
    const actions=root.querySelector(":scope > .row");if(actions)actions.style.display="none";
@@ -3384,7 +3259,7 @@ function openToolCard(id){
 }
 
 function addPostingGroupTools(){
- const specs=[["postGroups","posting"],["replyGroups","reply"]];
+ const specs=[["postGroups","posting"]];
  for(const [id,type] of specs){
   const host=$(id);if(!host||$(id+"Tools"))continue;
   const row=document.createElement("div");row.id=id+"Tools";row.className="posting-group-tools";
@@ -3419,8 +3294,6 @@ function connectLivePostingSettings(){
  if(subtitle)subtitle.textContent="All publishing groups, comment groups and posting comments are managed here. Changes save automatically.";
  const automationCard=body?.querySelector(".posting-groups-card");
  if(automationCard){const h=automationCard.querySelector("h3");if(h)h.textContent="MANUAL + AI POSTING GROUPS";}
- const replyCard=body?.querySelector(".reply-groups-card");
- if(replyCard){const h=replyCard.querySelector("h3");if(h)h.textContent="GROUP COMMENTS / AUTO REPLY";}
  addPostingGroupTools();
 }
 
@@ -3604,9 +3477,6 @@ html body #appView .posting-group-tools .btn{min-height:30px!important;padding:5
 /* Automation popup: remove repeated explanatory copy; keep settings, labels and live status */
 html body #appView #automation>.muted.small,
 html body #appView #automation .posting-groups-card>p.small.muted,
-html body #appView #automation .reply-groups-card>p.small.muted:not(#replyCooldownStatus),
-html body #appView #automation #replyCooldownStatus:not(:empty)+p,
-html body #appView #automation .reply-groups-card .card>p.muted.small:not(#replyCooldownStatus),
 html body #appView #automation #commentImportStats+ p.muted.small,
 html body #appView #automation #commentsInput+p.muted.small{
  display:none!important;
@@ -3616,9 +3486,7 @@ html body #appView #automation .reply-groups-card{padding:10px!important;margin:
 html body #appView #automation .reply-groups-card>label{display:inline-flex!important;align-items:center!important;gap:6px!important;margin:3px 12px 5px 0!important}
 html body #appView #automation .reply-groups-card>.card{padding:9px!important;margin:7px 0!important}
 html body #appView #automation .reply-groups-card>.card h3{margin:0 0 5px!important}
-html body #appView #automation #replyCooldownSeconds{margin:5px 0!important}
 html body #appView #automation #commentsInput{min-height:54px!important}
-html body #appView #automation #commentLists{max-height:180px!important;overflow:auto!important}
 @media(max-width:480px){
  html body #appView .feature-modal,
  html body #appView .import-modal{padding:7px!important;align-items:center!important}
