@@ -2584,7 +2584,7 @@ async function loadGeminiKeyStatus(){
   if(error)error.textContent=errorKey?.lastError||keys.find(k=>k.lastError)?.lastError||data.lastError||"";
   if(count)count.textContent=keys.length+" / 10";
   if(list)list.innerHTML=keys.length?keys.map((key,index)=>'<div class="gemini-key-item" title="'+esc(key.lastError||"")+'"><div class="gemini-key-meta"><strong>'+esc(key.label||("Gemini Key "+(index+1)))+'</strong><small>'+esc(key.masked||"••••")+'</small>'+(key.lastError?'<small class="gemini-key-error">'+esc(key.lastError)+'</small>':'')+'</div><span class="gemini-key-status '+esc(key.status||"unknown")+'">'+esc(key.status||"pending")+'</span><button class="gemini-delete-key" type="button" onclick="removeGeminiKey(\''+esc(key.id||String(index))+'\')" aria-label="Remove key">×</button></div>').join(""):'<p class="gemini-empty">No saved keys.</p>';
-  const hasPending=keys.some(k=>["pending","checking","unknown"].includes(k.status));
+  const hasPending=keys.some(k=>["pending","checking","unknown","error"].includes(k.status));
   if(!hasPending)geminiAutoVerifyStarted=false;
   if(hasPending&&!geminiAutoVerifyStarted){geminiAutoVerifyStarted=true;setTimeout(()=>verifyAllGeminiKeys(null),250);}
   return data;
@@ -2593,6 +2593,7 @@ async function loadGeminiKeyStatus(){
   if(list)list.innerHTML="";if(count)count.textContent="— / 10";throw e;
  }
 }
+window.refreshGeminiKeysOnOpen=()=>{geminiAutoVerifyStarted=false;return loadGeminiKeyStatus();};
 async function saveGeminiKey(){
  const input=$("geminiKeyInput"),btn=$("addGeminiKeyBtn"),message=$("geminiKeyAddError"),key=String(input?.value||"").trim();
  if(!key){if(message)message.textContent="Paste your API key first.";input?.focus();return;}
@@ -4166,8 +4167,8 @@ html body #waPanel.wa-panel #pairCode{font-size:24px!important;letter-spacing:5p
 
 
 
-<link rel="stylesheet" href="/dashboard.css?v=gemini-auto-verify-20261227-5">
-<script src="/dashboard.js?v=gemini-auto-verify-20261227-5" defer></script>
+<link rel="stylesheet" href="/dashboard.css?v=gemini-auto-verify-20261227-6">
+<script src="/dashboard.js?v=gemini-auto-verify-20261227-6" defer></script>
 
 <style id="wa-compact-popup-v2">
 html body #waPanel.wa-panel{padding:13px!important;max-height:min(560px,calc(100dvh - 105px))!important;overflow-y:auto!important;overscroll-behavior:contain!important}
