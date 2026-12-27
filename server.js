@@ -1397,6 +1397,16 @@ app.get("/api/phone/countries",auth,(_req,res)=>{
   res.status(500).json({ok:false,error:"Could not load country calling codes."});
  }
 });
+app.post("/api/phone/detect",auth,(req,res)=>{
+ try{
+  let raw=String(req.body?.phone||"").trim().replace(/[\\s().-]/g,"");
+  if(raw.startsWith("00"))raw="+"+raw.slice(2);
+  if(!raw.startsWith("+"))return res.status(400).json({ok:false,error:"Paste the full international number starting with + or 00."});
+  const parsed=parsePhoneNumberFromString(raw);
+  if(!parsed||!parsed.isValid())return res.status(400).json({ok:false,error:"Could not identify a valid country and phone number. Include the country calling code."});
+  res.json({ok:true,country:parsed.country||null,countryName:parsed.country?new Intl.DisplayNames(["en"],{type:"region"}).of(parsed.country):"International number",dialCode:"+"+parsed.countryCallingCode,international:parsed.number,national:parsed.nationalNumber});
+ }catch(e){res.status(400).json({ok:false,error:"Could not detect this phone number."});}
+});
 app.post("/api/whatsapp/pair",async(req,res)=>{
  const uid=req.controlUserId,phone=String(req.body?.phone||"").replace(/\D/g,"");
  waReconnectSuppressed.add(uid);cancelWhatsAppReconnect(uid);
