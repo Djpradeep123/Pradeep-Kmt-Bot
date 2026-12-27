@@ -3536,19 +3536,14 @@ function setupAutomaticSaving(){
  if(settings&&!$("settingsAutoSaveStatus")){const p=document.createElement("p");p.id="settingsAutoSaveStatus";p.className="feature-autosave-status";p.textContent="Watermark changes are saved automatically.";settings.appendChild(p);}
 }
 setupAutomaticSaving();
-// Password auto-login: submit after the user pauses typing; Enter remains supported.
-let loginAutoSubmitTimer=null;
-function queueLoginAutoSubmit(){
- updateLoginButton();
- clearTimeout(loginAutoSubmitTimer);
- const field=$("loginPassword");
- if(!field||field.value.length<3||field.value.length>128)return;
- loginAutoSubmitTimer=setTimeout(()=>{
-  if(!loginInProgress&&document.activeElement===field&&field.value.length>=3)login();
- },650);
-}
-["input","change","paste","keyup"].forEach(evt=>$("loginPassword").addEventListener(evt,queueLoginAutoSubmit));
-$("loginPassword").addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("loginButton").classList.contains("hidden")){clearTimeout(loginAutoSubmitTimer);login();}});
+// Login is submitted only by the button or Enter. Do not auto-submit while the user is still typing.
+$("loginPassword").addEventListener("input",updateLoginButton);
+$("loginPassword").addEventListener("keydown",e=>{
+ if(e.key==="Enter"&&!$("loginButton").disabled){
+  e.preventDefault();
+  login();
+ }
+});
 localAutoLogin();
 
 function appNavigate(screen){
@@ -4186,8 +4181,8 @@ html body #waPanel.wa-panel #pairCode{font-size:24px!important;letter-spacing:5p
 
 
 
-<link rel="stylesheet" href="/dashboard.css?v=login-fix-20261227-1">
-<script src="/dashboard.js?v=login-fix-20261227-1" defer></script>
+<link rel="stylesheet" href="/dashboard.css?v=login-manual-submit-20261227-1">
+<script src="/dashboard.js?v=login-manual-submit-20261227-1" defer></script>
 
 <style id="wa-compact-popup-v2">
 html body #waPanel.wa-panel{padding:13px!important;max-height:min(560px,calc(100dvh - 105px))!important;overflow-y:auto!important;overscroll-behavior:contain!important}
