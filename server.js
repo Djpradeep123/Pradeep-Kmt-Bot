@@ -1340,9 +1340,9 @@ app.post("/api/auth/login",(req,res)=>{
  }catch(e){termLog("ERROR","Admin PIN login failed: "+e.message);return res.status(500).json({ok:false,error:"Login service failed. Restart the dashboard and try again."});}
 });
 app.post("/api/auth/local",(req,res)=>{
- const host=String(req.headers.host||"").toLowerCase().split(":")[0];
- const remote=String(req.socket?.remoteAddress||"");
- const loopback=["127.0.0.1","::1","::ffff:127.0.0.1"].includes(remote);
+ const host=String(req.headers.host||"").toLowerCase().replace(/^\\[/,"").split(":")[0];
+ const remotes=[req.socket?.remoteAddress,req.ip].filter(Boolean).map(x=>String(x).replace(/^::ffff:/i,""));
+ const loopback=remotes.some(x=>x==="127.0.0.1"||x==="::1");
  if(!loopback||!["localhost","127.0.0.1","::1"].includes(host))return res.status(403).set("Cache-Control","no-store").json({ok:false,error:"Localhost access only."});
  const u=readStore().users.find(x=>x.enabled&&x.role==="admin");
  if(!u)return res.status(404).set("Cache-Control","no-store").json({ok:false,error:"Enabled admin account not found."});
