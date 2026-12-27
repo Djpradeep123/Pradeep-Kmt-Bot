@@ -1239,7 +1239,7 @@ function resetScheduler(uid,runImmediately=false){
    termLog("INFO","Posting cycle started · "+mode+" · gap="+getIntervalMs()/1000+"s · user "+uid);
    try{await scheduledPost(uid,mode);}catch(e){
     const currentSock=sockets.get(uid);
-    if(!currentSock?.user){logPostSkip(uid,mode,"WhatsApp disconnected during posting; waiting for reconnect.");}
+    if(!currentSock?.user){retryDelayMs=0;logPostSkip(uid,mode,"WhatsApp disconnected during posting; scheduler paused until WhatsApp reconnects.");}
     else if(mode==="ai"&&(/HTTP (429|503)/.test(String(e.message||"")))){
      const status=e.httpStatus||Number((String(e.message||"").match(/HTTP (\d+)/)||[])[1]);
      retryDelayMs=geminiRetryDelay(e.message,status);
@@ -1256,7 +1256,7 @@ function resetScheduler(uid,runImmediately=false){
    termLog("INFO","Posting cycle duration · "+((Date.now()-cycleStartedAt)/1000).toFixed(2)+" seconds · user "+uid);
    if(schedulerGeneration.get(uid)!==generation)return;
    const latest=readData(uid).settings?.autoPosting||{};
-   if(latest.manualEnabled||latest.aiEnabled){
+   if((latest.manualEnabled||latest.aiEnabled)&&sockets.get(uid)?.user){
     schedule(Math.max(retryDelayMs,getIntervalMs()));
    }else if(timers.has(uid)){
     clearTimeout(timers.get(uid));
@@ -2261,7 +2261,7 @@ app.put("/api/settings",(req,res)=>{
  const d=readData(req.controlUserId),incoming=req.body||{};
  const previousPosting=d.settings?.autoPosting||{};
  const previousManual=!!previousPosting.manualEnabled,previousAI=!!previousPosting.aiEnabled;
- if(incoming.autoPosting&&typeof incoming.autoPosting==="object")termLog("INFO","Posting settings request · user "+req.controlUserId+" · manual="+!!incoming.autoPosting.manualEnabled+" · ai="+!!incoming.autoPosting.aiEnabled+" · groups="+(Array.isArray(incoming.autoPosting.groupIds)?incoming.autoPosting.groupIds.length:0));
+ 
  if(incoming.watermark!==undefined)d.settings.watermark=String(incoming.watermark).slice(0,500);
  if(typeof incoming.watermarkEnabled==="boolean")d.settings.watermarkEnabled=incoming.watermarkEnabled;
  if(incoming.vcWatermark!==undefined)d.settings.vcWatermark=String(incoming.vcWatermark).slice(0,500);
@@ -2274,8 +2274,12 @@ app.put("/api/settings",(req,res)=>{
  delete d.settings.autoReply;delete d.settings.autoReact;
  writeData(req.controlUserId,d);
  const currentPosting=d.settings.autoPosting||{};
+ const postingChanged=!!(incoming.autoPosting&&typeof incoming.autoPosting==="object");
  const newlyEnabled=(!previousManual&&!!currentPosting.manualEnabled)||(!previousAI&&!!currentPosting.aiEnabled);
- resetScheduler(req.controlUserId,newlyEnabled);
+ if(postingChanged){
+  termLog("INFO","Posting settings saved · user "+req.controlUserId+" · manual="+!!currentPosting.manualEnabled+" · ai="+!!currentPosting.aiEnabled+" · groups="+(currentPosting.groupIds||[]).length+" · gap="+Number(currentPosting.intervalSeconds||0)+"s");
+  resetScheduler(req.controlUserId,newlyEnabled);
+ }
  if(previousManual!==!!currentPosting.manualEnabled)sendSelfChatNotice(req.controlUserId,!!currentPosting.manualEnabled?"▶️ *MANUAL PHOTO POSTING STARTED*\nManual mode चालू हो गया है।":"⏹️ *MANUAL PHOTO POSTING STOPPED*\nManual mode बंद हो गया है।").catch(e=>termLog("WARN","Manual status notice failed · "+e.message));
  if(previousAI!==!!currentPosting.aiEnabled)sendSelfChatNotice(req.controlUserId,!!currentPosting.aiEnabled?"🤖 *AI PHOTO POSTING STARTED*\nAI mode चालू हो गया है।":"⏹️ *AI PHOTO POSTING STOPPED*\nAI mode बंद हो गया है।").catch(e=>termLog("WARN","AI status notice failed · "+e.message));
  res.json({ok:true,settings:d.settings,geminiConfigured:!!getGeminiKey(req.controlUserId)});
