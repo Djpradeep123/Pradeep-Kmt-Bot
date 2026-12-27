@@ -1359,6 +1359,7 @@ html body #appView .pk-gemini-modal #geminiAdminBox .gemini-key-meta strong{font
 html body #appView .pk-gemini-modal #geminiAdminBox .gemini-key-meta small{font-size:11px!important;color:#a9b8cf!important}
 html body .pk-gemini-modal #geminiAdminBox .gemini-key-status{font-size:10px!important;font-weight:850!important;text-transform:uppercase!important;color:#e8d28b!important}
 html body .pk-gemini-modal #geminiAdminBox .gemini-key-status.active{color:#72dfae!important}
+html body .pk-gemini-modal #geminiAdminBox .gemini-key-status.temporary{color:#f4c66d!important}
 html body .pk-gemini-modal #geminiAdminBox .gemini-key-status.error,html body .pk-gemini-modal #geminiAdminBox .gemini-key-status.quota{color:#ff9b9b!important}
 html body .pk-gemini-modal #geminiAdminBox .gemini-delete-key{width:30px!important;height:30px!important;min-height:30px!important;padding:0!important;border:1px solid #75495b!important;border-radius:9px!important;background:#402638!important;color:#ffdce5!important;font-size:18px!important;line-height:1!important}
 html body .pk-gemini-modal #geminiAdminBox .gemini-empty{margin:0!important;padding:12px!important;text-align:center!important;font-size:12px!important;color:#a9b8cf!important;border:1px dashed #465a7b!important;border-radius:12px!important}
