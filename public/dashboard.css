@@ -1363,3 +1363,21 @@ html body .pk-gemini-modal #geminiAdminBox .gemini-key-status.error,html body .p
 html body .pk-gemini-modal #geminiAdminBox .gemini-delete-key{width:30px!important;height:30px!important;min-height:30px!important;padding:0!important;border:1px solid #75495b!important;border-radius:9px!important;background:#402638!important;color:#ffdce5!important;font-size:18px!important;line-height:1!important}
 html body .pk-gemini-modal #geminiAdminBox .gemini-empty{margin:0!important;padding:12px!important;text-align:center!important;font-size:12px!important;color:#a9b8cf!important;border:1px dashed #465a7b!important;border-radius:12px!important}
 @media(max-width:420px){html body #appView .pk-gemini-modal #geminiAdminBox{padding:11px!important;gap:10px!important}html body #appView .pk-gemini-modal #geminiAdminBox .gemini-manager-head h2{font-size:20px!important}html body #appView .pk-gemini-modal #geminiAdminBox .gemini-get-key-link{font-size:11px!important;padding:7px 8px!important}}
+
+
+/* Gemini manager: final compact mobile overrides */
+html body #appView .pk-gemini-modal .pk-gemini-dialog{gap:10px!important}
+html body #appView .pk-gemini-modal .pk-gemini-head{min-height:66px!important;height:auto!important;padding:12px 16px!important;border-radius:16px!important;background:linear-gradient(135deg,#17243a,#223650)!important;color:#f5f7ff!important}
+html body #appView .pk-gemini-modal .pk-gemini-head small{font-size:9px!important;letter-spacing:1.5px!important;color:#a7c6b8!important}
+html body #appView .pk-gemini-modal .pk-gemini-head h2{margin:3px 0!important;font-size:19px!important;line-height:1.15!important;color:#f5f7ff!important}
+html body #appView .pk-gemini-modal .pk-gemini-head p{display:none!important}
+html body #appView .pk-gemini-modal .pk-gemini-close{width:38px!important;height:38px!important;min-height:38px!important}
+@media(max-width:650px){
+ html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-add-row,
+ html body #appView .pk-gemini-modal #geminiAdminBox .gemini-add-row{display:grid!important;grid-template-columns:minmax(0,1fr) 88px!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important}
+ html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-add-row input,
+ html body #appView .pk-gemini-modal #geminiKeyInput{width:100%!important;min-width:0!important;height:46px!important;min-height:46px!important;max-height:46px!important;flex:1 1 auto!important}
+ html[data-ui-theme] #appView #geminiAdminBox.pk-gemini-embedded .gemini-add-row button,
+ html body #appView .pk-gemini-modal #addGeminiKeyBtn{width:88px!important;height:46px!important;min-height:46px!important;max-height:46px!important;flex:0 0 88px!important;white-space:nowrap!important}
+ html body #appView .pk-gemini-modal #geminiAdminBox{gap:9px!important;padding:11px!important}
+}
