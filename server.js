@@ -845,57 +845,37 @@ function getGeminiKey(uid){const now=Date.now(),keys=getGeminiKeys(uid),d=readDa
 function publicGeminiKeys(uid){return getGeminiKeys(uid).map((x,i)=>({id:x.id||String(i),label:x.label||("Gemini Key "+(i+1)),masked:"••••••••"+String(x.key).slice(-4),status:x.status||"unknown",lastError:x.lastError||"",quotaUntil:x.quotaUntil||null}));}
 function geminiStatus(uid){return geminiRuntimeStatus.get(uid)||{lastError:"",lastErrorAt:null,lastSuccessAt:null,lastHttpStatus:null,lastFinishReason:null,lastBlockReason:null};}
 function geminiRetryDelay(message,status){const m=String(message||"");const sec=m.match(/retry in ([0-9.]+)s/i),hh=m.match(/(\\d+)h/i),mm=m.match(/(\\d+)m/i);if(sec)return Math.max(5000,Math.ceil(Number(sec[1])*1000)+1000);if(hh||mm)return Math.max(5000,((+(hh?.[1]||0)*3600)+(+(mm?.[1]||0)*60))*1000+1000);return status===429?60000:15000;}
+function getGeminiVerificationModel(uid){
+ const keys=getGeminiKeys(uid);
+ const known=keys.find(x=>x.status==="active"&&x.model);
+ return String(known?.model||process.env.GEMINI_MODEL||"gemini-helium").replace(/^models\//,"");
+}
 async function verifyGeminiApiKey(apiKey,preferredModel){
  const key=String(apiKey||"").trim();
  if(!key)throw new Error("API key is empty.");
- const parse=async response=>{let data={};try{data=await response.json();}catch{}return data;};
- const modelsResponse=await fetch("https://generativelanguage.googleapis.com/v1beta/models?key="+encodeURIComponent(key),{method:"GET",signal:AbortSignal.timeout(12000)});
- const modelsData=await parse(modelsResponse);
- if(!modelsResponse.ok){
-  const detail=String(modelsData?.error?.message||("HTTP "+modelsResponse.status)),e=new Error("HTTP "+modelsResponse.status+" · MODEL LIST · "+detail);
-  e.httpStatus=modelsResponse.status;e.isQuota=modelsResponse.status===429||String(modelsData?.error?.status||"")==="RESOURCE_EXHAUSTED"||/quota|rate.?limit|resource exhausted/i.test(detail);
-  e.isInvalid=[400,401,403].includes(modelsResponse.status)&&/api.?key|credential|permission|unauthor|forbidden|invalid|not allowed/i.test(detail);throw e;
+ const model=String(preferredModel||process.env.GEMINI_MODEL||"gemini-helium").replace(/^models\//,"");
+ let response,data={};
+ try{
+  response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
+   method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
+   signal:AbortSignal.timeout(10000),
+   body:JSON.stringify({contents:[{parts:[{text:"Reply with exactly: GEMINI_OK"}]}],generationConfig:{maxOutputTokens:8}})
+  });
+  try{data=await response.json();}catch{}
+ }catch(networkError){
+  const e=new Error(/timeout|aborted/i.test(String(networkError?.message||""))?"Request timed out after 10 seconds. Check network/tunnel and retry.":String(networkError?.message||"Gemini network request failed."));
+  e.isTemporary=true;e.httpStatus=0;throw e;
  }
- const models=Array.isArray(modelsData.models)?modelsData.models:[];
- const usable=models.filter(m=>Array.isArray(m.supportedGenerationMethods)&&m.supportedGenerationMethods.includes("generateContent"));
- if(!usable.length)throw new Error("Google API key is accepted, but no generateContent model is available for this key.");
- const preferred=String(preferredModel||process.env.GEMINI_MODEL||"").replace(/^models\//,"");
- const candidates=[],add=m=>{const name=String(m?.name||"").replace(/^models\//,"");if(name&&!candidates.includes(name))candidates.push(name);};
- add(usable.find(m=>String(m.name||"").replace(/^models\//,"")===preferred));
- for(const m of usable.filter(m=>/flash/i.test(m.name||"")).sort((a,b)=>String(a.name).localeCompare(String(b.name))))add(m);
- for(const m of usable)add(m);
- const failures=[];let sawQuota=false,sawTransient=false,lastError=null;
- for(const modelName of candidates.slice(0,4)){
-  try{
-   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(modelName)+":generateContent?key="+encodeURIComponent(key),{
-    method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(10000),
-    body:JSON.stringify({contents:[{parts:[{text:"Reply with exactly: GEMINI_OK"}]}],generationConfig:{maxOutputTokens:8}})
-   });
-   const data=await parse(response);
-   if(response.ok)return {ok:true,model:modelName,modelsChecked:usable.length};
-   const detail=String(data?.error?.message||("HTTP "+response.status));
-   const e=new Error("HTTP "+response.status+" · "+modelName+" · "+detail);e.httpStatus=response.status;
-   e.isQuota=response.status===429||String(data?.error?.status||"")==="RESOURCE_EXHAUSTED"||/quota|rate.?limit|resource exhausted/i.test(detail);
-   e.isInvalid=[400,401,403].includes(response.status)&&/api.?key|credential|permission|unauthor|forbidden|invalid|not allowed/i.test(detail);
-   if(e.isQuota)sawQuota=true;
-   if([429,500,502,503,504].includes(response.status))sawTransient=true;
-   lastError=e;failures.push(e.message);
-   if(e.isInvalid)throw e;
-  }catch(e){
-   if(e.isInvalid)throw e;
-   lastError=e;
-   if(e.name==="AbortError"||/aborted due to timeout/i.test(String(e.message||""))){sawTransient=true;failures.push(modelName+" · request timeout");continue;}
-   if(e.httpStatus&&[429,500,502,503,504].includes(e.httpStatus))continue;
-   if(e.httpStatus)throw e;
-   sawTransient=true;failures.push(modelName+" · "+String(e.message||"network error"));
-  }
+ if(!response.ok){
+  const detail=String(data?.error?.message||("HTTP "+response.status));
+  const e=new Error("HTTP "+response.status+" · "+model+" · "+detail);
+  e.httpStatus=response.status;
+  e.isQuota=response.status===429||String(data?.error?.status||"")==="RESOURCE_EXHAUSTED"||/quota|rate.?limit|resource exhausted/i.test(detail);
+  e.isInvalid=[400,401,403].includes(response.status)&&/api.?key|credential|permission|unauthor|forbidden|invalid|not allowed/i.test(detail);
+  e.isTemporary=[408,425,500,502,503,504].includes(response.status);
+  throw e;
  }
- const summary=failures.slice(0,4).join(" | ");
- const finalError=new Error((sawQuota&&!sawTransient?"QUOTA · ":"TEMPORARY MODEL / NETWORK FAILURE · ")+(summary||lastError?.message||"No available model completed verification."));
- finalError.httpStatus=sawQuota&&!sawTransient?429:(lastError?.httpStatus||503);
- finalError.isQuota=sawQuota&&!sawTransient;
- finalError.isInvalid=false;
- throw finalError;
+ return {ok:true,model};
 }
 async function geminiText(uid,prompt,imageBuffer,mime,keyOverride,maxOutputTokens=700,temperature=0.2){
  const keys=keyOverride?[{id:"test",key:String(keyOverride).trim()}]:getGeminiKeys(uid);
@@ -910,17 +890,7 @@ async function geminiText(uid,prompt,imageBuffer,mime,keyOverride,maxOutputToken
   await waitForGeminiSlot(uid);
   let response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(entry.key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature,maxOutputTokens}})});
   let result={};try{result=await response.json();}catch{}
-  if(!response.ok&&[404,500,502,503,504].includes(response.status)){
-   try{
-    const fallback=await verifyGeminiApiKey(entry.key,model);
-    if(fallback.model!==model){
-     termLog("WARN","Gemini model fallback · "+model+" → "+fallback.model);
-     response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(fallback.model)+":generateContent?key="+encodeURIComponent(entry.key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature,maxOutputTokens}})});
-     result={};try{result=await response.json();}catch{}
-     entry.model=fallback.model;
-    }
-   }catch(fallbackError){termLog("WARN","Gemini fallback model discovery failed · "+String(fallbackError.message||fallbackError));}
-  }
+
   if(!response.ok){const message=result.error?.message||"Gemini request failed.",e=new Error("HTTP "+response.status+" · "+message);e.httpStatus=response.status;lastError=e;
    if(!keyOverride){const ix=saved.findIndex(x=>x.id===entry.id);if(ix>=0){if(response.status===429){saved[ix].status="quota";saved[ix].quotaUntil=new Date(Date.now()+geminiRetryDelay(message,429)).toISOString();saved[ix].lastError=message;}else if(response.status===400||response.status===403){saved[ix].status="error";saved[ix].lastError=message;}settings.geminiApiKeys=saved;d.settings=settings;writeData(uid,d);}}
    if([429,400,403].includes(response.status)){termLog("WARN","Gemini key unavailable · HTTP "+response.status+" · trying next saved key");continue;}throw e;
@@ -1399,7 +1369,7 @@ app.post("/api/gemini/key/add",async(req,res)=>{
   const id=crypto.randomUUID();list.push({id,label:"",key:raw,status:"checking",quotaUntil:null,lastError:""});
   d.settings.geminiApiKeys=list;delete d.settings.geminiApiKey;writeData(uid,d);
   try{
-   const verified=await verifyGeminiApiKey(raw,process.env.GEMINI_MODEL);
+   const verified=await verifyGeminiApiKey(raw,getGeminiVerificationModel(uid));
    const fresh=readData(uid);fresh.settings=fresh.settings||{};
    const saved=Array.isArray(fresh.settings.geminiApiKeys)?fresh.settings.geminiApiKeys:[];
    const ix=saved.findIndex(x=>x.id===id);
@@ -1410,8 +1380,8 @@ app.post("/api/gemini/key/add",async(req,res)=>{
    const fresh=readData(uid);fresh.settings=fresh.settings||{};
    const saved=Array.isArray(fresh.settings.geminiApiKeys)?fresh.settings.geminiApiKeys:[];
    const ix=saved.findIndex(x=>x.id===id);
-   const status=e.isQuota?"quota":"error";
-   const error=(e.isQuota?"QUOTA · ":e.isInvalid?"INVALID KEY · ":"VERIFY ERROR · ")+String(e.message||"Verification failed");
+   const status=e.isQuota?"quota":e.isTemporary?"temporary":"error";
+   const error=(e.isQuota?"QUOTA · ":e.isTemporary?"TEMPORARY · ":e.isInvalid?"INVALID KEY · ":"VERIFY ERROR · ")+String(e.message||"Verification failed");
    if(ix>=0){saved[ix].status=status;saved[ix].lastError=error;saved[ix].quotaUntil=e.isQuota?new Date(Date.now()+geminiRetryDelay(error,429)).toISOString():null;fresh.settings.geminiApiKeys=saved;writeData(uid,fresh);}
    termLog("WARN","Gemini key auto-verification failed · "+error);
    return res.status(200).json({ok:true,verified:false,status,keys:publicGeminiKeys(uid),message:error});
@@ -1424,7 +1394,7 @@ app.post("/api/gemini/key/verify-all",async(req,res)=>{
  if(!snapshot.length)return res.status(400).json({ok:false,error:"No saved Gemini API keys.",keys:publicGeminiKeys(uid)});
  for(const candidate of snapshot){
   try{
-   const verified=await verifyGeminiApiKey(candidate.key,process.env.GEMINI_MODEL);
+   const verified=await verifyGeminiApiKey(candidate.key,getGeminiVerificationModel(uid));
    const fresh=readData(uid);fresh.settings=fresh.settings||{};
    const current=Array.isArray(fresh.settings.geminiApiKeys)?fresh.settings.geminiApiKeys:[];
    const ix=current.findIndex(x=>x.id===candidate.id);
@@ -1434,7 +1404,7 @@ app.post("/api/gemini/key/verify-all",async(req,res)=>{
    const fresh=readData(uid);fresh.settings=fresh.settings||{};
    const current=Array.isArray(fresh.settings.geminiApiKeys)?fresh.settings.geminiApiKeys:[];
    const ix=current.findIndex(x=>x.id===candidate.id);
-   const status=e.isQuota?"quota":"error",error=(e.isQuota?"QUOTA · ":e.isInvalid?"INVALID KEY · ":"VERIFY ERROR · ")+String(e.message||"Verification failed");
+   const status=e.isQuota?"quota":e.isTemporary?"temporary":"error",error=(e.isQuota?"QUOTA · ":e.isTemporary?"TEMPORARY · ":e.isInvalid?"INVALID KEY · ":"VERIFY ERROR · ")+String(e.message||"Verification failed");
    if(ix>=0){current[ix].status=status;current[ix].lastError=error;current[ix].quotaUntil=e.isQuota?new Date(Date.now()+geminiRetryDelay(error,429)).toISOString():null;fresh.settings.geminiApiKeys=current;writeData(uid,fresh);}
    results.push({id:candidate.id,status,error});
   }
