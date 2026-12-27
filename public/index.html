@@ -2497,10 +2497,7 @@ html body.pk-modal-open{overflow:hidden!important}
 <div class="notice" hidden>Unofficial WhatsApp Web automation may violate WhatsApp terms and may lead to account restrictions. Termux/Android may stop background processes; 24/7 uptime is not guaranteed.</div><section id="importResultsSection" class="card" hidden><div class="eyebrow">IMPORT RESULTS</div><h2>Added Shayari & Jokes</h2><div id="importResults" class="muted small">Import results</div></section>
 
 <section id="geminiAdminBox" class="card gemini-dashboard-manager" aria-labelledby="geminiManagerTitle">
- <div class="gemini-manager-head">
-  <div><div class="eyebrow">AI SETTINGS</div><h2 id="geminiManagerTitle">Gemini API</h2><p>Manage your API keys</p></div>
-  <a class="gemini-get-key-link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">＋ Get Key ↗</a>
- </div>
+ <div class="gemini-manager-head gemini-manager-head-compact"><a class="gemini-get-key-link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">＋ Get Key ↗</a></div>
  <div class="gemini-add-row">
   <input id="geminiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Paste API key here" aria-label="Gemini API Key">
   <button class="btn primary" id="addGeminiKeyBtn" type="button" onclick="saveGeminiKey()">＋ Add</button>
@@ -2597,7 +2594,7 @@ async function saveGeminiKey(){
  if(!key){if(message)message.textContent="Paste your API key first.";input?.focus();return;}
  if(btn){btn.disabled=true;btn.textContent="Adding…";}if(message)message.textContent="";
  try{
-  const data=await api("/gemini/key/add",{method:"POST",timeoutMs:60000,body:JSON.stringify({key})});
+  const data=await api("/gemini/key/add",{method:"POST",timeoutMs:20000,body:JSON.stringify({key})});
   if(input)input.value="";if(message)message.textContent=data.message||"Key saved. Verify it now.";await loadGeminiKeyStatus();
  }catch(e){if(message)message.textContent=e.message||"Could not add this key.";}
  finally{if(btn){btn.disabled=false;btn.textContent="＋ Add";}}
