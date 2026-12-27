@@ -1399,7 +1399,7 @@ app.get("/api/phone/countries",auth,(_req,res)=>{
 });
 app.post("/api/phone/detect",auth,(req,res)=>{
  try{
-  let raw=String(req.body?.phone||"").trim().replace(/[\\s().-]/g,"");
+  let raw=String(req.body?.phone||"").trim().replace(/[\s().-]/g,"");
   if(raw.startsWith("00"))raw="+"+raw.slice(2);
   if(!raw.startsWith("+"))return res.status(400).json({ok:false,error:"Paste the full international number starting with + or 00."});
   const parsed=parsePhoneNumberFromString(raw);
