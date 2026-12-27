@@ -3148,7 +3148,6 @@ function updatePostingGroupCount(){
 async function loadGroups(){
  const post=$("postGroups"),msg=$("automationMessage");
  if(post)post.innerHTML='<span class="muted">Loading WhatsApp groups…</span>';
- if(reply)reply.innerHTML='<span class="muted">Loading WhatsApp groups…</span>';
  if(msg)msg.textContent="";
  try{
   const d=await api("/groups?refresh=1");groups=Array.isArray(d.groups)?d.groups:[];
