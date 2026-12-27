@@ -1413,7 +1413,7 @@ app.post("/api/phone/detect",auth,(req,res)=>{
 });
 app.post("/api/whatsapp/pair",async(req,res)=>{
  const uid=req.controlUserId;
- const rawPhone=String(req.body?.phone||"").trim().replace(/[\\s().-]/g,"");
+ const rawPhone=String(req.body?.phone||"").trim().replace(/[\s().-]/g,"");
  const international=rawPhone.startsWith("00")?"+"+rawPhone.slice(2):rawPhone;
  const parsedPhone=parsePhoneNumberFromString(international);
  if(!international.startsWith("+")||!parsedPhone||!parsedPhone.isValid()){
