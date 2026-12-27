@@ -1389,13 +1389,30 @@ app.post("/api/whatsapp/profile-name",async(req,res)=>{
 });
 app.post("/api/whatsapp/pair",async(req,res)=>{
  const uid=req.controlUserId,phone=String(req.body?.phone||"").replace(/\D/g,"");
- waReconnectSuppressed.delete(uid);cancelWhatsAppReconnect(uid);
- if(!/^\d{7,15}$/.test(phone))return res.status(400).json({ok:false,error:"Enter 7–15 digits including country code."});
+ waReconnectSuppressed.add(uid);cancelWhatsAppReconnect(uid);
+ if(!/^\d{7,15}$/.test(phone))return res.status(400).json({ok:false,error:"Enter 7–15 digits including country code, without the + sign. Use the full international number and omit any domestic trunk prefix."});
  if(getStatus(uid).connected)return res.status(409).json({ok:false,error:"This user already has a connected WhatsApp account."});
- if(pairing.has(uid))return res.status(409).json({ok:false,error:"Pairing already in progress."});
+ if(pairing.has(uid))return res.status(409).json({ok:false,error:"Pairing already in progress. Wait for the current request to finish."});
  pairing.add(uid);
- try{const sock=await startWhatsApp(uid);await sock.pairingReady;const code=await sock.requestPairingCode(phone);pairing.delete(uid);res.json({ok:true,code,phone,message:"WhatsApp → Linked devices → Link a device → Link with phone number instead."});}
- catch(e){pairing.delete(uid);const failed=sockets.get(uid);if(failed&&!failed.user){try{failed.end(undefined);}catch{}if(sockets.get(uid)===failed)sockets.delete(uid);}res.status(500).json({ok:false,error:e.message});}
+ try{
+  // A failed or expired pairing attempt can leave an unregistered socket cached.
+  // Close that socket so the next request gets a fresh WhatsApp handshake.
+  const previous=sockets.get(uid);
+  if(previous&&!previous.user){
+   try{previous.end(undefined);}catch{}
+   if(sockets.get(uid)===previous)sockets.delete(uid);
+  }
+  waReconnectSuppressed.add(uid);
+  const sock=await startWhatsApp(uid);
+  await sock.pairingReady;
+  if(sockets.get(uid)!==sock)throw new Error("WhatsApp connection changed during pairing. Please request a new code.");
+  const code=await sock.requestPairingCode(phone);
+  res.set("Cache-Control","no-store").json({ok:true,code,phone,message:"Use this fresh code immediately in WhatsApp → Linked devices → Link a device → Link with phone number instead. The code is single-use and expires."});
+ }catch(e){
+  const failed=sockets.get(uid);
+  if(failed&&!failed.user){try{failed.end(undefined);}catch{}if(sockets.get(uid)===failed)sockets.delete(uid);}
+  res.status(500).json({ok:false,error:String(e?.message||e||"Pairing failed")});
+ }finally{pairing.delete(uid);}
 });
 app.post("/api/whatsapp/disconnect",(req,res)=>{
  const uid=req.controlUserId,s=sockets.get(uid);waReconnectSuppressed.add(uid);cancelWhatsAppReconnect(uid);if(s){s.logout().catch(()=>{});sockets.delete(uid);}pairing.delete(uid);res.json({ok:true});
