@@ -2560,7 +2560,7 @@ html body.pk-modal-open{overflow:hidden!important}
 <script>
 let token=sessionStorage.getItem("pk_token")||"",me=null,groups=[],photos=[],contentCache={},bulkClass=null,manualPostRunning=false,aiPostRunning=false,manualPreviewObjectUrl=null,loginInProgress=false,galleryPreviewUrls=[];const $=id=>document.getElementById(id);
 const API_BASE=(["localhost","127.0.0.1","::1"].includes(location.hostname)?"":"https://rather-currencies-engineering-daisy.trycloudflare.com");
-function api(p,o={}){const {timeoutMs=15000,...options}=o;const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),timeoutMs);return fetch(API_BASE+"/api"+p,{...options,signal:controller.signal,cache:"no-store",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(options.headers||{})}}).then(async r=>{let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||("Request failed ("+r.status+")"));return d;}).catch(e=>{if(e.name==="AbortError")throw Error("Request timed out. Check the local server and retry.");throw e;}).finally(()=>clearTimeout(timeout));}
+function api(p,o={}){const {timeoutMs=60000,...options}=o;const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),timeoutMs);return fetch(API_BASE+"/api"+p,{...options,signal:controller.signal,cache:"no-store",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(options.headers||{})}}).then(async r=>{let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||("Request failed ("+r.status+")"));return d;}).catch(e=>{if(e.name==="AbortError")throw Error("Request timed out. Check the local server and retry.");throw e;}).finally(()=>clearTimeout(timeout));}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function showLogin(){const lv=$("loginView"),av=$("appView"),ft=$("appFooter");document.body.classList.add("login-locked");av.classList.add("hidden");av.setAttribute("inert","");av.style.display="none";av.style.visibility="hidden";av.style.pointerEvents="none";if(ft){ft.classList.add("hidden");ft.style.display="none";}lv.classList.remove("hidden");lv.style.removeProperty("display");lv.style.removeProperty("visibility");lv.style.removeProperty("pointer-events");lv.style.display="grid";lv.style.visibility="visible";lv.style.pointerEvents="auto";}
 async function localAutoLogin(){if(!["localhost","127.0.0.1","::1"].includes(location.hostname)){if(token)initApp();else{showLogin();checkFirstSetup();updateLoginButton();}return;}try{const r=await fetch("/api/auth/local",{method:"POST",cache:"no-store"});let d={};try{d=await r.json();}catch{}if(!r.ok||!d.token)throw Error(d.error||"Localhost session नहीं बन पाया।");token=d.token;sessionStorage.setItem("pk_token",token);await initApp(d.user);}catch(e){token="";sessionStorage.removeItem("pk_token");showLogin();await checkFirstSetup();updateLoginButton();const msg=$("loginMessage");if(msg)msg.textContent="Local dashboard sign-in unavailable: "+String(e.message||"Unknown error")+". Check that the local server is running, then reload.";}}
@@ -2599,14 +2599,14 @@ async function saveGeminiKey(){
  if(!key){if(message)message.textContent="Paste your API key first.";input?.focus();return;}
  if(btn){btn.disabled=true;btn.textContent="Adding…";}if(message)message.textContent="";
  try{
-  const data=await api("/gemini/key/add",{method:"POST",timeoutMs:45000,body:JSON.stringify({key})});
+  const data=await api("/gemini/key/add",{method:"POST",timeoutMs:90000,body:JSON.stringify({key})});
   if(input)input.value="";if(message)message.textContent=data.verified?"Key added · ACTIVE · verified automatically.":("Key saved · "+(data.status||"CHECK").toUpperCase()+" · "+(data.message||"Verification result received."));await loadGeminiKeyStatus();
  }catch(e){if(message)message.textContent=e.message||"Could not add this key.";}
  finally{if(btn){btn.disabled=false;btn.textContent="＋ Add";}}
 }
 async function verifyAllGeminiKeys(btn){
  const message=$("geminiKeyAddError");if(btn){btn.disabled=true;btn.textContent="Verifying…";}if(message)message.textContent="";
- try{const data=await api("/gemini/key/verify-all",{method:"POST",timeoutMs:180000,body:"{}"});if(message)message.textContent=data.message||"Verification finished.";await loadGeminiKeyStatus();}
+ try{const data=await api("/gemini/key/verify-all",{method:"POST",timeoutMs:300000,body:"{}"});if(message)message.textContent=data.message||"Verification finished.";await loadGeminiKeyStatus();}
  catch(e){if(message)message.textContent=e.message||"Verification failed.";try{await loadGeminiKeyStatus();}catch{}}
  finally{if(btn){btn.disabled=false;btn.textContent="✓ Verify all";}}
 }
@@ -4167,8 +4167,8 @@ html body #waPanel.wa-panel #pairCode{font-size:24px!important;letter-spacing:5p
 
 
 
-<link rel="stylesheet" href="/dashboard.css?v=gemini-auto-verify-20261227-6">
-<script src="/dashboard.js?v=gemini-auto-verify-20261227-6" defer></script>
+<link rel="stylesheet" href="/dashboard.css?v=gemini-auto-verify-20261227-7">
+<script src="/dashboard.js?v=gemini-auto-verify-20261227-7" defer></script>
 
 <style id="wa-compact-popup-v2">
 html body #waPanel.wa-panel{padding:13px!important;max-height:min(560px,calc(100dvh - 105px))!important;overflow-y:auto!important;overscroll-behavior:contain!important}
