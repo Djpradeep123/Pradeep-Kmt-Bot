@@ -4208,7 +4208,7 @@ html body #waPanel.wa-panel>.row .btn{min-height:30px!important;padding:7px 10px
 </style>
 <style id="login-visibility-emergency-fix">
 /* Keep the sign-in controls visible on narrow/mobile screens; an older responsive rule hid the submit button. */
-#loginView{display:grid!important;place-items:center!important;min-height:100vh}
+body.login-locked #loginView{display:grid!important;place-items:center!important;min-height:100vh}
 #loginView .login-card{display:block!important;visibility:visible!important;opacity:1!important}
 #loginView #loginForm{display:block!important;visibility:visible!important}
 #loginView .login-submit{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
