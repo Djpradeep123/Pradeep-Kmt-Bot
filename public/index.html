@@ -2579,10 +2579,11 @@ async function loadGeminiKeyStatus(){
  if(status)status.textContent="Checking…";if(error)error.textContent="";
  try{
   const data=await api("/gemini/key"),keys=Array.isArray(data.keys)?data.keys:[];
-  if(status)status.textContent=data.configured?(data.activated?"Gemini connected · "+keys.length+" key(s)":"Keys saved · verify needed"):"No API key added yet.";
-  if(error)error.textContent=data.lastError||"";
+  const activeCount=keys.filter(k=>k.status==="active").length,quotaCount=keys.filter(k=>k.status==="quota").length,errorKey=keys.find(k=>k.status==="error");
+  if(status)status.textContent=!keys.length?"No API key added yet.":activeCount?"Gemini connected · "+activeCount+" active / "+keys.length:quotaCount===keys.length?"All saved keys are at quota.":errorKey?"Key verification failed · "+(errorKey.status||"ERROR"):"Keys saved · checking automatically";
+  if(error)error.textContent=errorKey?.lastError||keys.find(k=>k.lastError)?.lastError||data.lastError||"";
   if(count)count.textContent=keys.length+" / 10";
-  if(list)list.innerHTML=keys.length?keys.map((key,index)=>'<div class="gemini-key-item"><div class="gemini-key-meta"><strong>'+esc(key.label||("Gemini Key "+(index+1)))+'</strong><small>'+esc(key.masked||"••••")+'</small></div><span class="gemini-key-status '+esc(key.status||"unknown")+'">'+esc(key.status||"pending")+'</span><button class="gemini-delete-key" type="button" onclick="removeGeminiKey(\''+esc(key.id||String(index))+'\')" aria-label="Remove key">×</button></div>').join(""):'<p class="gemini-empty">No saved keys.</p>';
+  if(list)list.innerHTML=keys.length?keys.map((key,index)=>'<div class="gemini-key-item" title="'+esc(key.lastError||"")+'"><div class="gemini-key-meta"><strong>'+esc(key.label||("Gemini Key "+(index+1)))+'</strong><small>'+esc(key.masked||"••••")+'</small>'+(key.lastError?'<small class="gemini-key-error">'+esc(key.lastError)+'</small>':'')+'</div><span class="gemini-key-status '+esc(key.status||"unknown")+'">'+esc(key.status||"pending")+'</span><button class="gemini-delete-key" type="button" onclick="removeGeminiKey(\''+esc(key.id||String(index))+'\')" aria-label="Remove key">×</button></div>').join(""):'<p class="gemini-empty">No saved keys.</p>';
   const hasPending=keys.some(k=>["pending","checking","unknown"].includes(k.status));
   if(!hasPending)geminiAutoVerifyStarted=false;
   if(hasPending&&!geminiAutoVerifyStarted){geminiAutoVerifyStarted=true;setTimeout(()=>verifyAllGeminiKeys(null),250);}
@@ -4165,8 +4166,8 @@ html body #waPanel.wa-panel #pairCode{font-size:24px!important;letter-spacing:5p
 
 
 
-<link rel="stylesheet" href="/dashboard.css?v=gemini-auto-verify-20261227-4">
-<script src="/dashboard.js?v=gemini-auto-verify-20261227-4" defer></script>
+<link rel="stylesheet" href="/dashboard.css?v=gemini-auto-verify-20261227-5">
+<script src="/dashboard.js?v=gemini-auto-verify-20261227-5" defer></script>
 
 <style id="wa-compact-popup-v2">
 html body #waPanel.wa-panel{padding:13px!important;max-height:min(560px,calc(100dvh - 105px))!important;overflow-y:auto!important;overscroll-behavior:contain!important}
