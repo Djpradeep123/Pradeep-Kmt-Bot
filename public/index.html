@@ -2670,7 +2670,7 @@ async function pairWhatsApp(e){
  $("pairCodeBox").classList.add("hidden");
  try{
   const detected=await api("/phone/detect",{method:"POST",body:JSON.stringify({phone:raw})});
-  const phone=String(detected.international||"").replace(/\\D/g,"");
+  const phone=String(detected.international||"").trim();
   const d=await api("/whatsapp/pair",{method:"POST",body:JSON.stringify({phone})});
   $("pairCode").textContent=d.code;
   $("pairCodeBox").classList.remove("hidden");
