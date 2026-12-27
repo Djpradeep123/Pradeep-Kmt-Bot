@@ -97,7 +97,8 @@ app.use((req,res,next)=>{
  if(req.method==="POST"&&req.path==="/api/media-queues/batch")return express.json({limit:"150mb"})(req,res,next);
  express.json({limit:"18mb"})(req,res,next);
 });
-app.use(express.static(path.join(ROOT,"public")));
+app.use((req,res,next)=>{if(req.method==="GET"&&(req.path==="/"||req.path==="/index.html")){res.setHeader("Cache-Control","no-store, no-cache, must-revalidate, proxy-revalidate");res.setHeader("Pragma","no-cache");res.setHeader("Expires","0");}next();});
+app.use(express.static(path.join(ROOT,"public"),{etag:false,lastModified:false,maxAge:0}));
 
 const termGroupLabels=new Map();
 function compactTermMessage(value){
