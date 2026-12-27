@@ -43,7 +43,7 @@ function build(){
  geminiModal.addEventListener("click",e=>{if(e.target===geminiModal)window.closeGeminiApp();});
  if(gemini){geminiModal.querySelector(".pk-gemini-body").append(gemini);gemini.classList.add("pk-gemini-embedded");}
  app.append(geminiModal);
- window.openGeminiApp=()=>{geminiModal.classList.add("open");geminiModal.setAttribute("aria-hidden","false");document.body.classList.add("pk-modal-open");};
+ window.openGeminiApp=()=>{geminiModal.classList.add("open");geminiModal.setAttribute("aria-hidden","false");document.body.classList.add("pk-modal-open");const body=geminiModal.querySelector(".pk-gemini-body");if(body)body.scrollTop=0;};
  window.closeGeminiApp=()=>{geminiModal.classList.remove("open");geminiModal.setAttribute("aria-hidden","true");document.body.classList.remove("pk-modal-open");};
  let activeQueueCard=null,activeQueuePlaceholder=null;
  const queueApp=document.createElement("div");queueApp.className="pk-queue-app";queueApp.id="pkQueueApp";queueApp.setAttribute("aria-hidden","true");
