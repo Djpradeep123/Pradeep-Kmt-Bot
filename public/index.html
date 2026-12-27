@@ -2594,20 +2594,20 @@ async function saveGeminiKey(){
  if(!key){if(message)message.textContent="Paste your API key first.";input?.focus();return;}
  if(btn){btn.disabled=true;btn.textContent="Adding…";}if(message)message.textContent="";
  try{
-  const data=await api("/gemini/key/add",{method:"POST",timeoutMs:20000,body:JSON.stringify({key})});
+  const data=await api("/gemini/key/add",{method:"POST",timeoutMs:60000,body:JSON.stringify({key})});
   if(input)input.value="";if(message)message.textContent=data.message||"Key saved. Verify it now.";await loadGeminiKeyStatus();
  }catch(e){if(message)message.textContent=e.message||"Could not add this key.";}
  finally{if(btn){btn.disabled=false;btn.textContent="＋ Add";}}
 }
 async function verifyAllGeminiKeys(btn){
  const message=$("geminiKeyAddError");if(btn){btn.disabled=true;btn.textContent="Verifying…";}if(message)message.textContent="";
- try{const data=await api("/gemini/key/verify-all",{method:"POST",body:"{}"});if(message)message.textContent=data.message||"Verification finished.";await loadGeminiKeyStatus();}
+ try{const data=await api("/gemini/key/verify-all",{method:"POST",timeoutMs:90000,body:"{}"});if(message)message.textContent=data.message||"Verification finished.";await loadGeminiKeyStatus();}
  catch(e){if(message)message.textContent=e.message||"Verification failed.";try{await loadGeminiKeyStatus();}catch{}}
  finally{if(btn){btn.disabled=false;btn.textContent="✓ Verify all";}}
 }
 async function testGeminiConnection(btn){
  const message=$("geminiKeyAddError");if(btn){btn.disabled=true;btn.textContent="Testing…";}if(message)message.textContent="";
- try{const data=await api("/gemini/key/test",{method:"POST",body:"{}"});if(message)message.textContent=data.message||"Gemini connection successful.";await loadGeminiKeyStatus();}
+ try{const data=await api("/gemini/key/test",{method:"POST",timeoutMs:60000,body:"{}"});if(message)message.textContent=data.message||"Gemini connection successful.";await loadGeminiKeyStatus();}
  catch(e){if(message)message.textContent=e.message||"Connection test failed.";try{await loadGeminiKeyStatus();}catch{}}
  finally{if(btn){btn.disabled=false;btn.textContent="⚡ Test";}}
 }
@@ -4162,8 +4162,8 @@ html body #waPanel.wa-panel #pairCode{font-size:24px!important;letter-spacing:5p
 
 
 
-<link rel="stylesheet" href="/dashboard.css?v=gemini-final-layout-20261227-2">
-<script src="/dashboard.js?v=gemini-final-layout-20261227-2" defer></script>
+<link rel="stylesheet" href="/dashboard.css?v=gemini-final-layout-20261227-3">
+<script src="/dashboard.js?v=gemini-final-layout-20261227-3" defer></script>
 
 <style id="wa-compact-popup-v2">
 html body #waPanel.wa-panel{padding:13px!important;max-height:min(560px,calc(100dvh - 105px))!important;overflow-y:auto!important;overscroll-behavior:contain!important}
