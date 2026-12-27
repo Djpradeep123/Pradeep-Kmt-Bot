@@ -848,34 +848,54 @@ function geminiRetryDelay(message,status){const m=String(message||"");const sec=
 async function verifyGeminiApiKey(apiKey,preferredModel){
  const key=String(apiKey||"").trim();
  if(!key)throw new Error("API key is empty.");
- const timeout=()=>AbortSignal.timeout(18000);
  const parse=async response=>{let data={};try{data=await response.json();}catch{}return data;};
- const fail=(response,data,stage)=>{
-  const detail=String(data?.error?.message||("HTTP "+response.status));
-  const error=new Error("HTTP "+response.status+" · "+stage+" · "+detail);
-  error.httpStatus=response.status;
-  error.isQuota=response.status===429||String(data?.error?.status||"")==="RESOURCE_EXHAUSTED"||/quota|rate.?limit|resource exhausted/i.test(detail);
-  error.isInvalid=[400,401,403].includes(response.status)&&/api.?key|credential|permission|unauthor|forbidden|invalid|not allowed/i.test(detail);
-  throw error;
- };
- const modelsResponse=await fetch("https://generativelanguage.googleapis.com/v1beta/models?key="+encodeURIComponent(key),{method:"GET",signal:timeout()});
+ const modelsResponse=await fetch("https://generativelanguage.googleapis.com/v1beta/models?key="+encodeURIComponent(key),{method:"GET",signal:AbortSignal.timeout(12000)});
  const modelsData=await parse(modelsResponse);
- if(!modelsResponse.ok)fail(modelsResponse,modelsData,"MODEL LIST");
+ if(!modelsResponse.ok){
+  const detail=String(modelsData?.error?.message||("HTTP "+modelsResponse.status)),e=new Error("HTTP "+modelsResponse.status+" · MODEL LIST · "+detail);
+  e.httpStatus=modelsResponse.status;e.isQuota=modelsResponse.status===429||String(modelsData?.error?.status||"")==="RESOURCE_EXHAUSTED"||/quota|rate.?limit|resource exhausted/i.test(detail);
+  e.isInvalid=[400,401,403].includes(modelsResponse.status)&&/api.?key|credential|permission|unauthor|forbidden|invalid|not allowed/i.test(detail);throw e;
+ }
  const models=Array.isArray(modelsData.models)?modelsData.models:[];
  const usable=models.filter(m=>Array.isArray(m.supportedGenerationMethods)&&m.supportedGenerationMethods.includes("generateContent"));
- if(!usable.length)throw new Error("This key can access the API, but Google returned no model supporting generateContent.");
+ if(!usable.length)throw new Error("Google API key is accepted, but no generateContent model is available for this key.");
  const preferred=String(preferredModel||process.env.GEMINI_MODEL||"").replace(/^models\//,"");
- const priority=[preferred,"gemini-helium","gemini-4-neon","gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite"];
- let model=priority.map(name=>usable.find(m=>String(m.name||"").replace(/^models\//,"")===name)).find(Boolean);
- if(!model)model=usable.find(m=>/flash/i.test(m.name||""))||usable[0];
- const modelName=String(model.name||"").replace(/^models\//,"");
- const generationResponse=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(modelName)+":generateContent?key="+encodeURIComponent(key),{
-  method:"POST",headers:{"Content-Type":"application/json"},signal:timeout(),
-  body:JSON.stringify({contents:[{parts:[{text:"Reply with exactly: GEMINI_OK"}]}],generationConfig:{maxOutputTokens:8}})
- });
- const generationData=await parse(generationResponse);
- if(!generationResponse.ok)fail(generationResponse,generationData,"GENERATE CONTENT");
- return {ok:true,model:modelName,modelsChecked:usable.length};
+ const candidates=[],add=m=>{const name=String(m?.name||"").replace(/^models\//,"");if(name&&!candidates.includes(name))candidates.push(name);};
+ add(usable.find(m=>String(m.name||"").replace(/^models\//,"")===preferred));
+ for(const m of usable.filter(m=>/flash/i.test(m.name||"")).sort((a,b)=>String(a.name).localeCompare(String(b.name))))add(m);
+ for(const m of usable)add(m);
+ const failures=[];let sawQuota=false,sawTransient=false,lastError=null;
+ for(const modelName of candidates.slice(0,4)){
+  try{
+   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(modelName)+":generateContent?key="+encodeURIComponent(key),{
+    method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(10000),
+    body:JSON.stringify({contents:[{parts:[{text:"Reply with exactly: GEMINI_OK"}]}],generationConfig:{maxOutputTokens:8}})
+   });
+   const data=await parse(response);
+   if(response.ok)return {ok:true,model:modelName,modelsChecked:usable.length};
+   const detail=String(data?.error?.message||("HTTP "+response.status));
+   const e=new Error("HTTP "+response.status+" · "+modelName+" · "+detail);e.httpStatus=response.status;
+   e.isQuota=response.status===429||String(data?.error?.status||"")==="RESOURCE_EXHAUSTED"||/quota|rate.?limit|resource exhausted/i.test(detail);
+   e.isInvalid=[400,401,403].includes(response.status)&&/api.?key|credential|permission|unauthor|forbidden|invalid|not allowed/i.test(detail);
+   if(e.isQuota)sawQuota=true;
+   if([429,500,502,503,504].includes(response.status))sawTransient=true;
+   lastError=e;failures.push(e.message);
+   if(e.isInvalid)throw e;
+  }catch(e){
+   if(e.isInvalid)throw e;
+   lastError=e;
+   if(e.name==="AbortError"||/aborted due to timeout/i.test(String(e.message||""))){sawTransient=true;failures.push(modelName+" · request timeout");continue;}
+   if(e.httpStatus&&[429,500,502,503,504].includes(e.httpStatus))continue;
+   if(e.httpStatus)throw e;
+   sawTransient=true;failures.push(modelName+" · "+String(e.message||"network error"));
+  }
+ }
+ const summary=failures.slice(0,4).join(" | ");
+ const finalError=new Error((sawQuota&&!sawTransient?"QUOTA · ":"TEMPORARY MODEL / NETWORK FAILURE · ")+(summary||lastError?.message||"No available model completed verification."));
+ finalError.httpStatus=sawQuota&&!sawTransient?429:(lastError?.httpStatus||503);
+ finalError.isQuota=sawQuota&&!sawTransient;
+ finalError.isInvalid=false;
+ throw finalError;
 }
 async function geminiText(uid,prompt,imageBuffer,mime,keyOverride,maxOutputTokens=700,temperature=0.2){
  const keys=keyOverride?[{id:"test",key:String(keyOverride).trim()}]:getGeminiKeys(uid);
