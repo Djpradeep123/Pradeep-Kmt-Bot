@@ -4,7 +4,7 @@ const $=(s,r=document)=>r.querySelector(s),state={index:0,track:null,pages:[],dr
 const pages=[
 {name:"Dashboard",hint:"Live counts, posting controls and activity",apps:[]},
 {name:"All Apps",hint:"Main Apps and AI Tools · swipe right to return",apps:[
-["schedule","Group Posting","Choose posting groups","♧","#72a8df"],["reply","Auto Reply","Reply controls","↩","#6eb6c6"],["settings","Settings","Bot preferences","⚙","#8296c5"],["aiPhoto","AI Photo Content","Captions and formats","✧","#9a82e7"],["gemini","Gemini API","Manage API keys","✦","#7d93e0"],["mood","AI Post Mood","Post mood settings","☾","#c99a6b"]]}
+["schedule","Group Posting","Choose posting groups","♧","#72a8df"],["settings","Settings","Bot preferences","⚙","#8296c5"],["aiPhoto","AI Photo Content","Captions and formats","✧","#9a82e7"],["gemini","Gemini API","Manage API keys","✦","#7d93e0"],["mood","AI Post Mood","Post mood settings","☾","#c99a6b"]]}
 ];
 async function refreshCollectionCounts(){
  const request=window.api;if(typeof request!=="function")return;
@@ -31,7 +31,7 @@ function run(a){
  if(a==="settings"){window.openFeaturePopup?.("settings");return;}
  if(a==="automation"){window.openFeaturePopup?.("automation");return;}
  if(a==="groups"){window.openToolCard?.("schedule");return;}
- if(["manual","ai","schedule","reply","engagement","gemini","watermark"].includes(a)){window.openToolCard?.(a);}
+ if(["manual","ai","schedule","gemini","watermark"].includes(a)){window.openToolCard?.(a);}
 }
 function build(){
  const app=$("#appView"),main=$("main.wrap",app),oldNav=$(".agency-dashboard-nav",app);
