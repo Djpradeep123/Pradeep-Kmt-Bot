@@ -2579,13 +2579,12 @@ async function loadGeminiKeyStatus(){
  if(status)status.textContent="Checking…";if(error)error.textContent="";
  try{
   const data=await api("/gemini/key"),keys=Array.isArray(data.keys)?data.keys:[];
-  const activeCount=keys.filter(k=>k.status==="active").length,quotaCount=keys.filter(k=>k.status==="quota").length,errorKey=keys.find(k=>k.status==="error");
-  if(status)status.textContent=!keys.length?"No API key added yet.":activeCount?"Gemini connected · "+activeCount+" active / "+keys.length:quotaCount===keys.length?"All saved keys are at quota.":errorKey?"Key verification failed · "+(errorKey.status||"ERROR"):"Keys saved · checking automatically";
+  const activeCount=keys.filter(k=>k.status==="active").length,quotaCount=keys.filter(k=>k.status==="quota").length,tempCount=keys.filter(k=>k.status==="temporary").length,errorKey=keys.find(k=>["error","temporary"].includes(k.status));
+  if(status)status.textContent=!keys.length?"No API key added yet.":activeCount?"Gemini connected · "+activeCount+" active / "+keys.length:quotaCount===keys.length?"All saved keys are at quota.":tempCount?"Gemini temporarily unavailable · "+tempCount+" retry needed":errorKey?"Key verification failed · "+(errorKey.status||"ERROR"):"Keys saved · checking automatically";
   if(error)error.textContent=errorKey?.lastError||keys.find(k=>k.lastError)?.lastError||data.lastError||"";
   if(count)count.textContent=keys.length+" / 10";
   if(list)list.innerHTML=keys.length?keys.map((key,index)=>'<div class="gemini-key-item" title="'+esc(key.lastError||"")+'"><div class="gemini-key-meta"><strong>'+esc(key.label||("Gemini Key "+(index+1)))+'</strong><small>'+esc(key.masked||"••••")+'</small>'+(key.lastError?'<small class="gemini-key-error">'+esc(key.lastError)+'</small>':'')+'</div><span class="gemini-key-status '+esc(key.status||"unknown")+'">'+esc(key.status||"pending")+'</span><button class="gemini-delete-key" type="button" onclick="removeGeminiKey(\''+esc(key.id||String(index))+'\')" aria-label="Remove key">×</button></div>').join(""):'<p class="gemini-empty">No saved keys.</p>';
-  const hasPending=keys.some(k=>["pending","checking","unknown","error"].includes(k.status));
-  if(!hasPending)geminiAutoVerifyStarted=false;
+  const hasPending=keys.some(k=>["pending","checking","unknown","error","temporary"].includes(k.status));
   if(hasPending&&!geminiAutoVerifyStarted){geminiAutoVerifyStarted=true;setTimeout(()=>verifyAllGeminiKeys(null),250);}
   return data;
  }catch(e){
@@ -2593,7 +2592,7 @@ async function loadGeminiKeyStatus(){
   if(list)list.innerHTML="";if(count)count.textContent="— / 10";throw e;
  }
 }
-window.refreshGeminiKeysOnOpen=()=>{geminiAutoVerifyStarted=false;return loadGeminiKeyStatus();};
+window.refreshGeminiKeysOnOpen=()=>loadGeminiKeyStatus();
 async function saveGeminiKey(){
  const input=$("geminiKeyInput"),btn=$("addGeminiKeyBtn"),message=$("geminiKeyAddError"),key=String(input?.value||"").trim();
  if(!key){if(message)message.textContent="Paste your API key first.";input?.focus();return;}
