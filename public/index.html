@@ -2504,7 +2504,6 @@ html body.pk-modal-open{overflow:hidden!important}
  </div>
  <p class="gemini-inline-message" id="geminiKeyAddError" aria-live="polite"></p>
  <div class="gemini-manager-actions">
-  <button class="btn primary" type="button" onclick="verifyAllGeminiKeys(this)">✓ Verify all</button>
   <button class="btn" type="button" onclick="testGeminiConnection(this)">⚡ Test</button>
   <button class="btn" type="button" onclick="loadGeminiKeyStatus()">↻ Refresh</button>
   <button class="btn danger" id="removeAllGeminiKeysBtn" type="button" onclick="removeAllGeminiKeys(this)">Remove all</button>
@@ -2574,6 +2573,7 @@ async function saveRecoveryCode(){try{const d=await api("/auth/recovery/set",{me
 async function logout(){try{await api("/auth/logout",{method:"POST"});}catch{}token="";localStorage.removeItem("pk_token");sessionStorage.removeItem("pk_token");await localAutoLogin();}
 async function checkFirstSetup(){try{let d=await fetch(API_BASE+"/api/setup/status").then(r=>r.json());$("firstSetup").classList.toggle("hidden",!d.setupRequired);}catch{}}
 async function createFirstAdmin(){try{let d=await fetch(API_BASE+"/api/setup/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({login:$("setupLogin").value.trim(),password:$("setupPassword").value,recoveryCode:$("setupRecoveryCode").value})}).then(async r=>{let x=await r.json();if(!r.ok)throw Error(x.error);return x;});$("loginPassword").value=$("setupPassword").value;$("setupMessage").textContent=d.message+" अब LOGIN दबाएँ। Recovery Code सुरक्षित रखें.";$("firstSetup").classList.add("hidden");updateLoginButton();}catch(e){$("setupMessage").textContent=e.message;}}
+let geminiAutoVerifyStarted=false;
 async function loadGeminiKeyStatus(){
  const status=$("geminiKeyStatus"),error=$("geminiKeyError"),list=$("geminiKeyList"),count=$("geminiKeyCount");
  if(status)status.textContent="Checking…";if(error)error.textContent="";
@@ -2583,6 +2583,9 @@ async function loadGeminiKeyStatus(){
   if(error)error.textContent=data.lastError||"";
   if(count)count.textContent=keys.length+" / 10";
   if(list)list.innerHTML=keys.length?keys.map((key,index)=>'<div class="gemini-key-item"><div class="gemini-key-meta"><strong>'+esc(key.label||("Gemini Key "+(index+1)))+'</strong><small>'+esc(key.masked||"••••")+'</small></div><span class="gemini-key-status '+esc(key.status||"unknown")+'">'+esc(key.status||"pending")+'</span><button class="gemini-delete-key" type="button" onclick="removeGeminiKey(\''+esc(key.id||String(index))+'\')" aria-label="Remove key">×</button></div>').join(""):'<p class="gemini-empty">No saved keys.</p>';
+  const hasPending=keys.some(k=>["pending","checking","unknown"].includes(k.status));
+  if(!hasPending)geminiAutoVerifyStarted=false;
+  if(hasPending&&!geminiAutoVerifyStarted){geminiAutoVerifyStarted=true;setTimeout(()=>verifyAllGeminiKeys(null),250);}
   return data;
  }catch(e){
   if(status)status.textContent="Could not load key status.";if(error)error.textContent=e.message||"Request failed.";
@@ -2594,14 +2597,14 @@ async function saveGeminiKey(){
  if(!key){if(message)message.textContent="Paste your API key first.";input?.focus();return;}
  if(btn){btn.disabled=true;btn.textContent="Adding…";}if(message)message.textContent="";
  try{
-  const data=await api("/gemini/key/add",{method:"POST",timeoutMs:60000,body:JSON.stringify({key})});
-  if(input)input.value="";if(message)message.textContent=data.message||"Key saved. Verify it now.";await loadGeminiKeyStatus();
+  const data=await api("/gemini/key/add",{method:"POST",timeoutMs:45000,body:JSON.stringify({key})});
+  if(input)input.value="";if(message)message.textContent=data.verified?"Key added · ACTIVE · verified automatically.":("Key saved · "+(data.status||"CHECK").toUpperCase()+" · "+(data.message||"Verification result received."));await loadGeminiKeyStatus();
  }catch(e){if(message)message.textContent=e.message||"Could not add this key.";}
  finally{if(btn){btn.disabled=false;btn.textContent="＋ Add";}}
 }
 async function verifyAllGeminiKeys(btn){
  const message=$("geminiKeyAddError");if(btn){btn.disabled=true;btn.textContent="Verifying…";}if(message)message.textContent="";
- try{const data=await api("/gemini/key/verify-all",{method:"POST",timeoutMs:90000,body:"{}"});if(message)message.textContent=data.message||"Verification finished.";await loadGeminiKeyStatus();}
+ try{const data=await api("/gemini/key/verify-all",{method:"POST",timeoutMs:180000,body:"{}"});if(message)message.textContent=data.message||"Verification finished.";await loadGeminiKeyStatus();}
  catch(e){if(message)message.textContent=e.message||"Verification failed.";try{await loadGeminiKeyStatus();}catch{}}
  finally{if(btn){btn.disabled=false;btn.textContent="✓ Verify all";}}
 }
@@ -4162,8 +4165,8 @@ html body #waPanel.wa-panel #pairCode{font-size:24px!important;letter-spacing:5p
 
 
 
-<link rel="stylesheet" href="/dashboard.css?v=gemini-final-layout-20261227-3">
-<script src="/dashboard.js?v=gemini-final-layout-20261227-3" defer></script>
+<link rel="stylesheet" href="/dashboard.css?v=gemini-auto-verify-20261227-4">
+<script src="/dashboard.js?v=gemini-auto-verify-20261227-4" defer></script>
 
 <style id="wa-compact-popup-v2">
 html body #waPanel.wa-panel{padding:13px!important;max-height:min(560px,calc(100dvh - 105px))!important;overflow-y:auto!important;overscroll-behavior:contain!important}
