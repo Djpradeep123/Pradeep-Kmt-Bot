@@ -845,12 +845,44 @@ function getGeminiKey(uid){const now=Date.now(),keys=getGeminiKeys(uid),d=readDa
 function publicGeminiKeys(uid){return getGeminiKeys(uid).map((x,i)=>({id:x.id||String(i),label:x.label||("Gemini Key "+(i+1)),masked:"••••••••"+String(x.key).slice(-4),status:x.status||"unknown",lastError:x.lastError||"",quotaUntil:x.quotaUntil||null}));}
 function geminiStatus(uid){return geminiRuntimeStatus.get(uid)||{lastError:"",lastErrorAt:null,lastSuccessAt:null,lastHttpStatus:null,lastFinishReason:null,lastBlockReason:null};}
 function geminiRetryDelay(message,status){const m=String(message||"");const sec=m.match(/retry in ([0-9.]+)s/i),hh=m.match(/(\\d+)h/i),mm=m.match(/(\\d+)m/i);if(sec)return Math.max(5000,Math.ceil(Number(sec[1])*1000)+1000);if(hh||mm)return Math.max(5000,((+(hh?.[1]||0)*3600)+(+(mm?.[1]||0)*60))*1000+1000);return status===429?60000:15000;}
+async function verifyGeminiApiKey(apiKey,preferredModel){
+ const key=String(apiKey||"").trim();
+ if(!key)throw new Error("API key is empty.");
+ const timeout=()=>AbortSignal.timeout(18000);
+ const parse=async response=>{let data={};try{data=await response.json();}catch{}return data;};
+ const fail=(response,data,stage)=>{
+  const detail=String(data?.error?.message||("HTTP "+response.status));
+  const error=new Error("HTTP "+response.status+" · "+stage+" · "+detail);
+  error.httpStatus=response.status;
+  error.isQuota=response.status===429||String(data?.error?.status||"")==="RESOURCE_EXHAUSTED"||/quota|rate.?limit|resource exhausted/i.test(detail);
+  error.isInvalid=[400,401,403].includes(response.status)&&/api.?key|credential|permission|unauthor|forbidden|invalid|not allowed/i.test(detail);
+  throw error;
+ };
+ const modelsResponse=await fetch("https://generativelanguage.googleapis.com/v1beta/models?key="+encodeURIComponent(key),{method:"GET",signal:timeout()});
+ const modelsData=await parse(modelsResponse);
+ if(!modelsResponse.ok)fail(modelsResponse,modelsData,"MODEL LIST");
+ const models=Array.isArray(modelsData.models)?modelsData.models:[];
+ const usable=models.filter(m=>Array.isArray(m.supportedGenerationMethods)&&m.supportedGenerationMethods.includes("generateContent"));
+ if(!usable.length)throw new Error("This key can access the API, but Google returned no model supporting generateContent.");
+ const preferred=String(preferredModel||process.env.GEMINI_MODEL||"").replace(/^models\//,"");
+ const priority=[preferred,"gemini-helium","gemini-4-neon","gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite"];
+ let model=priority.map(name=>usable.find(m=>String(m.name||"").replace(/^models\//,"")===name)).find(Boolean);
+ if(!model)model=usable.find(m=>/flash/i.test(m.name||""))||usable[0];
+ const modelName=String(model.name||"").replace(/^models\//,"");
+ const generationResponse=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(modelName)+":generateContent?key="+encodeURIComponent(key),{
+  method:"POST",headers:{"Content-Type":"application/json"},signal:timeout(),
+  body:JSON.stringify({contents:[{parts:[{text:"Reply with exactly: GEMINI_OK"}]}],generationConfig:{maxOutputTokens:8}})
+ });
+ const generationData=await parse(generationResponse);
+ if(!generationResponse.ok)fail(generationResponse,generationData,"GENERATE CONTENT");
+ return {ok:true,model:modelName,modelsChecked:usable.length};
+}
 async function geminiText(uid,prompt,imageBuffer,mime,keyOverride,maxOutputTokens=700,temperature=0.2){
  const keys=keyOverride?[{id:"test",key:String(keyOverride).trim()}]:getGeminiKeys(uid);
  if(!keys.length)throw new Error("Gemini API key is not configured. Add a key in Dashboard Settings.");
  const model=process.env.GEMINI_MODEL||"gemini-3.8-flash",parts=[{text:prompt}];if(imageBuffer)parts.push({inline_data:{mime_type:mime||"image/jpeg",data:imageBuffer.toString("base64")}});
- const now=Date.now(),available=keys.filter(k=>(k.status==="active"||k.status==="unknown"||keyOverride)&&(!k.quotaUntil||new Date(k.quotaUntil).getTime()<=now));
- if(!available.length){const e=new Error("All saved Gemini API keys have reached quota. Wait for quota reset or add another available key.");e.httpStatus=429;geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:e.message,lastErrorAt:new Date().toISOString(),lastHttpStatus:429});throw e;}
+ const now=Date.now(),available=keys.filter(k=>(keyOverride||k.status!=="quota"||!k.quotaUntil||new Date(k.quotaUntil).getTime()<=now));
+ if(!available.length){const e=new Error("Every saved Gemini key is marked QUOTA until its recorded reset time. Add a new key or retry after reset.");e.httpStatus=429;geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:e.message,lastErrorAt:new Date().toISOString(),lastHttpStatus:429});throw e;}
  const d=readData(uid),settings=d.settings||{},saved=Array.isArray(settings.geminiApiKeys)?settings.geminiApiKeys:[],preferred=settings.geminiActiveKeyId;
  const allKeys=keys,preferredIndex=allKeys.findIndex(x=>x.id===preferred),startIndex=preferredIndex>=0?(preferredIndex+1)%allKeys.length:0,ordered=[];for(let step=0;step<allKeys.length;step++){const candidate=allKeys[(startIndex+step)%allKeys.length];if(available.some(x=>x.id===candidate.id))ordered.push(candidate);}let lastError=null;
  for(const entry of ordered){try{
@@ -866,7 +898,7 @@ async function geminiText(uid,prompt,imageBuffer,mime,keyOverride,maxOutputToken
   if(!keyOverride){const ix=saved.findIndex(x=>x.id===entry.id);if(ix>=0){saved[ix].status="active";saved[ix].lastError="";saved[ix].quotaUntil=null;settings.geminiApiKeys=saved;settings.geminiActiveKeyId=entry.id;d.settings=settings;writeData(uid,d);}}
   geminiRuntimeStatus.set(uid,{lastError:"",lastErrorAt:null,lastSuccessAt:new Date().toISOString(),lastHttpStatus:200,lastFinishReason:finish,lastBlockReason:null,activeKeyId:entry.id||null});return output;
  }catch(e){lastError=e;if(![429,400,403].includes(e.httpStatus))break;}}
- const message=lastError?.message||"No available Gemini API key succeeded.";geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:message,lastErrorAt:new Date().toISOString(),lastHttpStatus:lastError?.httpStatus||null});throw lastError||new Error(message);
+ const message=lastError?.message||"No saved Gemini API key succeeded. Check each key status for its actual error.";geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:message,lastErrorAt:new Date().toISOString(),lastHttpStatus:lastError?.httpStatus||null});throw lastError||new Error(message);
 }
 async function detectPersonInGalleryPhoto(uid,imageBuffer,mime="image/jpeg"){
  const prompt='Check whether at least one human person is visibly present in this image. A person may be shown fully or partially, close-up or in the background. Do not count statues, mannequins, dolls, toys, animals, silhouettes with no clear human form, or ordinary objects as a person. If a real person is clearly visible, return ONLY JSON {"person":true}. If no person is visible, return ONLY JSON {"person":false}. If the image is unclear or you cannot confidently decide, return ONLY JSON {"person":null}.';
@@ -1322,7 +1354,7 @@ app.get("/api/auth/me",auth,(req,res)=>res.json({ok:true,user:cleanUser(req.user
 app.get("/api/gemini/key",(req,res)=>{const uid=req.controlUserId,keys=getGeminiKeys(uid),st=geminiStatus(uid);res.json({configured:keys.length>0,keyCount:keys.length,keys:publicGeminiKeys(uid),activated:keys.some(k=>k.status==="active"),lastError:st.lastError||"",lastHttpStatus:st.lastHttpStatus||null});});
 app.post("/api/gemini/key",async(req,res)=>{const uid=req.controlUserId,raw=String(req.body?.key||"").trim(),label=String(req.body?.label||"").trim().slice(0,40);if(!raw)return res.status(400).json({ok:false,error:"एक Gemini API Key डालें।"});if(/[\r\n,;]/.test(raw)||raw.length<20)return res.status(400).json({ok:false,error:"Gemini API Key अधूरी या गलत लग रही है।"});const d=readData(uid);d.settings=d.settings||{};const list=Array.isArray(d.settings.geminiApiKeys)?d.settings.geminiApiKeys:[];if(d.settings.geminiApiKey&&!list.some(x=>x.id==="legacy"))list.unshift({id:"legacy",label:"Existing saved key",key:d.settings.geminiApiKey,status:"unknown",quotaUntil:null,lastError:""});if(list.some(x=>x.key===raw))return res.status(409).json({ok:false,error:"यह API Key पहले से जोड़ी गई है।"});if(list.length>=10)return res.status(400).json({ok:false,error:"इस Dashboard slot में अधिकतम 10 Gemini API Keys ही जोड़ी जा सकती हैं। पहले कोई Key हटाएँ।"});const newId=crypto.randomUUID();list.push({id:newId,label:label||("Gemini Key "+(list.length+1)),key:raw,status:"checking",quotaUntil:null,lastError:""});d.settings.geminiApiKeys=list;delete d.settings.geminiApiKey;writeData(uid,d);try{await geminiText(uid,"Reply with exactly: GEMINI_OK",null,null,raw);const fresh=readData(uid),arr=fresh.settings?.geminiApiKeys||[],ix=arr.findIndex(x=>x.id===newId);if(ix>=0){arr[ix].status="active";arr[ix].lastError="";fresh.settings.geminiApiKeys=arr;writeData(uid,fresh);}res.json({ok:true,message:"This exact Gemini API Key is verified.",keys:publicGeminiKeys(uid)});}catch(e){const fresh=readData(uid),arr=fresh.settings?.geminiApiKeys||[],ix=arr.findIndex(x=>x.id===newId);if(ix>=0){arr[ix].status=e.httpStatus===429?"quota":"error";arr[ix].lastError=String(e.message||"Verification failed");if(e.httpStatus===429)arr[ix].quotaUntil=new Date(Date.now()+geminiRetryDelay(e.message,429)).toISOString();fresh.settings.geminiApiKeys=arr;writeData(uid,fresh);}res.status(502).json({ok:false,error:e.message,keys:publicGeminiKeys(uid)});}});
 app.post("/api/gemini/key/add",async(req,res)=>{
- const uid=req.controlUserId,startedAt=Date.now();termLog("INFO","Gemini key add + auto-verify started · "+uid);
+ const uid=req.controlUserId,startedAt=Date.now();
  try{
   const raw=String(req.body?.key||"").trim();
   if(!raw)return res.status(400).json({ok:false,error:"Paste a Gemini API key first."});
@@ -1335,73 +1367,48 @@ app.post("/api/gemini/key/add",async(req,res)=>{
   const id=crypto.randomUUID();list.push({id,label:"",key:raw,status:"checking",quotaUntil:null,lastError:""});
   d.settings.geminiApiKeys=list;delete d.settings.geminiApiKey;writeData(uid,d);
   try{
-   await waitForGeminiSlot(uid);
-   const model=process.env.GEMINI_MODEL||"gemini-3.8-flash";
-   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
-    method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":raw},signal:AbortSignal.timeout(20000),
-    body:JSON.stringify({contents:[{parts:[{text:"Reply with exactly: GEMINI_OK"}]}],generationConfig:{maxOutputTokens:8}})
-   });
-   let body={};try{body=await response.json();}catch{}
-   const current=readData(uid);current.settings=current.settings||{};
-   const saved=Array.isArray(current.settings.geminiApiKeys)?current.settings.geminiApiKeys:[];
+   const verified=await verifyGeminiApiKey(raw,process.env.GEMINI_MODEL);
+   const fresh=readData(uid);fresh.settings=fresh.settings||{};
+   const saved=Array.isArray(fresh.settings.geminiApiKeys)?fresh.settings.geminiApiKeys:[];
    const ix=saved.findIndex(x=>x.id===id);
-   const status=response.ok?"active":response.status===429?"quota":"error";
-   const error=response.ok?"":String(body.error?.message||("HTTP "+response.status));
-   if(ix>=0){saved[ix].status=status;saved[ix].lastError=error;saved[ix].quotaUntil=status==="quota"?new Date(Date.now()+geminiRetryDelay(error,429)).toISOString():null;current.settings.geminiApiKeys=saved;writeData(uid,current);}
-   const keys=publicGeminiKeys(uid);
-   if(response.ok){termLog("OK","Gemini key auto-verified · "+uid+" · "+(Date.now()-startedAt)+"ms");return res.status(200).json({ok:true,verified:true,status:"active",keys,message:"Key added and verified automatically."});}
-   termLog("WARN","Gemini key auto-verify failed · HTTP "+response.status+" · "+error);
-   return res.status(200).json({ok:true,verified:false,status,keys,message:(status==="quota"?"Quota limit: ":"Verification failed: ")+error});
-  }catch(verifyError){
-   const current=readData(uid);current.settings=current.settings||{};
-   const saved=Array.isArray(current.settings.geminiApiKeys)?current.settings.geminiApiKeys:[];
-   const ix=saved.findIndex(x=>x.id===id),error=String(verifyError?.message||"Verification request failed.");
-   if(ix>=0){saved[ix].status="error";saved[ix].lastError=error;current.settings.geminiApiKeys=saved;writeData(uid,current);}
-   termLog("ERROR","Gemini key auto-verify network error · "+error);
-   return res.status(200).json({ok:true,verified:false,status:"error",keys:publicGeminiKeys(uid),message:"Key saved, but verification failed: "+error});
+   if(ix>=0){saved[ix].status="active";saved[ix].lastError="";saved[ix].quotaUntil=null;fresh.settings.geminiApiKeys=saved;fresh.settings.geminiActiveKeyId=id;writeData(uid,fresh);}
+   termLog("OK","Gemini key auto-verified · "+uid+" · model="+verified.model+" · "+(Date.now()-startedAt)+"ms");
+   return res.json({ok:true,verified:true,status:"active",model:verified.model,keys:publicGeminiKeys(uid),message:"Key added and verified automatically."});
+  }catch(e){
+   const fresh=readData(uid);fresh.settings=fresh.settings||{};
+   const saved=Array.isArray(fresh.settings.geminiApiKeys)?fresh.settings.geminiApiKeys:[];
+   const ix=saved.findIndex(x=>x.id===id);
+   const status=e.isQuota?"quota":"error";
+   const error=(e.isQuota?"QUOTA · ":e.isInvalid?"INVALID KEY · ":"VERIFY ERROR · ")+String(e.message||"Verification failed");
+   if(ix>=0){saved[ix].status=status;saved[ix].lastError=error;saved[ix].quotaUntil=e.isQuota?new Date(Date.now()+geminiRetryDelay(error,429)).toISOString():null;fresh.settings.geminiApiKeys=saved;writeData(uid,fresh);}
+   termLog("WARN","Gemini key auto-verification failed · "+error);
+   return res.status(200).json({ok:true,verified:false,status,keys:publicGeminiKeys(uid),message:error});
   }
- }catch(e){termLog("ERROR","Gemini key add failed · "+String(e?.message||e));return res.status(500).json({ok:false,error:"Could not save API key: "+String(e?.message||"server error").slice(0,180)});}
+ }catch(e){termLog("ERROR","Gemini key save failed · "+String(e?.message||e));return res.status(500).json({ok:false,error:"Could not save API key: "+String(e?.message||"server error").slice(0,180)});}
 });
 app.post("/api/gemini/key/verify-all",async(req,res)=>{
  const uid=req.controlUserId,initial=readData(uid);initial.settings=initial.settings||{};
- const snapshot=Array.isArray(initial.settings.geminiApiKeys)?initial.settings.geminiApiKeys.map(x=>({...x})):[],
- model=process.env.GEMINI_MODEL||"gemini-3.8-flash",results=[];
- if(!snapshot.length)return res.status(400).json({ok:false,error:"पहले API Keys जोड़ें।",keys:publicGeminiKeys(uid)});
+ const snapshot=Array.isArray(initial.settings.geminiApiKeys)?initial.settings.geminiApiKeys.map(x=>({...x})):[],results=[];
+ if(!snapshot.length)return res.status(400).json({ok:false,error:"No saved Gemini API keys.",keys:publicGeminiKeys(uid)});
  for(const candidate of snapshot){
   try{
-   await waitForGeminiSlot(uid);
-   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":candidate.key},body:JSON.stringify({contents:[{parts:[{text:"Reply with exactly: GEMINI_OK"}]}],generationConfig:{maxOutputTokens:8}})});
-   let body={};try{body=await response.json();}catch{}
-   let status="active",error="";
-   if(!response.ok){
-    const message=body.error?.message||"HTTP "+response.status,apiStatus=String(body.error?.status||""),
-    quota=response.status===429||apiStatus==="RESOURCE_EXHAUSTED"||/quota|rate.?limit|resource exhausted/i.test(message),
-    invalid=response.status===401||response.status===403||/api key not valid|invalid api key|permission denied/i.test(message);
-    status=quota?"quota":"error";
-    error=(quota?"QUOTA / LIMIT · ":invalid?"INVALID KEY / PERMISSION · ":"API / MODEL ERROR · ")+"HTTP "+response.status+" · "+message;
-   }
+   const verified=await verifyGeminiApiKey(candidate.key,process.env.GEMINI_MODEL);
    const fresh=readData(uid);fresh.settings=fresh.settings||{};
    const current=Array.isArray(fresh.settings.geminiApiKeys)?fresh.settings.geminiApiKeys:[];
    const ix=current.findIndex(x=>x.id===candidate.id);
-   // A key removed while verification was running must never be re-created from this old snapshot.
-   if(ix>=0){
-    current[ix].status=status;current[ix].lastError=error;
-    if(status==="quota")current[ix].quotaUntil=new Date(Date.now()+geminiRetryDelay(error,429)).toISOString();
-    else current[ix].quotaUntil=null;
-    fresh.settings.geminiApiKeys=current;writeData(uid,fresh);
-   }
-   results.push({id:candidate.id,status,error,removed:ix<0});
+   if(ix>=0){current[ix].status="active";current[ix].lastError="";current[ix].quotaUntil=null;fresh.settings.geminiApiKeys=current;fresh.settings.geminiActiveKeyId=candidate.id;writeData(uid,fresh);}
+   results.push({id:candidate.id,status:"active",model:verified.model});
   }catch(e){
    const fresh=readData(uid);fresh.settings=fresh.settings||{};
    const current=Array.isArray(fresh.settings.geminiApiKeys)?fresh.settings.geminiApiKeys:[];
    const ix=current.findIndex(x=>x.id===candidate.id);
-   if(ix>=0){current[ix].status="error";current[ix].lastError="NETWORK / SERVER ERROR · "+String(e.message||"Verification failed");current[ix].quotaUntil=null;fresh.settings.geminiApiKeys=current;writeData(uid,fresh);}
-   results.push({id:candidate.id,status:"error",error:"NETWORK / SERVER ERROR · "+String(e.message||"Verification failed"),removed:ix<0});
+   const status=e.isQuota?"quota":"error",error=(e.isQuota?"QUOTA · ":e.isInvalid?"INVALID KEY · ":"VERIFY ERROR · ")+String(e.message||"Verification failed");
+   if(ix>=0){current[ix].status=status;current[ix].lastError=error;current[ix].quotaUntil=e.isQuota?new Date(Date.now()+geminiRetryDelay(error,429)).toISOString():null;fresh.settings.geminiApiKeys=current;writeData(uid,fresh);}
+   results.push({id:candidate.id,status,error});
   }
  }
- const latest=readData(uid),remaining=Array.isArray(latest.settings?.geminiApiKeys)?latest.settings.geminiApiKeys:[];
- const good=remaining.filter(x=>x.status==="active").length;
- res.json({ok:good>0,verified:good,total:remaining.length,results,keys:publicGeminiKeys(uid),message:good+" / "+remaining.length+" keys verified · "+(snapshot.length-remaining.length)+" removed during verification"});
+ const remaining=publicGeminiKeys(uid),good=remaining.filter(x=>x.status==="active").length;
+ res.set("Cache-Control","no-store").json({ok:good>0,verified:good,total:remaining.length,results,keys:remaining,message:good+" / "+remaining.length+" keys verified."});
 });
 app.delete("/api/gemini/keys",(req,res)=>{const uid=req.controlUserId,d=readData(uid);d.settings=d.settings||{};const previous=Array.isArray(d.settings.geminiApiKeys)?d.settings.geminiApiKeys:[],legacy=typeof d.settings.geminiApiKey==="string"&&d.settings.geminiApiKey.trim().length>0;d.settings.geminiApiKeys=[];delete d.settings.geminiApiKey;delete d.settings.geminiActiveKeyId;writeData(uid,d);res.set("Cache-Control","no-store").json({ok:true,deletedCount:previous.length+(legacy&&!previous.some(x=>x.id==="legacy")?1:0),keyCount:0,keys:[]});});
 app.delete("/api/gemini/key/:id",(req,res)=>{const uid=req.controlUserId,id=String(req.params.id||""),d=readData(uid);d.settings=d.settings||{};const list=Array.isArray(d.settings.geminiApiKeys)?d.settings.geminiApiKeys:[],index=list.findIndex((x,i)=>String(x?.id??i)===id),next=list.filter((x,i)=>i!==index);let removed=index>=0;if(removed)d.settings.geminiApiKeys=next;if(id==="legacy"&&typeof d.settings.geminiApiKey==="string"&&d.settings.geminiApiKey.trim()){delete d.settings.geminiApiKey;removed=true;}if(!removed)return res.status(404).json({ok:false,error:"Gemini API Key not found.",keys:publicGeminiKeys(uid)});if(next.length===0)delete d.settings.geminiApiKey;if(d.settings.geminiActiveKeyId===id||next.length===0)delete d.settings.geminiActiveKeyId;writeData(uid,d);const keys=publicGeminiKeys(uid);res.set("Cache-Control","no-store").json({ok:true,deletedId:id,keyCount:keys.length,keys});});
