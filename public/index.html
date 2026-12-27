@@ -2598,7 +2598,7 @@ async function saveGeminiKey(){
  if(!key){if(message)message.textContent="Paste your API key first.";input?.focus();return;}
  if(btn){btn.disabled=true;btn.textContent="Adding…";}if(message)message.textContent="";
  try{
-  const data=await api("/gemini/key/add",{method:"POST",timeoutMs:90000,body:JSON.stringify({key})});
+  const data=await api("/gemini/key/add",{method:"POST",timeoutMs:15000,body:JSON.stringify({key})});
   if(input)input.value="";if(message)message.textContent=data.verified?"Key added · ACTIVE · verified automatically.":("Key saved · "+(data.status||"CHECK").toUpperCase()+" · "+(data.message||"Verification result received."));await loadGeminiKeyStatus();
  }catch(e){if(message)message.textContent=e.message||"Could not add this key.";}
  finally{if(btn){btn.disabled=false;btn.textContent="＋ Add";}}
