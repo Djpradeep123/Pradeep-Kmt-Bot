@@ -1362,46 +1362,6 @@ app.post("/api/gemini/key/add",async(req,res)=>{
   }
  }catch(e){termLog("ERROR","Gemini key add failed · "+String(e?.message||e));return res.status(500).json({ok:false,error:"Could not save API key: "+String(e?.message||"server error").slice(0,180)});}
 });
- const uid=req.controlUserId,startedAt=Date.now();termLog("INFO","Gemini key add + auto-verify started · "+uid);
- try{
-  const raw=String(req.body?.key||"").trim();
-  if(!raw)return res.status(400).json({ok:false,error:"Paste a Gemini API key first."});
-  if(/[\\r\\n,;]/.test(raw)||raw.length<20)return res.status(400).json({ok:false,error:"The Gemini API key looks incomplete."});
-  const d=readData(uid);d.settings=d.settings||{};
-  const list=Array.isArray(d.settings.geminiApiKeys)?d.settings.geminiApiKeys:[];
-  if(d.settings.geminiApiKey&&!list.some(x=>x.id==="legacy"))list.unshift({id:"legacy",label:"Existing saved key",key:d.settings.geminiApiKey,status:"unknown",quotaUntil:null,lastError:""});
-  if(list.some(x=>x.key===raw))return res.status(409).json({ok:false,error:"This API key is already saved."});
-  if(list.length>=10)return res.status(400).json({ok:false,error:"Maximum 10 API keys. Remove one before adding another."});
-  const id=crypto.randomUUID();list.push({id,label:"",key:raw,status:"checking",quotaUntil:null,lastError:""});
-  d.settings.geminiApiKeys=list;delete d.settings.geminiApiKey;writeData(uid,d);
-  try{
-   await waitForGeminiSlot(uid);
-   const model=process.env.GEMINI_MODEL||"gemini-3.8-flash";
-   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
-    method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":raw},signal:AbortSignal.timeout(20000),
-    body:JSON.stringify({contents:[{parts:[{text:"Reply with exactly: GEMINI_OK"}]}],generationConfig:{maxOutputTokens:8}})
-   });
-   let body={};try{body=await response.json();}catch{}
-   const current=readData(uid);current.settings=current.settings||{};
-   const saved=Array.isArray(current.settings.geminiApiKeys)?current.settings.geminiApiKeys:[];
-   const ix=saved.findIndex(x=>x.id===id);
-   const status=response.ok?"active":response.status===429?"quota":"error";
-   const error=response.ok?"":String(body.error?.message||("HTTP "+response.status));
-   if(ix>=0){saved[ix].status=status;saved[ix].lastError=error;saved[ix].quotaUntil=status==="quota"?new Date(Date.now()+geminiRetryDelay(error,429)).toISOString():null;current.settings.geminiApiKeys=saved;writeData(uid,current);}
-   const keys=publicGeminiKeys(uid);
-   if(response.ok){termLog("OK","Gemini key auto-verified · "+uid+" · "+(Date.now()-startedAt)+"ms");return res.status(200).json({ok:true,verified:true,status:"active",keys,message:"Key added and verified automatically."});}
-   termLog("WARN","Gemini key auto-verify failed · HTTP "+response.status+" · "+error);
-   return res.status(200).json({ok:true,verified:false,status,keys,message:(status==="quota"?"Quota limit: ":"Verification failed: ")+error});
-  }catch(verifyError){
-   const current=readData(uid);current.settings=current.settings||{};
-   const saved=Array.isArray(current.settings.geminiApiKeys)?current.settings.geminiApiKeys:[];
-   const ix=saved.findIndex(x=>x.id===id),error=String(verifyError?.message||"Verification request failed.");
-   if(ix>=0){saved[ix].status="error";saved[ix].lastError=error;current.settings.geminiApiKeys=saved;writeData(uid,current);}
-   termLog("ERROR","Gemini key auto-verify network error · "+error);
-   return res.status(200).json({ok:true,verified:false,status:"error",keys:publicGeminiKeys(uid),message:"Key saved, but verification failed: "+error});
-  }
- }catch(e){termLog("ERROR","Gemini key add failed · "+String(e?.message||e));return res.status(500).json({ok:false,error:"Could not save API key: "+String(e?.message||"server error").slice(0,180)});}
-});
 app.post("/api/gemini/key/verify-all",async(req,res)=>{
  const uid=req.controlUserId,initial=readData(uid);initial.settings=initial.settings||{};
  const snapshot=Array.isArray(initial.settings.geminiApiKeys)?initial.settings.geminiApiKeys.map(x=>({...x})):[],
