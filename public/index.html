@@ -2579,6 +2579,26 @@ async function saveRecoveryCode(){try{const d=await api("/auth/recovery/set",{me
 async function logout(){try{await api("/auth/logout",{method:"POST"});}catch{}token="";localStorage.removeItem("pk_token");sessionStorage.removeItem("pk_token");await localAutoLogin();}
 async function checkFirstSetup(){try{let d=await fetch(API_BASE+"/api/setup/status").then(r=>r.json());$("firstSetup").classList.toggle("hidden",!d.setupRequired);}catch{}}
 async function createFirstAdmin(){try{let d=await fetch(API_BASE+"/api/setup/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({login:$("setupLogin").value.trim(),password:$("setupPassword").value,recoveryCode:$("setupRecoveryCode").value})}).then(async r=>{let x=await r.json();if(!r.ok)throw Error(x.error);return x;});$("loginPassword").value=$("setupPassword").value;$("setupMessage").textContent=d.message+" अब LOGIN दबाएँ। Recovery Code सुरक्षित रखें.";$("firstSetup").classList.add("hidden");updateLoginButton();}catch(e){$("setupMessage").textContent=e.message;}}
+async function loadGeminiKeyStatus(){
+ const status=$("geminiKeyStatus"),error=$("geminiKeyError"),list=$("geminiKeyList");
+ if(status)status.textContent="Gemini API status loading…";
+ if(error)error.textContent="";
+ try{
+  const data=await api("/gemini/key");
+  const keys=Array.isArray(data.keys)?data.keys:[];
+  if(status)status.textContent=data.configured
+   ? (data.activated?"Gemini API configured · "+keys.length+" saved key(s)":"Gemini API keys saved · verification pending")
+   : "No Gemini API key configured.";
+  if(error)error.textContent=data.lastError||"";
+  if(list)list.innerHTML=keys.length?keys.map((key,index)=>'<div class="gemini-key-item"><div><strong>'+esc(key.label||("Gemini Key "+(index+1)))+'</strong><small>'+esc(key.masked||"••••")+'</small></div><span class="gemini-key-status">'+esc(key.status||"unknown")+'</span></div>').join(""):'<p class="muted small">No saved API keys.</p>';
+  return data;
+ }catch(e){
+  if(status)status.textContent="Gemini API status unavailable.";
+  if(error)error.textContent=e.message||"Could not load Gemini API status.";
+  if(list)list.innerHTML="";
+  throw e;
+ }
+}
 async function loadSettings(){
  const s=await api("/settings");
  const setValue=(id,value)=>{const el=$(id);if(el)el.value=value;};
