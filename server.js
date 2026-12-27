@@ -7,7 +7,7 @@ const crypto = require("crypto");
 const pino = require("pino");
 const { Jimp } = require("jimp");
 const os = require("os");
-const { getCountries, getCountryCallingCode } = require("libphonenumber-js");
+const { getCountries, getCountryCallingCode, parsePhoneNumberFromString } = require("libphonenumber-js");
 const { spawnSync } = require("child_process");
 
 const app = express();
@@ -1400,6 +1400,8 @@ app.get("/api/phone/countries",auth,(_req,res)=>{
 app.post("/api/whatsapp/pair",async(req,res)=>{
  const uid=req.controlUserId,phone=String(req.body?.phone||"").replace(/\D/g,"");
  waReconnectSuppressed.add(uid);cancelWhatsAppReconnect(uid);
+ const parsedPhone=parsePhoneNumberFromString("+"+phone);
+ if(!parsedPhone||!parsedPhone.isValid())return res.status(400).json({ok:false,error:"This number does not look valid for the selected country. Check the country and enter the complete local number, including all required digits, without the country code."});
  if(!/^\d{7,15}$/.test(phone))return res.status(400).json({ok:false,error:"Enter 7–15 digits including country code, without the + sign. Use the full international number and omit any domestic trunk prefix."});
  if(getStatus(uid).connected)return res.status(409).json({ok:false,error:"This user already has a connected WhatsApp account."});
  if(pairing.has(uid))return res.status(409).json({ok:false,error:"Pairing already in progress. Wait for the current request to finish."});
