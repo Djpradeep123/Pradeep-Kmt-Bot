@@ -126,7 +126,16 @@ function build(){
  Array.from(main.children).forEach(n=>{if(n.tagName!=="STYLE"&&n.tagName!=="SCRIPT"&&n.tagName!=="LINK")parking.append(n);});
  main.replaceChildren(viewport,parking);oldNav.remove();
  const go=n=>{state.index=Math.max(0,Math.min(pages.length-1,n));track.style.transform="translate3d("+(-100*state.index)+"%,0,0)";state.pages.forEach((p,i)=>{p.setAttribute("aria-hidden",i===state.index?"false":"true");if(i===state.index)p.scrollTop=0;});};
- window.appNavigate=s=>{if(s==="whatsapp"){go(0);window.openWA?.();return;}go(({home:0,automation:0,content:1,photos:1,aiPhotoContentSection:1,geminiAdminBox:1,settings:2})[s]??0);};
+ window.appNavigate=s=>{
+  if(s==="whatsapp"){go(0);window.openWA?.();return;}
+  const popupRoutes={content:"content",photos:"photos",automation:"automation",settings:"settings",aiPhotoContentSection:"aiPhotoContentSection"};
+  if(popupRoutes[s]){window.openFeaturePopup?.(popupRoutes[s]);return;}
+  if(s==="geminiAdminBox"||s==="gemini"){window.openGeminiApp?.();return;}
+  if(s==="import"){window.openImportModal?.();return;}
+  if(s==="home"||s==="stats"){go(0);return;}
+  if(s==="apps"||s==="profile"){go(1);return;}
+  go(0);
+ };
  let touch=null;viewport.addEventListener("touchstart",e=>{if(e.touches.length===1)touch={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});
  viewport.addEventListener("touchend",e=>{if(!touch||!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-touch.x,dy=e.changedTouches[0].clientY-touch.y;touch=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.2)go(state.index+(dx<0?1:-1));},{passive:true});
  viewport.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button===0&&!e.target.closest("button,a,input,textarea,select"))state.drag={x:e.clientX,y:e.clientY};});
