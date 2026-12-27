@@ -46,11 +46,8 @@ const replySeen = new Set();
 const incomingEventLogLastAt = new Map();
 const aiReplyRecent = new Map();
 const aiGroupConversation = new Map();
-const autoReplySpamCooldown = new Map();
 const pendingPostReplies = new Map();
 const replyCommentedSenders = new Map();
-const autoReplySendQueues = new Map();
-const autoReplyLastSentAt = new Map();
 const postSkipNotices = new Map();
 // In-memory photo counters are scoped to one WhatsApp connection; reconnect starts a fresh session.
 const photoPostingSessions = new Map();
@@ -122,7 +119,7 @@ function termBanner(){
  console.log("\x1b[36m║\x1b[0m       \x1b[1m\x1b[35mPRADEEP KMT  •  WHATSAPP BOT\x1b[0m              \x1b[36m║\x1b[0m");
  console.log("\x1b[36m╠"+line+"╣\x1b[0m");
  console.log("\x1b[36m║\x1b[0m  Runtime : Node.js "+process.version+"                         \x1b[36m║\x1b[0m");
- console.log("\x1b[36m║\x1b[0m  Mode    : Multi-user • Auto Posting • Auto Reply \x1b[36m║\x1b[0m");
+ console.log("\x1b[36m║\x1b[0m  Mode    : Multi-user • Auto Posting \x1b[36m║\x1b[0m");
  console.log("\x1b[36m╚"+line+"╝\x1b[0m");
 }
 
@@ -139,7 +136,7 @@ function userDir(uid){return path.join(USERS_DIR,uid);}
 function userDataFile(uid){return path.join(userDir(uid),"data.json");}
 function galleryDir(uid){return path.join(userDir(uid),"uploads");}
 function mediaQueueDir(uid,type){return path.join(userDir(uid),type==="sp"?"sp-photos":"vc-media");}
-function ensureUserFiles(uid){fs.mkdirSync(galleryDir(uid),{recursive:true});fs.mkdirSync(mediaQueueDir(uid,"sp"),{recursive:true});fs.mkdirSync(mediaQueueDir(uid,"vc"),{recursive:true});if(!fs.existsSync(userDataFile(uid)))fs.writeFileSync(userDataFile(uid),JSON.stringify({shayari:[],jokes:[],settings:{watermark:"Pradeep kmt",watermarkEnabled:true,autoPosting:{enabled:false,manualEnabled:false,aiEnabled:false,intervalSeconds:0,groupIds:[]},autoReply:{enabled:false,groupIds:[],comments:["Wow","Super","Nyc"]},commentGroups:[]}},null,2));}
+function ensureUserFiles(uid){fs.mkdirSync(galleryDir(uid),{recursive:true});fs.mkdirSync(mediaQueueDir(uid,"sp"),{recursive:true});fs.mkdirSync(mediaQueueDir(uid,"vc"),{recursive:true});if(!fs.existsSync(userDataFile(uid)))fs.writeFileSync(userDataFile(uid),JSON.stringify({shayari:[],jokes:[],settings:{watermark:"Pradeep kmt",watermarkEnabled:true,autoPosting:{enabled:false,manualEnabled:false,aiEnabled:false,intervalSeconds:0,groupIds:[]},commentGroups:[]}},null,2));}
 function readData(uid){
  ensureUserFiles(uid);
  try{
@@ -236,7 +233,7 @@ sock.pairingReady.catch(()=>{}); // Prevent unhandled rejection when WhatsApp di
    else if(state.creds.registered&&!waReconnectSuppressed.has(uid)){termLog("INFO","Network/session interruption · next reconnect in 7 seconds.");scheduleWhatsAppReconnect(uid,7000);}
   }
  });
- sock.ev.on("messages.upsert",ev=>handleIncoming(uid,ev).catch(e=>termLog("ERROR","Auto reply failed · "+e.message)));
+ sock.ev.on("messages.upsert",ev=>handleIncoming(uid,ev).catch(e=>termLog("ERROR","Incoming message processing failed · "+e.message)));
  return sock;
 }
 function startWhatsApp(uid){
@@ -260,33 +257,6 @@ function formatImportantWords(text){
  const chosen=candidates.sort((a,b)=>[...b[0]].length-[...a[0]].length).slice(0,4);
  const starts=new Set(chosen.map(m=>m.index));
  return String(text).replace(wordPattern,(word,offset)=>starts.has(offset)?"*"+word+"*":word);
-}
-const autoReplyFontLast=new Map();
-function mapAutoReplyFont(text,style){
- const serifUpper="𝐀𝐁𝐂𝐃𝐄𝐅𝐆𝐇𝐈𝐉𝐊𝐋𝐌𝐍𝐎𝐏𝐐𝐑𝐒𝐓𝐔𝐕𝐖𝐗𝐘𝐙";
- const serifLower="𝐚𝐛𝐜𝐝𝐞𝐟𝐠𝐡𝐢𝐣𝐤𝐥𝐦𝐧𝐨𝐩𝐪𝐫𝐬𝐭𝐮𝐯𝐰𝐱𝐲𝐳";
- const highUpper={A:"ᴬ",B:"ᴮ",C:"ᶜ",D:"ᴰ",E:"ᴱ",F:"ᶠ",G:"ᴳ",H:"ᴴ",I:"ᴵ",J:"ᴶ",K:"ᴷ",L:"ᴸ",M:"ᴹ",N:"ᴺ",O:"ᴼ",P:"ᴾ",R:"ᴿ",S:"ˢ",T:"ᵀ",U:"ᵁ",V:"ⱽ",W:"ᵂ",X:"ˣ",Y:"ʸ",Z:"ᶻ"};
- const highLower={a:"ᵃ",b:"ᵇ",c:"ᶜ",d:"ᵈ",e:"ᵉ",f:"ᶠ",g:"ᵍ",h:"ʰ",i:"ⁱ",j:"ʲ",k:"ᵏ",l:"ˡ",m:"ᵐ",n:"ⁿ",o:"ᵒ",p:"ᵖ",r:"ʳ",s:"ˢ",t:"ᵗ",u:"ᵘ",v:"ᵛ",w:"ʷ",x:"ˣ",y:"ʸ",z:"ᶻ"};
- const highDigits={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
- return Array.from(String(text||"")).map(ch=>{
-  const code=ch.charCodeAt(0);
-  if(style==="GRAVEL"&&((code>=65&&code<=90)||(code>=97&&code<=122)||(code>=48&&code<=57)))return String.fromCharCode(code+0xFEE0);
-  if(style==="SERIF"){
-   if(code>=65&&code<=90)return Array.from(serifUpper)[code-65];
-   if(code>=97&&code<=122)return Array.from(serifLower)[code-97];
-   if(code>=48&&code<=57)return String.fromCodePoint(0x1D7CE+code-48);
-  }
-  if(style==="HIGH")return highUpper[ch]||highLower[ch]||highDigits[ch]||ch;
-  return ch;
- }).join("");
-}
-function formatAutoReplyFont(text,uid){
- const styles=["SERIF","HIGH","GRAVEL"];
- const previous=autoReplyFontLast.get(uid)||"";
- const choices=styles.filter(x=>x!==previous);
- const selected=choices[Math.floor(Math.random()*choices.length)]||styles[0];
- autoReplyFontLast.set(uid,selected);
- return mapAutoReplyFont(text,selected);
 }
 function applySelfChatFormat(text,mode){
  const value=String(text||"").replace(/\r\n?/g,"\n").trim();
@@ -615,7 +585,6 @@ async function handleSelfChatPostingCommand(uid,command,waSocket,jid,m){
  return true;
 }
 
-const autoReactionLastSentAt=new Map();
 async function handleIncoming(uid,ev){
  const waSocket=sockets.get(uid);
  const inboundMessages=(ev.messages||[]).filter(m=>{
@@ -628,11 +597,8 @@ async function handleIncoming(uid,ev){
   termLog("INFO","WhatsApp incoming messages · count="+inboundMessages.length+" · user "+uid);
  }
  await handleSelfChatPhotoImport(uid,ev,waSocket);
- const data=readData(uid),settings=data.settings||{},cfg=settings.autoReply||{};
- const previousListCount=Array.isArray(cfg.commentLists)?cfg.commentLists.length:0;
- migrateLegacyCommentLists(cfg);
- if(cfg.commentLists.length!==previousListCount){settings.autoReply=cfg;data.settings=settings;writeData(uid,data);termLog("OK","Legacy Auto Reply comments migrated · lists="+cfg.commentLists.length+" · comments="+cfg.commentLists.reduce((n,x)=>n+(x.comments||[]).length,0)+" · user "+uid);}
- // Owner self-chat commands: "wm: text", "wm off", "wm on", "comment add: text".
+ const data=readData(uid),settings=data.settings||{};
+ // Owner self-chat commands: "wm: text", "wm off", "wm on".
  for(const m of ev.messages||[]){
   const key=m.key||{},body=m.message||{},jid=key.remoteJid||"";
   // Ignore messages authored by this bot; otherwise its own prompts can be mistaken for the user's watermark and recurse forever.
@@ -806,13 +772,6 @@ async function handleIncoming(uid,ev){
   }
   if(!command)continue;
   if(await handleSelfChatPostingCommand(uid,command,waSocket,jid,m))continue;
-  if(/^CM$/i.test(command)){
-   selfChatFormatPending.set(uid,"comments");
-   const current=readData(uid).settings?.autoReply?.commentFormat||"PLAIN";
-   const ack=["👑 *PRADEEP KMT • COMMENT FORMAT MODE*","✅ अब B / I / M / F / Q / H / N में से कोई एक भेजें।","🔒 यह फॉर्मेट सिर्फ Auto Reply के Comments पर लागू होगा।","📌 अभी Comment Format: *"+current+"*","ℹ️ बिना CM भेजे B/I/M/F/Q/H/N भेजने पर पुराना Group Post Format ही बदलेगा।"].join("\n");
-   try{await waSocket.sendMessage(jid,{text:ack},{quoted:m});}catch(e){termLog("ERROR","Comment format mode acknowledgement failed · "+e.message);}
-   continue;
-  }
   if(/^(B|I|M|F|Q|H|N)$/i.test(command)){
    const mode=command.toUpperCase();
    const labels={B:"Bold",I:"Italic + Smart Highlight",M:"Monospace",F:"Inline Frame",Q:"Quote + Smart Highlight",H:"Smart Highlight",N:"Single Line Frame"};
@@ -856,9 +815,6 @@ async function handleIncoming(uid,ev){
   if(/^wm\s+off$/i.test(command)){data.settings.watermarkEnabled=false;changed=true;}
   else if(/^wm\s+on$/i.test(command)){data.settings.watermarkEnabled=true;changed=true;}
   else if(/^wm\s*:\s*/i.test(command)){data.settings.watermark=command.replace(/^wm\s*:\s*/i,"").slice(0,500);data.settings.watermarkEnabled=true;changed=true;}
-  else if(/^comment\s+add\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};const cfg=data.settings.autoReply,list=cfg.comments=cfg.comments||[],fresh=[];const seen=new Set(list.map(x=>String(x).trim().normalize("NFKC").toLocaleLowerCase("hi-IN")));for(const line of command.replace(/^comment\s+add\s*:\s*/i,"").split(/\r?\n/)){const item=line.trim();if(!item||item.length>4000)continue;const key=item.normalize("NFKC").toLocaleLowerCase("hi-IN");if(!seen.has(key)&&list.length<1000){seen.add(key);list.push(item);fresh.push(item);}}if(fresh.length)appendCommentLibraryLists(cfg,fresh,false);changed=true;}
-  else if(/^comment\s+remove\s*:\s*/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=(data.settings.autoReply.comments||[]).filter(x=>x!==command.replace(/^comment\s+remove\s*:\s*/i,"").trim());changed=true;}
-  else if(/^comment\s+clear$/i.test(command)){data.settings.autoReply=data.settings.autoReply||{};data.settings.autoReply.comments=[];changed=true;}
   if(changed){
    writeData(uid,data);
    const owner=readStore().users.find(x=>x.id===uid&&x.role==="admin");
@@ -886,145 +842,7 @@ async function handleIncoming(uid,ev){
   const queue=pendingPostReplies.get(uid)||new Map(),items=queue.get(jid)||[];
   if(items.length<20){items.push({message:m,messageId:mid});queue.set(jid,items);pendingPostReplies.set(uid,queue);termLog("INFO","Eligible shayari reply queued for next scheduled photo post · "+jid+" · user "+uid);}
  }
- const autoReplyGroups=Array.isArray(cfg.groupIds)?cfg.groupIds:[];
- if(!cfg.enabled)return;
- for(const m of ev.messages||[]){
-  const key=m.key||{},jid=key.remoteJid||"";
-  if(!jid.endsWith("@g.us")||key.fromMe||scheduledReplyIds.has(key.id))continue;
-  const groupSelected=autoReplyGroups.includes(jid);
-  if(!groupSelected)continue;
-  const msg=unwrapWhatsAppMessage(m.message||{}),textBody=msg.conversation||msg.extendedTextMessage?.text||msg.imageMessage?.caption||msg.videoMessage?.caption||msg.documentMessage?.caption||"";
-  const rules={shayariComments:true,jokesComments:false,photoCaptionComments:true,photoShayariComments:true,imageTextDetection:true,videoCaptionComments:true,videoShayariDetection:true,videoContentAnalysis:false,memberReplies:true,autoReaction:true,globalGapSeconds:60,...(cfg.engagement||{})};
-  const isPoeticCaption=textBody.split(/\n+/).filter(x=>x.trim()).length>=2||(textBody.length>45&&/[❤️💔🥀🌹✨]/u.test(textBody));
-  const isJokeCaption=/(जोक|चुटकुल|मजाक|मज़ाक|हंसी|हँसी|😂|🤣|😜|funny|joke|comedy)/iu.test(textBody);
-  let allowedContent=false,contentKind="member";
-  if(msg.imageMessage){contentKind="photo";allowedContent=!textBody.trim()?!!rules.imageTextDetection:(isPoeticCaption?!!rules.photoShayariComments:!!rules.photoCaptionComments);}
-  else if(msg.videoMessage){contentKind="video";allowedContent=!textBody.trim()?!!rules.videoContentAnalysis:(isPoeticCaption?!!rules.videoShayariDetection:!!rules.videoCaptionComments);}
-  else if(isPoeticCaption){contentKind="shayari";allowedContent=!!rules.shayariComments;}
-  else if(isJokeCaption){contentKind="jokes";allowedContent=!!rules.jokesComments;}
-  else{contentKind="member";allowedContent=!!rules.memberReplies;}
-  if(!allowedContent){termLog("INFO","Auto Engagement skipped by content rule · type "+contentKind+" · group "+jid+" · user "+uid);continue;}
-  if(rules.autoReaction){
-   const reactionKey=uid+":"+jid,lastReaction=autoReactionLastSentAt.get(reactionKey)||0;
-   const reactionGapSeconds=Math.max(5,Math.min(600,Number(rules.reactionGapSeconds)||60));
-   if(Date.now()-lastReaction>=reactionGapSeconds*1000){
-    const emoji=contentKind==="jokes"?"😂":contentKind==="shayari"?"❤️":contentKind==="photo"?"✨":contentKind==="video"?"👍":"🙂";
-    try{await waSocket.sendMessage(jid,{react:{text:emoji,key:m.key}});autoReactionLastSentAt.set(reactionKey,Date.now());}
-    catch(e){termLog("WARN","Group auto reaction failed · "+String(e.message||e));}
-   }
-  }
-  const ratioTotal=Math.max(1,Math.min(100,Number(cfg.replyRatioTotal)||15)),ratioReplies=Math.max(0,Math.min(ratioTotal,Number(cfg.replyRatioReplies??3)));if(ratioReplies===0||Math.random()>=ratioReplies/ratioTotal){termLog("INFO","Auto Reply skipped by configured reply ratio · group "+jid);continue;}
-  const commentMode="ai"; // AI generates replies only for enabled group content types.
-  const conversationKey=uid+":"+jid;
-  const recentGroupMessages=aiGroupConversation.get(conversationKey)||[];
-  const currentGroupLine=String(textBody|| (msg.imageMessage?"[image]":msg.videoMessage?"[video]":"")).replace(/\s+/g," ").trim().slice(0,350);
-  if(currentGroupLine){recentGroupMessages.push(currentGroupLine);aiGroupConversation.set(conversationKey,recentGroupMessages.slice(-8));}
-  const mediaPost=!!(msg.imageMessage||msg.videoMessage);
-  const mediaCaption=String(msg.imageMessage?.caption||msg.videoMessage?.caption||msg.documentMessage?.caption||"").trim();
-  const contextInfo=msg.extendedTextMessage?.contextInfo||msg.imageMessage?.contextInfo||msg.videoMessage?.contextInfo||msg.documentMessage?.contextInfo||{};
-  const botJids=[String(waSocket.user?.id||"").replace(/:\d+(?=@)/,""),String(waSocket.user?.lid||"").replace(/:\d+(?=@)/,"")].filter(Boolean);
-  const mentioned=(Array.isArray(contextInfo.mentionedJid)?contextInfo.mentionedJid:[]).some(x=>botJids.includes(String(x).replace(/:\d+(?=@)/,"")));
-  const repliedToBot=!!contextInfo.stanzaId&&!!contextInfo.participant&&botJids.includes(String(contextInfo.participant).replace(/:\d+(?=@)/,""));
-  const addressedToBot=mentioned||repliedToBot;
-  // Group Auto Reply is opt-in per message: respond only when a member explicitly mentions or replies to this bot.
-  if(!addressedToBot){termLog("INFO","AI Auto Reply skipped · bot was not mentioned or replied to · group "+jid);continue;}
-  // A media-only post with no caption is not an invitation to invent a visual compliment.
-  // Reply to it only when someone explicitly mentions/replies to this bot.
-  if(mediaPost&&!String(textBody||"").trim()&&!mediaCaption&&!addressedToBot&&!(msg.imageMessage&&rules.imageTextDetection)&&!(msg.videoMessage&&rules.videoContentAnalysis)){termLog("INFO","AI Auto Reply skipped media-only message without enabled media analysis · group "+jid);continue;}
-  if(!String(textBody||"").trim()&&!mediaPost)continue;
-  // Do not send an AI reply to a message that is only punctuation such as "?" or "...".
-  if(!mediaPost&&/^[\s?؟!.…,:;،؛]+$/.test(String(textBody||"")))continue;
-  const mid=key.id||crypto.createHash("sha1").update(jid+textBody).digest("hex");
-  const seenKey=uid+":"+mid;if(replySeen.has(seenKey))continue;replySeen.add(seenKey);
-  const senderId=String(key.participant||m.participant||"").replace(/:\d+(?=@)/,"");
-  const senderKey=senderId?uid+":"+senderId:"";
-  const spamKey=senderKey?uid+":"+jid+":"+senderId:"";
-  const receivedAt=Date.now();
-  // Per-member spam guard: each sender in each group can trigger at most one reply every 15 seconds.
-  const cooldownSeconds=Math.max(60,Math.min(3600,Number(cfg.replyCooldownSeconds)||300));
-  if(spamKey){
-   const lastAcceptedAt=autoReplySpamCooldown.get(spamKey)||0;
-   if(receivedAt-lastAcceptedAt<cooldownSeconds*1000){termLog("INFO","Member reply cooldown active (15s) · group "+jid+" · sender "+senderId);continue;}
-   // Reserve immediately so rapid/concurrent messages from this sender cannot queue multiple AI replies.
-   autoReplySpamCooldown.set(spamKey,receivedAt);
-  }
-  const managedLists=Array.isArray(settings.autoReply?.commentLists)?settings.autoReply.commentLists:null;
-  const activeLists=managedLists?managedLists.filter(list=>list?.active&&Array.isArray(list.comments)&&list.comments.length):[];
-  const comments=managedLists?activeLists.flatMap(list=>list.comments.map(x=>String(x).trim()).filter(Boolean)):(cfg.comments||["Wow","Super","Nyc"]).map(x=>String(x).trim()).filter(Boolean);
-  let comment="",commentIndex=0,cycleKey="";
-  if(commentMode==="ai"){
-
-   let replyImageBuffer=null,replyImageMime=msg.imageMessage?.mimetype||msg.videoMessage?.mimetype||"image/jpeg";
-   if(msg.imageMessage||msg.videoMessage){
-    try{
-     const baileys=await import("@whiskeysockets/baileys");
-     replyImageBuffer=await baileys.downloadMediaMessage(m,"buffer",{},{logger:pino({level:"silent"}),reuploadRequest:waSocket.updateMediaMessage});
-     const mediaLimit=msg.videoMessage?20*1024*1024:12*1024*1024;
-     if(!Buffer.isBuffer(replyImageBuffer)||!replyImageBuffer.length||replyImageBuffer.length>mediaLimit)throw new Error((msg.videoMessage?"Video":"Image")+" is empty or exceeds "+Math.round(mediaLimit/1024/1024)+" MB.");
-     if(msg.videoMessage&&!replyImageMime.startsWith("video/"))replyImageMime="video/mp4";
-    }catch(e){termLog("WARN","AI Auto Reply could not read attached media; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
-   }
-   const postText=String(textBody||mediaCaption|| (mediaPost?"(Media message: no caption provided.)":"")).replace(/\s+/g," ").trim().slice(0,2500);
-   const recentAiReplies=aiReplyRecent.get(conversationKey)||[];
-    const recentGroupContext=(aiGroupConversation.get(conversationKey)||[]).slice(-7,-1);
-    const prompt=[
-     "Write ONE reply to the latest WhatsApp group message. Sound like an ordinary Indian person chatting casually in a real WhatsApp group, not an AI assistant.",
-     "Enabled rules: Shayari comments="+(rules.shayariComments?"ON":"OFF")+", jokes comments="+(rules.jokesComments?"ON":"OFF")+", photo captions="+(rules.photoCaptionComments?"ON":"OFF")+", photo shayari="+(rules.photoShayariComments?"ON":"OFF")+", image text detection="+(rules.imageTextDetection?"ON":"OFF")+", video captions="+(rules.videoCaptionComments?"ON":"OFF")+", video shayari="+(rules.videoShayariDetection?"ON":"OFF")+", video content analysis="+(rules.videoContentAnalysis?"ON":"OFF")+", normal group member replies="+(rules.memberReplies?"ON":"OFF")+". If the latest message belongs to any disabled category, return exactly [SKIP].",
-     "Additional owner instructions (apply only when consistent with enabled rules, selected groups, and safety limits): "+String(rules.customInstructions||"").slice(0,1500),
-     "Understand the actual meaning using recent group chat. Short replies like haan, achha, kyun, kahan, ok or emojis may refer to earlier messages. If there is nothing natural or useful to say, return exactly [SKIP]. Silence is better than a fake comment.",
-     "Use simple spoken Hindi or Hinglish, the way people actually type. Avoid textbook Hindi, polished writing, corporate language and unnatural translations. Hindi -> casual Devanagari; Hinglish -> natural Hinglish; English -> simple English. Match the latest message.",
-     "Do not make every reply praise, agreement, joke, question or reaction. Sometimes answer directly, add a relevant thought, or gently disagree if appropriate. Match the mood. Never force slang or an emoji.",
-     "Never use robotic stock lines, motivational quotes, shayari, generic praise or filler. Avoid phrases like 'बिल्कुल सही', 'बहुत खूब', 'सही कहा आपने', 'वाह क्या बात है', 'आपकी बात से सहमत हूँ'. Do not repeat the sender's message in other words.",
-     "Do not invent personal stories, location, activity, relationships, memories or facts. Do not pretend to be Pradeep KMT. If asked something personal that chat does not establish, say naturally that you cannot confirm it.",
-     "Usually 2–10 words or one short sentence. No fixed template, no unnecessary question, at most one emoji if it genuinely fits.",
-     "For a photo/video with a caption, reply to the caption's meaning, not the visual appearance. For an image without a caption, inspect readable text only when Image Text Detection is enabled; if no clear text is readable, return [SKIP]. For a video without a caption, analyze its content only when Video Content Analysis is enabled; otherwise return [SKIP]. Never invent what media shows.",
-     "Recent messages in THIS group (oldest first): "+(recentGroupContext.length?recentGroupContext.join(" | "):"No useful earlier context."),
-     "Recent replies already sent in THIS group (do not reuse wording, idea, opening or sentence structure): "+(recentAiReplies.length?recentAiReplies.join(" | "):"None yet."),
-     "Do not reply just to keep the bot active. If a normal group member would not naturally answer, return exactly [SKIP].",
-     "LATEST MESSAGE:",postText,
-     "Return only the reply text, or exactly [SKIP]. No explanation, label, quotes or signature."
-    ].join(String.fromCharCode(10));
-    try{comment=String(await geminiText(uid,prompt,replyImageBuffer,replyImageMime,undefined,100,1.0)).trim().slice(0,260);}
-    catch(e){termLog("WARN","AI Auto Reply generation failed; no normal comment fallback used · "+e.message+" · user "+uid);continue;}
-    const normalizeReply=value=>String(value||"").normalize("NFKC").toLocaleLowerCase("hi-IN").replace(/[\p{P}\p{S}\s]/gu,"");
-    const normalized=normalizeReply(comment);
-    if(!comment||normalized==="skip"){termLog("INFO","AI Auto Reply skipped: no natural response needed · user "+uid);continue;}
-    if(recentAiReplies.some(x=>normalizeReply(x)===normalized)){
-     termLog("INFO","AI Auto Reply duplicate blocked · group "+jid+" · user "+uid);continue;
-    }
-    }else{
-   if(!comments.length)continue;
-   // Normal mode cycles through every saved comment without repeating until the list is exhausted.
-   cycleKey=crypto.createHash("sha1").update(comments.join("\n")).digest("hex");
-   const savedCursor=Number(settings.autoReply?.commentCursor)||0;
-   const savedCycle=settings.autoReply?.commentCycleKey||"";
-   commentIndex=savedCycle===cycleKey?Math.max(0,savedCursor)%comments.length:0;
-   comment=comments[commentIndex];
-  }
-  const commentFormat=String(settings.autoReply?.commentFormat||"").toUpperCase();
-  // AI Auto Reply uses only the three requested keyboard fonts, rotating styles without immediate repeats.
-  const formattedComment=commentMode==="ai"?formatAutoReplyFont(comment,uid):(/^(B|I|M|F|Q|H|N)$/.test(commentFormat)?applySelfChatFormat(comment,commentFormat):comment);
-  const previousReply=autoReplySendQueues.get(uid)||Promise.resolve();
-  let releaseReply;const queuedReply=new Promise(resolve=>{releaseReply=resolve;});
-  autoReplySendQueues.set(uid,queuedReply);
-  await previousReply;
-  try{
-   const lastReplyAt=autoReplyLastSentAt.get(uid)||0;
-   if(lastReplyAt){const globalGap=Math.max(60,Math.min(600,Number(cfg.engagement?.globalGapSeconds)||60));const waitMs=Math.max(0,globalGap*1000-(Date.now()-lastReplyAt));if(waitMs)await new Promise(resolve=>setTimeout(resolve,waitMs));}
-   await waSocket.sendMessage(jid,{text:formattedComment},{quoted:m});
-   if(commentMode==="ai"){const recent=aiReplyRecent.get(conversationKey)||[];recent.push(comment.replace(/\s+/g," ").trim().slice(0,160));aiReplyRecent.set(conversationKey,recent.slice(-20));}
-   autoReplyLastSentAt.set(uid,Date.now());
-   if(commentMode==="normal"){
-    data.settings=data.settings||{};data.settings.autoReply=data.settings.autoReply||{};
-    data.settings.autoReply.commentCursor=(commentIndex+1)%comments.length;
-    data.settings.autoReply.commentCycleKey=cycleKey;writeData(uid,data);
-   }
-   termLog("BOT",(commentMode==="ai"?"AI":"Normal")+" Auto Reply sent · user "+uid);
-  }finally{
-   releaseReply();if(autoReplySendQueues.get(uid)===queuedReply)autoReplySendQueues.delete(uid);
-  }
  }
-}
 const geminiRuntimeStatus=new Map();
 const geminiNextRequestAt=new Map();
 const geminiQueues=new Map();
@@ -1445,7 +1263,7 @@ function enforceSingleUserMode(){
 }
 enforceSingleUserMode();
 
-app.get("/api/health",(_req,res)=>res.json({ok:true,app:"Pradeep Kmt",status:"running",features:{multiUser:false,singleUser:true,gemini:readStore().users.some(u=>!!getGeminiKey(u.id)),scheduler:true,autoReply:true}}));
+app.get("/api/health",(_req,res)=>res.json({ok:true,app:"Pradeep Kmt",status:"running",features:{multiUser:false,singleUser:true,gemini:readStore().users.some(u=>!!getGeminiKey(u.id)),scheduler:true,autoReply:false,autoReact:false}}));
 app.get("/api/setup/status",(_req,res)=>{const store=readStore();res.json({setupRequired:!store.users.some(u=>u.role==="admin")});});
 app.post("/api/setup/admin",(req,res)=>{
  const store=readStore();if(store.users.some(u=>u.role==="admin"))return res.status(409).json({ok:false,error:"Initial setup has already been completed."});
@@ -2348,47 +2166,9 @@ app.post("/api/post/send",async(req,res)=>{
  if(matched){if(typeof matched==="object"&&matched.id)deletedContent=removePostedLibraryItem(req.controlUserId,matched.id);else{const latest=readData(req.controlUserId);for(const type of ["shayari","jokes"]){const list=latest[type]||[];const idx=list.findIndex(x=>(typeof x==="string"?x:x?.text)===text);if(idx>=0){list.splice(idx,1);deletedContent=true;break;}}if(deletedContent)writeData(req.controlUserId,latest);}}
  res.json({ok:true,message:"Message sent.",deleted,deletedContent});}catch(e){res.status(502).json({ok:false,error:e.message});}
 });
-app.get("/api/settings",(req,res)=>res.json(readData(req.controlUserId).settings||{}));
-function migrateLegacyCommentLists(cfg){
- cfg.commentLists=Array.isArray(cfg.commentLists)?cfg.commentLists:[];
- const legacy=Array.isArray(cfg.comments)?cfg.comments.map(x=>String(x).trim()).filter(x=>x&&x.length<=4000):[];
- // A previous empty migration marker must not block legacy comments added later.
- if(cfg.commentListsMigratedLegacy&&(cfg.commentLists.length||!legacy.length))return cfg.commentLists;
- const seen=new Set(cfg.commentLists.flatMap(list=>Array.isArray(list.comments)?list.comments:[]).map(x=>String(x).normalize("NFKC").toLocaleLowerCase("hi-IN")));
- const missing=legacy.filter(x=>{const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;});
- for(let i=0;i<missing.length;i+=20)cfg.commentLists.push({id:crypto.randomUUID(),name:"Comment List "+String(cfg.commentLists.length+1).padStart(2,"0"),active:true,comments:missing.slice(i,i+20),createdAt:Date.now()});
- cfg.commentListsMigratedLegacy=true;
- return cfg.commentLists;
-}
-function appendCommentLibraryLists(cfg,entries,active=false){
- const lists=migrateLegacyCommentLists(cfg),seen=new Set(lists.flatMap(list=>Array.isArray(list.comments)?list.comments:[]).map(x=>String(x).normalize("NFKC").toLocaleLowerCase("hi-IN")));
- const fresh=[];
- for(const raw of entries||[]){const item=String(raw||"").trim();if(!item||item.length>4000)continue;const key=item.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(key))continue;seen.add(key);fresh.push(item);}
- for(let i=0;i<fresh.length&&lists.length<500;i+=20)lists.push({id:crypto.randomUUID(),name:"Comment List "+String(lists.length+1).padStart(2,"0"),active:!!active,comments:fresh.slice(i,i+20),createdAt:Date.now()});
- cfg.commentLists=lists;return fresh.length;
-}
-app.get("/api/auto-reply/comment-lists",(req,res)=>{
- const d=readData(req.controlUserId);d.settings=d.settings||{};d.settings.autoReply=d.settings.autoReply||{};
- const lists=migrateLegacyCommentLists(d.settings.autoReply);writeData(req.controlUserId,d);res.json({ok:true,lists});
-});
-app.post("/api/auto-reply/comment-lists",(req,res)=>{
- const d=readData(req.controlUserId);d.settings=d.settings||{};d.settings.autoReply=d.settings.autoReply||{};
- const cfg=d.settings.autoReply,lists=migrateLegacyCommentLists(cfg),action=String(req.body?.action||"");
- if(action==="add"){
-  const incoming=Array.isArray(req.body?.comments)?req.body.comments:[];
-  const seen=new Set(lists.flatMap(x=>Array.isArray(x.comments)?x.comments:[]).map(x=>String(x).normalize("NFKC").toLocaleLowerCase("hi-IN")));
-  const fresh=incoming.map(x=>String(x).trim()).filter(x=>x&&x.length<=4000).filter(x=>{const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;});
-  if(!fresh.length)return res.status(400).json({ok:false,error:"Add at least one new valid comment."});
-  for(let i=0;i<fresh.length&&lists.length<500;i+=20)lists.push({id:crypto.randomUUID(),name:"Comment List "+String(lists.length+1).padStart(2,"0"),active:false,comments:fresh.slice(i,i+20),createdAt:Date.now()});
-  cfg.commentLists=lists;writeData(req.controlUserId,d);return res.json({ok:true,lists,added:fresh.length,duplicates:incoming.length-fresh.length});
- }
- const index=lists.findIndex(x=>x.id===String(req.body?.id||""));
- if(index<0)return res.status(404).json({ok:false,error:"Comment list not found."});
- if(action==="toggle")lists[index].active=!!req.body?.active;
- else if(action==="remove"){lists.splice(index,1);if(!lists.length){cfg.comments=[];cfg.commentListsMigratedLegacy=true;}}
- else return res.status(400).json({ok:false,error:"Unsupported comment-list action."});
- cfg.commentLists=lists;writeData(req.controlUserId,d);res.json({ok:true,lists});
-});
+app.get("/api/settings",(req,res)=>{const settings=readData(req.controlUserId).settings||{};delete settings.autoReply;delete settings.autoReact;res.json(settings);});
+app.get("/api/auto-reply/comment-lists",(_req,res)=>res.status(410).json({ok:false,error:"Feature removed."}));
+app.post("/api/auto-reply/comment-lists",(_req,res)=>res.status(410).json({ok:false,error:"Feature removed."}));
 app.put("/api/settings",(req,res)=>{
  const d=readData(req.controlUserId),incoming=req.body||{};
  const previousPosting=d.settings?.autoPosting||{};
@@ -2401,10 +2181,9 @@ app.put("/api/settings",(req,res)=>{
  if(incoming.autoPosting&&typeof incoming.autoPosting==="object"){
   const a=incoming.autoPosting;const rawSeconds=Number(a.intervalSeconds);const manualEnabled=typeof a.manualEnabled==="boolean"?a.manualEnabled:!!d.settings.autoPosting?.manualEnabled;const aiEnabled=typeof a.aiEnabled==="boolean"?a.aiEnabled:!!d.settings.autoPosting?.aiEnabled;d.settings.autoPosting={...d.settings.autoPosting,enabled:manualEnabled||aiEnabled,manualEnabled,aiEnabled,intervalSeconds:Number.isFinite(rawSeconds)?Math.max(0,Math.min(20,rawSeconds)):0,groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):(Array.isArray(d.settings.autoPosting?.groupIds)?d.settings.autoPosting.groupIds:[])};if(a.manualEnabled===true){delete d.settings.autoPosting.manualStopReason;delete d.settings.autoPosting.manualStoppedAt;}if(a.aiEnabled===true){delete d.settings.autoPosting.aiStopReason;delete d.settings.autoPosting.aiStoppedAt;}delete d.settings.autoPosting.intervalMinutes;
  }
- if(incoming.autoReply&&typeof incoming.autoReply==="object"){
-  const a=incoming.autoReply;const previousAutoReply=d.settings.autoReply||{};const incomingEngagement=a.engagement&&typeof a.engagement==="object"?a.engagement:{};const oldEngagement=previousAutoReply.engagement||{};const engagementDefaults={shayariComments:true,jokesComments:false,photoCaptionComments:true,photoShayariComments:true,imageTextDetection:true,videoCaptionComments:true,videoShayariDetection:true,videoContentAnalysis:false,memberReplies:true,autoReaction:true,globalGapSeconds:60,reactionGapSeconds:60};const engagement={...engagementDefaults,...oldEngagement,...incomingEngagement};engagement.globalGapSeconds=Math.max(60,Math.min(600,Math.floor(Number(engagement.globalGapSeconds)||60)));engagement.reactionGapSeconds=Math.max(5,Math.min(600,Math.floor(Number(engagement.reactionGapSeconds)||60)));engagement.customInstructions=String(engagement.customInstructions||"").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g," ").slice(0,1500);d.settings.autoReply={...d.settings.autoReply,engagement,replyCooldownSeconds:Math.max(15,Math.min(600,Math.floor(Number(a.replyCooldownSeconds??previousAutoReply.replyCooldownSeconds)||60))),enabled:!!a.enabled,commentMode:a.commentMode==="ai"?"ai":"normal",replyRatioTotal:Number.isFinite(Number(a.replyRatioTotal))?Math.max(1,Math.min(1000,Math.floor(Number(a.replyRatioTotal)))):(Number(d.settings.autoReply?.replyRatioTotal)||15),replyRatioReplies:Number.isFinite(Number(a.replyRatioReplies))?Math.max(0,Math.min(Math.max(1,Math.min(1000,Math.floor(Number(a.replyRatioTotal)||15))),Math.floor(Number(a.replyRatioReplies)))):(d.settings.autoReply?.replyRatioReplies!==undefined?Number(d.settings.autoReply.replyRatioReplies):3),groupIds:Array.isArray(a.groupIds)?a.groupIds.filter(x=>typeof x==="string"&&x.endsWith("@g.us")):[],comments:Array.isArray(a.comments)?(()=>{const seen=new Set();return a.comments.map(x=>String(x).trim()).filter(x=>{if(!x||x.length>4000)return false;const k=x.normalize("NFKC").toLocaleLowerCase("hi-IN");if(seen.has(k))return false;seen.add(k);return true;}).slice(0,500);})():(d.settings.autoReply?.comments||[])};
- }
+ 
 
+ delete d.settings.autoReply;delete d.settings.autoReact;
  writeData(req.controlUserId,d);
  const currentPosting=d.settings.autoPosting||{};
  const newlyEnabled=(!previousManual&&!!currentPosting.manualEnabled)||(!previousAI&&!!currentPosting.aiEnabled);
@@ -2451,7 +2230,7 @@ app.post("/api/post/preview",(req,res)=>{
  const photo=choose(photos),item=choose(items),postFormat=getSharedPostFormat(),formattedText=postFormat?applySelfChatFormat(String(item.text||""),postFormat):String(item.text||""),wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");
  res.json({ok:true,photo,caption:[formattedText,wm].filter(Boolean).join("\n\n"),postFormat:postFormat||"PLAIN"});
 });
-app.post("/api/watermark/selfchat",(req,res)=>res.status(410).json({ok:false,error:"Use WhatsApp self-chat commands: wm: Your Text, wm on, wm off, comment add: text."}));
+app.post("/api/watermark/selfchat",(req,res)=>res.status(410).json({ok:false,error:"Use WhatsApp self-chat commands: wm: Your Text, wm on, wm off."}));
 
 app.get("*",(_req,res)=>res.sendFile(path.join(ROOT,"public","index.html")));
 async function restoreSavedSessions(skipUid=""){
