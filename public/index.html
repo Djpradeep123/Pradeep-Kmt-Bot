@@ -2691,7 +2691,7 @@ async function detectPastedPhone(showError=false){
   }catch(e){if(info)info.textContent=showError?e.message:"Include the country code, e.g. +91… or +44…";}
  },showError?0:450);
 }
-async async function pairWhatsApp(e){
+async function pairWhatsApp(e){
  e.preventDefault();
  const raw=String($("pairPhone").value||"").trim();
  $("pairMessage").textContent="Detecting country and requesting code…";
