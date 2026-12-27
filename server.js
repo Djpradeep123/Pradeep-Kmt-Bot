@@ -775,16 +775,6 @@ async function handleIncoming(uid,ev){
   if(/^(B|I|M|F|Q|H|N)$/i.test(command)){
    const mode=command.toUpperCase();
    const labels={B:"Bold",I:"Italic + Smart Highlight",M:"Monospace",F:"Inline Frame",Q:"Quote + Smart Highlight",H:"Smart Highlight",N:"Single Line Frame"};
-   const pendingScope=selfChatFormatPending.get(uid);
-   if(pendingScope==="comments"){
-    selfChatFormatPending.delete(uid);
-    const d=readData(uid);d.settings=d.settings||{};d.settings.autoReply=d.settings.autoReply||{};d.settings.autoReply.commentFormat=mode;writeData(uid,d);
-    const sample="बहुत खूबसूरत अंदाज़ है आपका।";
-    const ack=["👑 *PRADEEP KMT • COMMENT FORMAT ON*","✅ *ACTIVE: "+mode+" — "+labels[mode]+"*","✨ *Example:*",applySelfChatFormat(sample,mode),"🔒 अब यह Format सिर्फ Auto Reply के Comments में लगेगा।","📌 नया Format बदलने के लिए Self Chat में फिर *CM* भेजें, फिर B/I/M/F/Q/H/N भेजें।","📝 Group Post का Format इससे नहीं बदलेगा।"].join("\n");
-    try{await waSocket.sendMessage(jid,{text:ack},{quoted:m});}catch(e){termLog("ERROR","Comment format acknowledgement failed · "+e.message);}
-    termLog("OK","Auto Reply comment format changed · "+mode+" · account "+uid);
-    continue;
-   }
    setSharedPostFormat(mode);
    const demo=applySelfChatFormat("कुछ यादें दिल के बहुत करीब होती हैं।",mode);
    const sample="कुछ यादें दिल के बहुत करीब होती हैं।";
@@ -1263,7 +1253,7 @@ function enforceSingleUserMode(){
 }
 enforceSingleUserMode();
 
-app.get("/api/health",(_req,res)=>res.json({ok:true,app:"Pradeep Kmt",status:"running",features:{multiUser:false,singleUser:true,gemini:readStore().users.some(u=>!!getGeminiKey(u.id)),scheduler:true,autoReply:false,autoReact:false}}));
+app.get("/api/health",(_req,res)=>res.json({ok:true,app:"Pradeep Kmt",status:"running",features:{multiUser:false,singleUser:true,gemini:readStore().users.some(u=>!!getGeminiKey(u.id)),scheduler:true}}));
 app.get("/api/setup/status",(_req,res)=>{const store=readStore();res.json({setupRequired:!store.users.some(u=>u.role==="admin")});});
 app.post("/api/setup/admin",(req,res)=>{
  const store=readStore();if(store.users.some(u=>u.role==="admin"))return res.status(409).json({ok:false,error:"Initial setup has already been completed."});
@@ -2167,8 +2157,6 @@ app.post("/api/post/send",async(req,res)=>{
  res.json({ok:true,message:"Message sent.",deleted,deletedContent});}catch(e){res.status(502).json({ok:false,error:e.message});}
 });
 app.get("/api/settings",(req,res)=>{const settings=readData(req.controlUserId).settings||{};delete settings.autoReply;delete settings.autoReact;res.json(settings);});
-app.get("/api/auto-reply/comment-lists",(_req,res)=>res.status(410).json({ok:false,error:"Feature removed."}));
-app.post("/api/auto-reply/comment-lists",(_req,res)=>res.status(410).json({ok:false,error:"Feature removed."}));
 app.put("/api/settings",(req,res)=>{
  const d=readData(req.controlUserId),incoming=req.body||{};
  const previousPosting=d.settings?.autoPosting||{};
