@@ -908,8 +908,19 @@ async function geminiText(uid,prompt,imageBuffer,mime,keyOverride,maxOutputToken
  for(const entry of ordered){try{
   const model=entry.model||process.env.GEMINI_MODEL||"gemini-3.8-flash";
   await waitForGeminiSlot(uid);
-  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(entry.key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature,maxOutputTokens}})});
+  let response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(entry.key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature,maxOutputTokens}})});
   let result={};try{result=await response.json();}catch{}
+  if(!response.ok&&[404,500,502,503,504].includes(response.status)){
+   try{
+    const fallback=await verifyGeminiApiKey(entry.key,model);
+    if(fallback.model!==model){
+     termLog("WARN","Gemini model fallback · "+model+" → "+fallback.model);
+     response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(fallback.model)+":generateContent?key="+encodeURIComponent(entry.key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature,maxOutputTokens}})});
+     result={};try{result=await response.json();}catch{}
+     entry.model=fallback.model;
+    }
+   }catch(fallbackError){termLog("WARN","Gemini fallback model discovery failed · "+String(fallbackError.message||fallbackError));}
+  }
   if(!response.ok){const message=result.error?.message||"Gemini request failed.",e=new Error("HTTP "+response.status+" · "+message);e.httpStatus=response.status;lastError=e;
    if(!keyOverride){const ix=saved.findIndex(x=>x.id===entry.id);if(ix>=0){if(response.status===429){saved[ix].status="quota";saved[ix].quotaUntil=new Date(Date.now()+geminiRetryDelay(message,429)).toISOString();saved[ix].lastError=message;}else if(response.status===400||response.status===403){saved[ix].status="error";saved[ix].lastError=message;}settings.geminiApiKeys=saved;d.settings=settings;writeData(uid,d);}}
    if([429,400,403].includes(response.status)){termLog("WARN","Gemini key unavailable · HTTP "+response.status+" · trying next saved key");continue;}throw e;
