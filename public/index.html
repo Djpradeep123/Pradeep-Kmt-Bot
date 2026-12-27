@@ -3289,7 +3289,7 @@ function updatePostingButtons(){
 window.togglePostingMode=togglePostingMode;
 async let postingModeSaveQueue=Promise.resolve();
 function togglePostingMode(mode,enabled){
- const status=$ (mode==="manual"?"manualPostStatus":"aiPostStatus");
+ const status=$(mode==="manual"?"manualPostStatus":"aiPostStatus");
  if(status)status.textContent=enabled?"Starting…":"Stopping…";
  $("automationMessage").textContent=(mode==="manual"?"Manual":"AI")+" posting request queued…";
  postingModeSaveQueue=postingModeSaveQueue.catch(()=>{}).then(async()=>{
