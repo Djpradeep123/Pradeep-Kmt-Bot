@@ -184,7 +184,7 @@ sock.pairingReady.catch(()=>{}); // Prevent unhandled rejection when WhatsApp di
  sock.ev.on("creds.update",saveCreds);
  sock.ev.on("connection.update",u=>{
   if(u.qr&&!settled){settled=true;resolveReady();}
-  if(u.connection==="open"){sock.__connecting=false;sock.__connectionState="open";beginPhotoPostingSession(uid);cancelWhatsAppReconnect(uid);
+  if(u.connection==="open"){waReconnectSuppressed.delete(uid);sock.__connecting=false;sock.__connectionState="open";beginPhotoPostingSession(uid);cancelWhatsAppReconnect(uid);
    // A newly linked/reconnected WhatsApp number must not inherit the previous group's cached list.
    const groupData=readData(uid);groupData.settings=groupData.settings||{};delete groupData.settings.participatingGroupsCache;writeData(uid,groupData);setTimeout(()=>{void flushPendingSelfChatReports(uid);},6500);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);const savedLiveRun=readData(uid).liveContentManager?.runState;if(savedLiveRun?.running){setTimeout(()=>{termLog("INFO","Resuming saved Live Content run after WhatsApp reconnect · "+uid);void runLiveContentWorker(uid);},2500);}
    if(suppressWelcomeForUid.has(uid)&&!state.creds.registered){termLog("INFO","New-number pairing is not complete yet · Self Chat welcome will wait.");}
@@ -229,7 +229,7 @@ sock.pairingReady.catch(()=>{}); // Prevent unhandled rejection when WhatsApp di
    sock.__connectionState="closed";photoPostingSessions.delete(uid);
    sock.__connecting=false;const e=u.lastDisconnect?.error;const code=e?.output?.statusCode||e?.statusCode;
    if(!settled){settled=true;rejectReady(new Error(e?.message||"WhatsApp connection closed."));}
-   if(sockets.get(uid)===sock)sockets.delete(uid);termLog("WARN","WhatsApp disconnected · user "+uid+" · "+(e?.message||"connection closed"));
+   if(sockets.get(uid)===sock)sockets.delete(uid);termLog("WARN","WhatsApp disconnected · user "+uid+" · "+(e?.message||"connection closed")+" · status "+(code??"unknown"));
    if(code===DisconnectReason.loggedOut){waReconnectSuppressed.add(uid);cancelWhatsAppReconnect(uid);termLog("WARN","WhatsApp session logged out · reconnect stopped · pair this number again from Dashboard.");}
    else if(state.creds.registered&&!waReconnectSuppressed.has(uid)){termLog("INFO","Network/session interruption · next reconnect in 7 seconds.");scheduleWhatsAppReconnect(uid,7000);}
   }
@@ -1419,6 +1419,8 @@ app.post("/api/whatsapp/pair",async(req,res)=>{
   await sock.pairingReady;
   if(sockets.get(uid)!==sock)throw new Error("WhatsApp connection changed during pairing. Please request a new code.");
   const code=await sock.requestPairingCode(phone);
+  // Pairing code has been issued. Allow recovery if WhatsApp closes the stream after the user approves it.
+  waReconnectSuppressed.delete(uid);
   res.set("Cache-Control","no-store").json({ok:true,code,phone,message:"Use this fresh code immediately in WhatsApp → Linked devices → Link a device → Link with phone number instead. The code is single-use and expires."});
  }catch(e){
   const failed=sockets.get(uid);
