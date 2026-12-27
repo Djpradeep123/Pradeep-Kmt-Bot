@@ -157,6 +157,16 @@ function auth(req,res,next){
  if(!u)return res.status(401).json({ok:false,error:"Please log in again."});
  req.user=u;req.token=token;req.controlUserId=u.id;next();
 }
+// Log every dashboard API request, including requests rejected by authentication.
+app.use("/api",(req,res,next)=>{
+ const started=Date.now();
+ res.on("finish",()=>{
+  const code=Number(res.statusCode||0);
+  const level=code>=500?"ERROR":code>=400?"WARN":"INFO";
+  termLog(level,"Dashboard API "+req.method+" "+String(req.path||"/").split("?")[0]+" → "+code+" · "+(Date.now()-started)+"ms");
+ });
+ next();
+});
 // Enforce authentication for every API route by default. Only health, first-time setup, login and password recovery are public.
 app.use("/api",(req,res,next)=>{
  const publicPaths=new Set(["/health","/setup/status","/setup/admin","/auth/login","/auth/recovery/reset","/auth/local"]);
