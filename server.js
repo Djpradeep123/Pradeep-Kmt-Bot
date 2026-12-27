@@ -1340,14 +1340,17 @@ app.post("/api/auth/login",(req,res)=>{
  }catch(e){termLog("ERROR","Admin PIN login failed: "+e.message);return res.status(500).json({ok:false,error:"Login service failed. Restart the dashboard and try again."});}
 });
 app.post("/api/auth/local",(req,res)=>{
- const host=String(req.headers.host||"").toLowerCase().split(":")[0];
- const remotes=[req.socket?.remoteAddress,req.ip].filter(Boolean).map(x=>String(x).replace(/^::ffff:/i,""));
- const loopback=remotes.some(x=>x==="127.0.0.1"||x==="::1");
- if(!loopback||!["localhost","127.0.0.1","::1"].includes(host))return res.status(403).set("Cache-Control","no-store").json({ok:false,error:"Localhost access only."});
+ // This endpoint is a convenience sign-in only when the dashboard server itself is bound to loopback.
+ const hostHeader=String(req.headers.host||"").toLowerCase();
+ const host=hostHeader.startsWith("[")?hostHeader.slice(1,hostHeader.indexOf("]")):hostHeader.split(":")[0];
+ const localHost=["localhost","127.0.0.1","::1"].includes(host);
+ const loopbackServer=["127.0.0.1","::1","localhost"].includes(String(HOST).toLowerCase());
+ if(!localHost||!loopbackServer)return res.status(403).set("Cache-Control","no-store").json({ok:false,error:"Local dashboard sign-in is only available on a loopback server."});
  const u=readStore().users.find(x=>x.enabled&&x.role==="admin");
- if(!u)return res.status(404).set("Cache-Control","no-store").json({ok:false,error:"Enabled admin account not found."});
+ if(!u)return res.status(404).set("Cache-Control","no-store").json({ok:false,error:"Admin account not found. Check data/store.json; setup may be required."});
  const token=crypto.randomBytes(32).toString("hex");
  sessions.set(token,u.id);
+ termLog("OK","Local dashboard session created.");
  return res.set("Cache-Control","no-store").json({ok:true,token,user:cleanUser(u)});
 });
 app.post("/api/auth/logout",auth,(req,res)=>{sessions.delete(req.token);res.json({ok:true});});
