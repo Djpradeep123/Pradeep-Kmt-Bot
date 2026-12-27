@@ -38,7 +38,7 @@ function build(){
  if(!app||!main||!oldNav||state.track)return;
  const gemini=$("#geminiAdminBox");
  const geminiModal=document.createElement("div");geminiModal.className="pk-gemini-modal";geminiModal.id="pkGeminiModal";geminiModal.setAttribute("aria-hidden","true");
- geminiModal.innerHTML='<div class="pk-gemini-dialog" role="dialog" aria-modal="true" aria-labelledby="pkGeminiTitle"><header class="pk-gemini-head"><div><small>AI SERVICES · CONTROL CENTER</small><h2 id="pkGeminiTitle">Gemini API Manager</h2><p>Manage and verify your API keys</p></div><button type="button" class="pk-gemini-close" aria-label="Close Gemini API Manager">×</button></header><div class="pk-gemini-body"></div></div>';
+ geminiModal.innerHTML='<div class="pk-gemini-dialog" role="dialog" aria-modal="true" aria-labelledby="pkGeminiTitle"><header class="pk-gemini-head"><div><small>AI SETTINGS</small><h2 id="pkGeminiTitle">Gemini API</h2></div><button type="button" class="pk-gemini-close" aria-label="Close Gemini API Manager">×</button></header><div class="pk-gemini-body"></div></div>';
  geminiModal.querySelector(".pk-gemini-close").addEventListener("click",()=>window.closeGeminiApp());
  geminiModal.addEventListener("click",e=>{if(e.target===geminiModal)window.closeGeminiApp();});
  if(gemini){geminiModal.querySelector(".pk-gemini-body").append(gemini);gemini.classList.add("pk-gemini-embedded");}
