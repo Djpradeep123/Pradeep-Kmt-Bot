@@ -157,6 +157,16 @@ function auth(req,res,next){
  if(!u)return res.status(401).json({ok:false,error:"Please log in again."});
  req.user=u;req.token=token;req.controlUserId=u.id;next();
 }
+// Log every dashboard API request, including requests rejected by authentication.
+app.use("/api",(req,res,next)=>{
+ const started=Date.now();
+ res.on("finish",()=>{
+  const code=Number(res.statusCode||0);
+  const level=code>=500?"ERROR":code>=400?"WARN":"INFO";
+  termLog(level,"Dashboard API "+req.method+" "+String(req.path||"/").split("?")[0]+" → "+code+" · "+(Date.now()-started)+"ms");
+ });
+ next();
+});
 // Enforce authentication for every API route by default. Only health, first-time setup, login and password recovery are public.
 app.use("/api",(req,res,next)=>{
  const publicPaths=new Set(["/health","/setup/status","/setup/admin","/auth/login","/auth/recovery/reset","/auth/local"]);
@@ -184,7 +194,9 @@ async function createWhatsAppSocket(uid){
 sock.pairingReady.catch(()=>{}); // Prevent unhandled rejection when WhatsApp disconnects outside the pairing API.
  sock.ev.on("creds.update",saveCreds);
  sock.ev.on("connection.update",u=>{
-  if(u.qr&&!settled){settled=true;resolveReady();}
+  // Pairing-code flow does not require the QR payload. Resolve as soon as Baileys' socket
+  // starts its connection handshake; QR/open remain safe fallbacks for version differences.
+  if((u.connection==="connecting"||u.qr||u.connection==="open")&&!settled){settled=true;resolveReady();}
   if(u.connection==="open"){waReconnectSuppressed.delete(uid);sock.__connecting=false;sock.__connectionState="open";beginPhotoPostingSession(uid);cancelWhatsAppReconnect(uid);
    // A newly linked/reconnected WhatsApp number must not inherit the previous group's cached list.
    const groupData=readData(uid);groupData.settings=groupData.settings||{};delete groupData.settings.participatingGroupsCache;writeData(uid,groupData);setTimeout(()=>{void flushPendingSelfChatReports(uid);},6500);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);const savedLiveRun=readData(uid).liveContentManager?.runState;if(savedLiveRun?.running){setTimeout(()=>{termLog("INFO","Resuming saved Live Content run after WhatsApp reconnect · "+uid);void runLiveContentWorker(uid);},2500);}
@@ -1484,7 +1496,7 @@ app.post("/api/whatsapp/pair",async(req,res)=>{
  }
  const phone=parsedPhone.number.replace(/\D/g,"");
  if(!/^\d{7,15}$/.test(phone))return res.status(400).json({ok:false,error:"Enter the complete international phone number, including country code."});
- if(getStatus(uid).connected)return res.status(409).json({ok:false,error:"This user already has a connected WhatsApp account."});
+ if((await getStatus(uid)).connected)return res.status(409).json({ok:false,error:"This user already has a connected WhatsApp account."});
  if(pairing.has(uid))return res.status(409).json({ok:false,error:"Pairing already in progress. Wait for the current request to finish."});
  waReconnectSuppressed.add(uid);cancelWhatsAppReconnect(uid);
  pairing.add(uid);
@@ -1500,6 +1512,10 @@ app.post("/api/whatsapp/pair",async(req,res)=>{
   const sock=await startWhatsApp(uid);
   await sock.pairingReady;
   if(sockets.get(uid)!==sock)throw new Error("WhatsApp connection changed during pairing. Please request a new code.");
+  // Baileys pairing-code flow needs time for the WebSocket handshake to settle.
+  // Do not request a code from a socket that has already closed or been replaced.
+  await new Promise(resolve=>setTimeout(resolve,3000));
+  if(sockets.get(uid)!==sock||sock.__connectionState==="closed")throw new Error("WhatsApp connection closed before the pairing code was ready. Please request a new code.");
   const code=await sock.requestPairingCode(phone);
   // Pairing code has been issued. Allow recovery if WhatsApp closes the stream after the user approves it.
   waReconnectSuppressed.delete(uid);

@@ -90,7 +90,7 @@ function build(){
   g.apps.forEach(([action,title,desc,icon,color])=>{const b=document.createElement("button");b.type="button";b.className="pk-app-icon-card";b.innerHTML='<span class="pk-app-icon" style="--app-icon-color:'+color+'">'+icon+'</span><strong>'+title+'</strong><small>'+desc+'</small>';b.addEventListener("click",()=>run(action));grid.append(b);});
   if(g.apps.length){if(i===1){head.classList.add('pk-home-head-with-apps');head.append(grid);}else page.append(grid);}
   if(i===1){
-   const stats=document.createElement("section");stats.className="pk-library-stats";stats.innerHTML='<div class="pk-library-stats-head"><div><small>CONTENT LIBRARY</small><h2>Your Collection</h2></div><span>LIVE COUNTS · TAP TO OPEN</span></div><div class="pk-library-stat-grid"><div class="pk-collection-group pk-collection-group-primary"><button type="button" class="pk-collection-tile" data-collection="postingShayari"><strong id="pkStatPostingShayari">—</strong><small>Posting Shayari</small><span>Manual / AI content ↗</span></button><button type="button" class="pk-collection-tile" data-collection="liveContent"><strong id="pkStatLiveContent">—</strong><small>Live Content</small><span>Live Manager Shayari + Jokes ↗</span></button><button type="button" class="pk-collection-tile" data-collection="photos"><strong id="pkStatPhotos">—</strong><small>Photos</small><span>Photo Studio ↗</span></button></button></div><div class="pk-collection-group pk-collection-group-media"><button type="button" class="pk-collection-tile" data-collection="vc"><strong id="pkStatVc">—</strong><small>VC Media</small><span>Photos + Videos ↗</span></button><button type="button" class="pk-collection-tile" data-collection="sp"><strong id="pkStatSp">—</strong><small>SP Photos</small><span>Separate SP queue ↗</span></button></div></div>';
+   const stats=document.createElement("section");stats.className="pk-library-stats";stats.innerHTML='<div class="pk-library-stats-head"><div><small>CONTENT LIBRARY</small><h2>Your Collection</h2></div><span>LIVE COUNTS · TAP TO OPEN</span></div><div class="pk-library-stat-grid"><div class="pk-collection-group pk-collection-group-primary"><button type="button" class="pk-collection-tile" data-collection="postingShayari"><strong id="pkStatPostingShayari">—</strong><small>Posting Shayari</small><span>Manual / AI content ↗</span></button><button type="button" class="pk-collection-tile" data-collection="liveContent"><strong id="pkStatLiveContent">—</strong><small>Live Content</small><span>Live Manager Shayari + Jokes ↗</span></button><button type="button" class="pk-collection-tile" data-collection="photos"><strong id="pkStatPhotos">—</strong><small>Photos</small><span>Photo Studio ↗</span></button></div><div class="pk-collection-group pk-collection-group-media"><button type="button" class="pk-collection-tile" data-collection="vc"><strong id="pkStatVc">—</strong><small>VC Media</small><span>Photos + Videos ↗</span></button><button type="button" class="pk-collection-tile" data-collection="sp"><strong id="pkStatSp">—</strong><small>SP Photos</small><span>Separate SP queue ↗</span></button></div></div>';
    stats.querySelectorAll("[data-collection]").forEach(tile=>tile.addEventListener("click",()=>{const key=tile.dataset.collection;if(key==="postingShayari")window.openFeaturePopup?.("content");else if(key==="liveContent")window.openLiveContentManager?.();else if(key==="photos")window.openFeaturePopup?.("photos");else window.openMediaQueueApp?.(key);}));
    page.append(stats);
    }
@@ -126,7 +126,16 @@ function build(){
  Array.from(main.children).forEach(n=>{if(n.tagName!=="STYLE"&&n.tagName!=="SCRIPT"&&n.tagName!=="LINK")parking.append(n);});
  main.replaceChildren(viewport,parking);oldNav.remove();
  const go=n=>{state.index=Math.max(0,Math.min(pages.length-1,n));track.style.transform="translate3d("+(-100*state.index)+"%,0,0)";state.pages.forEach((p,i)=>{p.setAttribute("aria-hidden",i===state.index?"false":"true");if(i===state.index)p.scrollTop=0;});};
- window.appNavigate=s=>go(({home:0,whatsapp:0,automation:0,content:1,photos:1,aiPhotoContentSection:1,geminiAdminBox:1,settings:2})[s]??0);
+ window.appNavigate=s=>{
+  if(s==="whatsapp"){go(0);window.openWA?.();return;}
+  const popupRoutes={content:"content",photos:"photos",automation:"automation",settings:"settings",aiPhotoContentSection:"aiPhotoContentSection"};
+  if(popupRoutes[s]){window.openFeaturePopup?.(popupRoutes[s]);return;}
+  if(s==="geminiAdminBox"||s==="gemini"){window.openGeminiApp?.();return;}
+  if(s==="import"){window.openImportModal?.();return;}
+  if(s==="home"||s==="stats"){go(0);return;}
+  if(s==="apps"||s==="profile"){go(1);return;}
+  go(0);
+ };
  let touch=null;viewport.addEventListener("touchstart",e=>{if(e.touches.length===1)touch={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});
  viewport.addEventListener("touchend",e=>{if(!touch||!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-touch.x,dy=e.changedTouches[0].clientY-touch.y;touch=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.2)go(state.index+(dx<0?1:-1));},{passive:true});
  viewport.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button===0&&!e.target.closest("button,a,input,textarea,select"))state.drag={x:e.clientX,y:e.clientY};});
