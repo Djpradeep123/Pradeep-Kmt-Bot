@@ -672,7 +672,7 @@ async function handleIncoming(uid,ev){
      const item=spBatch.items[mediaIndex],caption=captions[mediaIndex];
      let delivered=false,lastError=null;
      for(let attempt=1;attempt<=5;attempt++){
-      try{if(!waSocket?.user)throw new Error("WhatsApp disconnected during SP posting.");await waSocket.sendMessage(groupId,{image:item.buffer,mimetype:item.mimetype,caption});delivered=true;sentPosts++;break;}
+      try{if(!waSocket?.user)throw new Error("WhatsApp disconnected during SP posting.");const imageBuffer=await normalizeWhatsAppImage(item.buffer);await waSocket.sendMessage(groupId,{image:imageBuffer,mimetype:"image/jpeg",caption});delivered=true;sentPosts++;break;}
       catch(e){lastError=e;if(attempt<5){termLog("WARN","SP retry "+attempt+"/5 · group "+groupId+" · photo "+(mediaIndex+1)+" · "+String(e.message||e));await new Promise(resolve=>setTimeout(resolve,Math.min(30000,2000*Math.pow(2,attempt-1))));}}
      }
      if(!delivered){failedPosts++;termLog("ERROR","SP post failed after retries · "+groupId+" · photo "+(mediaIndex+1)+" · "+String(lastError?.message||lastError));}
@@ -746,7 +746,7 @@ async function handleIncoming(uid,ev){
     const groupResults=await Promise.allSettled(groups.map(async(groupId,groupIndex)=>{
      for(let mediaIndex=0;mediaIndex<vcBatch.items.length;mediaIndex++){
       const item=vcBatch.items[mediaIndex];
-      const payload=item.type==="video"?{video:item.buffer,mimetype:item.mimetype,caption:finalCaption}:{image:item.buffer,mimetype:item.mimetype,caption:finalCaption};
+      const payload=item.type==="video"?{video:item.buffer,mimetype:item.mimetype,caption:finalCaption}:{image:await normalizeWhatsAppImage(item.buffer),mimetype:"image/jpeg",caption:finalCaption};
       let delivered=false,lastError=null;
       for(let attempt=1;attempt<=5;attempt++){
        try{if(!waSocket?.user)throw new Error("WhatsApp disconnected during VC posting.");await waSocket.sendMessage(groupId,payload);delivered=true;sentPosts++;break;}
@@ -1624,7 +1624,7 @@ async function runLiveContentWorker(uid){
    saveLiveRunState(uid,{running:false,stopRequested:false,status:"error",message:!sock?.user?"WhatsApp disconnected":!groups.length?"No posting groups selected":"Poster image missing or invalid",finishedAt:new Date().toISOString()});
    return;
   }
-  const image=Buffer.from(match[2],"base64");
+  const image=await normalizeWhatsAppImage(Buffer.from(match[2],"base64"));
   if(!image.length||image.length>5*1024*1024){
    saveLiveRunState(uid,{running:false,stopRequested:false,status:"error",message:"Poster image must be under 5 MB",finishedAt:new Date().toISOString()});return;
   }
@@ -1803,7 +1803,7 @@ app.post("/api/live-content-manager/send-one",async(req,res)=>{
  if(!groups.length)return res.status(400).json({ok:false,error:"पहले Auto Posting settings में WhatsApp groups select करें।"});
  const dataUrl=String(req.body?.image||""),match=dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/);
  if(!match)return res.status(400).json({ok:false,error:"Poster image invalid है।"});
- const image=Buffer.from(match[2],"base64");if(!image.length||image.length>5*1024*1024)return res.status(413).json({ok:false,error:"Poster image 5 MB से कम रखें।"});
+ const rawImage=Buffer.from(match[2],"base64");if(!rawImage.length||rawImage.length>5*1024*1024)return res.status(413).json({ok:false,error:"Poster image 5 MB से कम रखें।"});const image=await normalizeWhatsAppImage(rawImage);
  const rawCaption=String(req.body?.caption||"").trim().slice(0,1200);
  const postFormat=getSharedPostFormat();
  const formattedCaption=postFormat?applySelfChatFormat(rawCaption,postFormat):rawCaption;
