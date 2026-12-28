@@ -672,7 +672,7 @@ async function handleIncoming(uid,ev){
      const item=spBatch.items[mediaIndex],caption=captions[mediaIndex];
      let delivered=false,lastError=null;
      for(let attempt=1;attempt<=5;attempt++){
-      try{if(!waSocket?.user)throw new Error("WhatsApp disconnected during SP posting.");const imageBuffer=await normalizeWhatsAppImage(item.buffer);await waSocket.sendMessage(groupId,{image:imageBuffer,mimetype:"image/jpeg",caption});delivered=true;sentPosts++;break;}
+      try{if(!waSocket?.user)throw new Error("WhatsApp disconnected during SP posting.");const imagePayload=await makeWhatsAppImagePayload(item.buffer,caption);await waSocket.sendMessage(groupId,imagePayload);delivered=true;sentPosts++;break;}
       catch(e){lastError=e;if(attempt<5){termLog("WARN","SP retry "+attempt+"/5 · group "+groupId+" · photo "+(mediaIndex+1)+" · "+String(e.message||e));await new Promise(resolve=>setTimeout(resolve,Math.min(30000,2000*Math.pow(2,attempt-1))));}}
      }
      if(!delivered){failedPosts++;termLog("ERROR","SP post failed after retries · "+groupId+" · photo "+(mediaIndex+1)+" · "+String(lastError?.message||lastError));}
@@ -746,7 +746,7 @@ async function handleIncoming(uid,ev){
     const groupResults=await Promise.allSettled(groups.map(async(groupId,groupIndex)=>{
      for(let mediaIndex=0;mediaIndex<vcBatch.items.length;mediaIndex++){
       const item=vcBatch.items[mediaIndex];
-      const payload=item.type==="video"?{video:item.buffer,mimetype:item.mimetype,caption:finalCaption}:{image:await normalizeWhatsAppImage(item.buffer),mimetype:"image/jpeg",caption:finalCaption};
+      const payload=item.type==="video"?(()=>{const thumb=makeVideoJpegThumbnail(item.buffer);return {video:item.buffer,mimetype:item.mimetype,caption:finalCaption,...(thumb?{jpegThumbnail:thumb.toString("base64")}:{})};})():await makeWhatsAppImagePayload(item.buffer,finalCaption);
       let delivered=false,lastError=null;
       for(let attempt=1;attempt<=5;attempt++){
        try{if(!waSocket?.user)throw new Error("WhatsApp disconnected during VC posting.");await waSocket.sendMessage(groupId,payload);delivered=true;sentPosts++;break;}
@@ -1091,9 +1091,10 @@ async function scheduledPost(uid,mode){
    if(!isPostingModeEnabled(uid,mode))throw new Error("Posting mode was stopped before send.");
    const replyQueue=pendingPostReplies.get(uid),pendingReply=replyQueue?.get(groupId)?.[0]||null;
    try{
+    const imagePayload=await makeWhatsAppImagePayload(buf,caption);
     const sentMessage=pendingReply
-     ?await sock.sendMessage(groupId,{image:buf,caption},{quoted:pendingReply.message})
-     :await sock.sendMessage(groupId,{image:buf,caption});
+     ?await sock.sendMessage(groupId,imagePayload,{quoted:pendingReply.message})
+     :await sock.sendMessage(groupId,imagePayload);
     if(!sentMessage?.key?.id)throw new Error("WhatsApp returned no message ID; send acceptance could not be confirmed.");
     return {groupId,sentMessage,pendingReply,replyQueue,elapsedMs:Date.now()-groupSendStartedAt};
    }catch(error){
@@ -1198,6 +1199,14 @@ async function normalizeWhatsAppImage(input){
  const buffer=await image.getBuffer("image/jpeg",{quality:88});
  if(!buffer?.length)throw new Error("Could not normalize photo for WhatsApp.");
  return buffer;
+}
+async function makeWhatsAppImagePayload(input,caption){
+ const image=await normalizeWhatsAppImage(input);
+ const thumb=await Jimp.read(image);
+ thumb.scaleToFit({w:160,h:160});
+ const jpegThumbnail=await thumb.getBuffer("image/jpeg",{quality:72});
+ if(!jpegThumbnail?.length)throw new Error("Could not create WhatsApp image preview thumbnail.");
+ return {image,mimetype:"image/jpeg",caption,jpegThumbnail:jpegThumbnail.toString("base64")};
 }
 function mimeFrom(name){const ext=String(name||"").toLowerCase().split(".").pop();return ext==="png"?"image/png":ext==="webp"?"image/webp":"image/jpeg";}
 function resetScheduler(uid,runImmediately=false){
@@ -1683,7 +1692,8 @@ async function runLiveContentWorker(uid){
        if(sockets.get(uid)!==sock||!sock.user)throw new Error("WhatsApp disconnected");
        try{
         // Wait for the actual WhatsApp response; never start a retry while this send is still in flight.
-        const delivery=await sock.sendMessage(groupId,{image,caption});
+        const imagePayload=await makeWhatsAppImagePayload(image,caption);
+        const delivery=await sock.sendMessage(groupId,imagePayload);
         if(!delivery?.key?.id)throw new Error("WhatsApp returned no message ID; send acceptance could not be confirmed.");
         return {groupId,ok:true,messageId:delivery.key.id,error:""};
        }catch(e){
@@ -1823,7 +1833,7 @@ app.post("/api/live-content-manager/send-one",async(req,res)=>{
   liveContentLastRoundAt.set(uid,Date.now());
   const results=await Promise.all(groups.map(async(groupId)=>{
    if(sockets.get(uid)!==sock||!sock.user)return {groupId,ok:false,error:"WhatsApp disconnected"};
-   try{const sent=await sock.sendMessage(groupId,{image,caption});return {groupId,ok:!!sent?.key?.id};}
+   try{const imagePayload=await makeWhatsAppImagePayload(image,caption);const sent=await sock.sendMessage(groupId,imagePayload);return {groupId,ok:!!sent?.key?.id};}
    catch(e){return {groupId,ok:false,error:String(e?.message||e).slice(0,180)};}
   }));
   const ok=results.filter(x=>x.ok).length;
@@ -2085,7 +2095,7 @@ async function runDashboardMediaQueue(uid,type,job){
       attempt++;
       try{
        const liveSock=sockets.get(uid);if(!liveSock?.user)throw new Error("WhatsApp disconnected.");
-       const payload=video?{video:buffer,mimetype,caption}:{image:buffer,mimetype,caption};
+       const payload=video?(()=>{const thumb=makeVideoJpegThumbnail(buffer);return {video:buffer,mimetype,caption,...(thumb?{jpegThumbnail:thumb.toString("base64")}:{})};})():await makeWhatsAppImagePayload(buffer,caption);
        const sent=await liveSock.sendMessage(groupId,payload);
        if(!sent?.key?.id)throw new Error("WhatsApp returned no message ID.");
        completed.add(groupId);completedByFile.set(name,completed);job.sent++;
@@ -2255,7 +2265,7 @@ app.post("/api/post/send",async(req,res)=>{
  const d=readData(req.controlUserId),postFormat=getSharedPostFormat(),formattedText=postFormat?applySelfChatFormat(text,postFormat):text,wm=d.settings?.watermarkEnabled===false?"":String(d.settings?.watermark||"");const caption=[formattedText,wm].filter(Boolean).join("\n\n");
  let deleted=false,deletedContent=false;
  const matched=[...(d.shayari||[]),...(d.jokes||[])].find(x=>(typeof x==="string"?x:x?.text)===text);
- if(imageName){const file=path.join(galleryDir(req.controlUserId),imageName);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});await sock.sendMessage(groupId,{image:await normalizeWhatsAppImage(fs.readFileSync(file)),caption});deleted=removePostedPhoto(req.controlUserId,imageName);}
+ if(imageName){const file=path.join(galleryDir(req.controlUserId),imageName);if(!fs.existsSync(file))return res.status(404).json({ok:false,error:"Photo not found."});await sock.sendMessage(groupId,await makeWhatsAppImagePayload(fs.readFileSync(file),caption));deleted=removePostedPhoto(req.controlUserId,imageName);}
  else await sock.sendMessage(groupId,{text:caption});
  if(matched){if(typeof matched==="object"&&matched.id)deletedContent=removePostedLibraryItem(req.controlUserId,matched.id);else{const latest=readData(req.controlUserId);for(const type of ["shayari","jokes"]){const list=latest[type]||[];const idx=list.findIndex(x=>(typeof x==="string"?x:x?.text)===text);if(idx>=0){list.splice(idx,1);deletedContent=true;break;}}if(deletedContent)writeData(req.controlUserId,latest);}}
  res.json({ok:true,message:"Message sent.",deleted,deletedContent});}catch(e){res.status(502).json({ok:false,error:e.message});}
