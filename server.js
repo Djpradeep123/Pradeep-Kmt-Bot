@@ -26,6 +26,8 @@ const waReconnectTimers = new Map();
 const waReconnectSuppressed = new Set();
 // Coalesce simultaneous startup requests so pairing, boot recovery and reconnect cannot create competing sockets.
 const waStartPromises = new Map();
+const profileBrandingTimers = new Map();
+const profileBrandingRuns = new Map();
 function cancelWhatsAppReconnect(uid){const timer=waReconnectTimers.get(uid);if(timer)clearTimeout(timer);waReconnectTimers.delete(uid);}
 function scheduleWhatsAppReconnect(uid,delay=7000){
  if(waReconnectSuppressed.has(uid)||waReconnectTimers.has(uid))return;
@@ -187,7 +189,7 @@ sock.pairingReady.catch(()=>{}); // Prevent unhandled rejection when WhatsApp di
   if(u.qr&&!settled){settled=true;resolveReady();}
   if(u.connection==="open"){waReconnectSuppressed.delete(uid);sock.__connecting=false;sock.__connectionState="open";beginPhotoPostingSession(uid);cancelWhatsAppReconnect(uid);
    // A newly linked/reconnected WhatsApp number must not inherit the previous group's cached list.
-   const groupData=readData(uid);groupData.settings=groupData.settings||{};delete groupData.settings.participatingGroupsCache;writeData(uid,groupData);setTimeout(()=>{void flushPendingSelfChatReports(uid);},6500);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);const savedLiveRun=readData(uid).liveContentManager?.runState;if(savedLiveRun?.running){setTimeout(()=>{termLog("INFO","Resuming saved Live Content run after WhatsApp reconnect · "+uid);void runLiveContentWorker(uid);},2500);}
+   const groupData=readData(uid);groupData.settings=groupData.settings||{};delete groupData.settings.participatingGroupsCache;writeData(uid,groupData);setTimeout(()=>{void flushPendingSelfChatReports(uid);},6500);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);void applyProfileBranding(uid,sock).finally(()=>{if(sockets.get(uid)===sock&&sock?.user)scheduleProfileBranding(uid,sock,PROFILE_BRANDING_INTERVAL_MS);});const savedLiveRun=readData(uid).liveContentManager?.runState;if(savedLiveRun?.running){setTimeout(()=>{termLog("INFO","Resuming saved Live Content run after WhatsApp reconnect · "+uid);void runLiveContentWorker(uid);},2500);}
    if(suppressWelcomeForUid.has(uid)&&!state.creds.registered){termLog("INFO","New-number pairing is not complete yet · Self Chat welcome will wait.");}
     else{
    const welcomeBase=["👑 *PRADEEP KMT  |  BOT CONNECTED*","🟢 WhatsApp is online. Your Creator Studio is ready."].join("\n");
@@ -227,7 +229,7 @@ sock.pairingReady.catch(()=>{}); // Prevent unhandled rejection when WhatsApp di
   }
   if(u.connection==="connecting"){sock.__connecting=true;termLog("INFO","WhatsApp connecting · user "+uid);}
   if(u.connection==="close"){
-   sock.__connectionState="closed";photoPostingSessions.delete(uid);
+   sock.__connectionState="closed";const profileTimer=profileBrandingTimers.get(uid);if(profileTimer)clearTimeout(profileTimer);profileBrandingTimers.delete(uid);photoPostingSessions.delete(uid);
    sock.__connecting=false;const e=u.lastDisconnect?.error;const code=e?.output?.statusCode||e?.statusCode;
    if(!settled){settled=true;rejectReady(new Error(e?.message||"WhatsApp connection closed."));}
    if(sockets.get(uid)===sock)sockets.delete(uid);termLog("WARN","WhatsApp disconnected · user "+uid+" · "+(e?.message||"connection closed")+" · status "+(code??"unknown"));
@@ -902,6 +904,44 @@ async function geminiText(uid,prompt,imageBuffer,mime,keyOverride,maxOutputToken
   geminiRuntimeStatus.set(uid,{lastError:"",lastErrorAt:null,lastSuccessAt:new Date().toISOString(),lastHttpStatus:200,lastFinishReason:finish,lastBlockReason:null,activeKeyId:entry.id||null});return output;
  }catch(e){lastError=e;if(![429,400,403].includes(e.httpStatus))break;}}
  const message=lastError?.message||"No saved Gemini API key succeeded. Check each key status for its actual error.";geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:message,lastErrorAt:new Date().toISOString(),lastHttpStatus:lastError?.httpStatus||null});throw lastError||new Error(message);
+}
+const PROFILE_BRANDING_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const PROFILE_BRANDING_NAMES = [
+ "Pradeep KMT AI",
+ "✦ Pradeep KMT AI",
+ "Pradeep KMT AI ✦",
+ "Pradeep KMT AI •"
+];
+async function applyProfileBranding(uid,sock){
+ if(!sock?.user||sockets.get(uid)!==sock)return;
+ const run=profileBrandingRuns.get(uid);if(run)return run;
+ const task=(async()=>{
+  const d=readData(uid);d.settings=d.settings||{};
+  const storedIndex=Number(d.settings.profileBrandingNameIndex);
+  const previous=Number.isInteger(storedIndex)?storedIndex:-1;
+  const next=(previous+1)%PROFILE_BRANDING_NAMES.length;
+  const name=PROFILE_BRANDING_NAMES[next];
+  try{
+   if(typeof sock.updateProfileName!=="function")throw new Error("Baileys profile-name update is unavailable.");
+   await sock.updateProfileName(name);
+   d.settings.profileBrandingNameIndex=next;
+   d.settings.profileBrandingNameUpdatedAt=new Date().toISOString();
+   writeData(uid,d);
+   termLog("OK","WhatsApp AI profile name update accepted · "+uid);
+  }catch(e){termLog("WARN","WhatsApp AI profile name update failed · "+e.message);}
+ })().finally(()=>{if(profileBrandingRuns.get(uid)===task)profileBrandingRuns.delete(uid);});
+ profileBrandingRuns.set(uid,task);
+ return task;
+}
+function scheduleProfileBranding(uid,sock,delay=PROFILE_BRANDING_INTERVAL_MS){
+ const old=profileBrandingTimers.get(uid);if(old)clearTimeout(old);
+ const timer=setTimeout(async()=>{
+  profileBrandingTimers.delete(uid);
+  if(sockets.get(uid)!==sock||!sock?.user)return;
+  await applyProfileBranding(uid,sock);
+  if(sockets.get(uid)===sock&&sock?.user)scheduleProfileBranding(uid,sock,PROFILE_BRANDING_INTERVAL_MS);
+ },delay);
+ profileBrandingTimers.set(uid,timer);
 }
 async function detectPersonInGalleryPhoto(uid,imageBuffer,mime="image/jpeg"){
  const prompt='Check whether at least one human person is visibly present in this image. A person may be shown fully or partially, close-up or in the background. Do not count statues, mannequins, dolls, toys, animals, silhouettes with no clear human form, or ordinary objects as a person. If a real person is clearly visible, return ONLY JSON {"person":true}. If no person is visible, return ONLY JSON {"person":false}. If the image is unclear or you cannot confidently decide, return ONLY JSON {"person":null}.';
