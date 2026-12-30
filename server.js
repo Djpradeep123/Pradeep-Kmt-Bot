@@ -26,6 +26,8 @@ const waReconnectTimers = new Map();
 const waReconnectSuppressed = new Set();
 // Coalesce simultaneous startup requests so pairing, boot recovery and reconnect cannot create competing sockets.
 const waStartPromises = new Map();
+const profileBrandingTimers = new Map();
+const profileBrandingRuns = new Map();
 function cancelWhatsAppReconnect(uid){const timer=waReconnectTimers.get(uid);if(timer)clearTimeout(timer);waReconnectTimers.delete(uid);}
 function scheduleWhatsAppReconnect(uid,delay=7000){
  if(waReconnectSuppressed.has(uid)||waReconnectTimers.has(uid))return;
@@ -187,7 +189,7 @@ sock.pairingReady.catch(()=>{}); // Prevent unhandled rejection when WhatsApp di
   if(u.qr&&!settled){settled=true;resolveReady();}
   if(u.connection==="open"){waReconnectSuppressed.delete(uid);sock.__connecting=false;sock.__connectionState="open";beginPhotoPostingSession(uid);cancelWhatsAppReconnect(uid);
    // A newly linked/reconnected WhatsApp number must not inherit the previous group's cached list.
-   const groupData=readData(uid);groupData.settings=groupData.settings||{};delete groupData.settings.participatingGroupsCache;writeData(uid,groupData);setTimeout(()=>{void flushPendingSelfChatReports(uid);},6500);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);const savedLiveRun=readData(uid).liveContentManager?.runState;if(savedLiveRun?.running){setTimeout(()=>{termLog("INFO","Resuming saved Live Content run after WhatsApp reconnect · "+uid);void runLiveContentWorker(uid);},2500);}
+   const groupData=readData(uid);groupData.settings=groupData.settings||{};delete groupData.settings.participatingGroupsCache;writeData(uid,groupData);setTimeout(()=>{void flushPendingSelfChatReports(uid);},6500);termLog("INFO","WhatsApp account type detected · "+(sock.__accountType==="business"?"Business":sock.__accountType==="personal"?"Personal":"Unknown")+" · "+uid);pairing.delete(uid);if(!settled){settled=true;resolveReady();}termLog("OK","Aapka WhatsApp Bot successfully connect ho gaya.");resetScheduler(uid);void applyProfileBranding(uid,sock).finally(()=>{if(sockets.get(uid)===sock&&sock?.user)scheduleProfileBranding(uid,sock,PROFILE_BRANDING_INTERVAL_MS);});const savedLiveRun=readData(uid).liveContentManager?.runState;if(savedLiveRun?.running){setTimeout(()=>{termLog("INFO","Resuming saved Live Content run after WhatsApp reconnect · "+uid);void runLiveContentWorker(uid);},2500);}
    if(suppressWelcomeForUid.has(uid)&&!state.creds.registered){termLog("INFO","New-number pairing is not complete yet · Self Chat welcome will wait.");}
     else{
    const welcomeBase=["👑 *PRADEEP KMT  |  BOT CONNECTED*","🟢 WhatsApp is online. Your Creator Studio is ready."].join("\n");
@@ -227,7 +229,7 @@ sock.pairingReady.catch(()=>{}); // Prevent unhandled rejection when WhatsApp di
   }
   if(u.connection==="connecting"){sock.__connecting=true;termLog("INFO","WhatsApp connecting · user "+uid);}
   if(u.connection==="close"){
-   sock.__connectionState="closed";photoPostingSessions.delete(uid);
+   sock.__connectionState="closed";const profileTimer=profileBrandingTimers.get(uid);if(profileTimer)clearTimeout(profileTimer);profileBrandingTimers.delete(uid);photoPostingSessions.delete(uid);
    sock.__connecting=false;const e=u.lastDisconnect?.error;const code=e?.output?.statusCode||e?.statusCode;
    if(!settled){settled=true;rejectReady(new Error(e?.message||"WhatsApp connection closed."));}
    if(sockets.get(uid)===sock)sockets.delete(uid);termLog("WARN","WhatsApp disconnected · user "+uid+" · "+(e?.message||"connection closed")+" · status "+(code??"unknown"));
@@ -902,6 +904,94 @@ async function geminiText(uid,prompt,imageBuffer,mime,keyOverride,maxOutputToken
   geminiRuntimeStatus.set(uid,{lastError:"",lastErrorAt:null,lastSuccessAt:new Date().toISOString(),lastHttpStatus:200,lastFinishReason:finish,lastBlockReason:null,activeKeyId:entry.id||null});return output;
  }catch(e){lastError=e;if(![429,400,403].includes(e.httpStatus))break;}}
  const message=lastError?.message||"No saved Gemini API key succeeded. Check each key status for its actual error.";geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:message,lastErrorAt:new Date().toISOString(),lastHttpStatus:lastError?.httpStatus||null});throw lastError||new Error(message);
+}
+const PROFILE_BRANDING_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const PROFILE_BRANDING_NAMES = [
+ "Pradeep KMT AI 🤖",
+ "✦ Pradeep KMT AI",
+ "Pradeep KMT AI ✦",
+ "Pradeep KMT AI •"
+];
+async function generateProfileBrandingImage(uid){
+ const keys=getGeminiKeys(uid).filter(k=>k&&k.key&&k.status!=="quota"&&(!k.quotaUntil||new Date(k.quotaUntil).getTime()<=Date.now()));
+ if(!keys.length)throw new Error("No available Gemini API key for image generation. Check the saved key quota and image-model access.");
+ const model=String(process.env.GEMINI_PROFILE_IMAGE_MODEL||"gemini-3.1-flash-image").replace(/^models\\//,"");
+ const prompt="Create a premium, minimal, circular WhatsApp AI assistant brand avatar. The ONLY readable text must be exactly: Pradeep KMT AI. Use a distinctive elegant futuristic AI identity, refined typography, clean composition, dark graphite and deep emerald accents with subtle luminous highlights, centered emblem, high contrast, crisp vector-like finish. No human, no face, no personal portrait, no WhatsApp logo, no feature list, no extra words, no slogan, no watermark. Square 1:1 image designed to remain legible when cropped into a small circular profile picture.";
+ let lastError=null;
+ for(const entry of keys){
+  try{
+   await waitForGeminiSlot(uid);
+   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(entry.key),{
+    method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(120000),
+    body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseModalities:["IMAGE"],imageConfig:{aspectRatio:"1:1",imageSize:"1K"}}})
+   });
+   let data={};try{data=await response.json();}catch{}
+   if(!response.ok){
+    const detail=String(data?.error?.message||("HTTP "+response.status));
+    lastError=new Error("Gemini image generation failed · HTTP "+response.status+" · "+detail);
+    if(response.status===429||response.status===400||response.status===403)continue;
+    throw lastError;
+   }
+   const parts=data?.candidates?.[0]?.content?.parts||[];
+   const imagePart=parts.find(p=>(p.inlineData||p.inline_data)?.data);
+   if(!imagePart)throw new Error("Gemini returned no image data. Check image model access and response limits.");
+   const payload=imagePart.inlineData||imagePart.inline_data;
+   const buffer=Buffer.from(payload.data,"base64");
+   if(buffer.length<1024)throw new Error("Gemini returned an unexpectedly small image.");
+   return {buffer,mime:payload.mimeType||payload.mime_type||"image/png",model};
+  }catch(e){lastError=e;if(e?.name==="AbortError"||e?.name==="TimeoutError")continue;}
+ }
+ throw lastError||new Error("Gemini image generation did not succeed.");
+}
+async function applyProfileBranding(uid,sock){
+ if(!sock?.user||sockets.get(uid)!==sock)return;
+ const run=profileBrandingRuns.get(uid);if(run)return run;
+ const task=(async()=>{
+  const d=readData(uid);d.settings=d.settings||{};
+  const previous=Number(d.settings.profileBrandingNameIndex)||0;
+  const next=(previous+1)%PROFILE_BRANDING_NAMES.length;
+  const name=PROFILE_BRANDING_NAMES[next];
+  try{
+   if(typeof sock.updateProfileName==="function"){
+    await sock.updateProfileName(name);
+    d.settings.profileBrandingNameIndex=next;
+    d.settings.profileBrandingNameUpdatedAt=new Date().toISOString();
+    writeData(uid,d);
+    termLog("OK","AI profile name update accepted · "+uid);
+   }else termLog("WARN","AI profile name update unavailable in this Baileys session · "+uid);
+  }catch(e){termLog("WARN","AI profile name update failed · "+e.message);}
+  try{
+   const generated=await generateProfileBrandingImage(uid);
+   if(!sock?.user||sockets.get(uid)!==sock)return;
+   const dir=path.join(userDir(uid),"profile-branding");fs.mkdirSync(dir,{recursive:true});
+   const temp=path.join(dir,"avatar-"+Date.now()+".tmp");
+   const ext=/jpe?g/i.test(generated.mime)?"jpg":/webp/i.test(generated.mime)?"webp":"png";
+   const target=path.join(dir,"avatar."+ext);
+   fs.writeFileSync(temp,generated.buffer);
+   if(typeof sock.updateProfilePicture!=="function")throw new Error("Baileys profile-picture update is unavailable.");
+   await sock.updateProfilePicture(sock.user.id,{url:temp});
+   const finalPath=path.join(dir,"avatar-current."+ext);
+   fs.renameSync(temp,finalPath);
+   d.settings.profileBrandingImageUpdatedAt=new Date().toISOString();
+   d.settings.profileBrandingImageModel=generated.model;
+   d.settings.profileBrandingImageFile=path.basename(finalPath);
+   writeData(uid,d);
+   termLog("OK","Gemini AI profile picture update accepted · "+uid);
+   for(const file of fs.readdirSync(dir)){const full=path.join(dir,file);if(full!==finalPath&&fs.statSync(full).isFile())try{fs.unlinkSync(full);}catch{}}
+  }catch(e){termLog("WARN","Gemini AI profile picture update skipped · "+e.message);}
+ })().finally(()=>{if(profileBrandingRuns.get(uid)===task)profileBrandingRuns.delete(uid);});
+ profileBrandingRuns.set(uid,task);
+ return task;
+}
+function scheduleProfileBranding(uid,sock,delay=PROFILE_BRANDING_INTERVAL_MS){
+ const old=profileBrandingTimers.get(uid);if(old)clearTimeout(old);
+ const timer=setTimeout(async()=>{
+  profileBrandingTimers.delete(uid);
+  if(sockets.get(uid)!==sock||!sock?.user)return;
+  await applyProfileBranding(uid,sock);
+  if(sockets.get(uid)===sock&&sock?.user)scheduleProfileBranding(uid,sock,PROFILE_BRANDING_INTERVAL_MS);
+ },delay);
+ profileBrandingTimers.set(uid,timer);
 }
 async function detectPersonInGalleryPhoto(uid,imageBuffer,mime="image/jpeg"){
  const prompt='Check whether at least one human person is visibly present in this image. A person may be shown fully or partially, close-up or in the background. Do not count statues, mannequins, dolls, toys, animals, silhouettes with no clear human form, or ordinary objects as a person. If a real person is clearly visible, return ONLY JSON {"person":true}. If no person is visible, return ONLY JSON {"person":false}. If the image is unclear or you cannot confidently decide, return ONLY JSON {"person":null}.';
