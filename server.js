@@ -948,7 +948,8 @@ async function applyProfileBranding(uid,sock){
  const run=profileBrandingRuns.get(uid);if(run)return run;
  const task=(async()=>{
   const d=readData(uid);d.settings=d.settings||{};
-  const previous=Number(d.settings.profileBrandingNameIndex)||0;
+  const storedIndex=Number(d.settings.profileBrandingNameIndex);
+  const previous=Number.isInteger(storedIndex)?storedIndex:-1;
   const next=(previous+1)%PROFILE_BRANDING_NAMES.length;
   const name=PROFILE_BRANDING_NAMES[next];
   try{
@@ -964,8 +965,8 @@ async function applyProfileBranding(uid,sock){
    const generated=await generateProfileBrandingImage(uid);
    if(!sock?.user||sockets.get(uid)!==sock)return;
    const dir=path.join(userDir(uid),"profile-branding");fs.mkdirSync(dir,{recursive:true});
-   const temp=path.join(dir,"avatar-"+Date.now()+".tmp");
    const ext=/jpe?g/i.test(generated.mime)?"jpg":/webp/i.test(generated.mime)?"webp":"png";
+   const temp=path.join(dir,"avatar-"+Date.now()+"."+ext);
    const target=path.join(dir,"avatar."+ext);
    fs.writeFileSync(temp,generated.buffer);
    if(typeof sock.updateProfilePicture!=="function")throw new Error("Baileys profile-picture update is unavailable.");
