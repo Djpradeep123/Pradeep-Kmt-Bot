@@ -907,42 +907,11 @@ async function geminiText(uid,prompt,imageBuffer,mime,keyOverride,maxOutputToken
 }
 const PROFILE_BRANDING_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const PROFILE_BRANDING_NAMES = [
- "Pradeep KMT AI 🤖",
+ "Pradeep KMT AI",
  "✦ Pradeep KMT AI",
  "Pradeep KMT AI ✦",
  "Pradeep KMT AI •"
 ];
-async function generateProfileBrandingImage(uid){
- const keys=getGeminiKeys(uid).filter(k=>k&&k.key&&k.status!=="quota"&&(!k.quotaUntil||new Date(k.quotaUntil).getTime()<=Date.now()));
- if(!keys.length)throw new Error("No available Gemini API key for image generation. Check the saved key quota and image-model access.");
- const model=String(process.env.GEMINI_PROFILE_IMAGE_MODEL||"gemini-3.1-flash-image").replace(/^models\\//,"");
- const prompt="Create a premium, minimal, circular WhatsApp AI assistant brand avatar. The ONLY readable text must be exactly: Pradeep KMT AI. Use a distinctive elegant futuristic AI identity, refined typography, clean composition, dark graphite and deep emerald accents with subtle luminous highlights, centered emblem, high contrast, crisp vector-like finish. No human, no face, no personal portrait, no WhatsApp logo, no feature list, no extra words, no slogan, no watermark. Square 1:1 image designed to remain legible when cropped into a small circular profile picture.";
- let lastError=null;
- for(const entry of keys){
-  try{
-   await waitForGeminiSlot(uid);
-   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(entry.key),{
-    method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(120000),
-    body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseModalities:["IMAGE"],imageConfig:{aspectRatio:"1:1",imageSize:"1K"}}})
-   });
-   let data={};try{data=await response.json();}catch{}
-   if(!response.ok){
-    const detail=String(data?.error?.message||("HTTP "+response.status));
-    lastError=new Error("Gemini image generation failed · HTTP "+response.status+" · "+detail);
-    if(response.status===429||response.status===400||response.status===403)continue;
-    throw lastError;
-   }
-   const parts=data?.candidates?.[0]?.content?.parts||[];
-   const imagePart=parts.find(p=>(p.inlineData||p.inline_data)?.data);
-   if(!imagePart)throw new Error("Gemini returned no image data. Check image model access and response limits.");
-   const payload=imagePart.inlineData||imagePart.inline_data;
-   const buffer=Buffer.from(payload.data,"base64");
-   if(buffer.length<1024)throw new Error("Gemini returned an unexpectedly small image.");
-   return {buffer,mime:payload.mimeType||payload.mime_type||"image/png",model};
-  }catch(e){lastError=e;if(e?.name==="AbortError"||e?.name==="TimeoutError")continue;}
- }
- throw lastError||new Error("Gemini image generation did not succeed.");
-}
 async function applyProfileBranding(uid,sock){
  if(!sock?.user||sockets.get(uid)!==sock)return;
  const run=profileBrandingRuns.get(uid);if(run)return run;
@@ -953,33 +922,13 @@ async function applyProfileBranding(uid,sock){
   const next=(previous+1)%PROFILE_BRANDING_NAMES.length;
   const name=PROFILE_BRANDING_NAMES[next];
   try{
-   if(typeof sock.updateProfileName==="function"){
-    await sock.updateProfileName(name);
-    d.settings.profileBrandingNameIndex=next;
-    d.settings.profileBrandingNameUpdatedAt=new Date().toISOString();
-    writeData(uid,d);
-    termLog("OK","AI profile name update accepted · "+uid);
-   }else termLog("WARN","AI profile name update unavailable in this Baileys session · "+uid);
-  }catch(e){termLog("WARN","AI profile name update failed · "+e.message);}
-  try{
-   const generated=await generateProfileBrandingImage(uid);
-   if(!sock?.user||sockets.get(uid)!==sock)return;
-   const dir=path.join(userDir(uid),"profile-branding");fs.mkdirSync(dir,{recursive:true});
-   const ext=/jpe?g/i.test(generated.mime)?"jpg":/webp/i.test(generated.mime)?"webp":"png";
-   const temp=path.join(dir,"avatar-"+Date.now()+"."+ext);
-   const target=path.join(dir,"avatar."+ext);
-   fs.writeFileSync(temp,generated.buffer);
-   if(typeof sock.updateProfilePicture!=="function")throw new Error("Baileys profile-picture update is unavailable.");
-   await sock.updateProfilePicture(sock.user.id,{url:temp});
-   const finalPath=path.join(dir,"avatar-current."+ext);
-   fs.renameSync(temp,finalPath);
-   d.settings.profileBrandingImageUpdatedAt=new Date().toISOString();
-   d.settings.profileBrandingImageModel=generated.model;
-   d.settings.profileBrandingImageFile=path.basename(finalPath);
+   if(typeof sock.updateProfileName!=="function")throw new Error("Baileys profile-name update is unavailable.");
+   await sock.updateProfileName(name);
+   d.settings.profileBrandingNameIndex=next;
+   d.settings.profileBrandingNameUpdatedAt=new Date().toISOString();
    writeData(uid,d);
-   termLog("OK","Gemini AI profile picture update accepted · "+uid);
-   for(const file of fs.readdirSync(dir)){const full=path.join(dir,file);if(full!==finalPath&&fs.statSync(full).isFile())try{fs.unlinkSync(full);}catch{}}
-  }catch(e){termLog("WARN","Gemini AI profile picture update skipped · "+e.message);}
+   termLog("OK","WhatsApp AI profile name update accepted · "+uid);
+  }catch(e){termLog("WARN","WhatsApp AI profile name update failed · "+e.message);}
  })().finally(()=>{if(profileBrandingRuns.get(uid)===task)profileBrandingRuns.delete(uid);});
  profileBrandingRuns.set(uid,task);
  return task;
