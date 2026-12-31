@@ -740,7 +740,7 @@ function apiKeyStatus(key) {
  const status=String(key.status||'').toLowerCase(), message=String(key.healthMessage||'').toLowerCase();
  if(status==='active')return {label:'ACTIVE',hint:'Ready to use',tone:'active'};
  if(status==='quota-exceeded'||(status==='invalid'&&/quota|resource_exhausted|rate.?limit|exceeded your current quota/.test(message)))return {label:'QUOTA LIMIT',hint:'Google quota limit reached',tone:'warning'};
- if(status==='invalid')return {label:'NEEDS CHECK',hint:key.healthMessage ? ('Verification failed: ' + String(key.healthMessage).slice(0,180)) : 'Verification failed · tap Check',tone:'danger'};
+ if(status==='invalid')return {label:'NEEDS CHECK',hint:'Verification failed · tap Check',tone:'danger'};
  if(status==='unverified')return {label:'UNVERIFIED',hint:'Not verified yet',tone:'muted'};
  return {label:'CHECKING',hint:'Status not confirmed',tone:'muted'};
 }
