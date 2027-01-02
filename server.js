@@ -2350,7 +2350,7 @@ app.post("/api/post/send",async(req,res)=>{
 app.get("/api/settings",(req,res)=>{const settings={...(readData(req.controlUserId).settings||{})};delete settings.autoReply;delete settings.autoReact;delete settings.geminiApiKey;delete settings.geminiApiKeys;delete settings.groqApiKey;res.set("Cache-Control","no-store").json(settings);});
 app.put("/api/settings",(req,res)=>{
  const d=readData(req.controlUserId),incoming=req.body||{};d.settings=d.settings||{};
- if(incoming.aiProvider!==undefined){const provider=String(incoming.aiProvider||"").toLowerCase();if(!["gemini","groq"].includes(provider))return res.status(400).json({ok:false,error:"Choose Gemini or Groq."});if(provider==="groq"&&!d.settings?.groqApiKey)return res.status(409).json({ok:false,error:"Add and verify a Groq API key before enabling Groq."});if(provider==="gemini"&&!getGeminiKey(req.controlUserId))return res.status(409).json({ok:false,error:"Add and verify a Gemini API key before enabling Gemini."});d.settings.aiProvider=provider;}
+ if(incoming.aiProvider!==undefined){const provider=String(incoming.aiProvider||"").toLowerCase();if(!["gemini","groq"].includes(provider))return res.status(400).json({ok:false,error:"Choose Gemini or Groq."});if(provider==="groq"&&(!d.settings?.groqApiKey||d.settings?.groqApiKeyStatus!=="active"))return res.status(409).json({ok:false,error:"Add and successfully verify a Groq API key before enabling Groq."});if(provider==="gemini"&&!getGeminiKey(req.controlUserId))return res.status(409).json({ok:false,error:"Add and verify a Gemini API key before enabling Gemini."});d.settings.aiProvider=provider;}
  const previousPosting=d.settings?.autoPosting||{};
  const previousManual=!!previousPosting.manualEnabled,previousAI=!!previousPosting.aiEnabled;
  
