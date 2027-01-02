@@ -654,7 +654,7 @@ async function handleIncoming(uid,ev){
    try{
     for(let i=0;i<spBatch.items.length;i++){
      const prompt="Extract ONLY the main shayari/poem or joke text intended as the central quote on this image, preserving its original words, line breaks, punctuation and emojis. Ignore completely all watermarks, creator names, Instagram/social media handles, usernames, logos, page names, signatures, website URLs, phone numbers, promotional text, borders, labels, and any other peripheral text. Do not include or describe those elements. Do not rewrite, improve, summarize, or add any words. If there is no clearly identifiable central shayari/quote/joke, return exactly: NO_READABLE_TEXT";
-     const extracted=String(await geminiText(uid,prompt,spBatch.items[i].buffer,spBatch.items[i].mimetype,undefined,900,0.1)).trim();
+     const extracted=String(await aiText(uid,prompt,spBatch.items[i].buffer,spBatch.items[i].mimetype,undefined,900,0.1)).trim();
      if(!extracted||/^NO_READABLE_TEXT$/i.test(extracted))throw new Error("Photo "+(i+1)+" में पढ़ने योग्य Shayari/Joke text नहीं मिला।");
      const livePostFormat=getSharedPostFormat();
      const formattedCaption=livePostFormat?applySelfChatFormat(extracted,livePostFormat):extracted;
@@ -905,6 +905,30 @@ async function geminiText(uid,prompt,imageBuffer,mime,keyOverride,maxOutputToken
  }catch(e){lastError=e;if(![429,400,403].includes(e.httpStatus))break;}}
  const message=lastError?.message||"No saved Gemini API key succeeded. Check each key status for its actual error.";geminiRuntimeStatus.set(uid,{...geminiStatus(uid),lastError:message,lastErrorAt:new Date().toISOString(),lastHttpStatus:lastError?.httpStatus||null});throw lastError||new Error(message);
 }
+
+async function groqText(uid,prompt,imageBuffer,mime,keyOverride,maxOutputTokens=700,temperature=0.2){
+ const settings=readData(uid).settings||{};
+ const apiKey=String(keyOverride||settings.groqApiKey||"").trim();
+ if(!apiKey)throw new Error("Groq API key is not configured. Add it in Dashboard → AI Provider Manager.");
+ const model=String(settings.groqModel||"qwen/qwen3.8-27b");
+ const content=imageBuffer?[{type:"text",text:String(prompt)},{type:"image_url",image_url:{url:"data:"+(mime||"image/jpeg")+";base64,"+imageBuffer.toString("base64")}}]:String(prompt);
+ let response,data={};
+ try{
+  response=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+apiKey},signal:AbortSignal.timeout(30000),body:JSON.stringify({model,messages:[{role:"user",content}],temperature,max_completion_tokens:Math.max(16,Math.min(8192,Number(maxOutputTokens)||700)),stream:false})});
+  try{data=await response.json();}catch{}
+ }catch(networkError){const e=new Error(/timeout|aborted/i.test(String(networkError?.message||""))?"Groq request timed out. Check your internet connection and retry.":String(networkError?.message||"Groq network request failed."));e.httpStatus=0;e.isTemporary=true;throw e;}
+ if(!response.ok){const detail=String(data?.error?.message||data?.message||("HTTP "+response.status));const e=new Error("Groq HTTP "+response.status+" · "+detail.slice(0,500));e.httpStatus=response.status;e.isQuota=response.status===429;e.isInvalid=[400,401,403].includes(response.status)&&/key|auth|token|permission|model|access/i.test(detail);e.isTemporary=[408,425,500,502,503,504].includes(response.status);throw e;}
+ const raw=data.choices?.[0]?.message?.content,output=typeof raw==="string"?raw:Array.isArray(raw)?raw.map(x=>typeof x?.text==="string"?x.text:"").join("").trim():"";
+ if(!output.trim())throw new Error("Groq returned an empty response.");
+ if(!keyOverride){const fresh=readData(uid);fresh.settings=fresh.settings||{};fresh.settings.groqApiKeyStatus="active";fresh.settings.groqApiKeyLastError="";fresh.settings.groqApiKeyVerifiedAt=new Date().toISOString();writeData(uid,fresh);}
+ return output.trim();
+}
+async function aiText(uid,prompt,imageBuffer,mime,keyOverride,maxOutputTokens=700,temperature=0.2){
+ const provider=String(readData(uid).settings?.aiProvider||"gemini").toLowerCase();
+ if(provider==="groq")return groqText(uid,prompt,imageBuffer,mime,keyOverride,maxOutputTokens,temperature);
+ return geminiText(uid,prompt,imageBuffer,mime,keyOverride,maxOutputTokens,temperature);
+}
+
 const PROFILE_BRANDING_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const PROFILE_BRANDING_NAMES = [
  "Pradeep KMT AI",
@@ -946,7 +970,7 @@ function scheduleProfileBranding(uid,sock,delay=PROFILE_BRANDING_INTERVAL_MS){
 async function detectPersonInGalleryPhoto(uid,imageBuffer,mime="image/jpeg"){
  const prompt='Check whether at least one human person is visibly present in this image. A person may be shown fully or partially, close-up or in the background. Do not count statues, mannequins, dolls, toys, animals, silhouettes with no clear human form, or ordinary objects as a person. If a real person is clearly visible, return ONLY JSON {"person":true}. If no person is visible, return ONLY JSON {"person":false}. If the image is unclear or you cannot confidently decide, return ONLY JSON {"person":null}.';
  try{
-  const raw=await geminiText(uid,prompt,imageBuffer,mime);
+  const raw=await aiText(uid,prompt,imageBuffer,mime);
   const match=raw.match(/\{[\s\S]*\}/),parsed=JSON.parse(match?match[0]:raw);
   return parsed.person===true?true:parsed.person===false?false:null;
  }catch(e){
@@ -1092,7 +1116,7 @@ async function scheduledPost(uid,mode){
   for(let attempt=1;attempt<=4;attempt++){
    const generationStartedAt=Date.now();
    const prompt=attempt===1?fullPrompt:fullPrompt+"\n\nThis is originality retry "+attempt+". Your previous draft was too similar to something already posted. Change the central idea, situation, wording, imagery and ending completely. Do not merely swap synonyms. Make the new piece natural, coherent, memorable and genuinely entertaining/moving. Return a wholly new piece.";
-   const generated=await geminiText(uid,prompt,null,null,undefined,500,0.85);
+   const generated=await aiText(uid,prompt,null,null,undefined,500,0.85);
    termLog("INFO","AI timing · text-only original "+selectedTurn+" generation "+((Date.now()-generationStartedAt)/1000).toFixed(2)+"s · attempt "+attempt+" · user "+uid);
    let candidate=String(generated||"").trim();
    if(!candidate)throw new Error("Gemini returned empty AI content; photo kept for retry.");
@@ -1468,6 +1492,19 @@ app.post("/api/gemini/key/verify-all",async(req,res)=>{
 app.delete("/api/gemini/keys",(req,res)=>{const uid=req.controlUserId,d=readData(uid);d.settings=d.settings||{};const previous=Array.isArray(d.settings.geminiApiKeys)?d.settings.geminiApiKeys:[],legacy=typeof d.settings.geminiApiKey==="string"&&d.settings.geminiApiKey.trim().length>0;d.settings.geminiApiKeys=[];delete d.settings.geminiApiKey;delete d.settings.geminiActiveKeyId;writeData(uid,d);res.set("Cache-Control","no-store").json({ok:true,deletedCount:previous.length+(legacy&&!previous.some(x=>x.id==="legacy")?1:0),keyCount:0,keys:[]});});
 app.delete("/api/gemini/key/:id",(req,res)=>{const uid=req.controlUserId,id=String(req.params.id||""),d=readData(uid);d.settings=d.settings||{};const list=Array.isArray(d.settings.geminiApiKeys)?d.settings.geminiApiKeys:[],index=list.findIndex((x,i)=>String(x?.id??i)===id),next=list.filter((x,i)=>i!==index);let removed=index>=0;if(removed)d.settings.geminiApiKeys=next;if(id==="legacy"&&typeof d.settings.geminiApiKey==="string"&&d.settings.geminiApiKey.trim()){delete d.settings.geminiApiKey;removed=true;}if(!removed)return res.status(404).json({ok:false,error:"Gemini API Key not found.",keys:publicGeminiKeys(uid)});if(next.length===0)delete d.settings.geminiApiKey;if(d.settings.geminiActiveKeyId===id||next.length===0)delete d.settings.geminiActiveKeyId;writeData(uid,d);const keys=publicGeminiKeys(uid);res.set("Cache-Control","no-store").json({ok:true,deletedId:id,keyCount:keys.length,keys});});
 app.post("/api/gemini/key/test",async(req,res)=>{const uid=req.controlUserId;try{await geminiText(uid,"Reply with exactly: GEMINI_OK",null,null);res.json({ok:true,activated:true,message:"Gemini connection successful.",keys:publicGeminiKeys(uid)});}catch(e){res.status(502).json({ok:false,error:e.message,activated:false,status:geminiStatus(uid),keys:publicGeminiKeys(uid)});}});
+
+app.get("/api/groq/key",(req,res)=>{const settings=readData(req.controlUserId).settings||{},key=String(settings.groqApiKey||"");res.set("Cache-Control","no-store").json({configured:!!key,masked:key?"••••••••"+key.slice(-4):"",status:settings.groqApiKeyStatus||"not-added",lastError:settings.groqApiKeyLastError||"",model:settings.groqModel||"qwen/qwen3.8-27b",selected:(settings.aiProvider||"gemini")==="groq"});});
+app.post("/api/groq/key/add",async(req,res)=>{
+ const uid=req.controlUserId,raw=String(req.body?.key||"").trim();
+ if(!raw)return res.status(400).json({ok:false,error:"Paste a Groq API key first."});
+ if(/[\r\n,;]/.test(raw)||raw.length<20)return res.status(400).json({ok:false,error:"The Groq API key looks incomplete."});
+ const d=readData(uid);d.settings=d.settings||{};d.settings.groqApiKey=raw;d.settings.groqApiKeyStatus="checking";d.settings.groqApiKeyLastError="";d.settings.groqModel="qwen/qwen3.8-27b";writeData(uid,d);
+ try{await groqText(uid,"Reply with exactly: GROQ_OK",null,null,raw,24,0);const fresh=readData(uid);fresh.settings=fresh.settings||{};fresh.settings.groqApiKeyStatus="active";fresh.settings.groqApiKeyLastError="";fresh.settings.groqApiKeyVerifiedAt=new Date().toISOString();writeData(uid,fresh);return res.json({ok:true,verified:true,status:"active",message:"Groq API key added and verified.",key:{masked:"••••••••"+raw.slice(-4),status:"active"}});}
+ catch(e){const fresh=readData(uid);fresh.settings=fresh.settings||{};fresh.settings.groqApiKeyStatus=e.isQuota?"quota":e.isTemporary?"temporary":"error";fresh.settings.groqApiKeyLastError=String(e.message||"Verification failed").slice(0,500);writeData(uid,fresh);return res.status(200).json({ok:true,verified:false,status:fresh.settings.groqApiKeyStatus,message:fresh.settings.groqApiKeyLastError,key:{masked:"••••••••"+raw.slice(-4),status:fresh.settings.groqApiKeyStatus}});}
+});
+app.post("/api/groq/key/test",async(req,res)=>{const uid=req.controlUserId;try{await groqText(uid,"Reply with exactly: GROQ_OK",null,null,undefined,24,0);return res.json({ok:true,verified:true,message:"Groq connection successful."});}catch(e){const d=readData(uid);d.settings=d.settings||{};d.settings.groqApiKeyStatus=e.isQuota?"quota":e.isTemporary?"temporary":"error";d.settings.groqApiKeyLastError=String(e.message||"Connection failed").slice(0,500);writeData(uid,d);return res.status(502).json({ok:false,error:e.message});}});
+app.delete("/api/groq/key",(req,res)=>{const uid=req.controlUserId,d=readData(uid);d.settings=d.settings||{};delete d.settings.groqApiKey;delete d.settings.groqApiKeyStatus;delete d.settings.groqApiKeyLastError;delete d.settings.groqApiKeyVerifiedAt;if(d.settings.aiProvider==="groq")d.settings.aiProvider="gemini";writeData(uid,d);res.set("Cache-Control","no-store").json({ok:true,deleted:true,aiProvider:d.settings.aiProvider||"gemini"});});
+
 app.get("/api/whatsapp/status",async(req,res)=>{const uid=req.controlUserId;const status=await getStatus(uid);status.photoPosting=getPhotoPostingSession(uid);const names=fs.readdirSync(galleryDir(uid)).filter(n=>/\.(png|jpe?g|webp)$/i.test(n));const d=readData(uid),done=Array.isArray(d.settings?.autoPosting?.autoQueueProcessedPhotos)?d.settings.autoPosting.autoQueueProcessedPhotos:[];const used=names.filter(n=>done.includes(n)).length;status.autoQueue={total:names.length,used,remaining:Math.max(0,names.length-used)};res.json(status);});
 app.post("/api/whatsapp/profile-name",async(req,res)=>{
  const sock=requireWA(req,res);if(!sock)return;
@@ -2105,7 +2142,7 @@ async function runDashboardMediaQueue(uid,type,job){
     update({current:name,message:"SP photo "+(index+1)+"/"+names.length+" · इसी एक photo का text पढ़ा जा रहा है।"});
     const mime=/\.png$/i.test(name)?"image/png":/\.webp$/i.test(name)?"image/webp":"image/jpeg";
     try{
-     const extracted=String(await geminiText(uid,"Read this image as an OCR task. Transcribe the main visible text in the image exactly as written, including Hindi/Devanagari, English, punctuation, emojis, and original line breaks. The text may be shayari, a joke, a quote, or any other main written message; do not require it to be poetry or a joke. Focus on the largest/prominent central text. Ignore only unrelated watermarks, creator names, social-media handles, logos, page names, signatures, URLs, phone numbers, and promotional labels. Do not translate, rewrite, improve, summarize, or invent missing words. If part of the text is unclear, transcribe the readable parts and mark only unclear words as [अस्पष्ट]. Return NO_READABLE_TEXT only if the image genuinely contains no legible main text.",buffer,mime,undefined,1500,0.1)).trim();
+     const extracted=String(await aiText(uid,"Read this image as an OCR task. Transcribe the main visible text in the image exactly as written, including Hindi/Devanagari, English, punctuation, emojis, and original line breaks. The text may be shayari, a joke, a quote, or any other main written message; do not require it to be poetry or a joke. Focus on the largest/prominent central text. Ignore only unrelated watermarks, creator names, social-media handles, logos, page names, signatures, URLs, phone numbers, and promotional labels. Do not translate, rewrite, improve, summarize, or invent missing words. If part of the text is unclear, transcribe the readable parts and mark only unclear words as [अस्पष्ट]. Return NO_READABLE_TEXT only if the image genuinely contains no legible main text.",buffer,mime,undefined,1500,0.1)).trim();
      if(!extracted||/^NO_READABLE_TEXT$/i.test(extracted))throw new Error("इस photo में पढ़ने योग्य मुख्य Shayari/Joke text नहीं मिला।");
      const format=getSharedPostFormat(),formatted=format?applySelfChatFormat(extracted,format):extracted;
      const watermark=settings.watermarkEnabled===false?"":String(settings.watermark||"").trim();
@@ -2310,9 +2347,10 @@ app.post("/api/post/send",async(req,res)=>{
  if(matched){if(typeof matched==="object"&&matched.id)deletedContent=removePostedLibraryItem(req.controlUserId,matched.id);else{const latest=readData(req.controlUserId);for(const type of ["shayari","jokes"]){const list=latest[type]||[];const idx=list.findIndex(x=>(typeof x==="string"?x:x?.text)===text);if(idx>=0){list.splice(idx,1);deletedContent=true;break;}}if(deletedContent)writeData(req.controlUserId,latest);}}
  res.json({ok:true,message:"Message sent.",deleted,deletedContent});}catch(e){res.status(502).json({ok:false,error:e.message});}
 });
-app.get("/api/settings",(req,res)=>{const settings=readData(req.controlUserId).settings||{};delete settings.autoReply;delete settings.autoReact;res.json(settings);});
+app.get("/api/settings",(req,res)=>{const settings={...(readData(req.controlUserId).settings||{})};delete settings.autoReply;delete settings.autoReact;delete settings.geminiApiKey;delete settings.geminiApiKeys;delete settings.groqApiKey;res.set("Cache-Control","no-store").json(settings);});
 app.put("/api/settings",(req,res)=>{
  const d=readData(req.controlUserId),incoming=req.body||{};
+ if(incoming.aiProvider!==undefined){const provider=String(incoming.aiProvider||"").toLowerCase();if(!["gemini","groq"].includes(provider))return res.status(400).json({ok:false,error:"Choose Gemini or Groq."});if(provider==="groq"&&!d.settings?.groqApiKey)return res.status(409).json({ok:false,error:"Add and verify a Groq API key before enabling Groq."});if(provider==="gemini"&&!getGeminiKey(req.controlUserId))return res.status(409).json({ok:false,error:"Add and verify a Gemini API key before enabling Gemini."});d.settings.aiProvider=provider;}
  const previousPosting=d.settings?.autoPosting||{};
  const previousManual=!!previousPosting.manualEnabled,previousAI=!!previousPosting.aiEnabled;
  
@@ -2364,7 +2402,7 @@ app.post("/api/ai/mood",(req,res)=>{
 app.post("/api/ai/analyze",(req,res)=>{res.status(400).json({ok:false,error:"Use /api/ai/shayari with a selected gallery photo."});});
 app.post("/api/ai/shayari",async(req,res)=>{
  const name=path.basename(String(req.body?.image||"")),file=path.join(galleryDir(req.controlUserId),name);if(!name||!fs.existsSync(file))return res.status(404).json({ok:false,error:"Select a photo from your gallery."});
- try{const text=await geminiText(req.controlUserId,"You are a distinctive Hindi poet, not a quote generator. Study the photo closely and write ONE original, memorable Hindi shayari in Devanagari, usually 2–4 lines. Find a fresh emotional angle specific to this image. Build a coherent thought with natural spoken Hindi, precise words, varied cadence, and a strong final line that lingers. Do not force rhyme or use decorative filler. Avoid recycled AI clichés and default words such as दिल, चाँद, मोहब्बत, तन्हाई unless genuinely earned by the image. Do not merely describe the picture. Silently discard the first predictable draft and write a more surprising, emotionally truthful version. Return only the shayari.",fs.readFileSync(file),mimeFrom(name));if(!text)throw new Error("Gemini returned an empty response.");res.json({ok:true,text});}
+ try{const text=await aiText(req.controlUserId,"You are a distinctive Hindi poet, not a quote generator. Study the photo closely and write ONE original, memorable Hindi shayari in Devanagari, usually 2–4 lines. Find a fresh emotional angle specific to this image. Build a coherent thought with natural spoken Hindi, precise words, varied cadence, and a strong final line that lingers. Do not force rhyme or use decorative filler. Avoid recycled AI clichés and default words such as दिल, चाँद, मोहब्बत, तन्हाई unless genuinely earned by the image. Do not merely describe the picture. Silently discard the first predictable draft and write a more surprising, emotionally truthful version. Return only the shayari.",fs.readFileSync(file),mimeFrom(name));if(!text)throw new Error("Gemini returned an empty response.");res.json({ok:true,text});}
  catch(e){res.status(503).json({ok:false,error:e.message});}
 });
 app.post("/api/post/preview",(req,res)=>{
